@@ -5,6 +5,8 @@ import { requirePagePermission } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { formatShortDatePtBr } from '@/domain/shared/date-format';
+import { pluralPt } from '@/domain/shared/text-rules';
 import { withTenant } from '@/lib/db/tenant-client';
 import { listSpeakers, listEventActivitiesForSpeakers } from '@/lib/speakers/speaker-service';
 import {
@@ -23,7 +25,7 @@ import {
   SpeakerLinkForm,
   SpeakerUnlinkButton,
 } from '@/components/speakers/admin-speaker-panel';
-import { PageHeader } from '@/components/ui';
+import { PageHeader, StatCard } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 
 /**
@@ -58,12 +60,21 @@ export default async function EventSpeakersPage({
     permission: PERMISSIONS.SPEAKER_MANAGE,
   });
 
-  const { speakers, activities } = await withTenant(tenantId, async (tx) => {
-    const loadedSpeakers = await listSpeakers({ tenantId, eventId }, tx);
-    const loadedActivities = await listEventActivitiesForSpeakers(tenantId, eventId, tx);
-    return { speakers: loadedSpeakers, activities: loadedActivities };
+  const { eventTitle, speakers, activities } = await withTenant(tenantId, async (tx) => {
+    const [eventRow, loadedSpeakers, loadedActivities] = await Promise.all([
+      tx.event.findFirst({ where: { id: eventId }, select: { title: true } }),
+      listSpeakers({ tenantId, eventId }, tx),
+      listEventActivitiesForSpeakers(tenantId, eventId, tx),
+    ]);
+    return {
+      eventTitle: eventRow?.title ?? 'Evento',
+      speakers: loadedSpeakers,
+      activities: loadedActivities,
+    };
   });
 
+  const confirmedCount = speakers.filter((speaker) => speaker.isConfirmed).length;
+  const linkedAccountCount = speakers.filter((speaker) => speaker.hasAccount).length;
   const activityOptions = activities.map((activity) => ({ id: activity.id, title: activity.title }));
   const newSpeakerUrl = tenantPath(
     tenantSlug,
@@ -71,7 +82,7 @@ export default async function EventSpeakersPage({
   );
 
   return (
-    <main className="max-w-5xl space-y-8">
+    <main className="mx-auto max-w-5xl space-y-8">
       <PageHeader
         title="Palestrantes"
         eyebrow={TENANT_NAV_GROUPS.operacao}
@@ -81,7 +92,7 @@ export default async function EventSpeakersPage({
           { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
           { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
           { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          { label: 'Evento', href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`) },
+          { label: eventTitle, href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`) },
           { label: 'Palestrantes' },
         ]}
         actions={
@@ -95,6 +106,29 @@ export default async function EventSpeakersPage({
           </Link>
         }
       />
+
+      {speakers.length > 0 ? (
+        <section className="grid gap-4 sm:grid-cols-3" aria-label="Resumo de palestrantes">
+          <StatCard
+            label="Cadastrados"
+            value={speakers.length}
+            icon={<Mic className="size-4" aria-hidden />}
+            tone="primary"
+          />
+          <StatCard
+            label="Confirmados"
+            value={confirmedCount}
+            icon={<ShieldCheck className="size-4" aria-hidden />}
+            tone={confirmedCount > 0 ? 'success' : 'neutral'}
+          />
+          <StatCard
+            label="Com acesso ao portal"
+            value={linkedAccountCount}
+            icon={<UserCheck className="size-4" aria-hidden />}
+            tone="neutral"
+          />
+        </section>
+      ) : null}
 
       <section className="space-y-4" aria-labelledby="lista-palestrantes">
         <h2 id="lista-palestrantes" className="text-lg font-semibold tracking-tight">
@@ -168,7 +202,7 @@ export default async function EventSpeakersPage({
                             <ShieldCheck className="size-3" aria-hidden />
                             Convite pendente
                             {speaker.inviteExpiresAt
-                              ? ` (até ${speaker.inviteExpiresAt.toLocaleDateString('pt-BR')})`
+                              ? ` (até ${formatShortDatePtBr(speaker.inviteExpiresAt)})`
                               : ''}
                           </>
                         ) : (
@@ -177,7 +211,9 @@ export default async function EventSpeakersPage({
                             Sem convite — cadastre um e-mail para gerar
                           </>
                         )}
-                        {speaker.materialCount > 0 ? ` · ${speaker.materialCount} material(is)` : ''}
+                        {speaker.materialCount > 0
+                          ? ` · ${pluralPt(speaker.materialCount, 'material', 'materiais')}`
+                          : ''}
                         {speaker.isPublic ? '' : ' · oculto na vitrine'}
                       </p>
 

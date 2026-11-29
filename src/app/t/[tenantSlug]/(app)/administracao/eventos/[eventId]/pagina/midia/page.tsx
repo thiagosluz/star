@@ -9,6 +9,7 @@ import { tenantPath } from '@/domain/tenancy/resolution';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
 import { listMediaLibrary } from '@/lib/admin/media-asset-service';
 import { formatBytes, imageFormatLabel } from '@/domain/events/image-rules';
+import { formatShortDatePtBr } from '@/domain/shared/date-format';
 import {
   MEDIA_NO_SOURCE_EVENT,
   MEDIA_USAGE_EM_USO,
@@ -385,7 +386,7 @@ export default async function EventMediaLibraryPage({
                   <p className="truncate text-sm font-medium">{asset.fileName}</p>
                   <p className="text-xs text-muted-foreground">
                     {asset.targetLabel} · {imageFormatLabel(asset.mimeType)} ·{' '}
-                    {formatBytes(asset.sizeBytes)} · {asset.createdAt.toLocaleDateString('pt-BR')}
+                    {formatBytes(asset.sizeBytes)} · {formatShortDatePtBr(asset.createdAt)}
                     {asset.uploadedByName ? ` · ${asset.uploadedByName}` : ''}
                     {asset.eventTitle ? ` · ${asset.eventTitle}` : ''}
                   </p>

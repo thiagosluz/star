@@ -53,10 +53,11 @@ export default async function EventRoomsPage({
   if (!event) notFound();
 
   return (
-    <main className="max-w-4xl space-y-8" data-testid="event-rooms-page">
+    <main className="mx-auto max-w-4xl space-y-8" data-testid="event-rooms-page">
       <PageHeader
         title="Salas"
         eyebrow={TENANT_NAV_GROUPS.operacao}
+        icon={<DoorOpen className="size-6 text-primary" aria-hidden />}
         description="Os espaços do evento e a capacidade de cada um — a sala é o teto das vagas da atividade."
         actions={
           <Link

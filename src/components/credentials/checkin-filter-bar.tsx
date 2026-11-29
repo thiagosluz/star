@@ -14,6 +14,8 @@ import {
   type CheckinTab,
 } from '@/domain/events/checkin-console-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { formatShortDatePtBr } from '@/domain/shared/date-format';
+import { pluralPt } from '@/domain/shared/text-rules';
 
 export interface CheckinEventItem {
   id: string;
@@ -81,24 +83,24 @@ export function CheckinEventFilter({
 
   return (
     <GetSearchForm className="flex flex-wrap items-end justify-between gap-3" data-testid="checkin-filters">
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex w-full flex-wrap items-end gap-3 sm:w-auto">
         {activeTab === 'autocredenciamento' ? (
           <input type="hidden" name="aba" value="autocredenciamento" />
         ) : null}
 
-        <label className="space-y-1 text-xs font-medium">
+        <label className="w-full space-y-1 text-xs font-medium sm:w-auto">
           Evento
           <select
             name="evento"
             defaultValue={selectedEventId ?? ''}
             onChange={(e) => handleEventChange(e.target.value)}
-            className="block min-w-64 rounded-md border border-border bg-background px-3 py-2 text-sm"
+            className="block min-h-11 w-full rounded-md border border-border bg-background px-3 py-2 text-sm sm:w-auto sm:min-w-64"
             aria-label="Evento"
             data-testid="checkin-event"
           >
             {events.map((event) => (
               <option key={event.id} value={event.id} suppressHydrationWarning>
-                {event.title} · {new Date(event.startsAt).toLocaleDateString('pt-BR')}
+                {event.title} · {formatShortDatePtBr(event.startsAt)}
               </option>
             ))}
           </select>
@@ -107,7 +109,7 @@ export function CheckinEventFilter({
         {/* Visível somente sem JS ativo; com JS a seleção acima troca imediatamente */}
         <button
           type="submit"
-          className="hidden [@media(scripting:none)]:inline-flex rounded-md border border-border px-4 py-2 text-sm font-medium transition hover:bg-muted"
+          className="hidden [@media(scripting:none)]:inline-flex min-h-11 rounded-md border border-border px-4 py-2 text-sm font-medium transition hover:bg-muted"
         >
           Trocar de evento
         </button>
@@ -117,7 +119,7 @@ export function CheckinEventFilter({
         <AppLink
           href={tenantPath(tenantSlug, `/credenciamento/crachas?evento=${selectedEventId ?? ''}`)}
           data-testid="checkin-badges-link"
-          className="inline-flex items-center gap-2 rounded-md border border-primary px-4 py-2 text-sm font-medium text-primary hover:bg-primary/10"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-primary px-4 py-2 text-sm font-medium text-primary hover:bg-primary/10 sm:w-auto"
         >
           <IdCard className="size-4" aria-hidden />
           Crachás: emitir e imprimir
@@ -153,7 +155,7 @@ export function CheckinTabBar({
         href={balcaoHref}
         data-testid="checkin-tab-balcao"
         aria-current={activeTab === 'balcao' ? 'page' : undefined}
-        className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium transition ${
+        className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium transition ${
           activeTab === 'balcao'
             ? 'border-primary bg-primary/10 text-primary'
             : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -167,7 +169,7 @@ export function CheckinTabBar({
         href={selfHref}
         data-testid="checkin-tab-autocredenciamento"
         aria-current={activeTab === 'autocredenciamento' ? 'page' : undefined}
-        className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium transition ${
+        className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium transition ${
           activeTab === 'autocredenciamento'
             ? 'border-primary bg-primary/10 text-primary'
             : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -178,7 +180,7 @@ export function CheckinTabBar({
         <Badge tone={selfCheckinEnabled ? 'success' : 'neutral'}>
           {selfCheckinEnabled
             ? activePointsCount > 0
-              ? `${activePointsCount} ativo(s)`
+              ? pluralPt(activePointsCount, 'ativo', 'ativos')
               : 'Ativo'
             : 'Desativado'}
         </Badge>

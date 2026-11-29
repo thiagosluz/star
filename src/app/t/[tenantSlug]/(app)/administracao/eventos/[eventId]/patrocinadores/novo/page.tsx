@@ -6,6 +6,7 @@ import { requirePagePermission } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { pluralPt } from '@/domain/shared/text-rules';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
 import { listSponsorBoard, listSponsorCandidates } from '@/lib/admin/sponsor-service';
 import { AdminForm, CheckboxField, Field, SelectField } from '@/components/admin/admin-form';
@@ -55,7 +56,7 @@ export default async function NewSponsorPage({
     { value: '', label: 'Sem cota (aparece em "Patrocinadores")' },
     ...board.tiers.map((tier) => ({
       value: tier.id,
-      label: `${tier.name}${tier.remaining === null ? '' : ` — ${tier.remaining} vaga(s)`}`,
+      label: `${tier.name}${tier.remaining === null ? '' : ` — ${pluralPt(tier.remaining, 'vaga', 'vagas')}`}`,
     })),
   ];
 
@@ -71,7 +72,7 @@ export default async function NewSponsorPage({
       value: candidate.sponsorId,
       label: candidate.alreadyInEvent
         ? `${candidate.name} (já está neste evento)`
-        : `${candidate.name}${candidate.tierName ? ` — ${candidate.tierName}` : ''} · ${candidate.events.length} evento(s)`,
+        : `${candidate.name}${candidate.tierName ? ` — ${candidate.tierName}` : ''} · ${pluralPt(candidate.events.length, 'evento', 'eventos')}`,
     })),
   ];
 

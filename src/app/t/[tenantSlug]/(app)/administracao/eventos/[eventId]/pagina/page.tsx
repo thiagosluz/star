@@ -1,6 +1,16 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Eye, EyeOff, LayoutTemplate } from 'lucide-react';
+import {
+  ExternalLink,
+  Eye,
+  EyeOff,
+  Globe,
+  Handshake,
+  History,
+  ImageIcon,
+  Layers,
+  LayoutTemplate,
+} from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
@@ -18,7 +28,12 @@ import {
   type PageBlockType,
 } from '@/domain/events/landing-page';
 import { formatZonedDateTime } from '@/domain/events/scheduling-rules';
-import { toDatetimeLocalInput as toLocalInput } from '@/domain/shared/date-format';
+import {
+  formatDateTimePtBr,
+  formatShortDatePtBr,
+  toDatetimeLocalInput as toLocalInput,
+} from '@/domain/shared/date-format';
+import { pluralPt } from '@/domain/shared/text-rules';
 import { AdminForm, CheckboxField, Field, SelectField } from '@/components/admin/admin-form';
 import { InlineActionForm } from '@/components/admin/inline-action-form';
 import { LandingThemeFields } from '@/components/admin/landing-theme-fields';
@@ -38,7 +53,7 @@ import {
   seedRecommendedBlocksAction,
   updateBlockAction,
 } from '@/app/actions/landing-actions';
-import { PageHeader } from '@/components/ui';
+import { Badge, PageHeader, type BadgeTone } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 
 export const metadata = { title: 'Página pública do evento' };
@@ -95,13 +110,13 @@ export default async function EventLandingPageEditor({
 
   const tierOptions = (board?.tiers ?? []).map((tier) => ({
     value: tier.id,
-    label: `${tier.name} (${tier.sponsorCount} patrocinador(es))`,
+    label: `${tier.name} (${pluralPt(tier.sponsorCount, 'patrocinador', 'patrocinadores')})`,
   }));
 
   /** Equipes do evento, para o filtro do bloco de equipe (FASE 45). */
   const teamOptions = (await listEventTeamOptions(tenantId, eventId)).map((team) => ({
     value: team.id,
-    label: `${team.name} (${team.memberCount} pessoa(s))`,
+    label: `${team.name} (${pluralPt(team.memberCount, 'pessoa', 'pessoas')})`,
   }));
 
   /**
@@ -120,11 +135,20 @@ export default async function EventLandingPageEditor({
 
   const page = landing.page;
 
+  const publicationTone: BadgeTone = !page
+    ? 'neutral'
+    : page.publicationState === 'PUBLISHED'
+      ? 'success'
+      : page.publicationState === 'SCHEDULED'
+        ? 'warning'
+        : 'neutral';
+
   return (
-    <main className="max-w-4xl space-y-8">
+    <main id="topo" className="mx-auto max-w-5xl space-y-8">
       <PageHeader
         title="Página pública"
         eyebrow={TENANT_NAV_GROUPS.operacao}
+        icon={<Globe className="size-6 text-primary" aria-hidden />}
         descriptionTestId="landing-status"
         description={
           page
@@ -142,7 +166,7 @@ export default async function EventLandingPageEditor({
           { label: 'Página pública' },
         ]}
         actions={
-          <>
+          <div className="flex flex-wrap items-center gap-2">
             {/*
               A pré-visualização vem ANTES do link público de propósito: é o que o
               organizador precisa enquanto monta (FASE 23, item E9). Sem ela, a única
@@ -151,36 +175,81 @@ export default async function EventLandingPageEditor({
             */}
             <Link
               href={tenantPath(tenantSlug, `/administracao/eventos/${eventId}/pagina/previa`)}
-              className="font-medium underline underline-offset-4"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
               data-testid="preview-page"
             >
-              Pré-visualizar →
+              <Eye className="size-3.5" aria-hidden />
+              Pré-visualizar
             </Link>
             <Link
               href={tenantPath(tenantSlug, `/eventos/${landing.eventSlug}`)}
               target="_blank"
-              className="underline underline-offset-4"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground shadow-sm transition-colors hover:bg-muted"
               data-testid="view-public-page"
             >
-              Ver página pública →
+              <ExternalLink className="size-3.5" aria-hidden />
+              Ver página pública
             </Link>
             <Link
               href={tenantPath(tenantSlug, `/administracao/eventos/${eventId}/patrocinadores`)}
-              className="underline underline-offset-4"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground shadow-sm transition-colors hover:bg-muted"
               data-testid="sponsors-link"
             >
-              Patrocinadores →
+              <Handshake className="size-3.5" aria-hidden />
+              Patrocinadores
             </Link>
             <Link
               href={tenantPath(tenantSlug, `/administracao/eventos/${eventId}/pagina/midia`)}
-              className="underline underline-offset-4"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground shadow-sm transition-colors hover:bg-muted"
               data-testid="media-link"
             >
-              Biblioteca de mídia ({library.assets.length}) →
+              <ImageIcon className="size-3.5" aria-hidden />
+              Biblioteca de mídia ({library.assets.length})
             </Link>
-          </>
+          </div>
         }
       />
+
+      {page ? (
+        <nav
+          aria-label="Seções do editor"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm"
+        >
+          <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+            <a
+              href="#publicacao"
+              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1 text-foreground transition-colors hover:bg-muted"
+            >
+              <LayoutTemplate className="size-3.5 text-muted-foreground" aria-hidden />
+              Publicação e aparência
+            </a>
+            <a
+              href="#midia"
+              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1 text-foreground transition-colors hover:bg-muted"
+            >
+              <ImageIcon className="size-3.5 text-muted-foreground" aria-hidden />
+              Capa e logotipo
+            </a>
+            <a
+              href="#blocos"
+              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1 text-foreground transition-colors hover:bg-muted"
+            >
+              <Layers className="size-3.5 text-muted-foreground" aria-hidden />
+              Blocos ({page.blocks.length}/{MAX_PAGE_BLOCKS})
+            </a>
+            <a
+              href="#versoes"
+              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1 text-foreground transition-colors hover:bg-muted"
+            >
+              <History className="size-3.5 text-muted-foreground" aria-hidden />
+              Versões ({history?.versions.length ?? 0})
+            </a>
+          </div>
+          <Badge tone={publicationTone} size="sm" withDot>
+            {PUBLICATION_STATE_LABELS[page.publicationState]}
+          </Badge>
+        </nav>
+      ) : null}
 
       {/* ── Sem página: criar ─────────────────────────────────────────────── */}
       {!page ? (
@@ -200,7 +269,8 @@ export default async function EventLandingPageEditor({
         <>
           {/* ── Publicação, SEO e aparência ──────────────────────────────── */}
           <details
-            className="rounded-xl border border-border bg-card p-5"
+            id="publicacao"
+            className="scroll-mt-6 rounded-xl border border-border bg-card p-5 shadow-sm"
             data-testid="page-settings"
             open
           >
@@ -305,37 +375,60 @@ export default async function EventLandingPageEditor({
           </details>
 
           {/* ── Imagem de capa e logotipo ────────────────────────────────── */}
-          <details className="rounded-xl border border-border bg-card p-5" data-testid="page-assets">
-            <summary className="cursor-pointer text-base font-semibold">Imagem de capa e logotipo</summary>
-            <div className="space-y-4 pt-4">
-              <AssetUploader
-                tenantSlug={tenantSlug}
-                eventId={eventId}
-                target="COVER"
-                currentUrl={landing.coverImageUrl}
-                requestUploadAction={requestAssetUploadAction}
-                confirmUploadAction={confirmAssetUploadAction}
-              />
-              <AssetUploader
-                tenantSlug={tenantSlug}
-                eventId={eventId}
-                target="LOGO"
-                currentUrl={landing.logoUrl}
-                requestUploadAction={requestAssetUploadAction}
-                confirmUploadAction={confirmAssetUploadAction}
-              />
+          <details
+            id="midia"
+            className="scroll-mt-6 rounded-xl border border-border bg-card p-5 shadow-sm"
+            data-testid="page-assets"
+          >
+            <summary className="cursor-pointer text-base font-semibold">
+              <ImageIcon className="mr-2 inline size-4" aria-hidden />
+              Imagem de capa e logotipo
+            </summary>
+            <div className="grid gap-4 pt-4 md:grid-cols-2">
+              <div className="rounded-lg border border-border bg-surface-low/40 p-4">
+                <AssetUploader
+                  tenantSlug={tenantSlug}
+                  eventId={eventId}
+                  target="COVER"
+                  currentUrl={landing.coverImageUrl}
+                  requestUploadAction={requestAssetUploadAction}
+                  confirmUploadAction={confirmAssetUploadAction}
+                />
+              </div>
+              <div className="rounded-lg border border-border bg-surface-low/40 p-4">
+                <AssetUploader
+                  tenantSlug={tenantSlug}
+                  eventId={eventId}
+                  target="LOGO"
+                  currentUrl={landing.logoUrl}
+                  requestUploadAction={requestAssetUploadAction}
+                  confirmUploadAction={confirmAssetUploadAction}
+                />
+              </div>
             </div>
           </details>
 
           {/* ── Blocos ───────────────────────────────────────────────────── */}
-          <section className="space-y-4 rounded-xl border border-border bg-card p-5" data-testid="block-editor">
+          <section
+            id="blocos"
+            className="scroll-mt-6 space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm"
+            data-testid="block-editor"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-semibold">
-                Blocos ({page.blocks.length}/{MAX_PAGE_BLOCKS})
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                A ordem abaixo é a ordem em que os blocos aparecem na página.
-              </p>
+              <div>
+                <h2 className="text-base font-semibold">
+                  Blocos ({page.blocks.length}/{MAX_PAGE_BLOCKS})
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  A ordem abaixo é a ordem em que os blocos aparecem na página.
+                </p>
+              </div>
+              <a
+                href="#topo"
+                className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+              >
+                Ir para o topo ↑
+              </a>
             </div>
 
             {page.blocks.length === 0 ? (
@@ -511,8 +604,13 @@ export default async function EventLandingPageEditor({
           </section>
 
           {/* ── Histórico de versões (FASE 23, item E12) ─────────────────── */}
-          <details className="rounded-xl border border-border bg-card p-5" data-testid="version-history">
+          <details
+            id="versoes"
+            className="scroll-mt-6 rounded-xl border border-border bg-card p-5 shadow-sm"
+            data-testid="version-history"
+          >
             <summary className="cursor-pointer text-base font-semibold">
+              <History className="mr-2 inline size-4" aria-hidden />
               Histórico de versões ({history?.versions.length ?? 0}/{history?.max ?? 20})
             </summary>
 
@@ -545,15 +643,12 @@ export default async function EventLandingPageEditor({
                           ) : null}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {version.createdAt.toLocaleString('pt-BR', {
-                            dateStyle: 'short',
-                            timeStyle: 'short',
-                          })}
+                          {formatDateTimePtBr(version.createdAt)}
                           {version.actorName ? ` · ${version.actorName}` : ''} ·{' '}
-                          {version.blockCount} bloco(s)
+                          {pluralPt(version.blockCount, 'bloco', 'blocos')}
                           {version.isPublished ? ' · publicada' : ''}
                           {!version.isPublished && version.publishAt
-                            ? ` · agendada para ${version.publishAt.toLocaleDateString('pt-BR')}`
+                            ? ` · agendada para ${formatShortDatePtBr(version.publishAt)}`
                             : ''}
                         </p>
                       </div>

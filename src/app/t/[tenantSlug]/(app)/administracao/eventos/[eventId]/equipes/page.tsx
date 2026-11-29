@@ -1,20 +1,30 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Crown, Users } from 'lucide-react';
+import { Crown, MailPlus, Users } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS, roleLabel } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { formatDateTimePtBr } from '@/domain/shared/date-format';
+import { pluralPt } from '@/domain/shared/text-rules';
 import {
   EVENT_ASSIGNABLE_ROLES,
   EVENT_ROLE_DESCRIPTIONS,
 } from '@/domain/tenancy/event-role-rules';
+import {
+  invitableEventRoles,
+  invitationConsequence,
+} from '@/domain/communication/invitation-rules';
+import { invitationRoleLabel } from '@/domain/communication/email-rules';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
 import { listEventMemberRoles } from '@/lib/admin/event-role-service';
+import { listInvitations } from '@/lib/communication/invitation-service';
 import { loadDemandBoard } from '@/lib/events/demand-service';
 import { EventMemberRolesPanel } from '@/components/admin/event-member-roles-panel';
+import { InviteMemberForm } from '@/components/communication/invite-member-form';
+import { InvitationActions } from '@/components/communication/invitation-actions';
 import { InlineActionForm } from '@/components/admin/inline-action-form';
 import {
   createTeamAction,
@@ -22,7 +32,7 @@ import {
   setTeamMembersAction,
 } from '@/app/actions/demand-actions';
 import { moveTeamOrderAction } from '@/app/actions/team-order-actions';
-import { PageHeader } from '@/components/ui';
+import { Badge, Card, PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 
 export const metadata = { title: 'Equipes do evento' };
@@ -87,10 +97,12 @@ export default async function EventTeamsPage({
     can(principal, PERMISSIONS.DEMAND_TEAM_MANAGE, { scope: 'EVENT', eventId }) ||
     can(principal, PERMISSIONS.DEMAND_TEAM_MANAGE, { scope: 'TENANT' });
   const canAssignEventRoles = can(principal, PERMISSIONS.TENANT_ROLE_ASSIGN, { scope: 'TENANT' });
+  const canInviteMembers = can(principal, PERMISSIONS.TENANT_MEMBER_INVITE, { scope: 'TENANT' });
 
-  const [result, eventMembers] = await Promise.all([
+  const [result, eventMembers, eventInvitations] = await Promise.all([
     loadDemandBoard({ tenantId, eventId }),
     listEventMemberRoles({ tenantId, eventId }),
+    canInviteMembers ? listInvitations({ tenantId, eventId, limit: 50 }) : Promise.resolve([]),
   ]);
   if (!result.ok) notFound();
 
@@ -100,9 +112,14 @@ export default async function EventTeamsPage({
     label: roleLabel(role),
     description: EVENT_ROLE_DESCRIPTIONS[role],
   }));
+  const eventInvitableRoleOptions = invitableEventRoles().map((role) => ({
+    value: role,
+    label: invitationRoleLabel(role),
+    consequence: invitationConsequence(role, event.title),
+  }));
 
   return (
-    <main className="max-w-5xl space-y-6">
+    <main className="mx-auto max-w-5xl space-y-6">
       <PageHeader
         title="Equipes e acessos do evento"
         eyebrow={TENANT_NAV_GROUPS.operacao}
@@ -133,6 +150,81 @@ export default async function EventTeamsPage({
         options={eventRoleOptions}
         canAssign={canAssignEventRoles}
       />
+
+      {canInviteMembers ? (
+        <section className="space-y-4" data-testid="event-invitations-section">
+          <header className="space-y-1">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
+              <MailPlus className="size-4 text-primary" aria-hidden />
+              Convidar pessoa externa para este evento
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Para voluntários, equipe de operação ou revisores que ainda não têm conta nesta
+              instituição. No aceite, a pessoa recebe acesso <strong>restrito a este evento</strong>.
+            </p>
+          </header>
+
+          <Card>
+            <div className="p-5">
+              <InviteMemberForm
+                tenantSlug={tenantSlug}
+                eventId={eventId}
+                eventTitle={event.title}
+                roles={eventInvitableRoleOptions}
+              />
+            </div>
+          </Card>
+
+          {eventInvitations.length > 0 ? (
+            <Card className="overflow-hidden">
+              <ul className="divide-y divide-border" data-testid="event-invitation-list">
+                {eventInvitations.map((invitation) => (
+                  <li
+                    key={invitation.id}
+                    data-invitation-id={invitation.id}
+                    data-state={invitation.state}
+                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="flex flex-wrap items-center gap-2 font-medium text-foreground">
+                        <span>{invitation.email}</span>
+                        <Badge tone="info" size="sm">
+                          {invitation.roleLabel}
+                        </Badge>
+                        <Badge
+                          tone={
+                            invitation.state === 'ACCEPTED'
+                              ? 'success'
+                              : invitation.state === 'PENDING'
+                                ? 'primary'
+                                : 'neutral'
+                          }
+                          size="sm"
+                        >
+                          {invitation.stateLabel}
+                        </Badge>
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Válido até {formatDateTimePtBr(invitation.expiresAt)}
+                        {invitation.invitedByName ? ` · convidado por ${invitation.invitedByName}` : ''}
+                      </p>
+                    </div>
+
+                    {invitation.state === 'PENDING' ? (
+                      <InvitationActions
+                        tenantSlug={tenantSlug}
+                        invitationId={invitation.id}
+                        email={invitation.email}
+                        canRevoke
+                      />
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ) : null}
+        </section>
+      ) : null}
 
       <section className="space-y-4">
         <header className="space-y-1">
@@ -171,7 +263,7 @@ export default async function EventTeamsPage({
                     ) : (
                       'sem líder definido'
                     )}{' '}
-                    · {team.openDemands} demanda(s) em aberto ·{' '}
+                    · {pluralPt(team.openDemands, 'demanda', 'demandas')} em aberto ·{' '}
                     {team.displayOrder > 0 ? `${index + 1}º na vitrine` : 'sem ordem definida'}
                   </p>
                   {team.description ? (

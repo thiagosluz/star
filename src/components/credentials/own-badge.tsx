@@ -5,6 +5,7 @@ import { useFormStatus } from 'react-dom';
 import { Loader2, Printer, TriangleAlert } from 'lucide-react';
 
 import { Badge, type BadgeTone } from '@/components/ui/badge';
+import { pluralPt } from '@/domain/shared/text-rules';
 import type { CredentialActionState } from '@/app/actions/credential-actions';
 
 /**
@@ -41,7 +42,7 @@ function GenerateButton() {
       type="submit"
       disabled={pending}
       data-testid="own-badge-generate"
-      className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
+      className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-60 sm:w-auto"
     >
       {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
       {pending ? 'Gerando…' : 'Gerar meu crachá'}
@@ -125,7 +126,7 @@ export function OwnBadge({
            * e sem dependência de biblioteca no cliente.
            */}
           <div
-            className="mx-auto w-fit rounded-lg bg-white p-3"
+            className="mx-auto w-fit max-w-full overflow-x-auto rounded-lg bg-white p-3"
             data-testid="own-badge-qr"
             dangerouslySetInnerHTML={{ __html: qrSvg }}
           />
@@ -155,7 +156,7 @@ export function OwnBadge({
         <div className="rounded-lg border border-border bg-surface-low p-3">
           <dt className="text-xs text-muted-foreground">Presença registrada</dt>
           <dd className="font-medium">
-            {attendedActivities} atividade(s) · {minutesAttended} min
+            {pluralPt(attendedActivities, 'atividade', 'atividades')} · {minutesAttended} min
           </dd>
         </div>
       </dl>
@@ -195,9 +196,9 @@ export function OwnBadge({
         type="button"
         onClick={() => window.print()}
         data-testid="own-badge-print"
-        className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted"
+        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-border bg-card px-4 py-2 text-sm font-medium transition hover:bg-muted sm:w-auto"
       >
-        <Printer className="size-3.5" aria-hidden />
+        <Printer className="size-4" aria-hidden />
         Imprimir esta tela
       </button>
     </section>

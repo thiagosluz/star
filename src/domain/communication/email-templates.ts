@@ -60,11 +60,12 @@ export interface EmailPayloads {
     expiresInHours: number;
   };
 
-  /** D2 — convite para entrar na equipe da instituição. */
+  /** D2 — convite para entrar na equipe da instituição (ou de um evento específico na FASE 144). */
   MEMBER_INVITATION: {
     recipientName: string | null;
     tenantName: string;
     roleLabel: string;
+    eventTitle?: string | null;
     inviterName: string | null;
     message: string | null;
     inviteUrl: string;
@@ -668,23 +669,33 @@ export function renderEmail<K extends EmailTemplateKey>(
     case 'MEMBER_INVITATION': {
       const data = payload as EmailPayloads['MEMBER_INVITATION'];
       const inviter = data.inviterName ? `${data.inviterName} convidou você` : 'Você foi convidado(a)';
+      const scopeLabel = data.eventTitle
+        ? `o evento “${data.eventTitle}” (${data.tenantName})`
+        : `a equipe de ${data.tenantName}`;
       return {
         subject: data.isReminder
-          ? `Lembrete: convite para a equipe de ${data.tenantName}`
-          : `${inviter} para a equipe de ${data.tenantName}`,
+          ? `Lembrete: convite para ${scopeLabel}`
+          : `${inviter} para ${scopeLabel}`,
         html: renderLayout({
           brandName: data.tenantName,
-          preheader: `Convite para integrar a equipe como ${data.roleLabel}.`,
-          title: `Convite para a equipe de ${data.tenantName}`,
+          preheader: data.eventTitle
+            ? `Convite para atuar em ${data.eventTitle} como ${data.roleLabel}.`
+            : `Convite para integrar a equipe como ${data.roleLabel}.`,
+          title: data.eventTitle
+            ? `Convite para a equipe de ${data.eventTitle}`
+            : `Convite para a equipe de ${data.tenantName}`,
           paragraphs: [
             paragraph(greeting(data.recipientName)),
             paragraph(
-              `${inviter} para integrar a equipe de ${data.tenantName} na Koveno, com o papel de ${data.roleLabel}. O acesso é liberado quando você aceitar o convite.`,
+              data.eventTitle
+                ? `${inviter} para atuar no evento “${data.eventTitle}” (${data.tenantName}) na Koveno, com o papel de ${data.roleLabel}. O acesso é restrito a este evento e liberado quando você aceitar o convite.`
+                : `${inviter} para integrar a equipe de ${data.tenantName} na Koveno, com o papel de ${data.roleLabel}. O acesso é liberado quando você aceitar o convite.`,
             ),
             ...(data.message ? [paragraph(`Recado de quem convidou: “${data.message}”`)] : []),
           ],
           details: [
             { label: 'Instituição', value: escapeHtml(data.tenantName) },
+            ...(data.eventTitle ? [{ label: 'Evento', value: escapeHtml(data.eventTitle) }] : []),
             { label: 'Papel', value: escapeHtml(data.roleLabel) },
           ],
           callToAction: { label: 'Aceitar convite', url: data.inviteUrl },
@@ -695,7 +706,9 @@ export function renderEmail<K extends EmailTemplateKey>(
         text: [
           greeting(data.recipientName),
           '',
-          `${inviter} para integrar a equipe de ${data.tenantName} como ${data.roleLabel}.`,
+          data.eventTitle
+            ? `${inviter} para atuar no evento “${data.eventTitle}” (${data.tenantName}) como ${data.roleLabel} (acesso restrito a este evento).`
+            : `${inviter} para integrar a equipe de ${data.tenantName} como ${data.roleLabel}.`,
           ...(data.message ? ['', `Recado: “${data.message}”`] : []),
           '',
           'Aceite neste endereço:',

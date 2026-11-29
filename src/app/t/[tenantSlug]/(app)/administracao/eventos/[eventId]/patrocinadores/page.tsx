@@ -6,6 +6,8 @@ import { requirePagePermission } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { formatShortDatePtBr } from '@/domain/shared/date-format';
+import { pluralPt } from '@/domain/shared/text-rules';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
 import { withTenant } from '@/lib/db/tenant-client';
 import { listSponsorBoard } from '@/lib/admin/sponsor-service';
@@ -176,8 +178,9 @@ export default async function EventSponsorsPage({
         descriptionTestId="sponsor-status"
         description={
           <>
-            {board.sponsors.length} cadastrado(s) · {board.publicCount} visível(is) na página pública ·{' '}
-            {board.tiers.length} cota(s)
+            {pluralPt(board.sponsors.length, 'cadastrado', 'cadastrados')} ·{' '}
+            {pluralPt(board.publicCount, 'visível', 'visíveis')} na página pública ·{' '}
+            {pluralPt(board.tiers.length, 'cota', 'cotas')}
           </>
         }
         actions={
@@ -326,7 +329,7 @@ export default async function EventSponsorsPage({
                             <p className={CONTRACT_TONE[sponsor.contractState]}>
                               {sponsor.contractStateLabel}
                               {sponsor.contractEnd
-                                ? ` · até ${sponsor.contractEnd.toLocaleDateString('pt-BR')}`
+                                ? ` · até ${formatShortDatePtBr(sponsor.contractEnd)}`
                                 : ''}
                             </p>
                           </div>
@@ -516,11 +519,13 @@ export default async function EventSponsorsPage({
                           </span>
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {tier.sponsorCount} patrocinador(es) ·{' '}
+                          {pluralPt(tier.sponsorCount, 'patrocinador', 'patrocinadores')} ·{' '}
                           {tier.maxSponsors === 0
                             ? 'vagas ilimitadas'
                             : `limite ${tier.maxSponsors}${
-                                tier.remaining !== null ? ` (${tier.remaining} livre(s))` : ''
+                                tier.remaining !== null
+                                  ? ` (${pluralPt(tier.remaining, 'livre', 'livres')})`
+                                  : ''
                               }`}{' '}
                           ·{' '}
                           {tier.priceCents > 0

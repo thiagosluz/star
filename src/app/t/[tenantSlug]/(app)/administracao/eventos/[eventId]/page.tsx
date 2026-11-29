@@ -27,6 +27,7 @@ import {
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
+import { pluralPt } from '@/domain/shared/text-rules';
 import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import {
@@ -391,8 +392,9 @@ export default async function AdminEventDetailPage({
         description={
           <>
             {formatEventPeriod(event, event.timezone)} ·{' '}
-            {event.registrationCount} inscrição(ões) · {event.activityCount} atividade(s) ·{' '}
-            {event.trackCount} trilha(s)
+            {pluralPt(event.registrationCount, 'inscrição', 'inscrições')} ·{' '}
+            {pluralPt(event.activityCount, 'atividade', 'atividades')} ·{' '}
+            {pluralPt(event.trackCount, 'trilha', 'trilhas')}
           </>
         }
         breadcrumbs={[

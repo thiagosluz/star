@@ -6,6 +6,7 @@ import { requirePagePermission } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { pluralPt } from '@/domain/shared/text-rules';
 import { withTenant } from '@/lib/db/tenant-client';
 import {
   getMissionForEdit,
@@ -116,8 +117,9 @@ export default async function EditarMissaoPage({
             Definição da missão
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            O progresso de quem já completou ou resgatou a missão ({mission.completions}{' '}
-            conclusão(ões) · {mission.claims} resgate(s)) é preservado.
+            O progresso de quem já completou ou resgatou a missão (
+            {pluralPt(mission.completions, 'conclusão', 'conclusões')} ·{' '}
+            {pluralPt(mission.claims, 'resgate', 'resgates')}) é preservado.
           </p>
         </div>
 

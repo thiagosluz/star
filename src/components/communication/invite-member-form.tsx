@@ -49,9 +49,13 @@ function SubmitButton() {
 export function InviteMemberForm({
   tenantSlug,
   roles,
+  eventId,
+  eventTitle,
 }: {
   tenantSlug: string;
   roles: readonly { value: string; label: string; consequence: string }[];
+  eventId?: string;
+  eventTitle?: string;
 }) {
   const [email, setEmail] = useState('');
   const [role, setRole] = useState(roles[0]?.value ?? 'STAFF');
@@ -75,15 +79,18 @@ export function InviteMemberForm({
 
   const selected = roles.find((entry) => entry.value === role);
   const roleHint = selected ? `Ao aceitar, terá ${selected.consequence}.` : undefined;
-  const emailHint = 'O convite vale para a conta criada com este endereço.';
+  const emailHint = eventTitle
+    ? `O acesso nasce no aceite, restrito ao evento “${eventTitle}”.`
+    : 'O convite vale para a conta criada com este endereço.';
   const messageHint = 'Aparece no e-mail e na página de aceite.';
 
   const inviteUrl = typeof state.data?.inviteUrl === 'string' ? state.data.inviteUrl : null;
 
   return (
-    <div className="space-y-4" data-testid="invite-member-form">
+    <div className="space-y-4" data-testid={eventId ? 'event-invite-member-form' : 'invite-member-form'}>
       <form action={formAction} className="space-y-4">
         <input type="hidden" name="tenantSlug" value={tenantSlug} />
+        {eventId ? <input type="hidden" name="eventId" value={eventId} /> : null}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field name="email" label="E-mail da pessoa" hint={emailHint}>
@@ -98,7 +105,7 @@ export function InviteMemberForm({
             />
           </Field>
 
-          <Field name="role" label="Papel na instituição" hint={roleHint}>
+          <Field name="role" label={eventId ? 'Papel neste evento' : 'Papel na instituição'} hint={roleHint}>
             <Select
               {...fieldAria('role', { hint: roleHint })}
               value={role}

@@ -14,6 +14,11 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import { ROLE_KEYS, type RoleKey, type RoleScope, roleAllowedInScope } from '@/domain/rbac/permissions';
+import {
+  EVENT_ASSIGNABLE_ROLES,
+  isEventAssignableRole,
+  type EventAssignableRole,
+} from '@/domain/tenancy/event-role-rules';
 import { normalizeEmailAddress } from './email-rules';
 
 /** Validade do convite. Curto o bastante para não virar credencial esquecida. */
@@ -74,7 +79,7 @@ export type AcceptVerdict =
  * logada.
  */
 export function evaluateAcceptance(input: {
-  invitation: InvitationRecord & { email: string };
+  invitation: InvitationRecord & { email: string; eventId?: string | null };
   now: Date;
   userEmail: string;
   /** Já existe vínculo ATIVO desta pessoa com a instituição? */
@@ -115,7 +120,8 @@ export function evaluateAcceptance(input: {
     };
   }
 
-  if (input.alreadyMember) {
+  // Convite de evento pode ser aceito por quem já é membro ativo (concede apenas o papel no evento).
+  if (input.alreadyMember && !input.invitation.eventId) {
     return {
       ok: false,
       code: 'ALREADY_MEMBER',
@@ -152,31 +158,55 @@ export function isInvitableRole(role: string): role is RoleKey {
   return invitableRoles().includes(role as RoleKey);
 }
 
+/**
+ * Papéis que podem ser convidados diretamente para UM evento (`scope = 'EVENT'`).
+ * Espelha `EVENT_ASSIGNABLE_ROLES` (FASE 142 · ADR-541).
+ */
+export function invitableEventRoles(): readonly EventAssignableRole[] {
+  return EVENT_ASSIGNABLE_ROLES;
+}
+
+export function isInvitableEventRole(role: string): role is EventAssignableRole {
+  return isEventAssignableRole(role);
+}
+
 /** Momento de vencimento de um convite criado agora. */
 export function invitationExpiry(now: Date, days: number = INVITATION_TTL_DAYS): Date {
   return new Date(now.getTime() + days * 24 * 60 * 60 * 1_000);
 }
 
 /** Texto do que acontece ao aceitar — usado na tela e no e-mail. */
-export function invitationConsequence(role: string): string {
-  switch (role) {
-    case 'ADMIN':
-      return 'acesso administrativo completo da instituição, exceto exclusão e cobrança';
-    case 'ORGANIZER':
-      return 'criação e operação de eventos, incluindo a programação e o credenciamento';
-    case 'CHAIR':
-      return 'coordenação científica: trilhas, distribuição de avaliações e decisões';
-    case 'REVIEWER':
-      return 'avaliação dos trabalhos atribuídos a você';
-    case 'FINANCE':
-      return 'patrocínios e relatórios financeiros da instituição';
-    case 'SPEAKER':
-      return 'gestão do próprio perfil de palestrante e dos materiais';
-    case 'STAFF':
-      return 'credenciamento e operação do dia do evento';
-    case 'SPONSOR':
-      return 'acompanhamento do patrocínio';
-    default:
-      return 'participação nos eventos da instituição';
+export function invitationConsequence(role: string, eventTitle?: string | null): string {
+  const base = (() => {
+    switch (role) {
+      case 'ADMIN':
+        return 'acesso administrativo completo da instituição, exceto exclusão e cobrança';
+      case 'ORGANIZER':
+        return eventTitle
+          ? 'operação do evento, incluindo programação, salas e credenciamento'
+          : 'criação e operação de eventos, incluindo a programação e o credenciamento';
+      case 'CHAIR':
+        return 'coordenação científica: trilhas, distribuição de avaliações e decisões';
+      case 'REVIEWER':
+        return 'avaliação dos trabalhos atribuídos a você';
+      case 'FINANCE':
+        return eventTitle
+          ? 'lançamentos, fontes de recurso e relatórios financeiros do evento'
+          : 'patrocínios e relatórios financeiros da instituição';
+      case 'SPEAKER':
+        return 'gestão do próprio perfil de palestrante e dos materiais';
+      case 'STAFF':
+        return 'credenciamento e operação do dia do evento';
+      case 'SPONSOR':
+        return 'acompanhamento do patrocínio';
+      default:
+        return 'participação nos eventos da instituição';
+    }
+  })();
+
+  if (eventTitle) {
+    return `${base} — acesso restrito ao evento “${eventTitle}”`;
   }
+
+  return base;
 }

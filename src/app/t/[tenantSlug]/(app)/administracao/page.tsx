@@ -26,6 +26,8 @@ import {
 } from '@/domain/admin/audit-presentation-rules';
 import { storageUsage } from '@/lib/storage/storage-quota';
 import { formatBytes } from '@/domain/events/image-rules';
+import { formatDateTimePtBr } from '@/domain/shared/date-format';
+import { pluralPt } from '@/domain/shared/text-rules';
 import { quotaUsageLabel } from '@/domain/platform/platform-rules';
 import {
   Alert,
@@ -93,7 +95,7 @@ export default async function AdminHomePage({
       description: 'Criar e editar eventos, programar atividades, salas e trilhas da chamada de trabalhos.',
       icon: CalendarCog,
       permission: PERMISSIONS.EVENT_UPDATE,
-      metric: `${overview.events} evento(s) · ${overview.activities} atividade(s)`,
+      metric: `${pluralPt(overview.events, 'evento', 'eventos')} · ${pluralPt(overview.activities, 'atividade', 'atividades')}`,
     },
     {
       href: '/administracao/cartas',
@@ -101,7 +103,7 @@ export default async function AdminHomePage({
       description: 'Catálogo com raridade, paleta, arte, gatilho e tiragem.',
       icon: Layers,
       permission: PERMISSIONS.CARD_TEMPLATE_MANAGE,
-      metric: `${overview.cards} carta(s)`,
+      metric: pluralPt(overview.cards, 'carta', 'cartas'),
     },
     {
       href: '/administracao/missoes',
@@ -109,7 +111,7 @@ export default async function AdminHomePage({
       description: 'Metas que geram XP e cartas, com janela de validade e recompensa.',
       icon: ListChecks,
       permission: PERMISSIONS.TASK_MANAGE,
-      metric: `${overview.missions} missão(ões)`,
+      metric: pluralPt(overview.missions, 'missão', 'missões'),
     },
     {
       href: '/administracao/certificados',
@@ -117,7 +119,7 @@ export default async function AdminHomePage({
       description: 'Acompanhar emissões, reprocessar falhas e revogar documentos.',
       icon: FileBadge,
       permission: PERMISSIONS.CERTIFICATE_ISSUE,
-      metric: `${overview.certificates} certificado(s)`,
+      metric: pluralPt(overview.certificates, 'certificado', 'certificados'),
     },
     {
       // FASE 40: sem esta linha, o editor visual só existia por endereço digitado —
@@ -129,7 +131,7 @@ export default async function AdminHomePage({
         'Arte de fundo, variáveis e posicionamento do documento padrão — o desenho do EVENTO fica dentro do evento.',
       icon: Palette,
       permission: PERMISSIONS.EVENT_MANAGE,
-      metric: `${overview.certificateTemplates} modelo(s)`,
+      metric: pluralPt(overview.certificateTemplates, 'modelo', 'modelos'),
     },
     {
       href: '/credenciamento',
@@ -137,7 +139,7 @@ export default async function AdminHomePage({
       description: 'Check-in por crachá (leitor de QR) e por busca, com registro de saída.',
       icon: Ticket,
       permission: PERMISSIONS.REGISTRATION_CHECKIN,
-      metric: `${overview.attendees} presença(s) registrada(s)`,
+      metric: pluralPt(overview.attendees, 'presença registrada', 'presenças registradas'),
     },
     {
       // FASE 14: quem responde pela instituição e quem é público do evento. A tela
@@ -152,7 +154,7 @@ export default async function AdminHomePage({
       description: 'Membros da equipe com seus papéis, público dos eventos e uso da quota do plano.',
       icon: Users,
       permission: PERMISSIONS.TENANT_MEMBER_INVITE,
-      metric: `${overview.members} membro(s) · ${overview.participants} participante(s)`,
+      metric: `${pluralPt(overview.members, 'membro', 'membros')} · ${pluralPt(overview.participants, 'participante', 'participantes')}`,
     },
     {
       href: '/administracao/auditoria',
@@ -165,7 +167,7 @@ export default async function AdminHomePage({
   ].filter((area) => can(principal, area.permission, { scope: 'TENANT' }));
 
   return (
-    <main className="space-y-8">
+    <main className="mx-auto max-w-6xl space-y-8">
       <PageHeader
         title="Administração"
         eyebrow={TENANT_NAV_GROUPS.operacao}
@@ -323,11 +325,7 @@ export default async function AdminHomePage({
                         {auditEntityLabel(entry.entityType)}
                       </span>
                       <span className="text-xs text-muted-foreground">
-                        {entry.actorName ?? 'Sistema'} ·{' '}
-                        {entry.createdAt.toLocaleString('pt-BR', {
-                          dateStyle: 'short',
-                          timeStyle: 'short',
-                        })}
+                        {entry.actorName ?? 'Sistema'} · {formatDateTimePtBr(entry.createdAt)}
                       </span>
                     </p>
                     {fields.length > 0 ? (

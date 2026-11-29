@@ -4,6 +4,7 @@ import { Download, FileBadge, Palette, RefreshCw, ShieldAlert } from 'lucide-rea
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { pluralPt } from '@/domain/shared/text-rules';
 import { listCertificatesForAdmin } from '@/lib/admin/gamification-admin-service';
 import { listAdminEvents } from '@/lib/admin/catalog-service';
 import { AdminForm, Field } from '@/components/admin/admin-form';
@@ -74,7 +75,7 @@ export default async function AdminCertificatesPage({
         icon={<FileBadge className="size-6 text-primary" aria-hidden />}
         description={
           <>
-            {certificates.length} documento(s) listado(s)
+            {pluralPt(certificates.length, 'documento listado', 'documentos listados')}
             {failed.length > 0 ? ` · ${failed.length} com falha de geração` : ''}
           </>
         }
@@ -202,7 +203,8 @@ export default async function AdminCertificatesPage({
                     {certificate.workloadMinutes > 0 ? `${certificate.workloadMinutes} min` : 'sem carga horária'}
                   </p>
                   <p className="code-data text-muted-foreground">
-                    {certificate.validationCode} · {certificate.validationCount} validação(ões)
+                    {certificate.validationCode} ·{' '}
+                    {pluralPt(certificate.validationCount, 'validação', 'validações')}
                   </p>
                 </div>
 
@@ -247,7 +249,8 @@ export default async function AdminCertificatesPage({
               {certificate.failureReason ? (
                 <p className="flex items-start gap-1.5 rounded border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive">
                   <ShieldAlert className="mt-0.5 size-3 shrink-0" aria-hidden />
-                  Falha após {certificate.attempts} tentativa(s): {certificate.failureReason}
+                  Falha após {pluralPt(certificate.attempts, 'tentativa', 'tentativas')}:{' '}
+                  {certificate.failureReason}
                 </p>
               ) : null}
 

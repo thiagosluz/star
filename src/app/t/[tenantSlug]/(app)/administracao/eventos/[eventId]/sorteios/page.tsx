@@ -6,6 +6,7 @@ import { requirePagePermission } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { formatDateTimePtBr } from '@/domain/shared/date-format';
 import { RAFFLE_SCOPE_LABELS } from '@/domain/raffles/raffle-rules';
 import { lastDrawnRound, pendingRound } from '@/domain/raffles/round-rules';
 import {
@@ -201,7 +202,7 @@ export default async function RafflesPage({
     .join('');
 
   return (
-    <main className="max-w-5xl space-y-8">
+    <main className="mx-auto max-w-5xl space-y-8">
       <PageHeader
         title="Sorteios"
         eyebrow={TENANT_NAV_GROUPS.operacao}
@@ -328,9 +329,7 @@ export default async function RafflesPage({
             inspectedAttendances: raffle.inspectedAttendances,
             minAttendanceMinutes: raffle.minAttendanceMinutes,
             allowPriorEventWinners: raffle.allowPriorEventWinners,
-            drawnAtLabel: raffle.drawnAt
-              ? raffle.drawnAt.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
-              : null,
+            drawnAtLabel: raffle.drawnAt ? formatDateTimePtBr(raffle.drawnAt) : null,
             resultHash: raffle.resultHash,
             seedCommitment: raffle.seedCommitment,
             seedRevealed: raffle.seedRevealed,
@@ -349,9 +348,7 @@ export default async function RafflesPage({
               poolHash: round.poolHash,
               seedCommitment: round.seedCommitment,
               seedRevealed: round.seedRevealed,
-              drawnAtLabel: round.drawnAt
-                ? round.drawnAt.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
-                : null,
+              drawnAtLabel: round.drawnAt ? formatDateTimePtBr(round.drawnAt) : null,
             })),
             winners: raffle.winners.map((winner) => ({
               id: winner.id,
@@ -361,9 +358,7 @@ export default async function RafflesPage({
               userName: winner.userName,
               minutes: winner.minutes,
               kind: winner.kind,
-              deliveredAtLabel: winner.deliveredAt
-                ? winner.deliveredAt.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
-                : null,
+              deliveredAtLabel: winner.deliveredAt ? formatDateTimePtBr(winner.deliveredAt) : null,
               deliveredByName: winner.deliveredByName,
               deliveryNote: winner.deliveryNote,
             })),

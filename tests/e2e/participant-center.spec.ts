@@ -322,7 +322,7 @@ test.describe('central do participante', () => {
 
     const events = page.getByTestId('panorama-events');
     await expect(events).toContainText('Congresso da Central');
-    await expect(page.getByTestId(`panorama-event-${eventId}`)).toContainText('2 confirmada(s)');
+    await expect(page.getByTestId(`panorama-event-${eventId}`)).toContainText('2 confirmadas');
   });
 
   test('a exportação vira um PEDIDO com prazo, marca d\'água e trilha (FASE 49)', async ({ page }) => {

@@ -3,6 +3,8 @@ import { IdCard, Search } from 'lucide-react';
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { formatShortDatePtBr, formatTimePtBr } from '@/domain/shared/date-format';
+import { pluralPt } from '@/domain/shared/text-rules';
 import { withTenant } from '@/lib/db/tenant-client';
 import { listCredentialRoster } from '@/lib/events/credential-service';
 import { CREDENTIAL_CATEGORY_LIST, resolveCredentialCategory } from '@/domain/events/credential-rules';
@@ -121,9 +123,7 @@ export default async function BadgesPage({
           state: entry.credential?.state ?? null,
           legacy: entry.credential?.legacy ?? false,
           printed: entry.credential?.printedAt !== null && entry.credential?.printedAt !== undefined,
-          arrivedLabel: entry.arrivedAt
-            ? entry.arrivedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
-            : null,
+          arrivedLabel: entry.arrivedAt ? formatTimePtBr(entry.arrivedAt) : null,
           activities: entry.registrations
             .filter((row) => row.activityId !== null)
             .map((row) => row.activityTitle ?? 'Atividade'),
@@ -178,7 +178,7 @@ export default async function BadgesPage({
           >
             {events.map((event) => (
               <option key={event.id} value={event.id}>
-                {event.title} · {event.startsAt.toLocaleDateString('pt-BR')}
+                {event.title} · {formatShortDatePtBr(event.startsAt)}
               </option>
             ))}
           </select>
@@ -245,8 +245,9 @@ export default async function BadgesPage({
 
       {roster?.ok === true ? (
         <p className="text-xs text-muted-foreground" data-testid="badge-summary">
-          {roster.total} participante(s) · {roster.withCredential} com crachá · {roster.withoutCredential} sem
-          crachá · {roster.arrived} já credenciado(s)
+          {pluralPt(roster.total, 'participante', 'participantes')} · {roster.withCredential} com crachá ·{' '}
+          {roster.withoutCredential} sem crachá ·{' '}
+          {pluralPt(roster.arrived, 'já credenciado', 'já credenciados')}
           {categoria ? ' · filtrado por categoria' : ''}
         </p>
       ) : null}

@@ -4,6 +4,7 @@ import { ArchiveRestore, ListChecks, Pencil, Plus } from 'lucide-react';
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { pluralPt } from '@/domain/shared/text-rules';
 import { TASK_KIND_LABELS, parseTaskTarget } from '@/domain/gamification/task-rules';
 import { XP_SOURCE_LABELS } from '@/domain/gamification/xp-rules';
 import {
@@ -175,7 +176,8 @@ export default async function AdminMissionsPage({
                       {mission.rewardCardSlug ? ` + carta ${mission.rewardCardSlug}` : ''}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {mission.completions} conclusão(ões) · {mission.claims} resgate(s) ·{' '}
+                      {pluralPt(mission.completions, 'conclusão', 'conclusões')} ·{' '}
+                      {pluralPt(mission.claims, 'resgate', 'resgates')} ·{' '}
                       {mission.isActive ? 'ativa' : 'inativa'} · {mission.isVisible ? 'visível' : 'oculta'}
                     </p>
                     {arquivando && mission.archivedAt ? (
@@ -231,7 +233,7 @@ export default async function AdminMissionsPage({
                             title: `Excluir a missão “${mission.name}”?`,
                             description:
                               mission.completions > 0
-                                ? `Ela sai da lista de quem joga. As ${mission.completions} pessoa(s) que progrediram mantêm o histórico e os ${mission.claims} resgate(s) já creditados — o XP não é estornado. Ela pode ser restaurada em "Mostrar arquivadas".`
+                                ? `Ela sai da lista de quem joga. ${mission.completions === 1 ? 'A 1 pessoa que progrediu mantém' : `As ${mission.completions} pessoas que progrediram mantêm`} o histórico e ${mission.claims === 1 ? 'o 1 resgate já creditado' : `os ${mission.claims} resgates já creditados`} — o XP não é estornado. Ela pode ser restaurada em "Mostrar arquivadas".`
                                 : 'A missão sai da lista de quem joga. Ninguém tinha progredido nela. Ela pode ser restaurada em "Mostrar arquivadas".',
                             confirmLabel: 'Excluir missão',
                           }}

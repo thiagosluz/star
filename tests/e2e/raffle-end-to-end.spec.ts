@@ -651,7 +651,7 @@ test.describe('operação de palco (FASE 22)', () => {
      */
     await field.fill('5');
     await expect(page.getByTestId('reviewer-award-capped')).toContainText(/ranking tem 1/i);
-    await expect(section).toContainText(/serão premiados 1/i);
+    await expect(section).toContainText(/será premiado o 1º colocado|serão premiados 1/i);
   });
 });
 

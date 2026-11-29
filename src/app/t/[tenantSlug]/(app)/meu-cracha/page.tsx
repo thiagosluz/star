@@ -117,15 +117,15 @@ export default async function OwnBadgePage({
         </p>
       ) : (
         <>
-          <GetSearchForm className="flex flex-wrap items-end gap-3">
-            <label className="space-y-1 text-xs font-medium">
+          <GetSearchForm className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <label className="min-w-0 flex-1 space-y-1 text-xs font-medium">
               Evento
               <select
                 name="evento"
                 defaultValue={selectedEventId ?? ''}
                 aria-label="Evento"
                 data-testid="own-badge-event"
-                className="block min-w-64 rounded-md border border-border bg-background px-3 py-2 text-sm font-normal"
+                className="block min-h-11 w-full rounded-md border border-border bg-background px-3 py-2 text-sm font-normal"
               >
                 {events.map((event) => (
                   <option key={event.id} value={event.id}>
@@ -137,7 +137,7 @@ export default async function OwnBadgePage({
 
             <button
               type="submit"
-              className="rounded-md border border-border px-4 py-2 text-sm font-medium transition hover:bg-muted"
+              className="min-h-11 w-full rounded-md border border-border bg-card px-4 py-2 text-sm font-medium transition hover:bg-muted sm:w-auto"
             >
               Ver
             </button>

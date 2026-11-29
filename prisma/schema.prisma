@@ -1808,6 +1808,9 @@ model Event {
   fundingSources   EventFundingSource[]
   financialEntries EventFinancialEntry[]
 
+  /// FASE 144 — convites diretos com papel restrito a este evento (`scope = 'EVENT'`).
+  invitations TenantInvitation[]
+
   @@unique([tenantId, slug])
   @@index([tenantId, status])
   @@index([tenantId, startsAt])
@@ -4105,12 +4108,14 @@ model EmailMessage {
 /// que talvez nunca aceite — e deixaria um usuário sem senha circulando na base.
 /// Aqui o convite é uma promessa: o vínculo (e a conta, se preciso) nasce no ACEITE.
 model TenantInvitation {
-  id       String @id @default(uuid(7)) @db.Uuid
-  tenantId String @db.Uuid
+  id       String  @id @default(uuid(7)) @db.Uuid
+  tenantId String  @db.Uuid
+  /// Quando preenchido, o convite concede o papel com `scope = 'EVENT'` restrito a este evento (FASE 144 · ADR-543).
+  eventId  String? @db.Uuid
 
   /// Endereço convidado, normalizado (minúsculas, sem espaços).
   email String  @db.VarChar(320)
-  /// Papel que será concedido no aceite (escopo TENANT — ver `roleAllowedInScope`).
+  /// Papel que será concedido no aceite (escopo TENANT quando eventId é nulo, ou EVENT quando preenchido).
   role  RoleKey
 
   status InvitationStatus @default(PENDING)
@@ -4137,10 +4142,12 @@ model TenantInvitation {
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
 
   tenant     Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  event      Event? @relation(fields: [eventId], references: [id], onDelete: Cascade)
   invitedBy  User?  @relation("TenantInvitationInvitedBy", fields: [invitedById], references: [id], onDelete: SetNull)
   acceptedBy User?  @relation("TenantInvitationAcceptedBy", fields: [acceptedById], references: [id], onDelete: SetNull)
 
   @@index([tenantId, status, createdAt])
+  @@index([tenantId, eventId])
   /// A busca do aceite é SEMPRE por hash (o código em claro não existe no banco).
   @@index([tokenHash])
   @@index([email])

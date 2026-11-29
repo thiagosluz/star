@@ -4,6 +4,7 @@ import { ShieldCheck, ShieldOff } from 'lucide-react';
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { formatShortDatePtBr } from '@/domain/shared/date-format';
 import { PageHeader, SectionHeading } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import { InlineActionForm } from '@/components/admin/inline-action-form';
@@ -91,9 +92,9 @@ export default async function MySponsorSharesPage({
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {share.eventTitle} · {share.qrLabel} · autorizado em{' '}
-                        {share.consentedAt.toLocaleDateString('pt-BR')}
+                        {formatShortDatePtBr(share.consentedAt)}
                         {share.expiresAt
-                          ? ` · vale até ${share.expiresAt.toLocaleDateString('pt-BR')}`
+                          ? ` · vale até ${formatShortDatePtBr(share.expiresAt)}`
                           : ''}
                       </p>
                       <p className="text-xs text-muted-foreground">

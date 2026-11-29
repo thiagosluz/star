@@ -4,6 +4,7 @@ import { ArchiveRestore, Layers, Pencil, Plus, Search } from 'lucide-react';
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { pluralPt } from '@/domain/shared/text-rules';
 import { RARITY_LABELS, resolveArt, resolvePalette } from '@/domain/gamification/card-rules';
 import {
   CATALOG_SCOPE_LABELS,
@@ -272,7 +273,7 @@ export default async function AdminCardsPage({
                         </p>
                       ) : null}
                       <p className="text-muted-foreground" data-testid={`card-usage-${card.id}`}>
-                        {card.usedByMissions} missão(ões) como prêmio · {card.usedByQrCodes} QR de patrocinador
+                        {pluralPt(card.usedByMissions, 'missão', 'missões')} como prêmio · {card.usedByQrCodes} QR de patrocinador
                       </p>
                       <p className="code-data text-muted-foreground">{card.slug}</p>
                     </div>
@@ -320,8 +321,8 @@ export default async function AdminCardsPage({
                             title: `Excluir a carta “${card.name}”?`,
                             description:
                               card.usedByMissions > 0 || card.usedByQrCodes > 0
-                                ? `Ela é prêmio de ${card.usedByMissions} missão(ões) e de ${card.usedByQrCodes} QR de patrocinador — a exclusão vai ser recusada até trocar o prêmio.`
-                                : `A carta sai do catálogo e deixa de ser concedida. ${card.ownedBy > 0 ? `As ${card.ownedBy} pessoa(s) que já a ganharam continuam com ela no álbum.` : 'Ninguém a ganhou ainda.'} Ela pode ser restaurada em "Mostrar arquivados".`,
+                                ? `Ela é prêmio de ${pluralPt(card.usedByMissions, 'missão', 'missões')} e de ${card.usedByQrCodes} QR de patrocinador — a exclusão vai ser recusada até trocar o prêmio.`
+                                : `A carta sai do catálogo e deixa de ser concedida. ${card.ownedBy > 0 ? `${card.ownedBy === 1 ? 'A 1 pessoa que já a ganhou continua' : `As ${card.ownedBy} pessoas que já a ganharam continuam`} com ela no álbum.` : 'Ninguém a ganhou ainda.'} Ela pode ser restaurada em "Mostrar arquivados".`,
                             confirmLabel: 'Excluir carta',
                           }}
                         >

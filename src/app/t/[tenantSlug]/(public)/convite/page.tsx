@@ -8,6 +8,7 @@ import { getAuthenticatedUser } from '@/lib/auth/session';
 import { findInvitationByToken } from '@/lib/communication/invitation-service';
 import { invitationConsequence } from '@/domain/communication/invitation-rules';
 import { normalizeEmailAddress } from '@/domain/communication/email-rules';
+import { formatDateTimePtBr } from '@/domain/shared/date-format';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { PageHeader } from '@/components/ui';
 import { AcceptInvitationForm } from '@/components/communication/accept-invitation-form';
@@ -65,9 +66,13 @@ export default async function MemberInvitePage({
   return (
     <main className="mx-auto max-w-2xl space-y-6 px-6 py-12">
       <PageHeader
-        title="Convite para a equipe"
+        title={invite?.eventTitle ? `Convite para ${invite.eventTitle}` : 'Convite para a equipe'}
         icon={<UserRoundPlus className="size-6 text-muted-foreground" aria-hidden />}
-        description="Este convite dá acesso à operação da instituição na Koveno. O vínculo é criado no momento em que você aceita."
+        description={
+          invite?.eventTitle
+            ? `Este convite dá acesso restrito à operação do evento “${invite.eventTitle}”. O vínculo nasce no momento em que você aceita.`
+            : 'Este convite dá acesso à operação da instituição na Koveno. O vínculo é criado no momento em que você aceita.'
+        }
       />
 
       {!invite ? (
@@ -102,6 +107,14 @@ export default async function MemberInvitePage({
                 <dt className="text-xs uppercase tracking-wide text-muted-foreground">Instituição</dt>
                 <dd className="text-sm font-medium">{invite.tenantName}</dd>
               </div>
+              {invite.eventTitle ? (
+                <div>
+                  <dt className="text-xs uppercase tracking-wide text-muted-foreground">Evento</dt>
+                  <dd className="text-sm font-medium" data-testid="invitation-event">
+                    {invite.eventTitle}
+                  </dd>
+                </div>
+              ) : null}
               <div>
                 <dt className="text-xs uppercase tracking-wide text-muted-foreground">Papel</dt>
                 <dd className="text-sm font-medium" data-testid="invitation-role">
@@ -123,7 +136,7 @@ export default async function MemberInvitePage({
             </dl>
 
             <p className="text-sm text-muted-foreground">
-              Ao aceitar, você terá {invitationConsequence(invite.role)}.
+              Ao aceitar, você terá {invitationConsequence(invite.role, invite.eventTitle)}.
             </p>
 
             {invite.message ? (
@@ -136,8 +149,7 @@ export default async function MemberInvitePage({
             ) : null}
 
             <p className="text-xs text-muted-foreground">
-              Válido até{' '}
-              {invite.expiresAt.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.
+              Válido até {formatDateTimePtBr(invite.expiresAt)}.
             </p>
           </div>
 

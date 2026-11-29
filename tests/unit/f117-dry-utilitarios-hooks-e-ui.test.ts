@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 
 import { asRecord, asRecordOrNull } from '@/domain/shared/json-record';
 import { round2 } from '@/domain/shared/number-rules';
-import { stripDiacritics } from '@/domain/shared/text-rules';
+import { pluralPt, pluralWordPt, stripDiacritics } from '@/domain/shared/text-rules';
 import {
   formatDateTimePtBr,
   formatShortDatePtBr,
@@ -76,6 +76,14 @@ describe('FASE 117 — Utilitários puros de domínio (ADR-472)', () => {
       'Programacao Cientifica — Sao Paulo',
     );
     expect(stripDiacritics('ÁÉÍÓÚçñ')).toBe('AEIOUcn');
+  });
+
+  it('pluralPt e pluralWordPt escolhem singular só para ±1 e plural para 0 e >1', () => {
+    expect(pluralPt(0, 'evento', 'eventos')).toBe('0 eventos');
+    expect(pluralPt(1, 'evento', 'eventos')).toBe('1 evento');
+    expect(pluralPt(2, 'inscrição', 'inscrições')).toBe('2 inscrições');
+    expect(pluralWordPt(1, 'carta', 'cartas')).toBe('carta');
+    expect(pluralWordPt(0, 'carta', 'cartas')).toBe('cartas');
   });
 
   it('date-format formata datas pt-BR, UTC e datetime-local com fallback honesto', () => {

@@ -439,7 +439,7 @@ export default async function PanoramaPage({
                           </td>
                           <td className="px-4 py-3 align-top text-xs">
                             <p className="font-medium text-foreground">
-                              {row.confirmed} confirmada(s)
+                              {plural(row.confirmed, 'confirmada', 'confirmadas')}
                             </p>
                             <p className="text-muted-foreground">
                               {row.attended} com presença

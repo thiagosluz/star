@@ -6,6 +6,7 @@ import { requirePagePermission } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { pluralPt } from '@/domain/shared/text-rules';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
 import { getSponsorTierForEdit } from '@/lib/admin/sponsor-service';
 import {
@@ -60,7 +61,7 @@ export default async function EditSponsorTierPage({
       <PageHeader
         title={`Editar cota: ${tier.name}`}
         eyebrow={TENANT_NAV_GROUPS.operacao}
-        description={`${tier.sponsorCount} patrocinador(es) vinculado(s) · ${tier.maxSponsors === 0 ? 'vagas ilimitadas' : `limite ${tier.maxSponsors}`}`}
+        description={`${pluralPt(tier.sponsorCount, 'patrocinador vinculado', 'patrocinadores vinculados')} · ${tier.maxSponsors === 0 ? 'vagas ilimitadas' : `limite ${tier.maxSponsors}`}`}
         breadcrumbs={[
           { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
           { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },

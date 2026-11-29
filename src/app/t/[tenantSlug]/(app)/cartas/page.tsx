@@ -5,6 +5,7 @@ import { requirePagePermission } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { RARITY_LABELS, RARITY_ORDER } from '@/domain/gamification/card-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { pluralPt, pluralWordPt } from '@/domain/shared/text-rules';
 import { getAlbum } from '@/lib/gamification/card-service';
 import { cardBackContent, resolveCardStage } from '@/domain/gamification/card-presentation';
 import { withTenant } from '@/lib/db/tenant-client';
@@ -86,7 +87,7 @@ export default async function AlbumPage({
             {Math.round(summary.completionRatio * 100)}%
           </p>
           <p className="text-xs text-muted-foreground">
-            {summary.owned} de {summary.total} carta(s)
+            {summary.owned} de {summary.total} {pluralWordPt(summary.total, 'carta', 'cartas')}
           </p>
         </div>
         <div>
@@ -106,8 +107,9 @@ export default async function AlbumPage({
       {hiddenSecrets > 0 ? (
         <p className="flex items-center gap-2 rounded-lg border border-tier-epic bg-primary-soft p-3 text-sm text-tier-epic">
           <Sparkles className="size-4" aria-hidden />
-          Existem {hiddenSecrets} carta(s) secretas que você ainda não descobriu. Elas não aparecem
-          aqui até serem conquistadas.
+          {hiddenSecrets === 1
+            ? 'Existe 1 carta secreta que você ainda não descobriu. Ela não aparece aqui até ser conquistada.'
+            : `Existem ${pluralPt(hiddenSecrets, 'carta secreta', 'cartas secretas')} que você ainda não descobriu. Elas não aparecem aqui até serem conquistadas.`}
         </p>
       ) : null}
 

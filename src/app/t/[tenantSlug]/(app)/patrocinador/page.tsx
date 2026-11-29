@@ -4,6 +4,8 @@ import { Handshake, Info, QrCode, ShieldCheck, Users } from 'lucide-react';
 import { requirePersonalPage } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { formatShortDatePtBr } from '@/domain/shared/date-format';
+import { pluralPt } from '@/domain/shared/text-rules';
 import { Card, CardContent, PageHeader, SectionHeading } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import {
@@ -219,8 +221,8 @@ export default async function SponsorAreaPage({
                 </p>
                 {selected.contractStart || selected.contractEnd ? (
                   <p className="text-xs text-muted-foreground">
-                    {selected.contractStart ? selected.contractStart.toLocaleDateString('pt-BR') : '—'} a{' '}
-                    {selected.contractEnd ? selected.contractEnd.toLocaleDateString('pt-BR') : '—'}
+                    {formatShortDatePtBr(selected.contractStart)} a{' '}
+                    {formatShortDatePtBr(selected.contractEnd)}
                   </p>
                 ) : null}
               </div>
@@ -269,12 +271,13 @@ export default async function SponsorAreaPage({
                       {qr.eventTitle} · código <strong>{qr.formattedCode}</strong> ·{' '}
                       {qr.xpAmount > 0 ? `${qr.xpAmount} XP por visita` : 'sem XP'}
                       {qr.cardName ? ` · carta "${qr.cardName}"` : ''} · autorização de{' '}
-                      {qr.consentDays} dia(s)
+                      {pluralPt(qr.consentDays, 'dia', 'dias')}
                     </p>
                   </div>
 
                   <p className="text-xs text-muted-foreground">
-                    {qr.visits} visita(s) · {qr.leads} contato(s)
+                    {pluralPt(qr.visits, 'visita', 'visitas')} ·{' '}
+                    {pluralPt(qr.leads, 'contato', 'contatos')}
                   </p>
                 </div>
 
@@ -332,10 +335,10 @@ export default async function SponsorAreaPage({
                     <td className="p-2 text-xs text-muted-foreground">{lead.eventTitle}</td>
                     <td className="p-2 text-xs text-muted-foreground">{lead.qrLabel}</td>
                     <td className="p-2 text-xs text-muted-foreground">
-                      {lead.consentedAt.toLocaleDateString('pt-BR')}
+                      {formatShortDatePtBr(lead.consentedAt)}
                     </td>
                     <td className="p-2 text-xs text-muted-foreground">
-                      {lead.expiresAt ? lead.expiresAt.toLocaleDateString('pt-BR') : '—'}
+                      {formatShortDatePtBr(lead.expiresAt)}
                     </td>
                   </tr>
                 ))}

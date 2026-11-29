@@ -1,10 +1,11 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { CalendarDays, Ticket } from 'lucide-react';
+import { CalendarDays, IdCard, Ticket } from 'lucide-react';
 
 import { getRequestContext } from '@/lib/auth/session';
 import { listMyRegistrations } from '@/lib/events/registration-read-service';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { pluralPt } from '@/domain/shared/text-rules';
 import {
   registrationStatusTone,
   summarizeMyRegistrations,
@@ -63,10 +64,11 @@ export default async function MyRegistrationsPage({
   const summary = summarizeMyRegistrations(registrations);
 
   return (
-    <main className="max-w-4xl space-y-8">
+    <main className="mx-auto max-w-4xl space-y-8">
       <PageHeader
         title="Minhas inscrições"
         eyebrow={TENANT_NAV_GROUPS.participacao}
+        icon={<Ticket className="size-6 text-primary" aria-hidden />}
         description={`Atividades em que você se inscreveu em ${context.activeTenant.tenantName}.`}
       />
 
@@ -85,15 +87,23 @@ export default async function MyRegistrationsPage({
         *  ninguém revisar as imagens.
         */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm">
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             href={tenantPath(tenantSlug, '/minha-agenda')}
-            className="text-muted-foreground underline underline-offset-4"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-xs font-medium text-foreground shadow-xs transition hover:bg-muted"
             data-testid="minha-agenda-link"
           >
+            <CalendarDays className="size-3.5 text-primary" aria-hidden />
             Ver a minha agenda do dia
           </Link>
-        </p>
+          <Link
+            href={tenantPath(tenantSlug, '/meu-cracha')}
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-xs font-medium text-foreground shadow-xs transition hover:bg-muted"
+          >
+            <IdCard className="size-3.5 text-primary" aria-hidden />
+            Meu crachá
+          </Link>
+        </div>
 
         {summary.total > 0 ? (
           <div
@@ -101,11 +111,11 @@ export default async function MyRegistrationsPage({
             data-testid="my-registrations-summary"
           >
             <span className="rounded-md border border-border bg-card px-2.5 py-1 text-muted-foreground">
-              {summary.total} inscrição(ões)
+              {pluralPt(summary.total, 'inscrição', 'inscrições')}
             </span>
             {summary.confirmed + summary.attended > 0 ? (
               <span className="rounded-md border border-success/40 bg-success-soft px-2.5 py-1 font-medium text-success-strong">
-                {summary.confirmed + summary.attended} confirmada(s)
+                {pluralPt(summary.confirmed + summary.attended, 'confirmada', 'confirmadas')}
               </span>
             ) : null}
             {summary.pendingConfirmation > 0 ? (

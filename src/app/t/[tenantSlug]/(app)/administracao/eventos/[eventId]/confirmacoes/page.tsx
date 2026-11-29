@@ -16,6 +16,7 @@ import { InlineActionForm } from '@/components/admin/inline-action-form';
 import { ConfirmationItemsChecklist } from '@/components/admin/confirmation-items-checklist';
 import { GetSearchForm, PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { pluralPt } from '@/domain/shared/text-rules';
 
 export const metadata = { title: 'Confirmações de vaga' };
 export const dynamic = 'force-dynamic';
@@ -91,7 +92,7 @@ export default async function EventConfirmationsPage({
     state === 'EXPIRED' ? 'text-destructive' : 'text-secondary-strong';
 
   return (
-    <main className="space-y-8">
+    <main className="mx-auto max-w-6xl space-y-8">
       <PageHeader
         title="Confirmações de vaga"
         eyebrow={TENANT_NAV_GROUPS.operacao}
@@ -151,7 +152,9 @@ export default async function EventConfirmationsPage({
                           timeStyle: 'short',
                           timeZone: queue.eventTimeZone,
                         }).format(activity.startsAt)}
-                        {activity.windowDays ? ` · prazo de ${activity.windowDays} dia(s)` : ''}
+                        {activity.windowDays
+                          ? ` · prazo de ${pluralPt(activity.windowDays, 'dia', 'dias')}`
+                          : ''}
                       </p>
                       <p className="mt-1 flex items-center gap-3 text-xs">
                         <span
@@ -164,7 +167,7 @@ export default async function EventConfirmationsPage({
                         </span>
                         <span className="flex items-center gap-1 text-muted-foreground">
                           <BadgeCheck className="size-3" aria-hidden />
-                          {activity.confirmed} confirmada(s)
+                          {pluralPt(activity.confirmed, 'confirmada', 'confirmadas')}
                         </span>
                       </p>
                       {/**
@@ -221,32 +224,32 @@ export default async function EventConfirmationsPage({
                 {/* ── Busca: nome ou e-mail, resolvida no banco ─────────────── */}
                 <GetSearchForm className="mt-3 flex flex-wrap items-end gap-2">
                   <input type="hidden" name="atividade" value={queue.selected.activityId} />
-                  <label className="space-y-1 text-xs">
+                  <label className="w-full space-y-1 text-xs sm:w-auto">
                     <span className="block text-muted-foreground">
                       Buscar por nome ou e-mail
                     </span>
-                    <span className="flex items-center gap-2 rounded-md border border-border px-2">
-                      <Search className="size-3.5 text-muted-foreground" aria-hidden />
+                    <span className="flex min-h-11 items-center gap-2 rounded-md border border-border bg-background px-2.5">
+                      <Search className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
                       <input
                         type="search"
                         name="busca"
                         defaultValue={busca ?? ''}
                         placeholder="Maria ou maria@exemplo.br"
-                        className="w-56 bg-transparent py-1.5 text-sm outline-none"
+                        className="w-full bg-transparent py-1.5 text-sm outline-none sm:w-56"
                         data-testid="confirmation-search"
                       />
                     </span>
                   </label>
                   <button
                     type="submit"
-                    className="rounded-md border border-border px-3 py-1.5 text-xs font-medium transition hover:bg-accent"
+                    className="min-h-11 rounded-md border border-border px-4 py-1.5 text-xs font-medium transition hover:bg-accent"
                   >
                     Buscar
                   </button>
                   {busca ? (
                     <Link
                       href={tenantPath(tenantSlug, `${basePath}?atividade=${queue.selected.activityId}`)}
-                      className="px-2 py-1.5 text-xs text-muted-foreground underline"
+                      className="inline-flex min-h-11 items-center px-2 py-1.5 text-xs text-muted-foreground underline"
                     >
                       limpar
                     </Link>

@@ -164,7 +164,7 @@ export default async function EventDemandsPage({
   const timelineMoreCardsHref = `${boardPath}?${moreCardsQuery(cardsPerColumn + DEMAND_COLUMN_PAGE_SIZE)}`;
 
   return (
-    <main className="space-y-8">
+    <main className="mx-auto max-w-7xl space-y-8">
       <PageHeader
         title="Demandas do evento"
         eyebrow={TENANT_NAV_GROUPS.operacao}

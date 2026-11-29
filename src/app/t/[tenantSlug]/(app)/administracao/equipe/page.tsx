@@ -5,6 +5,8 @@ import { getRequestContext } from '@/lib/auth/session';
 import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS, roleLabel } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { formatDateTimePtBr } from '@/domain/shared/date-format';
+import { pluralPt } from '@/domain/shared/text-rules';
 import { assignableTenantRoles, getTeamOverview } from '@/lib/admin/member-service';
 import { quotaUsageLabel } from '@/domain/platform/platform-rules';
 import { listInvitations } from '@/lib/communication/invitation-service';
@@ -186,7 +188,7 @@ export default async function TeamPage({ params }: { params: Promise<{ tenantSlu
         >
           {team.maxMembers === null
             ? 'Plano sem limite de membros.'
-            : `O plano atual permite ${team.maxMembers} membro(s) e a instituição já tem ${team.memberCount}. ` +
+            : `O plano atual permite ${pluralPt(team.maxMembers, 'membro', 'membros')} e a instituição já tem ${team.memberCount}. ` +
               'Novos vínculos de equipe ficam bloqueados até alguém ser removido — ou até a plataforma ajustar o plano.'}
         </Alert>
       ) : null}
@@ -241,7 +243,16 @@ export default async function TeamPage({ params }: { params: Promise<{ tenantSlu
                           {invitation.sendCount > 1 ? ` · ${invitation.sendCount} envios` : ''}
                         </span>
                       </TD>
-                      <TD className="text-xs text-muted-foreground">{invitation.roleLabel}</TD>
+                      <TD className="text-xs text-muted-foreground">
+                        <span className="block font-medium text-foreground">{invitation.roleLabel}</span>
+                        {invitation.eventTitle ? (
+                          <Badge tone="info" size="sm" className="mt-1">
+                            Evento · {invitation.eventTitle}
+                          </Badge>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">Instituição</span>
+                        )}
+                      </TD>
                       <TD>
                         <Badge
                           tone={
@@ -257,10 +268,7 @@ export default async function TeamPage({ params }: { params: Promise<{ tenantSlu
                         </Badge>
                       </TD>
                       <TD className="text-xs text-muted-foreground">
-                        {invitation.expiresAt.toLocaleString('pt-BR', {
-                          dateStyle: 'short',
-                          timeStyle: 'short',
-                        })}
+                        {formatDateTimePtBr(invitation.expiresAt)}
                       </TD>
                       <TD>
                         {invitation.state === 'PENDING' ? (
@@ -353,12 +361,7 @@ export default async function TeamPage({ params }: { params: Promise<{ tenantSlu
                         </Badge>
                       </TD>
                       <TD className="text-xs text-muted-foreground">
-                        {member.lastAccessAt
-                          ? member.lastAccessAt.toLocaleString('pt-BR', {
-                              dateStyle: 'short',
-                              timeStyle: 'short',
-                            })
-                          : 'nunca'}
+                        {member.lastAccessAt ? formatDateTimePtBr(member.lastAccessAt) : 'nunca'}
                       </TD>
                       <TD className="align-top">
                         {/**
@@ -398,7 +401,7 @@ export default async function TeamPage({ params }: { params: Promise<{ tenantSlu
             <p className="text-sm text-foreground">
               {team.participantCount === 0
                 ? 'Nenhum participante vinculado por inscrição pública.'
-                : `${team.participantCount} pessoa(s) com acesso de participante.`}
+                : `${pluralPt(team.participantCount, 'pessoa', 'pessoas')} com acesso de participante.`}
             </p>
             <p className="text-xs text-muted-foreground">
               Participantes enxergam a programação, as próprias inscrições e os próprios certificados. Eles

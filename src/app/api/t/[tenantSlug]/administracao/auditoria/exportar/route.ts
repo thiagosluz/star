@@ -10,6 +10,7 @@ import {
   parseAuditDateBoundary,
 } from '@/domain/admin/audit-presentation-rules';
 import { formatDateTimePtBr } from '@/domain/shared/date-format';
+import { extractClientIp } from '@/lib/http/request-meta';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -53,10 +54,7 @@ export async function GET(
     pageSize: 1000,
   });
 
-  const ipAddress =
-    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
-    request.headers.get('x-real-ip') ??
-    null;
+  const ipAddress = extractClientIp(request.headers);
   const userAgent = request.headers.get('user-agent') ?? null;
 
   await recordAudit({

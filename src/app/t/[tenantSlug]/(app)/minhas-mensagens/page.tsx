@@ -3,6 +3,8 @@ import { Inbox } from 'lucide-react';
 import { requirePersonalPage } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { formatDateTimePtBr, formatShortDatePtBr } from '@/domain/shared/date-format';
+import { pluralPt } from '@/domain/shared/text-rules';
 import { listOwnMessages } from '@/lib/participants/message-service';
 import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
@@ -52,21 +54,21 @@ export default async function MyMessagesPage({
           id: row.id,
           subject: row.subject,
           body: row.body,
-          sentAtLabel: row.sentAt.toLocaleString('pt-BR'),
-          readAtLabel: row.readAt ? row.readAt.toLocaleDateString('pt-BR') : null,
+          sentAtLabel: formatDateTimePtBr(row.sentAt),
+          readAtLabel: row.readAt ? formatShortDatePtBr(row.readAt) : null,
           eventTitle: row.eventTitle,
           sentByName: row.sentByName,
             replies: row.replies.map((reply) => ({
               id: reply.id,
               body: reply.body,
-              sentAtLabel: reply.sentAt.toLocaleString('pt-BR'),
+              sentAtLabel: formatDateTimePtBr(reply.sentAt),
               authorName: reply.authorName,
             })),
         }))
       : [];
 
   return (
-    <main className="max-w-3xl space-y-6">
+    <main className="mx-auto max-w-3xl space-y-6">
       <PageHeader
         title="Minhas mensagens"
         eyebrow={TENANT_NAV_GROUPS.participacao}
@@ -89,7 +91,8 @@ export default async function MyMessagesPage({
       ) : (
         <>
           <p className="text-xs text-muted-foreground" data-testid="inbox-summary">
-            {result.entries.length} mensagem(ns) · {result.unread} não lida(s)
+            {pluralPt(result.entries.length, 'mensagem', 'mensagens')} ·{' '}
+            {pluralPt(result.unread, 'não lida', 'não lidas')}
           </p>
 
         <OwnInbox

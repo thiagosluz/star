@@ -5,6 +5,8 @@ import { requirePagePermission } from '@/lib/auth/guard-page';
 import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { formatShortDatePtBr } from '@/domain/shared/date-format';
+import { pluralPt } from '@/domain/shared/text-rules';
 import { formatEventPeriod } from '@/domain/events/event-rules';
 import {
   EVENT_ARCHIVE_FILTERS,
@@ -183,7 +185,7 @@ export default async function AdminEventsPage({
                     { startsAt: event.startsAt, endsAt: event.endsAt ?? event.startsAt },
                     event.timezone,
                   )
-                : event.startsAt.toLocaleDateString('pt-BR');
+                : formatShortDatePtBr(event.startsAt);
 
               return (
                 <li
@@ -200,8 +202,10 @@ export default async function AdminEventsPage({
                     </div>
                     <p className="code-data text-muted-foreground">/t/{tenantSlug}/eventos/{event.slug}</p>
                     <p className="text-xs text-muted-foreground">
-                      {dateLabel} · {event.activityCount} atividade(s) · {event.trackCount} trilha(s) ·{' '}
-                      {event.roomCount} sala(s) · {event.registrationCount} inscrição(ões)
+                      {dateLabel} · {pluralPt(event.activityCount, 'atividade', 'atividades')} ·{' '}
+                      {pluralPt(event.trackCount, 'trilha', 'trilhas')} ·{' '}
+                      {pluralPt(event.roomCount, 'sala', 'salas')} ·{' '}
+                      {pluralPt(event.registrationCount, 'inscrição', 'inscrições')}
                     </p>
                   </div>
 

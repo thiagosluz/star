@@ -157,7 +157,7 @@ export default async function ActivityRosterPage({
   )} · ${roster.roomName ?? 'Sem sala definida'}`;
 
   return (
-    <main className="max-w-6xl space-y-6" data-testid="activity-roster-page">
+    <main className="mx-auto max-w-6xl space-y-6" data-testid="activity-roster-page">
       <PageHeader
         title={`Inscritos — ${roster.activityTitle}`}
         eyebrow={TENANT_NAV_GROUPS.operacao}
@@ -334,7 +334,7 @@ export default async function ActivityRosterPage({
                   key={tab.key}
                   href={buildFilterHref(tab.key)}
                   data-testid={`roster-tab-${tab.key.toLowerCase()}`}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition ${
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
                     isCurrent
                       ? 'border-primary/40 bg-primary/10 text-primary'
                       : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -349,8 +349,8 @@ export default async function ActivityRosterPage({
             })}
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="relative">
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            <div className="relative flex-1 sm:flex-initial">
               <Search
                 className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
                 aria-hidden
@@ -362,12 +362,12 @@ export default async function ActivityRosterPage({
                 placeholder="Buscar participante..."
                 aria-label="Buscar participante na atividade"
                 data-testid="roster-search"
-                className="w-56 rounded-lg border border-border bg-background py-1.5 pl-8 pr-3 text-xs text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                className="min-h-10 w-full rounded-lg border border-border bg-background py-1.5 pl-8 pr-3 text-xs text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:w-56"
               />
             </div>
             <button
               type="submit"
-              className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+              className="min-h-10 shrink-0 rounded-lg border border-border bg-background px-3.5 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
             >
               Filtrar
             </button>

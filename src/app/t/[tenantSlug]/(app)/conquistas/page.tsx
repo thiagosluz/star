@@ -4,6 +4,8 @@ import { Medal, Sparkles, Trophy } from 'lucide-react';
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { formatDateTimePtBr } from '@/domain/shared/date-format';
+import { pluralPt } from '@/domain/shared/text-rules';
 import { TASK_KIND_LABELS, PROGRESS_STATUS_LABELS } from '@/domain/gamification/task-rules';
 import { XP_SOURCE_LABELS } from '@/domain/gamification/xp-rules';
 import { getXpProfile, getLeaderboard, listXpHistory } from '@/lib/gamification/xp-service';
@@ -90,7 +92,7 @@ export default async function AchievementsPage({
               className="rounded-full border border-warning/40 bg-warning-soft px-3 py-1 text-xs font-medium text-warning-strong"
               data-testid="claimable-count"
             >
-              {claimable} recompensa(s) esperando resgate
+              {pluralPt(claimable, 'recompensa', 'recompensas')} esperando resgate
             </p>
           ) : null}
         </div>
@@ -135,7 +137,7 @@ export default async function AchievementsPage({
                       {XP_SOURCE_LABELS[entry.source] ?? entry.source}
                     </p>
                     <p className="truncate text-xs text-muted-foreground">
-                      {entry.createdAt.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
+                      {formatDateTimePtBr(entry.createdAt)}
                       {entry.reason ? ` · ${entry.reason}` : ''}
                     </p>
                   </div>
@@ -183,7 +185,7 @@ export default async function AchievementsPage({
                         {entry.isCurrentUser ? ' (você)' : ''}
                       </p>
                       <p className="truncate text-xs text-muted-foreground">
-                        {entry.title} · {entry.cardsCollected} carta(s)
+                        {entry.title} · {pluralPt(entry.cardsCollected, 'carta', 'cartas')}
                       </p>
                     </div>
                   </div>

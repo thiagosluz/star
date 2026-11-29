@@ -15,6 +15,7 @@ import {
   summarizeSchedule,
 } from '@/domain/events/schedule-ux-rules';
 import { formatTimePtBr } from '@/domain/shared/date-format';
+import { pluralPt } from '@/domain/shared/text-rules';
 import {
   activitySeatsLabel,
   openActivityOverflowsRoom,
@@ -466,7 +467,7 @@ export default async function EventSchedulePage({
                           <summary className="cursor-pointer text-sm font-medium">
                             Confirmação de vaga
                             {activity.confirmationPolicy === 'REQUIRED'
-                              ? ` · exige confirmação (${activity.confirmationWindowDays ?? 0} dia(s))`
+                              ? ` · exige confirmação (${pluralPt(activity.confirmationWindowDays ?? 0, 'dia', 'dias')})`
                               : ' · automática'}
                             {activity.pendingConfirmations > 0
                               ? ` · ${activity.pendingConfirmations} aguardando`

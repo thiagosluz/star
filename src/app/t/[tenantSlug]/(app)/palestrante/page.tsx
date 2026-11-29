@@ -4,6 +4,7 @@ import { Award, CalendarDays, Clock, Download, ExternalLink, MapPin, Mic, Shield
 import { requirePersonalPage } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { pluralPt } from '@/domain/shared/text-rules';
 import { formatDuration, formatEventPeriod } from '@/domain/events/event-rules';
 import {
   buildSpeakerPortalHref,
@@ -428,7 +429,11 @@ export default async function SpeakerPortalPage({
                     </p>
                     <p className="text-xs text-muted-foreground">
                       Carga apurada: {formatDuration(status.workloadMinutes)} ·{' '}
-                      {status.countedActivities} atividade(s) contabilizada(s)
+                      {pluralPt(
+                        status.countedActivities,
+                        'atividade contabilizada',
+                        'atividades contabilizadas',
+                      )}
                       {status.excludedActivities > 0
                         ? ` · ${status.excludedActivities} fora da conta (cancelada ou não concluída)`
                         : ''}

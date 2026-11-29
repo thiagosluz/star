@@ -6,6 +6,7 @@ import { requirePagePermission } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { pluralPt } from '@/domain/shared/text-rules';
 import { getSponsorForEdit } from '@/lib/admin/sponsor-service';
 import { AdminForm, CheckboxField, Field, SelectField } from '@/components/admin/admin-form';
 import { AssetUploader } from '@/components/admin/asset-uploader';
@@ -53,7 +54,7 @@ export default async function EditSponsorPage({
     { value: '', label: 'Sem cota (aparece em "Patrocinadores")' },
     ...tiers.map((tier) => ({
       value: tier.id,
-      label: `${tier.name}${tier.remaining === null ? '' : ` — ${tier.remaining} vaga(s)`}`,
+      label: `${tier.name}${tier.remaining === null ? '' : ` — ${pluralPt(tier.remaining, 'vaga', 'vagas')}`}`,
     })),
   ];
 

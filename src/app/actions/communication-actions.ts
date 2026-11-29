@@ -63,6 +63,7 @@ const inviteSchema = z.object({
   tenantSlug: z.string().trim().min(1).max(63),
   email: z.string().trim().min(5).max(320),
   role: z.string().trim().min(2).max(40),
+  eventId: z.string().uuid().optional(),
   message: z.string().trim().max(400).optional(),
 });
 
@@ -74,6 +75,7 @@ export async function inviteMemberAction(
     tenantSlug: formData.get('tenantSlug'),
     email: formData.get('email'),
     role: formData.get('role'),
+    eventId: nullable(formData.get('eventId')) ?? undefined,
     message: nullable(formData.get('message')) ?? undefined,
   });
 
@@ -98,10 +100,16 @@ export async function inviteMemberAction(
     actorId: access.userId,
     email: parsed.data.email,
     role: parsed.data.role,
+    eventId: parsed.data.eventId ?? null,
     message: parsed.data.message ?? null,
   });
 
   revalidatePath(tenantPath(parsed.data.tenantSlug, '/administracao/equipe'));
+  if (parsed.data.eventId) {
+    revalidatePath(
+      tenantPath(parsed.data.tenantSlug, `/administracao/eventos/${parsed.data.eventId}/equipes`),
+    );
+  }
 
   if (!result.ok) {
     return { ok: false, code: result.code, message: result.message, details: result.details };
@@ -157,6 +165,11 @@ export async function reissueInvitationAction(
   });
 
   revalidatePath(tenantPath(parsed.data.tenantSlug, '/administracao/equipe'));
+  if (result.ok && result.eventId) {
+    revalidatePath(
+      tenantPath(parsed.data.tenantSlug, `/administracao/eventos/${result.eventId}/equipes`),
+    );
+  }
 
   if (!result.ok) {
     return { ok: false, code: result.code, message: result.message, details: result.details };
@@ -207,6 +220,11 @@ export async function revokeInvitationAction(
   });
 
   revalidatePath(tenantPath(parsed.data.tenantSlug, '/administracao/equipe'));
+  if (result.ok && result.eventId) {
+    revalidatePath(
+      tenantPath(parsed.data.tenantSlug, `/administracao/eventos/${result.eventId}/equipes`),
+    );
+  }
 
   if (!result.ok) {
     return { ok: false, code: result.code, message: result.message, details: result.details };

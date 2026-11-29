@@ -38,6 +38,7 @@ import {
   invitationExpiry,
   invitationState,
   invitationStateLabel,
+  isInvitableEventRole,
   isInvitableRole,
   type InvitationState,
 } from '@/domain/communication/invitation-rules';
@@ -90,6 +91,8 @@ export interface CreatedInvitation {
   invitationId: string;
   email: string;
   role: string;
+  eventId: string | null;
+  eventTitle: string | null;
   expiresAt: Date;
   /**
    * O link só existe NESTE retorno (o banco guarda o hash). A tela mostra uma vez e
@@ -100,27 +103,40 @@ export interface CreatedInvitation {
 }
 
 /**
- * Convida alguém para a equipe.
+ * Convida alguém para a equipe da instituição — ou diretamente para UM evento
+ * específico (`eventId` preenchido → `scope = 'EVENT'`, FASE 144 · ADR-543).
  *
- * Reenviar para quem já tem convite pendente NÃO cria um segundo: o anterior é
- * revogado na mesma transação — é o que mantém o índice único parcial
- * (`tenant_invitations_live_email_key`) satisfeito e o fluxo com um único convite
- * vivo por endereço.
+ * Reenviar para quem já tem convite pendente no mesmo alvo NÃO cria um segundo:
+ * o anterior é revogado na mesma transação — é o que mantém o índice único parcial
+ * (`tenant_invitations_live_email_key`) satisfeito.
  */
 export async function inviteMember(input: {
   tenantId: string;
   actorId: string;
   email: string;
   role: string;
+  eventId?: string | null;
   message?: string | null;
 }): Promise<InvitationResult<CreatedInvitation>> {
   const email = normalizeEmailAddress(input.email ?? '');
+  const eventId = input.eventId?.trim() || null;
 
   if (!isPlausibleEmailAddress(email)) {
     return { ok: false, code: 'INVALID_INPUT', message: 'Informe um endereço de e-mail válido.' };
   }
 
-  if (!isInvitableRole(input.role)) {
+  if (eventId) {
+    if (!isInvitableEventRole(input.role)) {
+      return {
+        ok: false,
+        code: 'INVALID_ROLE',
+        message: 'Papel inválido para convite restrito a um evento.',
+        details: [
+          'Os papéis permitidos no escopo de evento são: Equipe de operação, Organizador(a), Coordenação científica, Revisor(a) e Financeiro.',
+        ],
+      };
+    }
+  } else if (!isInvitableRole(input.role)) {
     return {
       ok: false,
       code: 'INVALID_ROLE',
@@ -144,34 +160,49 @@ export async function inviteMember(input: {
 
       if (!tenant) return null;
 
-      // Já é da equipe? Então não há o que convidar.
-      const activeMember = await tx.userTenantProfile.findFirst({
-        where: {
-          tenantId: input.tenantId,
-          kind: 'MEMBER',
-          status: 'ACTIVE',
-          deletedAt: null,
-          user: { email },
-        },
-        select: { id: true },
-      });
+      let eventTitle: string | null = null;
+      if (eventId) {
+        const eventRow = await tx.event.findFirst({
+          where: { id: eventId, tenantId: input.tenantId, deletedAt: null },
+          select: { id: true, title: true },
+        });
+        if (!eventRow) {
+          return { conflict: 'EVENT_NOT_FOUND' as const, tenant };
+        }
+        eventTitle = eventRow.title;
+      }
 
-      if (activeMember) {
-        return { conflict: 'ALREADY_MEMBER' as const, tenant };
+      // Convite de instituição: se já é da equipe, não há o que convidar.
+      if (!eventId) {
+        const activeMember = await tx.userTenantProfile.findFirst({
+          where: {
+            tenantId: input.tenantId,
+            kind: 'MEMBER',
+            status: 'ACTIVE',
+            deletedAt: null,
+            user: { email },
+          },
+          select: { id: true },
+        });
+
+        if (activeMember) {
+          return { conflict: 'ALREADY_MEMBER' as const, tenant };
+        }
       }
 
       /**
-       * Revoga o convite vivo do mesmo endereço: a partir daqui existe UM convite
-       * pendente por e-mail e instituição (o índice parcial garante isso no banco).
+       * Revoga o convite vivo do mesmo endereço NO MESMO ALVO (instituição ou evento):
+       * o índice único parcial garante um único convite pendente por (instituição, e-mail, alvo).
        */
       await tx.tenantInvitation.updateMany({
-        where: { tenantId: input.tenantId, email, status: 'PENDING' },
+        where: { tenantId: input.tenantId, email, eventId, status: 'PENDING' },
         data: { status: 'REVOKED', revokedAt: now },
       });
 
       const invitation = await tx.tenantInvitation.create({
         data: {
           tenantId: input.tenantId,
+          eventId,
           email,
           role: input.role as 'ADMIN',
           status: 'PENDING',
@@ -190,11 +221,15 @@ export async function inviteMember(input: {
         select: { name: true },
       });
 
-      return { conflict: null, tenant, invitation, inviterName: inviter?.name ?? null };
+      return { conflict: null, tenant, eventTitle, invitation, inviterName: inviter?.name ?? null };
     });
 
     if (!prepared) {
       return { ok: false, code: 'NOT_FOUND', message: 'Instituição não encontrada.' };
+    }
+
+    if (prepared.conflict === 'EVENT_NOT_FOUND') {
+      return { ok: false, code: 'NOT_FOUND', message: 'Evento não encontrado nesta instituição.' };
     }
 
     if (prepared.conflict === 'ALREADY_MEMBER') {
@@ -218,6 +253,7 @@ export async function inviteMember(input: {
       changes: {
         email: { from: null, to: email },
         role: { from: null, to: input.role },
+        ...(eventId ? { eventId: { from: null, to: eventId } } : {}),
         expiresAt: { from: null, to: prepared.invitation.expiresAt.toISOString() },
       },
     });
@@ -238,6 +274,7 @@ export async function inviteMember(input: {
         recipientName: null,
         tenantName: prepared.tenant.name,
         roleLabel: invitationRoleLabel(input.role),
+        eventTitle: prepared.eventTitle,
         inviterName: prepared.inviterName,
         message: input.message?.trim() ? input.message.trim().slice(0, 400) : null,
         inviteUrl,
@@ -253,6 +290,8 @@ export async function inviteMember(input: {
       invitationId,
       email,
       role: input.role,
+      eventId,
+      eventTitle: prepared.eventTitle,
       expiresAt: prepared.invitation.expiresAt,
       inviteUrl,
       emailQueued: queued.ok,
@@ -288,7 +327,7 @@ export async function reissueInvitation(input: {
     const current = await withTenant(input.tenantId, (tx) =>
       tx.tenantInvitation.findFirst({
         where: { id: input.invitationId },
-        select: { email: true, role: true, message: true, status: true },
+        select: { email: true, role: true, eventId: true, message: true, status: true },
       }),
     );
 
@@ -309,6 +348,7 @@ export async function reissueInvitation(input: {
       actorId: input.actorId,
       email: current.email,
       role: current.role,
+      eventId: current.eventId,
       message: current.message,
     });
   } catch (error) {
@@ -321,18 +361,18 @@ export async function revokeInvitation(input: {
   tenantId: string;
   actorId: string;
   invitationId: string;
-}): Promise<InvitationResult<{ email: string }>> {
+}): Promise<InvitationResult<{ email: string; eventId: string | null }>> {
   try {
     const revoked = await withTenant(input.tenantId, async (tx) => {
       const invitation = await tx.tenantInvitation.findFirst({
         where: { id: input.invitationId },
-        select: { id: true, email: true, status: true, acceptedAt: true },
+        select: { id: true, email: true, eventId: true, status: true, acceptedAt: true },
       });
 
       if (!invitation) return null;
 
       if (invitation.acceptedAt || invitation.status === 'ACCEPTED') {
-        return { accepted: true as const, email: invitation.email };
+        return { accepted: true as const, email: invitation.email, eventId: invitation.eventId };
       }
 
       await tx.tenantInvitation.update({
@@ -340,7 +380,7 @@ export async function revokeInvitation(input: {
         data: { status: 'REVOKED', revokedAt: new Date() },
       });
 
-      return { accepted: false as const, email: invitation.email };
+      return { accepted: false as const, email: invitation.email, eventId: invitation.eventId };
     });
 
     if (!revoked) {
@@ -364,7 +404,7 @@ export async function revokeInvitation(input: {
       changes: { status: { from: 'PENDING', to: 'REVOKED' } },
     });
 
-    return { ok: true, email: revoked.email };
+    return { ok: true, email: revoked.email, eventId: revoked.eventId };
   } catch (error) {
     return failure('revokeInvitation', error);
   }
@@ -388,6 +428,8 @@ export interface InvitationView {
   email: string;
   role: string;
   roleLabel: string;
+  eventId: string | null;
+  eventTitle: string | null;
   state: InvitationState;
   stateLabel: string;
   message: string | null;
@@ -398,21 +440,25 @@ export interface InvitationView {
   sendCount: number;
 }
 
-/** Lista os convites da instituição (a tela de equipe mostra os vivos primeiro). */
+/** Lista os convites da instituição (ou filtrados por um evento específico). */
 export async function listInvitations(input: {
   tenantId: string;
+  eventId?: string | null;
   limit?: number;
 }): Promise<InvitationView[]> {
   const now = new Date();
 
   const rows = await withTenant(input.tenantId, (tx) =>
     tx.tenantInvitation.findMany({
+      where: input.eventId ? { eventId: input.eventId } : undefined,
       orderBy: [{ createdAt: 'desc' }],
       take: Math.min(Math.max(input.limit ?? 50, 1), 200),
       select: {
         id: true,
         email: true,
         role: true,
+        eventId: true,
+        event: { select: { title: true } },
         status: true,
         message: true,
         expiresAt: true,
@@ -433,6 +479,8 @@ export async function listInvitations(input: {
       email: row.email,
       role: row.role,
       roleLabel: invitationRoleLabel(row.role),
+      eventId: row.eventId,
+      eventTitle: row.event?.title ?? null,
       state,
       stateLabel: invitationStateLabel(state),
       message: row.message,
@@ -453,6 +501,8 @@ export interface InvitationForAccept {
   email: string;
   role: string;
   roleLabel: string;
+  eventId: string | null;
+  eventTitle: string | null;
   state: InvitationState;
   stateLabel: string;
   message: string | null;
@@ -480,6 +530,8 @@ export async function findInvitationByToken(input: {
         tenantId: true,
         email: true,
         role: true,
+        eventId: true,
+        event: { select: { title: true } },
         status: true,
         message: true,
         expiresAt: true,
@@ -503,6 +555,8 @@ export async function findInvitationByToken(input: {
     email: row.email,
     role: row.role,
     roleLabel: invitationRoleLabel(row.role),
+    eventId: row.eventId,
+    eventTitle: row.event?.title ?? null,
     state,
     stateLabel: invitationStateLabel(state),
     message: row.message,
@@ -519,15 +573,17 @@ export interface AcceptedInvitation {
   tenantSlug: string;
   tenantName: string;
   role: string;
+  eventId: string | null;
+  eventTitle: string | null;
   memberName: string;
 }
 
 /**
- * Aceita o convite: cria o vínculo de equipe e concede o papel.
+ * Aceita o convite: cria o vínculo de equipe (se ainda não for membro ativo) e
+ * concede o papel no escopo correspondente (`TENANT` ou `EVENT`).
  *
  * O endereço da CONTA precisa ser o endereço CONVIDADO — é o que prova a posse. A
- * quota de membros é aplicada AQUI (não no convite), porque é aqui que nasce um
- * membro para o plano.
+ * quota de membros é aplicada AQUI quando nasce um novo `MEMBER` para o plano.
  */
 export async function acceptInvitation(input: {
   tenantId: string;
@@ -546,6 +602,8 @@ export async function acceptInvitation(input: {
           tenantId: true,
           email: true,
           role: true,
+          eventId: true,
+          event: { select: { title: true } },
           status: true,
           expiresAt: true,
           acceptedAt: true,
@@ -589,51 +647,59 @@ export async function acceptInvitation(input: {
         };
       }
 
-      /**
-       * Quota: contada ANTES de criar o vínculo, com o MESMO critério do painel de
-       * governança (MEMBER ativo ou convidado). Sem isso, um convite aceito furaria
-       * o limite do plano pela porta de trás.
-       */
-      const members = await tx.userTenantProfile.count({
-        where: {
-          tenantId: input.tenantId,
-          kind: 'MEMBER',
-          status: { in: ['ACTIVE', 'INVITED'] },
-          deletedAt: null,
-        },
-      });
+      if (!alreadyMember) {
+        /**
+         * Quota: contada ANTES de criar o vínculo, com o MESMO critério do painel de
+         * governança (MEMBER ativo ou convidado). Sem isso, um convite aceito furaria
+         * o limite do plano pela porta de trás.
+         */
+        const members = await tx.userTenantProfile.count({
+          where: {
+            tenantId: input.tenantId,
+            kind: 'MEMBER',
+            status: { in: ['ACTIVE', 'INVITED'] },
+            deletedAt: null,
+          },
+        });
 
-      const decision = evaluateMemberQuota({ currentCount: members, maxMembers: invitation.tenant.maxMembers });
+        const decision = evaluateMemberQuota({
+          currentCount: members,
+          maxMembers: invitation.tenant.maxMembers,
+        });
 
-      if (!decision.allowed) {
-        return {
-          kind: 'QUOTA' as const,
-          message: decision.message ?? 'A quota de membros desta instituição está esgotada.',
-          tenant: invitation.tenant,
-        };
+        if (!decision.allowed) {
+          return {
+            kind: 'QUOTA' as const,
+            message: decision.message ?? 'A quota de membros desta instituição está esgotada.',
+            tenant: invitation.tenant,
+          };
+        }
+
+        await tx.userTenantProfile.upsert({
+          where: { tenantId_userId: { tenantId: input.tenantId, userId: user.id } },
+          create: {
+            tenantId: input.tenantId,
+            userId: user.id,
+            status: 'ACTIVE',
+            kind: 'MEMBER',
+            joinedAt: now,
+            // O convite registra quem convidou: o vínculo herda essa origem.
+            invitedById: invitation.invitedById,
+            invitedAt: now,
+          },
+          // Promoção explícita: quem era PARTICIPANTE de evento entra na equipe.
+          update: { status: 'ACTIVE', kind: 'MEMBER', deletedAt: null, joinedAt: now },
+        });
       }
 
-      await tx.userTenantProfile.upsert({
-        where: { tenantId_userId: { tenantId: input.tenantId, userId: user.id } },
-        create: {
-          tenantId: input.tenantId,
-          userId: user.id,
-          status: 'ACTIVE',
-          kind: 'MEMBER',
-          joinedAt: now,
-          // O convite registra quem convidou: o vínculo herda essa origem.
-          invitedById: invitation.invitedById,
-          invitedAt: now,
-        },
-        // Promoção explícita: quem era PARTICIPANTE de evento entra na equipe.
-        update: { status: 'ACTIVE', kind: 'MEMBER', deletedAt: null, joinedAt: now },
-      });
-
+      const targetScope = invitation.eventId ? 'EVENT' : 'TENANT';
       const live = await tx.roleAssignment.findFirst({
         where: {
           tenantId: input.tenantId,
           userId: user.id,
           role: invitation.role,
+          scope: targetScope,
+          eventId: invitation.eventId,
           revokedAt: null,
           OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
         },
@@ -646,14 +712,17 @@ export async function acceptInvitation(input: {
             tenantId: input.tenantId,
             userId: user.id,
             role: invitation.role,
-            scope: 'TENANT',
+            scope: targetScope,
+            eventId: invitation.eventId,
             /**
              * Quem concedeu foi o CONVITE, não uma pessoa agindo agora: o aceite é
              * ato do convidado. O autor da concessão é quem convidou — é o que
              * responde "de onde veio este acesso?" na trilha.
              */
             grantedById: invitation.invitedById,
-            reason: 'Convite de equipe aceito',
+            reason: invitation.eventId
+              ? 'Convite de equipe de evento aceito'
+              : 'Convite de equipe aceito',
           },
         });
       }
@@ -668,6 +737,8 @@ export async function acceptInvitation(input: {
         tenantSlug: invitation.tenant.slug,
         tenantName: invitation.tenant.name,
         role: invitation.role,
+        eventId: invitation.eventId,
+        eventTitle: invitation.event?.title ?? null,
         memberName: user.name,
         invitationId: invitation.id,
       };
@@ -707,6 +778,7 @@ export async function acceptInvitation(input: {
       changes: {
         status: { from: 'PENDING', to: 'ACCEPTED' },
         role: { from: null, to: outcome.role },
+        ...(outcome.eventId ? { eventId: { from: null, to: outcome.eventId } } : {}),
         acceptedBy: { from: null, to: input.userId },
       },
     });
@@ -717,6 +789,8 @@ export async function acceptInvitation(input: {
       tenantSlug: outcome.tenantSlug,
       tenantName: outcome.tenantName,
       role: outcome.role,
+      eventId: outcome.eventId,
+      eventTitle: outcome.eventTitle,
       memberName: outcome.memberName,
     };
   } catch (error) {

@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { BookOpen } from 'lucide-react';
 
 import { can } from '@/domain/rbac/authorization';
 import { requirePagePermission } from '@/lib/auth/guard-page';
@@ -17,6 +18,7 @@ import { ProceedingsAdminPanel } from '@/components/proceedings/proceedings-admi
 import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 
+export const metadata = { title: 'Anais' };
 export const dynamic = 'force-dynamic';
 
 export default async function EventProceedingsAdminPage({
@@ -43,6 +45,7 @@ export default async function EventProceedingsAdminPage({
   const breadcrumbs = canUpdateEvent
     ? [
         { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
+        { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
         { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
         {
           label: overview.event.title,
@@ -60,10 +63,11 @@ export default async function EventProceedingsAdminPage({
       ];
 
   return (
-    <main className="mx-auto max-w-5xl space-y-8 p-6">
+    <main className="mx-auto max-w-5xl space-y-8">
       <PageHeader
         title={`Anais — ${overview.event.title}`}
         eyebrow={TENANT_NAV_GROUPS.operacao}
+        icon={<BookOpen className="size-6 text-primary" aria-hidden />}
         description="Monte a ficha do volume, organize os trabalhos aceitos e publique os anais com citações automáticas e indexação acadêmica gratuita."
         breadcrumbs={breadcrumbs}
       />

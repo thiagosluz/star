@@ -6,6 +6,7 @@ import { getActivityRoster } from '@/lib/events/activity-roster-service';
 import { renderAttendanceSheetPdf } from '@/lib/events/attendance-sheet-renderer';
 import { attendanceSheetFileName } from '@/domain/events/activity-roster-rules';
 import { recordAudit } from '@/lib/admin/audit';
+import { extractClientIp } from '@/lib/http/request-meta';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -65,10 +66,7 @@ export async function GET(
       : entry.filterBucket === 'CONFIRMED',
   );
 
-  const ipAddress =
-    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
-    request.headers.get('x-real-ip') ??
-    null;
+  const ipAddress = extractClientIp(request.headers);
   const userAgent = request.headers.get('user-agent') ?? null;
   await recordAudit({
     tenantId: auth.tenantId,

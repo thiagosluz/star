@@ -11,6 +11,7 @@ import { listCallProposals, listCalls } from '@/lib/proposals/call-service';
 import { getCallResultPanel } from '@/lib/proposals/call-result-service';
 import { formatZonedDateTime } from '@/domain/events/scheduling-rules';
 import { toDatetimeLocalInput as toLocalInput } from '@/domain/shared/date-format';
+import { pluralPt } from '@/domain/shared/text-rules';
 import {
   CALL_STATE_LABELS,
   PROPOSAL_KINDS,
@@ -288,7 +289,8 @@ export default async function EventCallsPage({
                         *  chamar de "recebido" o que ninguém enviou.
                         */}
                         <span data-testid={`call-proposals-selo-${call.id}`}>
-                          {receivedProposalsLabel(call.proposals)} · {call.decided} decidida(s)
+                          {receivedProposalsLabel(call.proposals)} ·{' '}
+                          {pluralPt(call.decided, 'decidida', 'decididas')}
                         </span>
                         {call.proposalsInProgress !== null && call.proposalsInProgress > 0 ? (
                           <span data-testid={`call-proposals-in-progress-${call.id}`}>

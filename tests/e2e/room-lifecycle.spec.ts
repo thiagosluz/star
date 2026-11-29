@@ -378,6 +378,6 @@ test.describe('atividade aberta numa sala pequena', () => {
     const warning = page.getByTestId(`activity-room-overflow-${activityId}`);
     await expect(warning).toBeVisible();
     await expect(warning).toContainText('A sala comporta 1 lugares');
-    await expect(warning).toContainText('2 inscrito(s)');
+    await expect(warning).toContainText('2 inscritos');
   });
 });

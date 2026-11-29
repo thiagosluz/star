@@ -4,6 +4,7 @@ import { ExternalLink, Eye, Globe, ShieldCheck } from 'lucide-react';
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { formatShortDatePtBr } from '@/domain/shared/date-format';
 import {
   MAX_INTERESTS,
   PROFILE_AUDIENCES,
@@ -347,7 +348,7 @@ export default async function MyPublicProfilePage({
                 O <span className="code-data">@handle</span> só pode ser trocado a cada{' '}
                 {USERNAME_CHANGE_COOLDOWN_DAYS} dias
                 {settings.nextUsernameChangeAt
-                  ? ` — a próxima troca libera em ${settings.nextUsernameChangeAt.toLocaleDateString('pt-BR')}`
+                  ? ` — a próxima troca libera em ${formatShortDatePtBr(settings.nextUsernameChangeAt)}`
                   : ''}
                 . Ele é o endereço da página: mudar quebra os links já compartilhados.
               </p>

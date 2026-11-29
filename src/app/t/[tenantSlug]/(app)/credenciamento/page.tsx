@@ -4,6 +4,7 @@ import { ScanLine } from 'lucide-react';
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
+import { pluralPt } from '@/domain/shared/text-rules';
 import { withTenant } from '@/lib/db/tenant-client';
 import { getCheckinDeskSummary } from '@/lib/events/attendance-service';
 import {
@@ -107,7 +108,7 @@ async function CheckinDeskSummarySection({
         <div className="flex items-center gap-1.5">
           <span className="text-muted-foreground">QR autoatendimento:</span>
           <Badge tone={selfCheckinEnabled ? 'success' : 'neutral'}>
-            {selfCheckinEnabled ? `${activePointsCount} ativo(s)` : 'Desativado'}
+            {selfCheckinEnabled ? pluralPt(activePointsCount, 'ativo', 'ativos') : 'Desativado'}
           </Badge>
         </div>
       </div>

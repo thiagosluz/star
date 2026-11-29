@@ -5,6 +5,8 @@ import { requireUuidParam } from '@/lib/validation/id';
 import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { formatDateTimePtBr, formatShortDatePtBr } from '@/domain/shared/date-format';
+import { pluralPt } from '@/domain/shared/text-rules';
 import { getRequestContext } from '@/lib/auth/session';
 import { headers } from 'next/headers';
 import { extractClientIp } from '@/lib/http/request-meta';
@@ -139,13 +141,13 @@ export default async function ParticipantProfilePage({
           value={`${profile.totals.minutes} min`}
           hint={
             profile.totals.averageMinutes !== null
-              ? `${profile.totals.visits} visita(s) · média ${profile.totals.averageMinutes} min`
+              ? `${pluralPt(profile.totals.visits, 'visita', 'visitas')} · média ${profile.totals.averageMinutes} min`
               : 'nenhuma visita registrada'
           }
         />
         <Stat
           label="Entrega"
-          value={`${profile.totals.certificates} certificado(s)`}
+          value={pluralPt(profile.totals.certificates, 'certificado', 'certificados')}
           hint={
             profile.totals.coverage !== null
               ? `cobre ${profile.totals.coverage}% dos eventos com presença`
@@ -159,8 +161,8 @@ export default async function ParticipantProfilePage({
         <Stat label="XP" value={String(profile.totals.xp)} hint={`nível ${profile.totals.level}`} />
         <Stat
           label="Comunicação"
-          value={`${profile.totals.messages} recado(s)`}
-          hint={`${profile.totals.unreadMessages} não lido(s) · ${profile.totals.emails} e-mail(s)`}
+          value={pluralPt(profile.totals.messages, 'recado', 'recados')}
+          hint={`${pluralPt(profile.totals.unreadMessages, 'não lido', 'não lidos')} · ${pluralPt(profile.totals.emails, 'e-mail', 'e-mails')}`}
         />
       </section>
 
@@ -205,14 +207,14 @@ export default async function ParticipantProfilePage({
                     <td className="px-3 py-2">
                       <p className="font-medium">{row.title}</p>
                       <p className="text-xs text-muted-foreground">
-                        {row.startsAt.toLocaleDateString('pt-BR')}
+                        {formatShortDatePtBr(row.startsAt)}
                         {row.activityTitle ? ` · ${row.activityTitle}` : ' · inscrição no evento'}
                       </p>
                     </td>
                     <td className="px-3 py-2 text-xs">{row.registrationStatus.toLowerCase()}</td>
                     <td className="px-3 py-2 text-xs">
-                      {row.checkedInAt ? row.checkedInAt.toLocaleDateString('pt-BR') : '—'}
-                      {row.visits > 0 ? ` · ${row.visits} visita(s)` : ''}
+                      {row.checkedInAt ? formatShortDatePtBr(row.checkedInAt) : '—'}
+                      {row.visits > 0 ? ` · ${pluralPt(row.visits, 'visita', 'visitas')}` : ''}
                     </td>
                     <td className="px-3 py-2 text-xs">{row.minutes > 0 ? `${row.minutes} min` : '—'}</td>
                   </tr>
@@ -270,7 +272,8 @@ export default async function ParticipantProfilePage({
                     {row.name} {row.isFoil ? '· foil' : ''}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {row.rarity.toLowerCase()} · {row.quantity} cópia(s) · {row.eventTitle ?? '—'}
+                    {row.rarity.toLowerCase()} · {pluralPt(row.quantity, 'cópia', 'cópias')} ·{' '}
+                    {row.eventTitle ?? '—'}
                   </p>
                 </li>
               ))}
@@ -283,7 +286,7 @@ export default async function ParticipantProfilePage({
                 <li key={row.id} className="flex items-center gap-2">
                   <Sparkles className="size-3" aria-hidden />
                   {row.amount > 0 ? '+' : ''}
-                  {row.amount} XP · {row.reason} · {row.createdAt.toLocaleDateString('pt-BR')}
+                  {row.amount} XP · {row.reason} · {formatShortDatePtBr(row.createdAt)}
                 </li>
               ))}
             </ul>
@@ -306,9 +309,9 @@ export default async function ParticipantProfilePage({
                 <li key={row.id} className="rounded-lg border border-border bg-card p-3 text-sm">
                   <p className="font-medium">{row.subject}</p>
                   <p className="text-xs text-muted-foreground">
-                    {row.sentAt.toLocaleString('pt-BR')}
+                    {formatDateTimePtBr(row.sentAt)}
                     {row.sentByName ? ` · ${row.sentByName}` : ''} ·{' '}
-                    {row.readAt ? `lido em ${row.readAt.toLocaleDateString('pt-BR')}` : 'não lido'}
+                    {row.readAt ? `lido em ${formatShortDatePtBr(row.readAt)}` : 'não lido'}
                   {/**
                     * ───────────────────────────────────────────────────────────────
                     *  RESPONDEU — OU NÃO (FASE 56 · dívida E45)
@@ -326,7 +329,7 @@ export default async function ParticipantProfilePage({
                       <span className="text-success-strong">
                         respondeu
                         {row.lastReplyAt
-                          ? ` em ${row.lastReplyAt.toLocaleDateString('pt-BR')}`
+                          ? ` em ${formatShortDatePtBr(row.lastReplyAt)}`
                           : ''}
                         {row.replyCount > 1 ? ` · ${row.replyCount} respostas` : ''}
                       </span>
@@ -355,7 +358,7 @@ export default async function ParticipantProfilePage({
                   <p className="font-medium">{row.subject}</p>
                   <p className="text-xs text-muted-foreground">
                     {row.to} · {row.template.toLowerCase()} · {row.status.toLowerCase()}
-                    {row.sentAt ? ` · ${row.sentAt.toLocaleString('pt-BR')}` : ''}
+                    {row.sentAt ? ` · ${formatDateTimePtBr(row.sentAt)}` : ''}
                   </p>
                   {row.error ? <p className="text-xs text-destructive">{row.error}</p> : null}
                 </li>
