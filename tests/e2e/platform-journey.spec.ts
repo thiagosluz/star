@@ -313,8 +313,8 @@ test.describe('jornada completa da plataforma', () => {
     await page.goto(`/t/${tenant.slug}/administracao`);
 
     const audit = page.getByTestId('audit-log');
-    await expect(audit).toContainText('activity');
-    await expect(audit).toContainText('track');
+    await expect(audit).toContainText(/Atividade|activity/i);
+    await expect(audit).toContainText(/Trilha|track/i);
     await expect(audit).toContainText('Administradora do Evento');
   });
 

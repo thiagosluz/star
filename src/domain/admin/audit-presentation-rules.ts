@@ -1,0 +1,209 @@
+/**
+ * ═══════════════════════════════════════════════════════════════════════════════
+ *  DOMÍNIO — Apresentação e tradução da Trilha de Auditoria (FASE 143 · ADR-542)
+ *
+ *  Regras puras (sem Prisma nem Next) para traduzir ações, entidades, campos e
+ *  diffs (`Antes → Depois`) da tabela `audit_logs` em linguagem legível para
+ *  gestores da instituição, além de montar o CSV de auditoria com escape seguro.
+ * ═══════════════════════════════════════════════════════════════════════════════
+ */
+import { csvCell } from '@/domain/participants/participant-rules';
+
+export const AUDIT_FILTER_ACTIONS = [
+  'CREATE',
+  'UPDATE',
+  'DELETE',
+  'READ',
+  'EXPORT',
+  'PERMISSION_CHANGE',
+] as const;
+
+export type AuditFilterAction = (typeof AUDIT_FILTER_ACTIONS)[number];
+
+export type AuditBadgeTone = 'success' | 'info' | 'warning' | 'danger' | 'primary' | 'neutral';
+
+export const AUDIT_ACTION_LABELS: Record<string, string> = {
+  CREATE: 'Criação',
+  UPDATE: 'Alteração',
+  DELETE: 'Exclusão',
+  READ: 'Leitura',
+  EXPORT: 'Exportação',
+  PERMISSION_CHANGE: 'Permissão',
+  LOGIN: 'Acesso',
+  LOGOUT: 'Saída',
+  IMPERSONATE: 'Impersonação',
+};
+
+export function auditActionLabel(action: string): string {
+  return AUDIT_ACTION_LABELS[action] ?? action;
+}
+
+export function auditActionTone(action: string): AuditBadgeTone {
+  switch (action) {
+    case 'CREATE':
+      return 'success';
+    case 'UPDATE':
+      return 'info';
+    case 'DELETE':
+      return 'danger';
+    case 'EXPORT':
+    case 'PERMISSION_CHANGE':
+      return 'warning';
+    case 'READ':
+      return 'primary';
+    default:
+      return 'neutral';
+  }
+}
+
+const ENTITY_LABELS: Record<string, string> = {
+  event: 'Evento',
+  activity: 'Atividade',
+  participant: 'Participante',
+  registration: 'Inscrição',
+  certificate: 'Certificado',
+  certificatetemplate: 'Modelo de certificado',
+  submission: 'Submissão',
+  submissionfile: 'Arquivo de submissão',
+  review: 'Parecer',
+  reviewassignment: 'Atribuição de revisor',
+  card: 'Carta',
+  card_share_link: 'Compartilhamento de carta',
+  usercard: 'Conquista de carta',
+  member: 'Membro da equipe',
+  usertenantprofile: 'Membro da equipe',
+  roleassignment: 'Papel de acesso',
+  invitation: 'Convite de equipe',
+  dataexport: 'Exportação de dados',
+  data_export: 'Exportação de dados',
+  export: 'Exportação de dados',
+  campaign: 'Campanha',
+  participantmessage: 'Recado a participante',
+  sponsor: 'Patrocinador',
+  sponsortier: 'Cota de patrocínio',
+  speaker: 'Palestrante',
+  speakermaterial: 'Material de palestrante',
+  room: 'Sala',
+  track: 'Trilha',
+  call: 'Chamada de propostas',
+  proposalcall: 'Chamada de propostas',
+  raffle: 'Sorteio',
+  demand: 'Demanda',
+  eventteam: 'Equipe do evento',
+  team: 'Equipe do evento',
+  tenantpublicpage: 'Página pública',
+  landingpage: 'Página do evento',
+  mediaasset: 'Acervo de mídia',
+  financialentry: 'Lançamento financeiro',
+  fundingsource: 'Fonte de recurso',
+  badge: 'Crachá',
+  eventcredential: 'Crachá',
+  attendance: 'Presença',
+};
+
+export function auditEntityLabel(entityType: string): string {
+  const exact = ENTITY_LABELS[entityType.toLowerCase()];
+  if (exact) return exact;
+
+  const compact = entityType.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (ENTITY_LABELS[compact]) return ENTITY_LABELS[compact];
+
+  return entityType
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/_/g, ' ')
+    .replace(/^\w/, (ch) => ch.toUpperCase());
+}
+
+const FIELD_LABELS: Record<string, string> = {
+  attendancesheetpdf: 'Lista de presença (PDF)',
+  eventroles: 'Papéis no evento',
+  roles: 'Papéis',
+  ficha: 'Ficha do participante',
+  prazo: 'Prazo',
+  usercardid: 'Carta do participante',
+  status: 'Situação',
+  title: 'Título',
+  name: 'Nome',
+  slug: 'Identificador',
+  capacity: 'Vagas',
+  roomid: 'Sala',
+  startsat: 'Início',
+  endsat: 'Término',
+  workloadminutes: 'Carga horária (min)',
+  confirmationpolicy: 'Política de confirmação',
+  confirmationwindowdays: 'Prazo de confirmação (dias)',
+  email: 'E-mail',
+  kind: 'Tipo',
+  rowcount: 'Linhas exportadas',
+};
+
+export function auditFieldLabel(field: string): string {
+  const key = field.toLowerCase();
+  if (FIELD_LABELS[key]) return FIELD_LABELS[key];
+  return field
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/_/g, ' ')
+    .replace(/^\w/, (ch) => ch.toUpperCase());
+}
+
+export function formatAuditValue(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '—';
+  if (typeof value === 'boolean') return value ? 'Sim' : 'Não';
+  if (typeof value === 'number') return String(value);
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value)) {
+    return value.length === 0 ? 'Nenhum' : value.map(formatAuditValue).join(', ');
+  }
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return String(value);
+  }
+}
+
+export function parseAuditActionFilter(value: string | undefined): AuditFilterAction | null {
+  if (!value) return null;
+  return (AUDIT_FILTER_ACTIONS as readonly string[]).includes(value)
+    ? (value as AuditFilterAction)
+    : null;
+}
+
+export function parseAuditDateBoundary(day: string | undefined, endOfDay: boolean): Date | null {
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const iso = endOfDay ? `${day}T23:59:59.999Z` : `${day}T00:00:00.000Z`;
+  const parsed = new Date(iso);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+export interface AuditCsvRow {
+  readonly createdAtLabel: string;
+  readonly action: string;
+  readonly entityType: string;
+  readonly entityId: string | null;
+  readonly actorName: string | null;
+  readonly ipAddress: string | null;
+  readonly changesSummary: string;
+}
+
+export function buildAuditCsv(rows: readonly AuditCsvRow[]): string {
+  const header = ['Data/Hora', 'Ação', 'Módulo', 'ID do registro', 'Autor', 'IP', 'Alterações'];
+  const lines: string[] = [header.map(csvCell).join(';')];
+
+  for (const row of rows) {
+    lines.push(
+      [
+        row.createdAtLabel,
+        auditActionLabel(row.action),
+        auditEntityLabel(row.entityType),
+        row.entityId ?? '',
+        row.actorName ?? 'Sistema',
+        row.ipAddress ?? '',
+        row.changesSummary,
+      ]
+        .map(csvCell)
+        .join(';'),
+    );
+  }
+
+  return `\uFEFF${lines.join('\r\n')}\r\n`;
+}

@@ -18,6 +18,12 @@ import { can } from '@/domain/rbac/authorization';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { getAdminOverview } from '@/lib/admin/catalog-service';
 import { listAuditLog } from '@/lib/admin/audit';
+import {
+  auditActionLabel,
+  auditActionTone,
+  auditEntityLabel,
+  auditFieldLabel,
+} from '@/domain/admin/audit-presentation-rules';
 import { storageUsage } from '@/lib/storage/storage-quota';
 import { formatBytes } from '@/domain/events/image-rules';
 import { quotaUsageLabel } from '@/domain/platform/platform-rules';
@@ -148,6 +154,14 @@ export default async function AdminHomePage({
       permission: PERMISSIONS.TENANT_MEMBER_INVITE,
       metric: `${overview.members} membro(s) · ${overview.participants} participante(s)`,
     },
+    {
+      href: '/administracao/auditoria',
+      label: 'Trilha de auditoria',
+      description: 'Histórico completo com filtros, detalhes Antes → Depois e exportação em CSV.',
+      icon: History,
+      permission: PERMISSIONS.TENANT_AUDIT_READ,
+      metric: 'Auditoria e LGPD',
+    },
   ].filter((area) => can(principal, area.permission, { scope: 'TENANT' }));
 
   return (
@@ -273,7 +287,18 @@ export default async function AdminHomePage({
       <section className="space-y-4" aria-labelledby="trilha">
         <SectionHeading
           title="Trilha de auditoria"
-          description="Últimas alterações registradas nesta instituição."
+          description="Resumo das últimas alterações registradas nesta instituição."
+          actions={
+            can(principal, PERMISSIONS.TENANT_AUDIT_READ, { scope: 'TENANT' }) ? (
+              <Link
+                href={tenantPath(tenantSlug, '/administracao/auditoria')}
+                data-testid="admin-audit-full-link"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-xs transition hover:bg-muted"
+              >
+                Ver auditoria completa →
+              </Link>
+            ) : undefined
+          }
         />
 
         {audit.length === 0 ? (
@@ -285,18 +310,20 @@ export default async function AdminHomePage({
         ) : (
           <Card className="overflow-hidden">
             <ul className="divide-y divide-border" data-testid="audit-log">
-              {audit.map((entry) => {
+              {audit.slice(0, 5).map((entry) => {
                 const fields = Object.keys(entry.changes);
 
                 return (
                   <li key={entry.id} className="space-y-1 px-5 py-4">
                     <p className="flex flex-wrap items-baseline gap-2 text-sm">
-                      <Badge tone="neutral" size="sm">
-                        {entry.action}
+                      <Badge tone={auditActionTone(entry.action)} size="sm">
+                        {auditActionLabel(entry.action)}
                       </Badge>
-                      <span className="font-medium text-foreground">{entry.entityType}</span>
+                      <span className="font-medium text-foreground">
+                        {auditEntityLabel(entry.entityType)}
+                      </span>
                       <span className="text-xs text-muted-foreground">
-                        {entry.actorName ?? 'sistema'} ·{' '}
+                        {entry.actorName ?? 'Sistema'} ·{' '}
                         {entry.createdAt.toLocaleString('pt-BR', {
                           dateStyle: 'short',
                           timeStyle: 'short',
@@ -304,7 +331,9 @@ export default async function AdminHomePage({
                       </span>
                     </p>
                     {fields.length > 0 ? (
-                      <p className="text-xs text-muted-foreground">campos: {fields.join(', ')}</p>
+                      <p className="text-xs text-muted-foreground">
+                        Campos: {fields.map(auditFieldLabel).join(', ')}
+                      </p>
                     ) : null}
                   </li>
                 );

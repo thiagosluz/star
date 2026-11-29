@@ -451,6 +451,12 @@ export function buildTenantNav(input: {
           icon: <ChartColumn className="size-4" aria-hidden />,
           permission: PERMISSIONS.TENANT_ANALYTICS_READ,
         },
+        {
+          href: href('/administracao/auditoria'),
+          label: 'Auditoria',
+          icon: <ShieldCheck className="size-4" aria-hidden />,
+          permission: PERMISSIONS.TENANT_AUDIT_READ,
+        },
       ],
     },
   ];
