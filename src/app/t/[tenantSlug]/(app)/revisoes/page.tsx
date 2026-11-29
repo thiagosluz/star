@@ -3,8 +3,10 @@ import { redirect } from 'next/navigation';
 import { CheckCircle2, ClipboardList, Clock, Download, EyeOff } from 'lucide-react';
 
 import { getRequestContext } from '@/lib/auth/session';
-import { listReviewerTasks } from '@/lib/review/review-service';
+import { getMyReviewerProfile, listReviewerTasks } from '@/lib/review/review-service';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { saveReviewerProfileAction } from '@/app/actions/review-actions';
+import { ReviewerProfileCard } from '@/components/review/reviewer-profile-card';
 import { EmptyState, PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 
@@ -37,10 +39,10 @@ export default async function ReviewerTasksPage({
     redirect('/selecionar-instituicao');
   }
 
-  const tasks = await listReviewerTasks(
-    context.activeTenant.tenantId,
-    context.user.id,
-  );
+  const [tasks, profile] = await Promise.all([
+    listReviewerTasks(context.activeTenant.tenantId, context.user.id),
+    getMyReviewerProfile(context.activeTenant.tenantId, context.user.id),
+  ]);
 
   /**
    * Nota: o atraso do prazo (`isOverdue`) vem calculado da camada de serviço.
@@ -59,6 +61,20 @@ export default async function ReviewerTasksPage({
         title="Revisões"
         eyebrow={TENANT_NAV_GROUPS.comite}
         description={`Pareceres atribuídos a você em ${context.activeTenant.tenantName}.`}
+      />
+
+      <ReviewerProfileCard
+        tenantSlug={tenantSlug}
+        initial={{
+          declaredInstitution: profile.declaredInstitution,
+          expertiseKeywords: profile.expertiseKeywords,
+          preferredTrackIds: profile.preferredTrackIds,
+          maxConcurrentAssignments: profile.maxConcurrentAssignments,
+          isAvailable: profile.isAvailable,
+          configured: profile.configured,
+        }}
+        tracks={profile.tracks}
+        action={saveReviewerProfileAction}
       />
 
       {tasks.length === 0 ? (

@@ -2,7 +2,17 @@
 
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, FileUp, Loader2, ShieldCheck, XCircle } from 'lucide-react';
+import {
+  CheckCircle2,
+  FileText,
+  FileUp,
+  Loader2,
+  RefreshCw,
+  ShieldCheck,
+  Trash2,
+  UploadCloud,
+  XCircle,
+} from 'lucide-react';
 
 import type { ActionState } from '@/app/actions/review-actions';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
@@ -10,22 +20,13 @@ import { readMagicBytes, sha256Hex } from '@/lib/client/file-crypto';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
- *  Upload direto ao object storage
+ *  Upload direto ao object storage (evoluído na FASE 138 · ADR-533)
  *
- *  ─────────────────────────────────────────────────────────────────────────────
- *  AS TRÊS ETAPAS, E POR QUE O CHECKSUM É CALCULADO AQUI
- *  ─────────────────────────────────────────────────────────────────────────────
- *      1. calcula SHA-256 do arquivo (Web Crypto, no navegador)
- *      2. pede a URL pré-assinada ao servidor
- *      3. envia o arquivo DIRETO ao storage (não passa pela aplicação)
- *      4. confirma ao servidor, que CONFERE o objeto armazenado
- *
- *  Calcular o hash no cliente é o que dá ao servidor algo a comparar. Sem ele,
- *  a confirmação só poderia verificar o tamanho — e um arquivo de mesmo tamanho
- *  e conteúdo diferente passaria.
- *
- *  O arquivo nunca atravessa a aplicação: sem isso, um PDF de 20 MB seria
- *  carregado inteiro na memória do processo Node antes de ir ao storage.
+ *  Fluxo de baixa carga cognitiva:
+ *    1. Zona de seleção clara (clique ou arrastar e soltar PDF) em destaque inicial;
+ *    2. Botão "Anexar arquivo" acende em cor primária apenas após escolher o PDF;
+ *    3. Após anexado, oferece "Substituir PDF" (nova versão v2) enquanto editável
+ *       e "Remover" enquanto a submissão está em rascunho.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 
@@ -55,43 +56,29 @@ const KIND_LABELS: Record<UploadKind, string> = {
 /** Limite alinhado ao domínio (`MAX_FILE_SIZE_BYTES`). */
 const MAX_BYTES = 25 * 1024 * 1024;
 
-type Phase = 'idle' | 'hashing' | 'requesting' | 'uploading' | 'confirming' | 'done' | 'error';
+type Phase =
+  | 'idle'
+  | 'hashing'
+  | 'requesting'
+  | 'uploading'
+  | 'confirming'
+  | 'removing'
+  | 'done'
+  | 'error';
 
 const PHASE_LABEL: Record<Phase, string> = {
-  idle: 'Selecionar arquivo',
+  idle: 'Anexar arquivo',
   hashing: 'Calculando integridade…',
   requesting: 'Preparando envio…',
   uploading: 'Enviando arquivo…',
   confirming: 'Verificando integridade…',
+  removing: 'Removendo arquivo…',
   done: 'Anexado',
   error: 'Tentar novamente',
 };
 
-/**
- * Botão de envio.
- *
- * O estado `busy` vem do componente pai (e não de `useFormStatus`) porque o
- * fluxo é orquestrado por JavaScript: as actions são chamadas diretamente para
- * obter o retorno, em vez de submetidas ao React. `useFormStatus` só funcionaria
- * para o envio de formulário padrão.
- */
-function SubmitButton({ phase }: { phase: Phase }) {
-  const busy = phase !== 'idle' && phase !== 'done' && phase !== 'error';
-
-  return (
-    <button
-      type="submit"
-      disabled={busy || phase === 'done'}
-      className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-    >
-      {busy ? (
-        <Loader2 className="size-4 animate-spin" aria-hidden />
-      ) : (
-        <FileUp className="size-4" aria-hidden />
-      )}
-      {busy ? PHASE_LABEL[phase] : phase === 'done' ? 'Anexado' : 'Anexar arquivo'}
-    </button>
-  );
+function formatFileSizeMb(sizeBytes: number): string {
+  return `${Math.max(0.01, sizeBytes / 1024 / 1024).toFixed(2)} MB`;
 }
 
 export function SubmissionUploader({
@@ -100,7 +87,9 @@ export function SubmissionUploader({
   kind,
   requestUploadAction,
   confirmUploadAction,
+  removeFileAction,
   existing,
+  canRemove = false,
   disabled,
 }: {
   tenantSlug: string;
@@ -108,27 +97,34 @@ export function SubmissionUploader({
   kind: UploadKind;
   requestUploadAction: (prev: ActionState | null, formData: FormData) => Promise<ActionState>;
   confirmUploadAction: (prev: ActionState | null, formData: FormData) => Promise<ActionState>;
+  removeFileAction?: (prev: ActionState | null, formData: FormData) => Promise<ActionState>;
   existing: UploadedArtifact | null;
+  canRemove?: boolean;
   disabled?: boolean;
 }) {
   const [phase, setPhase] = useState<Phase>('idle');
   const [message, setMessage] = useState<string | null>(null);
   const [uploaded, setUploaded] = useState<UploadedArtifact | null>(existing);
+  const [replacing, setReplacing] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
-  const isBusy = phase !== 'idle' && phase !== 'done' && phase !== 'error';
+
+  const isBusy =
+    phase === 'hashing' ||
+    phase === 'requesting' ||
+    phase === 'uploading' ||
+    phase === 'confirming' ||
+    phase === 'removing';
 
   useUnsavedChanges(
     isBusy,
     'O envio do arquivo ainda está em andamento. Se sair agora, o upload será interrompido.',
   );
 
-  /**
-   * Executa o fluxo completo. Chamado no submit do formulário, porque é aqui que
-   * temos os três pedaços que precisam andar juntos: o arquivo (para o hash), a
-   * URL assinada (do servidor) e o PUT (para o storage).
-   */
+  const showUploadForm = (!uploaded || replacing) && !disabled;
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -148,12 +144,10 @@ export function SubmissionUploader({
     setMessage(null);
 
     try {
-      // ── 1. Hash e assinatura do arquivo ──────────────────────────────────
       setPhase('hashing');
       const checksum = await sha256Hex(selected);
       const magicBytes = await readMagicBytes(selected, 5);
 
-      // ── 2. URL pré-assinada ──────────────────────────────────────────────
       setPhase('requesting');
       const requestForm = new FormData();
       requestForm.set('tenantSlug', tenantSlug);
@@ -181,7 +175,6 @@ export function SubmissionUploader({
         version: number;
       };
 
-      // ── 3. Envio direto ao storage ───────────────────────────────────────
       setPhase('uploading');
       const put = await fetch(ticket.uploadUrl, {
         method: 'PUT',
@@ -197,7 +190,6 @@ export function SubmissionUploader({
         return;
       }
 
-      // ── 4. Confirmação com verificação de integridade ────────────────────
       setPhase('confirming');
       const confirmForm = new FormData();
       confirmForm.set('tenantSlug', tenantSlug);
@@ -226,20 +218,11 @@ export function SubmissionUploader({
         checksum,
         version: ticket.version,
       });
+      setFile(null);
+      setReplacing(false);
+      if (inputRef.current) inputRef.current.value = '';
       setPhase('done');
       setMessage('Arquivo anexado e verificado.');
-
-      /**
-       * ─── O REFRESH DO SERVIDOR NÃO É COSMÉTICO ────────────────────────────
-       * Os bloqueios de envio ("anexe a versão cega") são calculados no
-       * componente de SERVIDOR a partir dos arquivos já confirmados. Sem
-       * revalidar, o autor anexava o PDF, via "Arquivo anexado e verificado" e
-       * continuava com o botão "Enviar para avaliação" desabilitado por um
-       * bloqueio que já não existe.
-       *
-       * As actions são chamadas diretamente (não por `<form action>`), então o
-       * React não revalida sozinho: a revalidação precisa ser explícita.
-       */
       router.refresh();
     } catch (error) {
       setPhase('error');
@@ -251,71 +234,240 @@ export function SubmissionUploader({
     }
   }
 
+  async function handleRemove() {
+    if (!removeFileAction || isBusy) return;
+    setPhase('removing');
+    setMessage(null);
+
+    try {
+      const formData = new FormData();
+      formData.set('tenantSlug', tenantSlug);
+      formData.set('submissionId', submissionId);
+      formData.set('kind', kind);
+
+      const result = await removeFileAction(null, formData);
+      if (!result.ok) {
+        setPhase('error');
+        setMessage(result.message ?? 'Não foi possível remover o arquivo.');
+        return;
+      }
+
+      setUploaded(null);
+      setFile(null);
+      setReplacing(false);
+      setPhase('idle');
+      setMessage(result.message ?? 'Arquivo removido do rascunho.');
+      router.refresh();
+    } catch (error) {
+      setPhase('error');
+      setMessage(
+        error instanceof Error
+          ? `Falha ao remover: ${error.message}`
+          : 'Falha inesperada ao remover arquivo.',
+      );
+    }
+  }
+
+  const handleDrop = (event: React.DragEvent<HTMLLabelElement>) => {
+    event.preventDefault();
+    setDragging(false);
+    if (isBusy) return;
+    const dropped = event.dataTransfer.files?.[0];
+    if (dropped) {
+      setFile(dropped);
+      setMessage(null);
+      if (phase === 'error') setPhase('idle');
+    }
+  };
+
   return (
-    <div className="space-y-2 rounded-lg border border-border bg-card p-4">
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-sm font-medium">{KIND_LABELS[kind]}</p>
+    <div className="space-y-3 rounded-lg border border-border bg-card p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <p className="text-sm font-medium text-foreground">{KIND_LABELS[kind]}</p>
 
           {uploaded ? (
-            <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-              <CheckCircle2 className="size-3.5 text-success-strong" aria-hidden />
-              <span className="truncate">{uploaded.fileName}</span>
-              <span className="shrink-0">
-                · {(uploaded.sizeBytes / 1024 / 1024).toFixed(2)} MB · v{uploaded.version}
-              </span>
-            </p>
+            <div className="space-y-1">
+              <p className="flex items-center gap-1.5 text-xs text-foreground">
+                <CheckCircle2 className="size-3.5 shrink-0 text-success-strong" aria-hidden />
+                <span className="truncate font-medium">{uploaded.fileName}</span>
+                <span className="shrink-0 text-muted-foreground">
+                  · {formatFileSizeMb(uploaded.sizeBytes)} · v{uploaded.version}
+                </span>
+              </p>
+              <p
+                className="flex items-center gap-1 text-xs text-muted-foreground"
+                title={`SHA-256: ${uploaded.checksum}`}
+              >
+                <ShieldCheck className="size-3 text-success-strong" aria-hidden />
+                Integridade verificada
+              </p>
+            </div>
           ) : (
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               PDF de até {Math.floor(MAX_BYTES / 1024 / 1024)} MB
             </p>
           )}
-
-          {uploaded ? (
-            <p
-              className="mt-1 flex items-center gap-1.5 code-data text-muted-foreground"
-              title={`SHA-256: ${uploaded.checksum}`}
-            >
-              <ShieldCheck className="size-3" aria-hidden />
-              {uploaded.checksum.slice(0, 16)}…
-            </p>
-          ) : null}
         </div>
 
-        {!uploaded && !disabled ? (
-          <form onSubmit={handleSubmit} className="shrink-0">
+        {uploaded && !disabled && !replacing ? (
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={() => {
+                setReplacing(true);
+                setFile(null);
+                setMessage(null);
+                setPhase('idle');
+              }}
+              data-testid={`replace-file-${kind}`}
+              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted disabled:opacity-60"
+            >
+              <RefreshCw className="size-3.5" aria-hidden />
+              Substituir PDF
+            </button>
+
+            {canRemove && removeFileAction ? (
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={handleRemove}
+                data-testid={`remove-file-${kind}`}
+                className="inline-flex items-center gap-1.5 rounded-md border border-destructive/40 bg-background px-3 py-1.5 text-xs font-medium text-destructive transition hover:bg-destructive/10 disabled:opacity-60"
+              >
+                {phase === 'removing' ? (
+                  <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                ) : (
+                  <Trash2 className="size-3.5" aria-hidden />
+                )}
+                Remover
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+
+      {showUploadForm ? (
+        <form onSubmit={handleSubmit} className="space-y-3" data-testid={`upload-form-${kind}`}>
+          <label
+            onDragOver={(event) => {
+              event.preventDefault();
+              if (!isBusy) setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={handleDrop}
+            className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed px-4 py-5 text-center transition ${
+              dragging
+                ? 'border-primary bg-primary/5'
+                : file
+                  ? 'border-success/50 bg-success-soft/30'
+                  : 'border-border bg-surface-low/50 hover:border-primary/60 hover:bg-muted/40'
+            } ${isBusy ? 'pointer-events-none opacity-60' : ''}`}
+          >
             <input
               ref={inputRef}
               type="file"
               accept="application/pdf,.pdf"
               disabled={isBusy}
-              onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-              className="mb-2 block w-full max-w-56 text-xs file:mr-2 file:rounded file:border-0 file:bg-muted file:px-2 file:py-1 file:text-xs disabled:cursor-not-allowed disabled:opacity-60"
+              onChange={(event) => {
+                const picked = event.target.files?.[0] ?? null;
+                setFile(picked);
+                setMessage(null);
+                if (phase === 'error') setPhase('idle');
+              }}
+              className="sr-only"
               aria-label={KIND_LABELS[kind]}
             />
-            <SubmitButton phase={phase} />
-          </form>
-        ) : null}
-      </div>
+
+            {file ? (
+              <>
+                <FileText className="size-5 text-success-strong" aria-hidden />
+                <span className="max-w-full truncate text-sm font-medium text-foreground">
+                  {file.name}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {formatFileSizeMb(file.size)} · Clique aqui se quiser escolher outro PDF
+                </span>
+              </>
+            ) : (
+              <>
+                <UploadCloud className="size-5 text-primary" aria-hidden />
+                <span className="text-sm font-medium text-foreground">
+                  {replacing ? 'Escolha o novo PDF para substituir' : 'Clique para escolher o PDF ou arraste aqui'}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  Formato PDF · até {Math.floor(MAX_BYTES / 1024 / 1024)} MB
+                </span>
+              </>
+            )}
+          </label>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs text-muted-foreground">
+              {file
+                ? 'Passo 2 de 2: clique em "Anexar arquivo" para enviar e verificar.'
+                : 'Passo 1 de 2: selecione o arquivo PDF acima.'}
+            </span>
+
+            <div className="flex items-center gap-2">
+              {replacing ? (
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => {
+                    setReplacing(false);
+                    setFile(null);
+                    setMessage(null);
+                    setPhase('idle');
+                  }}
+                  className="rounded-md border border-border bg-background px-3 py-2 text-xs font-medium text-foreground transition hover:bg-muted"
+                >
+                  Cancelar
+                </button>
+              ) : null}
+
+              <button
+                type="submit"
+                disabled={isBusy || !file}
+                className={`inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed ${
+                  file || isBusy
+                    ? 'bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-60'
+                    : 'border border-border bg-muted text-muted-foreground opacity-70'
+                }`}
+              >
+                {isBusy ? (
+                  <Loader2 className="size-4 animate-spin" aria-hidden />
+                ) : (
+                  <FileUp className="size-4" aria-hidden />
+                )}
+                {isBusy ? PHASE_LABEL[phase] : 'Anexar arquivo'}
+              </button>
+            </div>
+          </div>
+        </form>
+      ) : null}
 
       {message ? (
         <p
-          role={phase === 'error' ? 'alert' : undefined}
+          role={phase === 'error' ? 'alert' : 'status'}
           className={`flex items-start gap-1.5 text-xs ${
-            phase === 'error' ? 'text-destructive' : 'text-muted-foreground'
+            phase === 'error' ? 'text-destructive' : 'text-success-strong'
           }`}
           data-testid={`upload-status-${kind}`}
         >
           {phase === 'error' ? (
             <XCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          ) : null}
+          ) : (
+            <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+          )}
           {message}
         </p>
       ) : null}
 
       {disabled ? (
         <p className="text-xs text-muted-foreground">
-          A submissão já foi enviada; alterações criam uma nova versão.
+          A submissão já foi enviada; alterações só são liberadas se o comitê solicitar revisão.
         </p>
       ) : null}
     </div>

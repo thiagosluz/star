@@ -24,14 +24,68 @@ export function formatRecommendationLabel(value: string): string {
 }
 
 export const ASSIGNMENT_STATUS_LABELS: Readonly<Record<string, string>> = {
+  INVITED: 'Convidado',
+  ACCEPTED: 'Aceito',
   ASSIGNED: 'Atribuído',
   IN_PROGRESS: 'Em andamento',
   SUBMITTED: 'Parecer enviado',
   DECLINED: 'Recusado',
+  RECUSED: 'Impedido',
 };
 
 export function formatAssignmentStatusLabel(value: string): string {
   return ASSIGNMENT_STATUS_LABELS[value] ?? value;
+}
+
+export type AssignmentStatusTone = 'success' | 'warning' | 'info' | 'destructive' | 'neutral';
+
+export function assignmentStatusTone(status: string): AssignmentStatusTone {
+  switch (status) {
+    case 'SUBMITTED':
+      return 'success';
+    case 'INVITED':
+    case 'ACCEPTED':
+    case 'ASSIGNED':
+      return 'info';
+    case 'IN_PROGRESS':
+      return 'warning';
+    case 'DECLINED':
+    case 'RECUSED':
+      return 'destructive';
+    default:
+      return 'neutral';
+  }
+}
+
+const AFFINITY_BAND_SUMMARY: Readonly<Record<string, string>> = {
+  EXCELLENT: 'Afinidade excelente',
+  GOOD: 'Afinidade boa',
+  FAIR: 'Afinidade razoável',
+  WEAK: 'Afinidade fraca',
+};
+
+export function formatAffinitySummary(band: string, score: number): string {
+  const label = AFFINITY_BAND_SUMMARY[band] ?? 'Afinidade';
+  return `${label} (${Math.round(score)}/100)`;
+}
+
+/**
+ * Normaliza lista de palavras-chave de especialidade do revisor (separadas por
+ * vírgula ou quebra de linha), removendo duplicatas e limitando a 20 itens.
+ */
+export function parseExpertiseKeywords(raw: string): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const part of raw.split(/[,\n]+/)) {
+    const cleaned = part.trim().slice(0, 60);
+    if (!cleaned) continue;
+    const key = cleaned.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(cleaned);
+    if (result.length >= 20) break;
+  }
+  return result;
 }
 
 export const SUBMISSION_STATUS_LABELS: Readonly<Record<string, string>> = {
@@ -87,4 +141,16 @@ export function describeProposalKindDefaults(kind: ProposalKind): string {
     return 'Chamada científica: revisão cega por padrão, PDF anonimizado recomendado e vínculo com trilha para afinidade dos revisores.';
   }
   return 'Chamada de atividade/palestra: revisão aberta por padrão e trilha opcional — ideal para convidar palestrantes, minicursos e oficinas.';
+}
+
+export const SUBMISSION_FILE_KIND_LABELS: Readonly<Record<string, string>> = {
+  BLIND_PDF: 'Versão cega (sem identificação)',
+  IDENTIFIED_PDF: 'Versão identificada (com autores)',
+  SUPPLEMENTARY: 'Material suplementar',
+  PRESENTATION: 'Apresentação',
+  CAMERA_READY: 'Versão final (camera-ready)',
+};
+
+export function formatSubmissionFileKindLabel(kind: string): string {
+  return SUBMISSION_FILE_KIND_LABELS[kind] ?? kind;
 }

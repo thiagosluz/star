@@ -5,12 +5,14 @@ import { requirePagePermission } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { can } from '@/domain/rbac/authorization';
 import { buildAssignmentBoard, getSubmissionReviewPanel } from '@/lib/review/review-service';
-import { AFFINITY_BAND_LABELS } from '@/domain/review/affinity';
 import {
+  assignmentStatusTone,
+  formatAffinitySummary,
   formatAssignmentStatusLabel,
   formatRecommendationLabel,
   formatSubmissionStatusLabel,
   submissionStatusTone,
+  type AssignmentStatusTone,
   type SubmissionStatusTone,
 } from '@/domain/review/review-ux-rules';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -26,7 +28,7 @@ import { ProposalAcceptancePanel } from '@/components/proposals/proposal-accepta
 import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 
-const STATUS_TONE_CLASS: Record<SubmissionStatusTone, string> = {
+const STATUS_TONE_CLASS: Record<SubmissionStatusTone | AssignmentStatusTone, string> = {
   success: 'border-success/40 bg-success-soft/60 text-success-strong',
   warning: 'border-warning/40 bg-warning-soft/60 text-warning-strong',
   info: 'border-secondary/50 bg-secondary-soft/60 text-secondary-strong',
@@ -86,6 +88,7 @@ export default async function ChairSubmissionPage({
   }
 
   const assignedIds = new Set(board.assigned.map((a) => a.reviewerId));
+  const availableEligible = board.eligible.filter((r) => !assignedIds.has(r.userId));
 
   /**
    * ── O protocolo de aceite (FASE 33) ─────────────────────────────────────────
@@ -175,10 +178,12 @@ export default async function ChairSubmissionPage({
               {board.assigned.map((assignment) => (
                 <li
                   key={assignment.reviewerId}
-                  className="flex items-center justify-between rounded-lg border border-success/30 bg-card p-3 text-sm"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-success/30 bg-card p-3 text-sm"
                 >
-                  <span>{assignment.reviewerName}</span>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="font-medium">{assignment.reviewerName}</span>
+                  <span
+                    className={`rounded border px-2 py-0.5 text-xs font-medium ${STATUS_TONE_CLASS[assignmentStatusTone(assignment.status)]}`}
+                  >
                     {formatAssignmentStatusLabel(assignment.status)}
                   </span>
                 </li>
@@ -189,18 +194,24 @@ export default async function ChairSubmissionPage({
 
         {/* Elegíveis */}
         <div className="space-y-2">
-          <h3 className="text-xs font-medium text-muted-foreground">
-            Elegíveis ({board.eligible.length})
-          </h3>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="text-xs font-medium text-muted-foreground">
+              Elegíveis para atribuição ({availableEligible.length})
+            </h3>
+            <span className="text-xs text-muted-foreground">
+              Afinidade (0–100) considera trilha, palavras-chave e carga atual.
+            </span>
+          </div>
 
-          {board.eligible.length === 0 ? (
+          {availableEligible.length === 0 ? (
             <p className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">
-              Nenhum revisor elegível. Verifique se há revisores cadastrados com
-              afinidade para esta trilha.
+              {board.assigned.length > 0
+                ? 'Todos os revisores elegíveis já foram atribuídos a esta submissão.'
+                : 'Nenhum revisor elegível. Verifique se há revisores ativos na instituição sem conflito de interesse.'}
             </p>
           ) : (
             <ul className="space-y-2" data-testid="eligible-reviewers">
-              {board.eligible.map((reviewer) => (
+              {availableEligible.map((reviewer) => (
                 <li
                   key={reviewer.userId}
                   className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-3"
@@ -216,10 +227,11 @@ export default async function ChairSubmissionPage({
                               ? 'border-secondary/50 text-secondary-strong'
                               : 'border-border text-muted-foreground'
                         }`}
+                        title="Score de afinidade (0–100): trilha declarada, palavras-chave de especialidade, experiência e penalidade por pareceres em andamento."
                         data-testid="affinity-band"
                       >
                         <Star className="size-3" aria-hidden />
-                        {AFFINITY_BAND_LABELS[reviewer.band]} · {reviewer.score.toFixed(0)}
+                        {formatAffinitySummary(reviewer.band, reviewer.score)}
                       </span>
                       {reviewer.institution ? (
                         <span className="text-xs text-muted-foreground">
@@ -239,19 +251,13 @@ export default async function ChairSubmissionPage({
                     ) : null}
                   </div>
 
-                  {assignedIds.has(reviewer.userId) ? (
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      já atribuído
-                    </span>
-                  ) : (
-                    <AssignReviewerButton
-                      tenantSlug={tenantSlug}
-                      submissionId={submissionId}
-                      reviewerId={reviewer.userId}
-                      reviewerName={reviewer.name}
-                      action={assignReviewerAction}
-                    />
-                  )}
+                  <AssignReviewerButton
+                    tenantSlug={tenantSlug}
+                    submissionId={submissionId}
+                    reviewerId={reviewer.userId}
+                    reviewerName={reviewer.name}
+                    action={assignReviewerAction}
+                  />
                 </li>
               ))}
             </ul>

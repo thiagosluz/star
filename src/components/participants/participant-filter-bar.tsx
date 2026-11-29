@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Search, X } from 'lucide-react';
+import { RotateCcw, Search, X } from 'lucide-react';
 
 import { startNavigationProgress } from '@/components/ui/navigation-progress-bar';
 import { tenantPath } from '@/domain/tenancy/resolution';
@@ -219,6 +219,19 @@ export function ParticipantFilterBar({
     applyFilters({ nextPresente: checked });
   }
 
+  const hasActiveFilters =
+    busca.trim().length > 0 || evento.length > 0 || certificado || presente;
+
+  function handleResetFilters() {
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    setBusca('');
+    setEvento('');
+    setCertificado(false);
+    setPresente(false);
+    latestFiltersRef.current = { busca: '', evento: '', certificado: false, presente: false };
+    applyFilters({ nextBusca: '', nextEvento: '', nextCertificado: false, nextPresente: false });
+  }
+
   return (
     <form
       method="get"
@@ -227,7 +240,7 @@ export function ParticipantFilterBar({
         if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
         applyFilters();
       }}
-      className="flex flex-wrap items-end gap-3"
+      className="space-y-3 rounded-xl border border-border bg-card p-4 shadow-sm"
       data-testid="participant-filters"
     >
       <span className="sr-only" aria-live="polite" data-testid="participant-filter-live">
@@ -237,31 +250,34 @@ export function ParticipantFilterBar({
             ? 'Lista de participantes atualizada.'
             : ''}
       </span>
-      <label className="space-y-1 text-xs font-medium">
-        Buscar
-        <div className="relative">
-          <input
-            ref={inputRef}
-            type="search"
-            name="busca"
-            value={busca}
-            onChange={(e) => handleBuscaChange(e.target.value)}
-            placeholder="nome ou e-mail"
-            aria-label="Buscar participante"
-            data-testid="participant-search"
-            className={`block min-w-56 rounded-md border border-border bg-background px-3 py-2 text-sm font-normal ${
-              busca || isPending ? 'pr-10' : ''
-            }`}
-          />
-          {isPending || busca ? (
-            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
-              {isPending && (
+
+      <div className="grid gap-3 sm:grid-cols-[1fr_minmax(15rem,20rem)]">
+        <label className="space-y-1 text-xs font-medium text-foreground">
+          <span>Buscar</span>
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+            <input
+              ref={inputRef}
+              type="search"
+              name="busca"
+              value={busca}
+              onChange={(e) => handleBuscaChange(e.target.value)}
+              placeholder="Nome ou e-mail do participante"
+              aria-label="Buscar participante"
+              data-testid="participant-search"
+              className="block w-full rounded-lg border border-border bg-background py-2 pl-9 pr-12 text-sm font-normal text-foreground transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            />
+            <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1.5">
+              {isPending ? (
                 <span
                   role="status"
                   aria-label="Buscando"
                   className="size-3.5 animate-spin rounded-full border-2 border-primary border-t-transparent"
                 />
-              )}
+              ) : null}
               {busca ? (
                 <button
                   type="button"
@@ -273,69 +289,106 @@ export function ParticipantFilterBar({
                   }}
                   data-testid="participant-search-clear"
                   aria-label="Limpar campo de busca"
-                  className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition"
+                  className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
                 >
                   <X className="size-3.5" aria-hidden />
                 </button>
+              ) : !isPending ? (
+                <kbd
+                  className="hidden rounded border border-border bg-muted/60 px-1.5 py-0.5 font-mono text-xs font-medium text-muted-foreground sm:inline-block"
+                  aria-hidden
+                >
+                  /
+                </kbd>
               ) : null}
             </div>
-          ) : null}
+          </div>
+        </label>
+
+        <label className="space-y-1 text-xs font-medium text-foreground">
+          <span>Evento</span>
+          <select
+            name="evento"
+            value={evento}
+            onChange={(e) => handleEventoChange(e.target.value)}
+            aria-label="Evento"
+            data-testid="participant-event"
+            className="block w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-normal text-foreground transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          >
+            <option value="">Todos os eventos</option>
+            {events.map((evt) => (
+              <option key={evt.id} value={evt.id} suppressHydrationWarning>
+                {evt.title} · {new Date(evt.startsAt).toLocaleDateString('pt-BR')}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <label
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+              certificado
+                ? 'border-primary/40 bg-primary/10 text-primary'
+                : 'border-border bg-background text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+            }`}
+          >
+            <input
+              type="checkbox"
+              name="certificado"
+              value="1"
+              checked={certificado}
+              onChange={(e) => handleCertificadoChange(e.target.checked)}
+              data-testid="participant-only-certificate"
+              className="size-3.5 accent-primary"
+            />
+            Só quem tem certificado
+          </label>
+
+          <label
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+              presente
+                ? 'border-primary/40 bg-primary/10 text-primary'
+                : 'border-border bg-background text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+            }`}
+          >
+            <input
+              type="checkbox"
+              name="presente"
+              value="1"
+              checked={presente}
+              onChange={(e) => handlePresenteChange(e.target.checked)}
+              data-testid="participant-only-attended"
+              className="size-3.5 accent-primary"
+            />
+            Só quem já compareceu
+          </label>
         </div>
-      </label>
 
-      <label className="space-y-1 text-xs font-medium">
-        Evento
-        <select
-          name="evento"
-          value={evento}
-          onChange={(e) => handleEventoChange(e.target.value)}
-          aria-label="Evento"
-          data-testid="participant-event"
-          className="block min-w-64 rounded-md border border-border bg-background px-3 py-2 text-sm font-normal"
-        >
-          <option value="">Todos os eventos</option>
-          {events.map((evt) => (
-            <option key={evt.id} value={evt.id} suppressHydrationWarning>
-              {evt.title} · {new Date(evt.startsAt).toLocaleDateString('pt-BR')}
-            </option>
-          ))}
-        </select>
-      </label>
+        <div className="flex items-center gap-2">
+          {hasActiveFilters ? (
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              data-testid="participant-filter-clear"
+              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            >
+              <RotateCcw className="size-3.5" aria-hidden />
+              Limpar filtros
+            </button>
+          ) : null}
 
-      <label className="flex items-center gap-2 pb-2 text-xs">
-        <input
-          type="checkbox"
-          name="certificado"
-          value="1"
-          checked={certificado}
-          onChange={(e) => handleCertificadoChange(e.target.checked)}
-          data-testid="participant-only-certificate"
-          className="size-3.5"
-        />
-        Só quem tem certificado
-      </label>
-
-      <label className="flex items-center gap-2 pb-2 text-xs">
-        <input
-          type="checkbox"
-          name="presente"
-          value="1"
-          checked={presente}
-          onChange={(e) => handlePresenteChange(e.target.checked)}
-          data-testid="participant-only-attended"
-          className="size-3.5"
-        />
-        Só quem já compareceu
-      </label>
-
-      <button
-        type="submit"
-        data-testid="participant-filter-apply"
-        className="inline-flex items-center gap-2 rounded-md border border-border px-4 py-2 text-sm font-medium transition hover:bg-muted"
-      >
-        <Search className="size-3.5" aria-hidden />
-        Filtrar
-      </button>
+          <button
+            type="submit"
+            data-testid="participant-filter-apply"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+          >
+            <Search className="size-3.5" aria-hidden />
+            Filtrar
+          </button>
+        </div>
+      </div>
     </form>
   );
 }

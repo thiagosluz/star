@@ -6,6 +6,7 @@ import { requireUuidParam } from '@/lib/validation/id';
 import { withTenant } from '@/lib/db/tenant-client';
 import { getFileDownloadUrl, resolveRubric } from '@/lib/review/submission-service';
 import { canAccessSubmissionFile } from '@/domain/review/review-rules';
+import { formatSubmissionFileKindLabel } from '@/domain/review/review-ux-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { submitReviewAction } from '@/app/actions/review-actions';
 import { ReviewForm } from '@/components/review/review-form';
@@ -98,7 +99,15 @@ export default async function ReviewSubmissionPage({
 
     const review = await tx.review.findFirst({
       where: { submissionId, reviewerId },
-      select: { id: true, submittedAt: true },
+      select: {
+        id: true,
+        submittedAt: true,
+        weightedScore: true,
+        recommendation: true,
+        scores: true,
+        feedbackToAuthor: true,
+        confidentialComments: true,
+      },
     });
 
     return { assignment, submission, review };
@@ -237,7 +246,7 @@ export default async function ReviewSubmissionPage({
                 <div className="min-w-0">
                   <p className="truncate text-sm">{file.fileName}</p>
                   <p className="text-xs text-muted-foreground">
-                    {file.kind} · {(Number(file.sizeBytes) / 1024).toFixed(0)} KB
+                    {formatSubmissionFileKindLabel(file.kind)} · {(Number(file.sizeBytes) / 1024).toFixed(0)} KB
                   </p>
                 </div>
 
@@ -265,8 +274,7 @@ export default async function ReviewSubmissionPage({
         )}
 
         <p className="text-xs text-muted-foreground">
-          Os links de download são assinados e expiram em 5 minutos. Nenhum bucket de
-          submissão é público.
+          Link seguro e temporário para sua avaliação (expira em 5 minutos).
         </p>
       </section>
 
@@ -279,6 +287,24 @@ export default async function ReviewSubmissionPage({
           rubric={rubric}
           action={submitReviewAction}
           alreadySubmitted={Boolean(review?.submittedAt)}
+          submittedReview={
+            review?.submittedAt
+              ? {
+                  weightedScore: review.weightedScore !== null ? Number(review.weightedScore) : null,
+                  recommendation: review.recommendation,
+                  scores:
+                    review.scores && typeof review.scores === 'object' && !Array.isArray(review.scores)
+                      ? Object.fromEntries(
+                          Object.entries(review.scores as Record<string, unknown>)
+                            .filter(([, v]) => typeof v === 'number' && Number.isFinite(v))
+                            .map(([k, v]) => [k, v as number]),
+                        )
+                      : {},
+                  feedbackToAuthor: review.feedbackToAuthor,
+                  confidentialComments: review.confidentialComments,
+                }
+              : null
+          }
         />
       </section>
     </main>

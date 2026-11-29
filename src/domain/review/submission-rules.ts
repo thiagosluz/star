@@ -111,6 +111,15 @@ export function canDeleteSubmission(status: SubmissionStatus): boolean {
 }
 
 /**
+ * O autor pode REMOVER um arquivo já anexado à submissão?
+ * Apenas em RASCUNHO: depois do envio, o arquivo faz parte do histórico avaliado
+ * (em `REVISION_REQUESTED`, o autor substitui enviando uma nova versão `v2`, sem apagar `v1`).
+ */
+export function canRemoveSubmissionFile(status: SubmissionStatus): boolean {
+  return status === 'DRAFT';
+}
+
+/**
  * ═══════════════════════════════════════════════════════════════════════════════
  *  O AUTOR PODE RETIRAR O PRÓPRIO TRABALHO (FASE 56 · dívida E31)
  * ═══════════════════════════════════════════════════════════════════════════════

@@ -1,7 +1,8 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useEffect } from 'react';
 import { useFormStatus } from 'react-dom';
+import { useRouter } from 'next/navigation';
 import { Send, AlertCircle, CheckCircle2 } from 'lucide-react';
 
 import type { ActionState } from '@/app/actions/review-actions';
@@ -31,12 +32,21 @@ export function SubmitSubmissionButton({
   disabled: boolean;
   action: (prev: ActionState | null, formData: FormData) => Promise<ActionState>;
 }) {
+  const router = useRouter();
   const [state, formAction] = useActionState<ActionState | null, FormData>(action, null);
+
+  useEffect(() => {
+    if (state?.ok) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      router.refresh();
+    }
+  }, [state?.ok, router]);
 
   if (state?.ok) {
     return (
       <p
-        className="flex items-center gap-2 text-sm text-success-strong"
+        role="status"
+        className="flex items-center gap-2 text-sm font-medium text-success-strong"
         data-testid="submission-submitted"
       >
         <CheckCircle2 className="size-4" aria-hidden />

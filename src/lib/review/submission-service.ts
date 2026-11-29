@@ -47,6 +47,7 @@ import {
   MAX_FILE_SIZE_BYTES,
   canChangeSubmissionTrack,
   canDeleteSubmission,
+  canRemoveSubmissionFile,
   canUploadSubmissionFile,
   canWithdrawSubmission,
   evaluateSubmissionReadiness,
@@ -872,6 +873,19 @@ export async function confirmUpload(
         data: { isCurrent: false },
       });
 
+      // Em RASCUNHO (`createsVersion = false`), substituir o PDF reutiliza `version = 1`
+      // — limpar a linha prévia do mesmo `(submissionId, kind, version)` evita colidir
+      // na unique constraint `submission_files_submissionId_kind_version_key` (FASE 138).
+      if (submission.status === 'DRAFT') {
+        await tx.submissionFile.deleteMany({
+          where: {
+            submissionId: submission.id,
+            kind: input.kind,
+            version: input.version,
+          },
+        });
+      }
+
       const file = await tx.submissionFile.create({
         data: {
           id: crypto.randomUUID(),
@@ -910,6 +924,97 @@ export async function confirmUpload(
     });
   } catch (error) {
     return toFailure('confirmUpload', error);
+  }
+}
+
+export interface RemoveSubmissionFileInput {
+  tenantId: string;
+  submissionId: string;
+  userId: string;
+  kind: SubmissionFileKind;
+}
+
+/**
+ * Remove o arquivo corrente de um tipo específico em uma submissão em RASCUNHO (FASE 138 · ADR-533).
+ *
+ * Permite ao autor descartar um PDF enviado por engano antes de submeter.
+ * Fora de `DRAFT`, a remoção é recusada para preservar o registro avaliado.
+ */
+export async function removeSubmissionFile(
+  input: RemoveSubmissionFileInput,
+): Promise<Result<{ removedCount: number }>> {
+  try {
+    const removed = await withTenant(input.tenantId, async (tx) => {
+      const submission = await tx.submission.findFirst({
+        where: { id: input.submissionId, deletedAt: null },
+        select: { id: true, status: true, submittedById: true, protocol: true },
+      });
+
+      if (!submission) {
+        throw new SubmissionError('NOT_FOUND', 'Submissão não encontrada.');
+      }
+
+      ensureSubmissionOwnedBy(submission, input.userId);
+
+      if (!canRemoveSubmissionFile(submission.status as SubmissionStatus)) {
+        throw new SubmissionError(
+          'NOT_EDITABLE',
+          'Arquivos só podem ser removidos enquanto a submissão está em rascunho.',
+        );
+      }
+
+      const currentFiles = await tx.submissionFile.findMany({
+        where: {
+          submissionId: submission.id,
+          kind: input.kind,
+          isCurrent: true,
+          deletedAt: null,
+        },
+        select: { id: true, bucket: true, storageKey: true, fileName: true, version: true },
+      });
+
+      if (currentFiles.length === 0) {
+        return { objects: [] as Array<{ bucket: string; storageKey: string }>, removedCount: 0 };
+      }
+
+      await recordAudit(
+        {
+          tenantId: input.tenantId,
+          userId: input.userId,
+          action: 'DELETE',
+          entityType: 'submission_file',
+          entityId: currentFiles[0]!.id,
+          changes: {
+            protocolo: { from: submission.protocol, to: submission.protocol },
+            tipo: { from: input.kind, to: null },
+            arquivo: { from: currentFiles[0]!.fileName, to: null },
+            versao: { from: currentFiles[0]!.version, to: null },
+          },
+        },
+        tx,
+      );
+
+      // Em RASCUNHO não há parecer apontando para o arquivo: exclusão física após
+      // gravar a trilha (mesmo princípio de `deleteSubmission`) libera a unique
+      // constraint `(submissionId, kind, version)` para um novo envio imediato.
+      await tx.submissionFile.deleteMany({
+        where: { id: { in: currentFiles.map((f) => f.id) } },
+      });
+
+      return {
+        objects: currentFiles.map((f) => ({ bucket: f.bucket, storageKey: f.storageKey })),
+        removedCount: currentFiles.length,
+      };
+    });
+
+    // Limpeza melhor-esforço no storage APÓS o commit (mesmo padrão de deleteSubmission).
+    for (const obj of removed.objects) {
+      await deleteObject(obj.bucket, obj.storageKey).catch(() => {});
+    }
+
+    return { ok: true, removedCount: removed.removedCount };
+  } catch (error) {
+    return toFailure('removeSubmissionFile', error);
   }
 }
 

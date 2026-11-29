@@ -126,46 +126,109 @@ export async function loadReviewerCandidates(
   tenantId: string,
   trackId: string | null,
 ): Promise<ReviewerCandidate[]> {
-  const reviewers = await withTenant(tenantId, (tx) =>
-    tx.reviewerExpertise.findMany({
-      where: { isAvailable: true },
-      select: {
-        userId: true,
-        expertiseKeywords: true,
-        preferredTrackIds: true,
-        maxConcurrentAssignments: true,
-        completedReviewCount: true,
-        declaredInstitution: true,
-        institutionalEmailDomain: true,
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            orcidId: true,
-            lattesId: true,
-            _count: {
-              select: {
-                reviewAssignments: {
-                  where: { status: { in: ['INVITED', 'ACCEPTED', 'IN_PROGRESS'] } },
+  const { expertiseRows, roleReviewers } = await withTenant(tenantId, async (tx) => {
+    const [expertise, roles] = await Promise.all([
+      tx.reviewerExpertise.findMany({
+        select: {
+          userId: true,
+          isAvailable: true,
+          expertiseKeywords: true,
+          preferredTrackIds: true,
+          maxConcurrentAssignments: true,
+          completedReviewCount: true,
+          declaredInstitution: true,
+          institutionalEmailDomain: true,
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              orcidId: true,
+              lattesId: true,
+              _count: {
+                select: {
+                  reviewAssignments: {
+                    where: { status: { in: ['INVITED', 'ACCEPTED', 'IN_PROGRESS'] } },
+                  },
                 },
               },
-            },
-            conflictDeclarations: {
-              where: { revokedAt: null },
-              select: {
-                conflictedUserId: true,
-                submissionId: true,
-                reason: true,
-                type: true,
-                expiresAt: true,
+              conflictDeclarations: {
+                where: { revokedAt: null },
+                select: {
+                  conflictedUserId: true,
+                  submissionId: true,
+                  reason: true,
+                  type: true,
+                  expiresAt: true,
+                },
               },
             },
           },
         },
-      },
-    }),
-  );
+      }),
+      tx.roleAssignment.findMany({
+        where: {
+          role: 'REVIEWER',
+          revokedAt: null,
+          user: {
+            memberships: {
+              some: { tenantId, status: 'ACTIVE', deletedAt: null },
+            },
+          },
+        },
+        distinct: ['userId'],
+        select: {
+          userId: true,
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              orcidId: true,
+              lattesId: true,
+              _count: {
+                select: {
+                  reviewAssignments: {
+                    where: { status: { in: ['INVITED', 'ACCEPTED', 'IN_PROGRESS'] } },
+                  },
+                },
+              },
+              conflictDeclarations: {
+                where: { revokedAt: null },
+                select: {
+                  conflictedUserId: true,
+                  submissionId: true,
+                  reason: true,
+                  type: true,
+                  expiresAt: true,
+                },
+              },
+            },
+          },
+        },
+      }),
+    ]);
+
+    return { expertiseRows: expertise, roleReviewers: roles };
+  });
+
+  const knownUserIds = new Set(expertiseRows.map((row) => row.userId));
+  const reviewers = [
+    ...expertiseRows.filter((row) => row.isAvailable),
+    ...roleReviewers
+      .filter((row) => !knownUserIds.has(row.userId))
+      .map((row) => ({
+        userId: row.userId,
+        isAvailable: true,
+        expertiseKeywords: [] as string[],
+        preferredTrackIds: [] as string[],
+        maxConcurrentAssignments: 5,
+        completedReviewCount: 0,
+        declaredInstitution: null as string | null,
+        institutionalEmailDomain: null as string | null,
+        user: row.user,
+      })),
+  ];
 
   const now = Date.now();
 
@@ -1329,6 +1392,138 @@ export async function listSubmissionsForChair(
           : null,
     };
   });
+}
+
+export interface MyReviewerProfileView {
+  declaredInstitution: string;
+  expertiseKeywords: string[];
+  preferredTrackIds: string[];
+  maxConcurrentAssignments: number;
+  isAvailable: boolean;
+  configured: boolean;
+  tracks: Array<{ id: string; name: string; eventTitle: string }>;
+}
+
+/**
+ * Lê o perfil de avaliador do usuário atual + trilhas ativas da instituição em
+ * uma única transação RLS (FASE 139 · ADR-536).
+ */
+export async function getMyReviewerProfile(
+  tenantId: string,
+  userId: string,
+): Promise<MyReviewerProfileView> {
+  return withTenant(tenantId, async (tx) => {
+    const [expertise, tracks] = await Promise.all([
+      tx.reviewerExpertise.findUnique({
+        where: { tenantId_userId: { tenantId, userId } },
+        select: {
+          declaredInstitution: true,
+          expertiseKeywords: true,
+          preferredTrackIds: true,
+          maxConcurrentAssignments: true,
+          isAvailable: true,
+        },
+      }),
+      tx.track.findMany({
+        where: {
+          isActive: true,
+          deletedAt: null,
+          event: { deletedAt: null },
+        },
+        orderBy: [{ event: { startsAt: 'desc' } }, { name: 'asc' }],
+        take: 40,
+        select: {
+          id: true,
+          name: true,
+          event: { select: { title: true } },
+        },
+      }),
+    ]);
+
+    return {
+      declaredInstitution: expertise?.declaredInstitution ?? '',
+      expertiseKeywords: expertise?.expertiseKeywords ?? [],
+      preferredTrackIds: expertise?.preferredTrackIds ?? [],
+      maxConcurrentAssignments: expertise?.maxConcurrentAssignments ?? 5,
+      isAvailable: expertise?.isAvailable ?? true,
+      configured: Boolean(
+        expertise &&
+          ((expertise.declaredInstitution && expertise.declaredInstitution.trim().length > 0) ||
+            expertise.expertiseKeywords.length > 0 ||
+            expertise.preferredTrackIds.length > 0),
+      ),
+      tracks: tracks.map((t) => ({
+        id: t.id,
+        name: t.name,
+        eventTitle: t.event.title,
+      })),
+    };
+  });
+}
+
+export interface SaveMyReviewerProfileInput {
+  tenantId: string;
+  userId: string;
+  declaredInstitution: string | null;
+  expertiseKeywords: string[];
+  preferredTrackIds: string[];
+  maxConcurrentAssignments: number;
+  isAvailable: boolean;
+}
+
+/**
+ * Grava (upsert) o perfil de avaliador do próprio usuário na instituição ativa
+ * (FASE 139 · ADR-536).
+ */
+export async function saveMyReviewerProfile(
+  input: SaveMyReviewerProfileInput,
+): Promise<ReviewResult<{ configured: boolean }>> {
+  try {
+    const institution = input.declaredInstitution?.trim().slice(0, 200) || null;
+    const maxConcurrent = Math.max(0, Math.min(30, Math.trunc(input.maxConcurrentAssignments)));
+
+    await withTenant(input.tenantId, async (tx) => {
+      const validTracks =
+        input.preferredTrackIds.length > 0
+          ? (
+              await tx.track.findMany({
+                where: { id: { in: input.preferredTrackIds }, deletedAt: null },
+                select: { id: true },
+              })
+            ).map((t) => t.id)
+          : [];
+
+      await tx.reviewerExpertise.upsert({
+        where: { tenantId_userId: { tenantId: input.tenantId, userId: input.userId } },
+        create: {
+          id: crypto.randomUUID(),
+          tenantId: input.tenantId,
+          userId: input.userId,
+          declaredInstitution: institution,
+          expertiseKeywords: input.expertiseKeywords,
+          preferredTrackIds: validTracks,
+          maxConcurrentAssignments: maxConcurrent,
+          isAvailable: input.isAvailable,
+        },
+        update: {
+          declaredInstitution: institution,
+          expertiseKeywords: input.expertiseKeywords,
+          preferredTrackIds: validTracks,
+          maxConcurrentAssignments: maxConcurrent,
+          isAvailable: input.isAvailable,
+        },
+      });
+    });
+
+    return {
+      ok: true,
+      configured: Boolean(
+        institution || input.expertiseKeywords.length > 0 || input.preferredTrackIds.length > 0,
+      ),
+    };
+  } catch (error) {
+    return toFailure('saveMyReviewerProfile', error);
+  }
 }
 
 export { AFFINITY_BAND_LABELS };

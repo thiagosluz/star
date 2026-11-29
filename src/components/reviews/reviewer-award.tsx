@@ -2,39 +2,23 @@
 
 import { useActionState, useState } from 'react';
 import { useFormStatus } from 'react-dom';
-import { Award, Loader2 } from 'lucide-react';
+import {
+  AlertCircle,
+  Award,
+  CheckCircle2,
+  ClipboardCheck,
+  Loader2,
+  Sparkles,
+  Trophy,
+  Users,
+} from 'lucide-react';
 
 import { awardTopReviewersAction } from '@/app/actions/gamification-actions';
 import type { GamificationActionState } from '@/app/actions/gamification-actions';
 import { MAX_REVIEWER_AWARDS, resolveReviewerAwardCount } from '@/domain/raffles/stage-rules';
+import { tenantPath } from '@/domain/tenancy/resolution';
+import { AppLink } from '@/components/ui';
 
-/**
- * ═══════════════════════════════════════════════════════════════════════════════
- *  RECONHECIMENTO DO REVISOR DESTAQUE (FASE 16, item F1 · FASE 22, item G10)
- *
- *  ─────────────────────────────────────────────────────────────────────────────
- *  O GATILHO QUE NUNCA DISPARAVA
- *  ─────────────────────────────────────────────────────────────────────────────
- *  `REVIEWER_TOP` era selecionável no catálogo de cartas e nenhum caminho do código
- *  o concedia. Diferente dos gatilhos automáticos, este é um ATO: o comitê encerra,
- *  o ranking é calculado e a instituição reconhece quem mais avaliou. Premiar a cada
- *  parecer enviado transformaria reconhecimento em acumulador de cópias.
- *
- *  O ranking aparece ANTES do botão porque o ato precisa ser informado: quem clica
- *  vê quantos pareceres cada pessoa concluiu e qual é o piso aplicado (o maior entre
- *  o padrão e o que a própria carta exige no `triggerCondition.threshold`).
- *
- *  ─────────────────────────────────────────────────────────────────────────────
- *  QUANTOS RECONHECER (FASE 22, item G10)
- *  ─────────────────────────────────────────────────────────────────────────────
- *  O painel premiava exatamente UMA pessoa (`top` fixo em 1): reconhecer os três
- *  primeiros exigia chamar o serviço por fora. O campo passou a aceitar N, com o teto
- *  no DOMÍNIO (`MAX_REVIEWER_AWARDS`) e a MESMA função que o servidor usa para
- *  resolver o corte (`resolveReviewerAwardCount`) dizendo, antes do clique, quantos
- *  serão premiados de fato — "pedi 5, o ranking tem 3" precisa ser uma decisão
- *  informada, não uma surpresa.
- * ═══════════════════════════════════════════════════════════════════════════════
- */
 export interface ReviewerRankingRow {
   reviewerId: string;
   reviewerName: string;
@@ -49,9 +33,13 @@ function SubmitButton({ disabled, label }: { disabled: boolean; label: string })
       type="submit"
       disabled={pending || disabled}
       data-testid="award-top-reviewers"
-      className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
+      className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
     >
-      {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Award className="size-4" aria-hidden />}
+      {pending ? (
+        <Loader2 className="size-4 animate-spin" aria-hidden />
+      ) : (
+        <Award className="size-4" aria-hidden />
+      )}
       {pending ? 'Concedendo…' : label}
     </button>
   );
@@ -81,112 +69,227 @@ export function ReviewerAwardPanel({
 
   const [top, setTop] = useState(1);
 
-  /**
-   * A decisão é a MESMA do servidor: a tela antecipa o corte em vez de prometer um
-   * número que a action vai reduzir. Quando o pedido excede o ranking, o aviso diz.
-   */
   const decision = resolveReviewerAwardCount({ requested: top, rankedCount: ranking.length });
   const willAward = decision.ok ? decision.top : 0;
   const capped = decision.ok && decision.capped;
+  const hasCards = cardNames.length > 0;
 
   return (
-    <section className="space-y-3" data-testid="reviewer-award">
-      <header className="space-y-1">
-        <h2 className="text-base font-semibold">Reconhecimento do comitê</h2>
-        <p className="text-xs text-muted-foreground">
-          Quem mais concluiu pareceres neste evento. Piso aplicado:{' '}
-          <strong className="font-medium text-foreground">{minReviews} parecer(es)</strong>
-          {cardNames.length > 0
-            ? ` · carta(s) do gatilho: ${cardNames.join(', ')}`
-            : ' · nenhuma carta com o gatilho REVIEWER_TOP está ativa neste evento'}
-          .
-        </p>
-      </header>
+    <section className="space-y-6" data-testid="reviewer-award">
+      {/* ── Faixa de resumo ─────────────────────────────────────────────── */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Users className="size-3.5 text-primary" aria-hidden />
+            Revisores elegíveis
+          </p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">
+            {ranking.length}
+          </p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            com ao menos {minReviews} {minReviews === 1 ? 'parecer concluído' : 'pareceres concluídos'}
+          </p>
+        </div>
 
-      {ranking.length === 0 ? (
-        <p className="text-sm text-muted-foreground" data-testid="reviewer-ranking-empty">
-          Nenhum parecer concluído neste evento ainda.
-        </p>
-      ) : (
-        <ol className="space-y-1" data-testid="reviewer-ranking">
-          {ranking.slice(0, 10).map((row, index) => (
-            <li
-              key={row.reviewerId}
-              className="flex items-center justify-between gap-2 rounded border border-border px-2 py-1 text-xs"
-            >
-              <span className="flex min-w-0 items-center gap-2">
-                <span className="code-data text-muted-foreground">{index + 1}º</span>
-                <span className="truncate">{row.reviewerName}</span>
-              </span>
-              <span className="code-data text-muted-foreground">
-                {row.completedReviews} parecer(es)
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
+        <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <ClipboardCheck className="size-3.5 text-primary" aria-hidden />
+            Piso mínimo aplicado
+          </p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">
+            {minReviews}
+          </p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {minReviews === 1 ? 'parecer concluído' : 'pareceres concluídos'} no evento
+          </p>
+        </div>
 
-      {reason ? <p className="text-xs text-muted-foreground">{reason}</p> : null}
+        <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Sparkles className="size-3.5 text-primary" aria-hidden />
+            Carta de reconhecimento
+          </p>
+          <p className="mt-1 text-sm font-semibold text-foreground">
+            {hasCards ? cardNames.join(', ') : 'Nenhuma carta ativa'}
+          </p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {hasCards
+              ? 'Gatilho “Revisor destaque” configurado'
+              : 'Crie uma carta com gatilho “Revisor destaque”'}
+          </p>
+        </div>
+      </div>
 
-      {canAward ? (
-        <form action={action} className="space-y-2">
-          <input type="hidden" name="tenantSlug" value={tenantSlug} />
-          <input type="hidden" name="eventId" value={eventId} />
-
-          <label className="flex items-center gap-2 text-xs">
-            <span className="text-muted-foreground">Quantos reconhecer</span>
-            <input
-              type="number"
-              name="top"
-              min={1}
-              max={MAX_REVIEWER_AWARDS}
-              value={top}
-              onChange={(event) => setTop(Number(event.target.value))}
-              data-testid="reviewer-award-top"
-              aria-label="Quantos revisores reconhecer"
-              className="w-16 rounded-md border border-border bg-background px-2 py-1 text-xs"
-            />
-            <span className="text-muted-foreground">
-              {decision.ok
-                ? `serão premiados ${willAward} (do 1º ao ${willAward}º)`
-                : /**
-                   * A recusa é a MESMA do servidor, com a mensagem do domínio: enquanto
-                   * o texto era fixo ("informe ao menos 1"), quem digitava 3 num evento
-                   * sem ranking nenhum lia uma instrução sem sentido — o motivo era
-                   * outro (não há ninguém com o piso de pareceres).
-                   */
-                  decision.message}
+      {!hasCards ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning-soft/60 px-4 py-3 text-xs text-warning-strong">
+          <p className="flex items-start gap-2">
+            <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span>
+              Nenhuma carta com o gatilho <strong>Revisor destaque</strong> está ativa para este
+              evento. Cadastre ou ative uma carta no catálogo de gamificação para liberar a
+              premiação.
             </span>
-          </label>
-
-          {capped ? (
-            <p className="text-xs text-warning-strong" data-testid="reviewer-award-capped">
-              O ranking tem {ranking.length} revisor(es): o pedido foi ajustado para {willAward}.
-            </p>
-          ) : null}
-
-          <SubmitButton
-            disabled={ranking.length === 0 || cardNames.length === 0 || !decision.ok}
-            label={
-              willAward > 1 ? `Reconhecer os ${willAward} primeiros` : 'Reconhecer destaque'
-            }
-          />
-        </form>
-      ) : (
-        <p className="text-xs text-muted-foreground">
-          Você não tem permissão para conceder cartas nesta instituição.
-        </p>
-      )}
-
-      {state ? (
-        <p
-          role={state.ok ? 'status' : 'alert'}
-          data-testid="reviewer-award-feedback"
-          className={`text-xs ${state.ok ? 'text-success-strong' : 'text-destructive'}`}
-        >
-          {state.message}
-        </p>
+          </p>
+          <AppLink
+            href={tenantPath(tenantSlug, '/administracao/gamificacao')}
+            className="rounded-md border border-warning/40 bg-card px-3 py-1.5 font-medium text-foreground transition hover:bg-muted"
+          >
+            Configurar cartas →
+          </AppLink>
+        </div>
       ) : null}
+
+      {/* ── Ranking + Ação de concessão dentro do cartão padrão ─────────── */}
+      <div className="space-y-6 rounded-xl border border-border bg-card p-6 shadow-sm">
+        <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-4">
+          <div className="space-y-0.5">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
+              <Trophy className="size-4 text-primary" aria-hidden />
+              Ranking de pareceres concluídos
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Os primeiros colocados destacados em verde receberão a carta ao confirmar o
+              reconhecimento abaixo.
+            </p>
+          </div>
+          {ranking.length > 10 ? (
+            <span className="text-xs text-muted-foreground">
+              Exibindo top 10 de {ranking.length}
+            </span>
+          ) : null}
+        </header>
+
+        {ranking.length === 0 ? (
+          <div
+            className="space-y-3 rounded-lg border border-dashed border-border bg-surface-low/50 p-6 text-center"
+            data-testid="reviewer-ranking-empty"
+          >
+            <p className="text-sm font-medium text-foreground">
+              Nenhum parecer concluído neste evento ainda.
+            </p>
+            <p className="mx-auto max-w-md text-xs text-muted-foreground">
+              Assim que os avaliadores concluírem pareceres das submissões deste evento, o ranking
+              aparecerá automaticamente aqui.
+            </p>
+            <div>
+              <AppLink
+                href={tenantPath(tenantSlug, '/comite')}
+                className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+              >
+                Acompanhar pareceres no Comitê científico →
+              </AppLink>
+            </div>
+          </div>
+        ) : (
+          <ol className="space-y-2" data-testid="reviewer-ranking">
+            {ranking.slice(0, 10).map((row, index) => {
+              const selectedForAward = hasCards && decision.ok && index < willAward;
+              return (
+                <li
+                  key={row.reviewerId}
+                  className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5 text-sm transition ${
+                    selectedForAward
+                      ? 'border-success/40 bg-success-soft/40'
+                      : 'border-border bg-background/60'
+                  }`}
+                >
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <span
+                      className={`inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${
+                        index === 0
+                          ? 'bg-primary text-primary-foreground'
+                          : 'border border-border bg-card text-muted-foreground'
+                      }`}
+                    >
+                      {index + 1}º
+                    </span>
+                    <span className="truncate font-medium text-foreground">{row.reviewerName}</span>
+                    {selectedForAward ? (
+                      <span className="rounded border border-success/40 bg-success-soft px-2 py-0.5 text-xs font-medium text-success-strong">
+                        Receberá carta
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="code-data text-xs text-muted-foreground">
+                    {row.completedReviews}{' '}
+                    {row.completedReviews === 1 ? 'parecer' : 'pareceres'}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+
+        {reason ? <p className="text-xs text-muted-foreground">{reason}</p> : null}
+
+        {canAward ? (
+          <form action={action} className="space-y-3 border-t border-border pt-5">
+            <input type="hidden" name="tenantSlug" value={tenantSlug} />
+            <input type="hidden" name="eventId" value={eventId} />
+
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="flex items-center gap-2 text-xs font-medium text-foreground">
+                <span>Quantos revisores reconhecer</span>
+                <input
+                  type="number"
+                  name="top"
+                  min={1}
+                  max={MAX_REVIEWER_AWARDS}
+                  value={top}
+                  onChange={(event) => setTop(Number(event.target.value))}
+                  data-testid="reviewer-award-top"
+                  aria-label="Quantos revisores reconhecer"
+                  className="w-20 rounded-md border border-border bg-background px-2.5 py-1.5 text-sm tabular-nums"
+                />
+              </label>
+
+              <span className="text-xs text-muted-foreground">
+                {decision.ok
+                  ? willAward === 1
+                    ? 'Será premiado o 1º colocado do ranking.'
+                    : `Serão premiados ${willAward} revisores (do 1º ao ${willAward}º).`
+                  : decision.message}
+              </span>
+            </div>
+
+            {capped ? (
+              <p className="text-xs text-warning-strong" data-testid="reviewer-award-capped">
+                O ranking tem {ranking.length} revisor(es): o pedido foi ajustado para {willAward}.
+              </p>
+            ) : null}
+
+            <div className="flex flex-wrap items-center gap-3">
+              <SubmitButton
+                disabled={ranking.length === 0 || !hasCards || !decision.ok}
+                label={
+                  willAward > 1 ? `Reconhecer os ${willAward} primeiros` : 'Reconhecer destaque'
+                }
+              />
+
+              {state ? (
+                <p
+                  role={state.ok ? 'status' : 'alert'}
+                  data-testid="reviewer-award-feedback"
+                  className={`flex items-center gap-1.5 text-xs font-medium ${
+                    state.ok ? 'text-success-strong' : 'text-destructive'
+                  }`}
+                >
+                  {state.ok ? (
+                    <CheckCircle2 className="size-4 shrink-0" aria-hidden />
+                  ) : (
+                    <AlertCircle className="size-4 shrink-0" aria-hidden />
+                  )}
+                  {state.message}
+                </p>
+              ) : null}
+            </div>
+          </form>
+        ) : (
+          <p className="border-t border-border pt-4 text-xs text-muted-foreground">
+            Você não tem permissão para conceder cartas nesta instituição.
+          </p>
+        )}
+      </div>
     </section>
   );
 }

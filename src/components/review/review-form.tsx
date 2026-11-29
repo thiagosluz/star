@@ -1,11 +1,15 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useState } from 'react';
 import { useFormStatus } from 'react-dom';
-import { AlertCircle, CheckCircle2, Send } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { AlertCircle, ArrowLeft, CheckCircle2, Send, ShieldCheck } from 'lucide-react';
 
 import type { ActionState } from '@/app/actions/review-actions';
 import type { RubricCriterion } from '@/domain/review/review-rules';
+import { formatRecommendationLabel } from '@/domain/review/review-ux-rules';
+import { tenantPath } from '@/domain/tenancy/resolution';
+import { AppLink } from '@/components/ui';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 
 const RECOMMENDATIONS = [
@@ -17,6 +21,14 @@ const RECOMMENDATIONS = [
 
 const inputClass =
   'w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none transition focus:ring-2 focus:ring-ring/40';
+
+export interface SubmittedReviewSummary {
+  weightedScore: number | null;
+  recommendation: string | null;
+  scores: Record<string, number>;
+  feedbackToAuthor: string | null;
+  confidentialComments: string | null;
+}
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -33,14 +45,12 @@ function SubmitButton() {
 }
 
 /**
- * Formulário de parecer.
+ * Formulário de parecer (evoluído na FASE 140 · ADR-538).
  *
- * ─── A NOTA FINAL NÃO ESTÁ AQUI ──────────────────────────────────────────────
- * O revisor informa as notas POR CRITÉRIO. A nota ponderada é calculada no
- * servidor a partir da rubrica da trilha. Aceitar a nota final do cliente
- * permitiria declarar qualquer resultado sem relação com as notas dadas.
- *
- * A prévia mostrada abaixo é apenas informativa — o servidor recalcula.
+ * - Trata `state?.ok` imediatamente com feedback claro, rolagem ao topo e
+ *   `router.refresh()` para sincronizar o cabeçalho (`Parecer enviado`);
+ * - Exibe o resumo completo do parecer enviado (nota ponderada, recomendação,
+ *   notas por critério e comentários) quando `alreadySubmitted` ou `state?.ok`.
  */
 export function ReviewForm({
   tenantSlug,
@@ -48,19 +58,29 @@ export function ReviewForm({
   rubric,
   action,
   alreadySubmitted,
+  submittedReview = null,
 }: {
   tenantSlug: string;
   submissionId: string;
   rubric: readonly RubricCriterion[];
   action: (prev: ActionState | null, formData: FormData) => Promise<ActionState>;
   alreadySubmitted: boolean;
+  submittedReview?: SubmittedReviewSummary | null;
 }) {
+  const router = useRouter();
   const [state, formAction] = useActionState<ActionState | null, FormData>(action, null);
   const [scores, setScores] = useState<Record<string, number>>({});
   // Campos controlados: o React 19 reseta inputs não controlados após action mesmo em erro
   const [recommendation, setRecommendation] = useState('');
   const [feedbackToAuthor, setFeedbackToAuthor] = useState('');
   const [confidentialComments, setConfidentialComments] = useState('');
+
+  useEffect(() => {
+    if (state?.ok) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      router.refresh();
+    }
+  }, [state?.ok, router]);
 
   const isDirty =
     Object.keys(scores).length > 0 ||
@@ -70,15 +90,104 @@ export function ReviewForm({
 
   useUnsavedChanges(isDirty && !state?.ok && !alreadySubmitted);
 
-  if (alreadySubmitted) {
+  if (alreadySubmitted || state?.ok) {
+    const serverWeighted =
+      state?.ok && state.data && typeof (state.data as { weightedScore?: unknown }).weightedScore === 'number'
+        ? (state.data as { weightedScore: number }).weightedScore
+        : null;
+
+    const summary: SubmittedReviewSummary = submittedReview ?? {
+      weightedScore: serverWeighted,
+      recommendation: recommendation || null,
+      scores,
+      feedbackToAuthor: feedbackToAuthor.trim() || null,
+      confidentialComments: confidentialComments.trim() || null,
+    };
+
     return (
-      <p
-        className="flex items-center gap-2 rounded-lg border border-border bg-card p-5 text-sm text-success-strong"
+      <div
+        role="status"
+        className="space-y-4 rounded-lg border border-success/40 bg-card p-5"
         data-testid="review-already-submitted"
       >
-        <CheckCircle2 className="size-4" aria-hidden />
-        Você já enviou o parecer desta submissão.
-      </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <p className="flex items-center gap-2 text-sm font-semibold text-success-strong">
+              <CheckCircle2 className="size-4 shrink-0" aria-hidden />
+              {state?.ok ? state.message : 'Você já enviou o parecer desta submissão.'}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Seu parecer foi registrado e já está disponível para decisão do comitê científico.
+            </p>
+          </div>
+
+          <AppLink
+            href={tenantPath(tenantSlug, '/revisoes')}
+            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+          >
+            <ArrowLeft className="size-3.5" aria-hidden />
+            Voltar para Minhas revisões
+          </AppLink>
+        </div>
+
+        {summary.weightedScore !== null || summary.recommendation ? (
+          <div className="flex flex-wrap items-center gap-3 rounded-md border border-border bg-surface-low/60 px-3.5 py-2.5 text-xs">
+            {summary.weightedScore !== null ? (
+              <span>
+                Nota ponderada:{' '}
+                <strong className="text-sm tabular-nums text-foreground">
+                  {summary.weightedScore.toFixed(1)} / 100
+                </strong>
+              </span>
+            ) : null}
+            {summary.recommendation ? (
+              <span>
+                Recomendação:{' '}
+                <strong className="text-foreground">
+                  {formatRecommendationLabel(summary.recommendation)}
+                </strong>
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+
+        {Object.keys(summary.scores).length > 0 ? (
+          <dl className="grid gap-1.5 text-xs sm:grid-cols-2">
+            {rubric.map((criterion) => (
+              <div
+                key={criterion.key}
+                className="flex items-center justify-between gap-2 rounded border border-border/70 px-2.5 py-1.5"
+              >
+                <dt className="text-muted-foreground">{criterion.label}</dt>
+                <dd className="font-medium tabular-nums text-foreground">
+                  {summary.scores[criterion.key] ?? '—'} / {criterion.maxScore}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+
+        {summary.feedbackToAuthor ? (
+          <div className="space-y-1">
+            <p className="text-xs font-medium text-muted-foreground">Comentários para o autor</p>
+            <p className="whitespace-pre-line text-sm text-foreground">
+              {summary.feedbackToAuthor}
+            </p>
+          </div>
+        ) : null}
+
+        {summary.confidentialComments ? (
+          <div className="space-y-1 rounded border border-warning/30 bg-warning-soft p-3">
+            <p className="flex items-center gap-1.5 text-xs font-medium text-warning-strong">
+              <ShieldCheck className="size-3.5" aria-hidden />
+              Comentários confidenciais ao comitê
+            </p>
+            <p className="whitespace-pre-line text-sm text-warning-strong">
+              {summary.confidentialComments}
+            </p>
+          </div>
+        ) : null}
+      </div>
     );
   }
 
@@ -129,54 +238,62 @@ export function ReviewForm({
           </span>
         </div>
 
-        {rubric.map((criterion) => (
-          <div key={criterion.key} className="space-y-1.5">
-            <div className="flex items-baseline justify-between gap-3">
-              <label htmlFor={`score_${criterion.key}`} className="text-sm">
-                {criterion.label}
-                <span className="ml-1 text-xs text-muted-foreground">
-                  (peso {criterion.weight})
+        {rubric.map((criterion) => {
+          const isEvaluated = Number.isFinite(scores[criterion.key]);
+          return (
+            <div key={criterion.key} className="space-y-1.5">
+              <div className="flex items-baseline justify-between gap-3">
+                <label htmlFor={`score_${criterion.key}`} className="text-sm">
+                  {criterion.label}
+                  <span className="ml-1 text-xs text-muted-foreground">
+                    (peso {criterion.weight})
+                  </span>
+                </label>
+                <span
+                  className={`text-xs tabular-nums ${
+                    isEvaluated ? 'font-medium text-success-strong' : 'text-warning-strong'
+                  }`}
+                >
+                  <span data-testid={`score-value-${criterion.key}`}>
+                    {scores[criterion.key] ?? '—'}
+                  </span>{' '}
+                  / {criterion.maxScore}
+                  {!isEvaluated ? ' · arraste para pontuar' : ''}
                 </span>
-              </label>
-              <span className="text-xs text-muted-foreground">
-                <span data-testid={`score-value-${criterion.key}`}>
-                  {scores[criterion.key] ?? '—'}
-                </span>{' '}
-                / {criterion.maxScore}
-              </span>
-            </div>
+              </div>
 
-            {criterion.description ? (
-              <p className="text-xs text-muted-foreground">{criterion.description}</p>
-            ) : null}
+              {criterion.description ? (
+                <p className="text-xs text-muted-foreground">{criterion.description}</p>
+              ) : null}
 
-            <input
-              id={`score_${criterion.key}`}
-              name={`score_${criterion.key}`}
-              type="range"
-              min={0}
-              max={criterion.maxScore}
-              step={0.5}
-              required
-              value={scores[criterion.key] ?? Math.round(criterion.maxScore / 2)}
-              onPointerDown={() => {
-                if (!Number.isFinite(scores[criterion.key])) {
+              <input
+                id={`score_${criterion.key}`}
+                name={`score_${criterion.key}`}
+                type="range"
+                min={0}
+                max={criterion.maxScore}
+                step={0.5}
+                required
+                value={scores[criterion.key] ?? Math.round(criterion.maxScore / 2)}
+                onPointerDown={() => {
+                  if (!Number.isFinite(scores[criterion.key])) {
+                    setScores((previous) => ({
+                      ...previous,
+                      [criterion.key]: Math.round(criterion.maxScore / 2),
+                    }));
+                  }
+                }}
+                onChange={(event) =>
                   setScores((previous) => ({
                     ...previous,
-                    [criterion.key]: Math.round(criterion.maxScore / 2),
-                  }));
+                    [criterion.key]: Number(event.target.value),
+                  }))
                 }
-              }}
-              onChange={(event) =>
-                setScores((previous) => ({
-                  ...previous,
-                  [criterion.key]: Number(event.target.value),
-                }))
-              }
-              className="w-full"
-            />
-          </div>
-        ))}
+                className="w-full"
+              />
+            </div>
+          );
+        })}
 
         {preview !== null ? (
           <p className="text-sm text-muted-foreground">

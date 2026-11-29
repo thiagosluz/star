@@ -39,6 +39,7 @@ import {
   createSubmission,
   deleteSubmission,
   recordProceedingsPermission,
+  removeSubmissionFile,
   withdrawSubmission,
   requestUpload,
   submitSubmission,
@@ -48,8 +49,10 @@ import { saveSubmissionAuthors } from '@/lib/review/author-service';
 import {
   assignReviewer,
   recordDecision,
+  saveMyReviewerProfile,
   submitReview,
 } from '@/lib/review/review-service';
+import { parseExpertiseKeywords } from '@/domain/review/review-ux-rules';
 import {
   rewardReviewCompletedById,
   rewardSubmissionAcceptedById,
@@ -533,6 +536,52 @@ export async function confirmUploadAction(
   };
 }
 
+const removeFileSchema = z.object({
+  tenantSlug: z.string().trim().min(1).max(63),
+  submissionId: z.string().uuid(),
+  kind: z.enum(['BLIND_PDF', 'IDENTIFIED_PDF', 'SUPPLEMENTARY', 'PRESENTATION', 'CAMERA_READY']),
+});
+
+export async function removeSubmissionFileAction(
+  _prev: ActionState | null,
+  formData: FormData,
+): Promise<ActionState> {
+  const parsed = removeFileSchema.safeParse({
+    tenantSlug: formData.get('tenantSlug'),
+    submissionId: formData.get('submissionId'),
+    kind: formData.get('kind'),
+  });
+
+  if (!parsed.success) {
+    return { ok: false, code: 'INVALID_INPUT', message: 'Dados inválidos para remover arquivo.' };
+  }
+
+  const context = await guardAction<ActionState>({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.SUBMISSION_UPDATE_OWN,
+  });
+
+  if (!context.ok) return context.state;
+
+  const result = await removeSubmissionFile({
+    tenantId: context.tenantId,
+    submissionId: parsed.data.submissionId,
+    userId: context.userId,
+    kind: parsed.data.kind as SubmissionFileKind,
+  });
+
+  if (!result.ok) {
+    return { ok: false, code: result.code, message: result.message, details: result.details };
+  }
+
+  revalidatePath(tenantPath(parsed.data.tenantSlug, `/submissoes/${parsed.data.submissionId}`));
+
+  return {
+    ok: true,
+    message: 'Arquivo removido do rascunho.',
+  };
+}
+
 // ───────────────────────────────────────────────────────────────────────────────
 //  Envio da submissão
 // ───────────────────────────────────────────────────────────────────────────────
@@ -582,6 +631,15 @@ export async function submitSubmissionAction(
     tenantId: context.tenantId,
     submissionId: parsed.data.submissionId,
   });
+
+  /**
+   * Revalida o detalhe e a lista imediatamente (FASE 138 · ADR-534): sem isto,
+   * o rodapé dizia "Submissão enviada para avaliação." enquanto o topo continuava
+   * exibindo o badge "Rascunho", "· não enviada", "Excluir rascunho" e o aviso
+   * laranja de rascunho pendente.
+   */
+  revalidatePath(tenantPath(parsed.data.tenantSlug, `/submissoes/${parsed.data.submissionId}`));
+  revalidatePath(tenantPath(parsed.data.tenantSlug, '/submissoes'));
 
   return {
     ok: true,
@@ -730,10 +788,75 @@ export async function assignReviewerAction(
     return { ok: false, code: result.code, message: result.message, details: result.details };
   }
 
+  revalidatePath(tenantPath(data.tenantSlug, `/comite/${data.submissionId}`));
+  revalidatePath(tenantPath(data.tenantSlug, '/comite'));
+
   return {
     ok: true,
     message: 'Revisor atribuído.',
     data: { assignmentId: result.assignmentId, affinityScore: result.affinityScore },
+  };
+}
+
+const reviewerProfileSchema = z.object({
+  tenantSlug: z.string().trim().min(1).max(63),
+  declaredInstitution: z.string().trim().max(200).optional(),
+  expertiseKeywords: z.string().max(600).optional(),
+  maxConcurrentAssignments: z.coerce.number().int().min(0).max(30).default(5),
+  isAvailable: z.boolean(),
+});
+
+export async function saveReviewerProfileAction(
+  _prev: ActionState | null,
+  formData: FormData,
+): Promise<ActionState> {
+  const parsed = reviewerProfileSchema.safeParse({
+    tenantSlug: formData.get('tenantSlug'),
+    declaredInstitution: (formData.get('declaredInstitution') as string) || '',
+    expertiseKeywords: (formData.get('expertiseKeywords') as string) || '',
+    maxConcurrentAssignments: formData.get('maxConcurrentAssignments') ?? '5',
+    isAvailable: formData.get('isAvailable') === 'on',
+  });
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      code: 'INVALID_INPUT',
+      message: 'Verifique os dados do perfil de avaliador.',
+    };
+  }
+
+  const context = await guardAction<ActionState>({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.REVIEW_SUBMIT_OWN,
+  });
+
+  if (!context.ok) return context.state;
+
+  const preferredTrackIds = formData
+    .getAll('preferredTrackIds')
+    .map((entry) => String(entry).trim())
+    .filter((id) => z.string().uuid().safeParse(id).success);
+
+  const result = await saveMyReviewerProfile({
+    tenantId: context.tenantId,
+    userId: context.userId,
+    declaredInstitution: parsed.data.declaredInstitution || null,
+    expertiseKeywords: parseExpertiseKeywords(parsed.data.expertiseKeywords ?? ''),
+    preferredTrackIds,
+    maxConcurrentAssignments: parsed.data.maxConcurrentAssignments,
+    isAvailable: parsed.data.isAvailable,
+  });
+
+  if (!result.ok) {
+    return { ok: false, code: result.code, message: result.message, details: result.details };
+  }
+
+  revalidatePath(tenantPath(parsed.data.tenantSlug, '/revisoes'));
+
+  return {
+    ok: true,
+    message: 'Perfil de avaliador salvo.',
   };
 }
 
@@ -812,6 +935,10 @@ export async function submitReviewAction(
     tenantId: context.tenantId,
     reviewId: result.reviewId,
   });
+
+  revalidatePath(tenantPath(data.tenantSlug, `/revisoes/${data.submissionId}`));
+  revalidatePath(tenantPath(data.tenantSlug, '/revisoes'));
+  revalidatePath(tenantPath(data.tenantSlug, `/comite/${data.submissionId}`));
 
   return {
     ok: true,

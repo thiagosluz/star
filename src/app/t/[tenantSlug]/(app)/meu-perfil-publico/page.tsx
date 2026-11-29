@@ -145,15 +145,16 @@ export default async function MyPublicProfilePage({
         </Alert>
       )}
 
-      <AdminForm
-        action={savePublicProfileAction}
-        submitLabel="Salvar perfil"
-        testId="save-public-profile"
-        warnUnsaved
-      >
-        <input type="hidden" name="tenantSlug" value={tenantSlug} />
+      <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
+        <AdminForm
+          action={savePublicProfileAction}
+          submitLabel="Salvar perfil"
+          testId="save-public-profile"
+          warnUnsaved
+        >
+          <input type="hidden" name="tenantSlug" value={tenantSlug} />
 
-        <section className="space-y-3">
+          <section className="space-y-3">
           <SectionHeading
             title="Identidade"
             description="Como você aparece no topo da página."
@@ -220,7 +221,7 @@ export default async function MyPublicProfilePage({
           </div>
         </section>
 
-        <section className="space-y-3" data-testid="my-profile-contacts">
+        <section className="space-y-3 border-t border-border pt-6" data-testid="my-profile-contacts">
           <SectionHeading
             title="Como falar com você"
             description="Estes campos alimentam o cartão do seu perfil e a vitrine da equipe dos eventos que você organiza — e só aparecem se você autorizar em “E-mail e redes sociais”, abaixo."
@@ -246,7 +247,7 @@ export default async function MyPublicProfilePage({
           </p>
         </section>
 
-        <section className="space-y-3">
+        <section className="space-y-3 border-t border-border pt-6">
           <SectionHeading
             title="Quem vê cada coisa"
             description="Cada campo tem o próprio nível — e nada aparece sem a sua escolha."
@@ -279,7 +280,7 @@ export default async function MyPublicProfilePage({
           </div>
         </section>
 
-        <section className="space-y-3">
+        <section className="space-y-3 border-t border-border pt-6">
           <SectionHeading
             title="Quais eventos mostrar"
             description="A lista de eventos é escolhida um a um — e nunca mostra data, minutos ou atividade interna."
@@ -305,7 +306,7 @@ export default async function MyPublicProfilePage({
           )}
         </section>
 
-        <section className="space-y-3">
+        <section className="space-y-3 border-t border-border pt-6">
           <SectionHeading
             title="Onde o perfil aparece"
             description="Ter uma página é diferente de ser encontrado — as duas decisões são suas."
@@ -353,7 +354,8 @@ export default async function MyPublicProfilePage({
             </div>
           </CardContent>
         </Card>
-      </AdminForm>
+        </AdminForm>
+      </div>
     </main>
   );
 }

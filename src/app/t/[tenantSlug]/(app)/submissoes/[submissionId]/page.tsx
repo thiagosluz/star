@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect, notFound } from 'next/navigation';
 import { CheckCircle2, Clock, FileText, AlertCircle } from 'lucide-react';
 
@@ -13,12 +14,17 @@ import {
 import { getSubmissionAuthors } from '@/lib/review/author-service';
 import {
   canDeleteSubmission,
+  canRemoveSubmissionFile,
   canUploadSubmissionFile,
   evaluateSubmissionReadiness,
   isEditableByAuthor,
   SUBMISSION_DRAFT_ARRIVAL_NOTICE,
   type SubmissionStatus,
 } from '@/domain/review/submission-rules';
+import {
+  submissionStatusTone,
+  type SubmissionStatusTone,
+} from '@/domain/review/review-ux-rules';
 import { PROCEEDINGS_PUBLICATION_TERM_TEXT } from '@/domain/proceedings/proceedings-rules';
 import { canWithdrawSubmission } from '@/domain/review/submission-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
@@ -26,6 +32,7 @@ import {
   confirmUploadAction,
   deleteDraftSubmissionAction,
   recordProceedingsPermissionAction,
+  removeSubmissionFileAction,
   withdrawSubmissionAction,
   requestUploadAction,
   saveSubmissionAuthorsAction,
@@ -53,6 +60,14 @@ const STATUS_LABEL: Record<string, string> = {
   REJECTED: 'Rejeitada',
   WITHDRAWN: 'Retirada',
   CANCELED: 'Cancelada',
+};
+
+const STATUS_TONE_CLASS: Record<SubmissionStatusTone, string> = {
+  success: 'border-success/40 bg-success-soft/60 text-success-strong',
+  warning: 'border-warning/40 bg-warning-soft/60 text-warning-strong',
+  info: 'border-secondary/50 bg-secondary-soft/60 text-secondary-strong',
+  destructive: 'border-destructive/40 bg-destructive/10 text-destructive',
+  neutral: 'border-border text-muted-foreground',
 };
 
 /**
@@ -247,7 +262,7 @@ export default async function SubmissionDetailPage({
               {submission.protocol}
             </span>
             <span
-              className="rounded border border-border px-2 py-0.5 text-xs"
+              className={`rounded border px-2 py-0.5 text-xs font-medium ${STATUS_TONE_CLASS[submissionStatusTone(submission.status)]}`}
               data-testid="submission-status"
             >
               {STATUS_LABEL[submission.status] ?? submission.status}
@@ -311,7 +326,32 @@ export default async function SubmissionDetailPage({
         pessoa que recarrega a página justamente para conferir o que falta perderia
         a explicação no exato momento em que voltou a ela.
       */}
-      {rascunho === '1' ? (
+      {submission.status === 'SUBMITTED' ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-success/40 bg-success-soft/60 px-4 py-3 text-sm text-success-strong"
+          data-testid="submission-submitted"
+        >
+          <div className="flex items-start gap-2.5">
+            <CheckCircle2 className="mt-0.5 size-5 shrink-0" aria-hidden />
+            <div className="space-y-0.5">
+              <p className="font-semibold">Submissão enviada para avaliação.</p>
+              <p className="text-xs text-foreground/80">
+                Protocolo <span className="code-data font-medium">{submission.protocol}</span> — seu
+                trabalho já está na fila do comitê científico.
+              </p>
+            </div>
+          </div>
+          <Link
+            href={tenantPath(tenantSlug, '/submissoes')}
+            className="rounded-md border border-success/40 bg-card px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+          >
+            Voltar para Minhas submissões
+          </Link>
+        </div>
+      ) : null}
+
+      {rascunho === '1' && submission.status === 'DRAFT' ? (
         <p
           className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning-strong"
           data-testid="draft-arrival-notice"
@@ -321,13 +361,7 @@ export default async function SubmissionDetailPage({
         </p>
       ) : null}
 
-      {/*
-        ─── O AVISO QUE SUBSTITUI A PÁGINA INTERMEDIÁRIA (revisão da FASE 4) ───
-        A criação do rascunho agora cai AQUI, com `?novo=1`: em vez de uma tela
-        dizendo "rascunho criado" e devolvendo o autor à lista, a confirmação
-        aparece no lugar onde a submissão é completada.
-      */}
-      {novo ? (
+      {novo && submission.status === 'DRAFT' ? (
         <p
           className="flex items-center gap-2 rounded-md border border-success/40 bg-success/10 px-3 py-2 text-sm text-success-strong"
           data-testid="draft-created"
@@ -442,6 +476,8 @@ export default async function SubmissionDetailPage({
                 kind={kind}
                 requestUploadAction={requestUploadAction}
                 confirmUploadAction={confirmUploadAction}
+                removeFileAction={removeSubmissionFileAction}
+                canRemove={canRemoveSubmissionFile(submission.status as SubmissionStatus)}
                 existing={
                   existing
                     ? {

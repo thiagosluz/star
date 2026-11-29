@@ -7,7 +7,7 @@ import { AlertCircle, ArrowRight, CheckCircle2, Loader2, Send } from 'lucide-rea
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 
 import type { CallActionState } from '@/app/actions/call-actions';
-import { AppLink, Button, Input, Label, Textarea } from '@/components/ui';
+import { AppLink, Button, Input, Label, Select, Textarea } from '@/components/ui';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import {
   MAX_ABSTRACT_LENGTH,
@@ -258,15 +258,17 @@ export function ProposalForm({
 
         <div className="space-y-1.5">
           <Label htmlFor="proposal-language">Idioma</Label>
-          <Input
+          <Select
             id="proposal-language"
             name="language"
-            maxLength={16}
             aria-label="Idioma"
             value={formDataState.language}
             onChange={(e) => setFormDataState((prev) => ({ ...prev, language: e.target.value }))}
-            placeholder="pt-BR"
-          />
+          >
+            <option value="pt-BR">Português</option>
+            <option value="en">Inglês</option>
+            <option value="es">Espanhol</option>
+          </Select>
         </div>
       </div>
 

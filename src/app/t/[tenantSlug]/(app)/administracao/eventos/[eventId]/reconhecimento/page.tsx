@@ -5,6 +5,7 @@ import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
+import { getAdminEvent } from '@/lib/admin/catalog-service';
 import { getReviewerRanking } from '@/lib/gamification/achievement-service';
 import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
@@ -50,19 +51,26 @@ export default async function ReviewerRecognitionPage({
 
   const canAward = can(principal, PERMISSIONS.CARD_GRANT, { scope: 'TENANT' });
 
-  const reviewerRanking = await getReviewerRanking({ tenantId, eventId });
+  const [event, reviewerRanking] = await Promise.all([
+    getAdminEvent(tenantId, eventId),
+    getReviewerRanking({ tenantId, eventId }),
+  ]);
 
   return (
     <main className="max-w-5xl space-y-8" data-testid="reviewer-recognition-page">
       <PageHeader
         title="Reconhecimento do comitê científico"
         eyebrow={TENANT_NAV_GROUPS.operacao}
-        description="Quem mais revisou neste evento — e a carta que a organização concede a essas pessoas."
+        icon={<GraduationCap className="size-6 text-primary" aria-hidden />}
+        description="Quem mais concluiu pareceres neste evento — e a carta de destaque que a organização concede a essas pessoas."
         breadcrumbs={[
           { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
           { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
           { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          { label: 'Evento', href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`) },
+          {
+            label: event?.title ?? 'Evento',
+            href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`),
+          },
           { label: 'Reconhecimento do comitê científico' },
         ]}
       />

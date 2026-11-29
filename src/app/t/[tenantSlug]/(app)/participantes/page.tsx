@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { Contact } from 'lucide-react';
+import { Contact, FileSpreadsheet } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { can } from '@/domain/rbac/authorization';
@@ -97,11 +97,20 @@ export default async function ParticipantsPage({
         title="Participantes"
         eyebrow={TENANT_NAV_GROUPS.operacao}
         icon={<Contact className="size-6 text-primary" aria-hidden />}
-        description="Todas as pessoas que já participaram de algum evento desta instituição — com presença, certificados, cartas e XP somados. O e-mail aparece mascarado; a ficha mostra o endereço completo e registra quem abriu."
+        description="Cadastro consolidado de quem participou dos eventos da instituição — com presença, certificados, cartas e XP somados."
         breadcrumbs={[
           { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
           { label: 'Participantes' },
         ]}
+        actions={
+          <a
+            href="#exportar-csv"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs font-medium text-foreground shadow-xs transition hover:bg-muted"
+          >
+            <FileSpreadsheet className="size-3.5 text-primary" aria-hidden />
+            Exportar CSV
+          </a>
+        }
       />
 
       {eventSelection.discardedNotice ? (
@@ -136,8 +145,8 @@ export default async function ParticipantsPage({
       </Suspense>
 
       <p className="text-xs text-muted-foreground">
-        A abertura da ficha de uma pessoa e toda exportação ficam registradas na trilha de auditoria,
-        com autor e instante.
+        O e-mail aparece mascarado na lista; a abertura da ficha (com endereço completo) e toda
+        exportação ficam registradas na trilha de auditoria.
       </p>
     </main>
   );

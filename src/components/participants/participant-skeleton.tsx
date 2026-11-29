@@ -20,8 +20,8 @@ export function ParticipantSkeleton() {
     >
       <div className="h-4 w-64 animate-pulse rounded bg-muted/60 motion-reduce:animate-none" />
 
-      {/* Esqueleto do painel de exportação */}
-      <div className="h-24 animate-pulse rounded-xl border border-border/50 bg-card/60 motion-reduce:animate-none" />
+      {/* Esqueleto da barra contextual de recado */}
+      <div className="h-11 animate-pulse rounded-xl border border-border/50 bg-card/60 motion-reduce:animate-none" />
 
       {/* Esqueleto da tabela */}
       <div className="overflow-hidden rounded-xl border border-border">
@@ -33,9 +33,12 @@ export function ParticipantSkeleton() {
               className="flex items-center justify-between p-4"
               data-testid={`participant-skeleton-row-${index}`}
             >
-              <div className="space-y-2">
-                <div className="h-4 w-48 animate-pulse rounded bg-muted/70 motion-reduce:animate-none" />
-                <div className="h-3 w-32 animate-pulse rounded bg-muted/50 motion-reduce:animate-none" />
+              <div className="flex items-center gap-3">
+                <div className="size-8 animate-pulse rounded-full bg-muted/60 motion-reduce:animate-none" />
+                <div className="space-y-2">
+                  <div className="h-4 w-48 animate-pulse rounded bg-muted/70 motion-reduce:animate-none" />
+                  <div className="h-3 w-32 animate-pulse rounded bg-muted/50 motion-reduce:animate-none" />
+                </div>
               </div>
               <div className="space-y-1">
                 <div className="h-3 w-20 animate-pulse rounded bg-muted/50 motion-reduce:animate-none" />
@@ -46,6 +49,9 @@ export function ParticipantSkeleton() {
           ))}
         </div>
       </div>
+
+      {/* Esqueleto do painel de exportação (abaixo da tabela) */}
+      <div className="h-24 animate-pulse rounded-xl border border-border/50 bg-card/60 motion-reduce:animate-none" />
     </div>
   );
 }

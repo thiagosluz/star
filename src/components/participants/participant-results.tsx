@@ -1,3 +1,5 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { listParticipants } from '@/lib/participants/participant-service';
 import { getDataExport, listRecentDataExports } from '@/lib/exports/export-service';
@@ -100,8 +102,34 @@ export async function ParticipantResults({
     );
   }
 
+  const hasExportFeedback = Boolean(
+    erro || (createdExport && createdExport.kind === 'PARTICIPANTS_CSV'),
+  );
+
+  const exportPanel = (
+    <div id="exportar-csv" className="scroll-mt-6">
+      <ExportPanel
+        tenantSlug={tenantSlug}
+        kinds={['PARTICIPANTS_CSV']}
+        returnTo={tenantPath(tenantSlug, '/participantes') + (query.size > 0 ? `?${query}` : '')}
+        filters={{
+          busca: busca ?? undefined,
+          evento: selectedEventId ?? undefined,
+          certificado: certificado === '1',
+          presente: presente === '1',
+        }}
+        error={erro ?? null}
+        created={createdExport?.kind === 'PARTICIPANTS_CSV' ? createdExport : null}
+        recent={recentExports}
+        testId="export-participants"
+      />
+    </div>
+  );
+
   return (
     <>
+      {hasExportFeedback ? exportPanel : null}
+
       <div className="space-y-1">
         <p className="text-xs text-muted-foreground" data-testid="participant-summary">
           {listing.page.total} pessoa(s) na instituição · página {listing.page.page} de{' '}
@@ -124,22 +152,6 @@ export async function ParticipantResults({
         ) : null}
       </div>
 
-      <ExportPanel
-        tenantSlug={tenantSlug}
-        kinds={['PARTICIPANTS_CSV']}
-        returnTo={tenantPath(tenantSlug, '/participantes') + (query.size > 0 ? `?${query}` : '')}
-        filters={{
-          busca: busca ?? undefined,
-          evento: selectedEventId ?? undefined,
-          certificado: certificado === '1',
-          presente: presente === '1',
-        }}
-        error={erro ?? null}
-        created={createdExport?.kind === 'PARTICIPANTS_CSV' ? createdExport : null}
-        recent={recentExports}
-        testId="export-participants"
-      />
-
       <ParticipantDirectory
         entries={entries}
         tenantSlug={tenantSlug}
@@ -149,22 +161,38 @@ export async function ParticipantResults({
       />
 
       {listing.page.totalPages > 1 ? (
-        <nav className="flex items-center gap-3 text-sm" data-testid="participant-pagination">
-          {listing.page.page > 1 ? (
-            <AppLink href={pageHref(listing.page.page - 1)} className="underline underline-offset-4">
-              Anterior
-            </AppLink>
-          ) : null}
-          <span className="text-xs text-muted-foreground">
-            {listing.page.page} / {listing.page.totalPages}
+        <nav
+          className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-2.5 text-xs"
+          aria-label="Paginação de participantes"
+          data-testid="participant-pagination"
+        >
+          <span className="text-muted-foreground">
+            Página {listing.page.page} de {listing.page.totalPages}
           </span>
-          {listing.page.page < listing.page.totalPages ? (
-            <AppLink href={pageHref(listing.page.page + 1)} className="underline underline-offset-4">
-              Próxima
-            </AppLink>
-          ) : null}
+          <div className="flex items-center gap-2">
+            {listing.page.page > 1 ? (
+              <AppLink
+                href={pageHref(listing.page.page - 1)}
+                className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-3 py-1.5 font-medium text-foreground transition hover:bg-muted"
+              >
+                <ChevronLeft className="size-3.5" aria-hidden />
+                Anterior
+              </AppLink>
+            ) : null}
+            {listing.page.page < listing.page.totalPages ? (
+              <AppLink
+                href={pageHref(listing.page.page + 1)}
+                className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-3 py-1.5 font-medium text-foreground transition hover:bg-muted"
+              >
+                Próxima
+                <ChevronRight className="size-3.5" aria-hidden />
+              </AppLink>
+            ) : null}
+          </div>
         </nav>
       ) : null}
+
+      {!hasExportFeedback ? exportPanel : null}
     </>
   );
 }

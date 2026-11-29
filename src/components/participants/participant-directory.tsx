@@ -1,13 +1,26 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Inbox, UserRound } from 'lucide-react';
+import { Inbox, UserRound, X } from 'lucide-react';
 
 import { MessageComposer } from '@/components/participants/message-composer';
 import type { ParticipantActionState } from '@/app/actions/participant-actions';
 import { AppLink } from '@/components/ui/app-link';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { clampListIndex, shouldIgnoreListKeyEvent } from '@/hooks/keyboard-navigation';
+
+function plural(count: number, singular: string, pluralForm: string): string {
+  return `${count} ${count === 1 ? singular : pluralForm}`;
+}
+
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const first = parts[0];
+  if (!first) return '?';
+  const last = parts.length > 1 ? parts[parts.length - 1] : undefined;
+  if (!last) return first.slice(0, 2).toUpperCase();
+  return `${first[0] ?? ''}${last[0] ?? ''}`.toUpperCase();
+}
 
 /** Linha do diretório já pronta para a tela (datas como texto, domínio aplicado). */
 export interface DirectoryEntry {
@@ -149,17 +162,36 @@ export function ParticipantDirectory({
   return (
     <div className="space-y-4">
       {canMessage ? (
-        <section className="space-y-3 rounded-xl border border-border bg-card p-4" data-testid="directory-messaging">
+        <section
+          className={`rounded-xl border transition-colors ${
+            selected.length > 0
+              ? 'space-y-3 border-primary/40 bg-primary/5 p-4'
+              : 'border-border bg-card px-4 py-2.5'
+          }`}
+          data-testid="directory-messaging"
+        >
           <header className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-sm font-semibold">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <Inbox className="size-4 text-primary" aria-hidden />
               Enviar recado
             </h2>
-            <p className="text-xs text-muted-foreground" data-testid="directory-selected-count">
-              {selected.length === 0
-                ? 'Ninguém selecionado — marque as pessoas na lista abaixo'
-                : `${selected.length} pessoa(s) selecionada(s)`}
-            </p>
+            <div className="flex items-center gap-3">
+              <p className="text-xs text-muted-foreground" data-testid="directory-selected-count">
+                {selected.length === 0
+                  ? 'Marque pessoas na lista abaixo para enviar um recado por e-mail e na plataforma'
+                  : `${plural(selected.length, 'pessoa selecionada', 'pessoas selecionadas')}`}
+              </p>
+              {selected.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setSelected([])}
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                >
+                  <X className="size-3.5" aria-hidden />
+                  Limpar seleção
+                </button>
+              ) : null}
+            </div>
           </header>
 
           {selected.length > 0 ? (
@@ -171,46 +203,23 @@ export function ParticipantDirectory({
               label={selected.length === 1 ? 'Enviar para 1 pessoa' : `Enviar para ${selected.length}`}
               compact
             />
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              O recado vai por e-mail e fica na caixa de entrada do participante.
-            </p>
-          )}
+          ) : null}
         </section>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground" data-testid="directory-count">
-          {entries.length} pessoa(s) nesta página
-        </p>
-
-        <div className="flex items-center gap-3">
-          {canMessage && entries.length > 0 ? (
-            <label className="flex items-center gap-2 text-xs">
-              <input
-                type="checkbox"
-                checked={allSelected}
-                onChange={(event) =>
-                  setSelected(event.target.checked ? entries.map((entry) => entry.userId) : [])
-                }
-                data-testid="directory-select-all"
-                className="size-3.5"
-              />
-              Selecionar a página
-            </label>
-          ) : null}
-        </div>
-      </div>
+      <p className="sr-only" data-testid="directory-count">
+        {entries.length} pessoa(s) nesta página
+      </p>
 
       {entries.length === 0 ? (
         <div
-          className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground flex flex-wrap items-center justify-between gap-3"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground shadow-sm"
           data-testid="directory-empty"
         >
           <p>Nenhum participante encontrado com estes filtros.</p>
           <AppLink
             href={tenantPath(tenantSlug, '/participantes')}
-            className="text-xs font-medium text-primary underline underline-offset-4"
+            className="inline-flex items-center rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-primary transition hover:bg-muted"
             data-testid="directory-clear-filters"
           >
             Limpar todos os filtros
@@ -228,9 +237,9 @@ export function ParticipantDirectory({
             Use as setas para baixo e para cima para navegar nas linhas, Enter para abrir a ficha 360 e Espaço para selecionar.
           </p>
 
-          <div className="overflow-x-auto rounded-xl border border-border">
+          <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-sm">
             <table className="w-full text-sm" data-testid="participant-list">
-              <thead className="bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
+              <thead className="border-b border-border bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
                   {/**
                     * A coluna de seleção e a de ações NÃO têm texto visível, e é por isso
@@ -240,96 +249,151 @@ export function ParticipantDirectory({
                     * escondido resolve os dois, sem mudar um pixel da tabela.
                     */}
                   {canMessage ? (
-                    <th className="w-8 px-2 py-2">
+                    <th className="w-10 px-3 py-2.5 text-center">
                       <span className="sr-only">Selecionar</span>
+                      <input
+                        type="checkbox"
+                        checked={allSelected}
+                        onChange={(event) =>
+                          setSelected(event.target.checked ? entries.map((entry) => entry.userId) : [])
+                        }
+                        aria-label="Selecionar a página"
+                        title="Selecionar todos desta página"
+                        data-testid="directory-select-all"
+                        className="size-3.5 accent-primary"
+                      />
                     </th>
                   ) : null}
-                  <th className="px-3 py-2 text-left">Pessoa</th>
-                  <th className="px-3 py-2 text-left">Participação</th>
-                  <th className="px-3 py-2 text-left">Presença</th>
-                  <th className="px-3 py-2 text-left">Entrega</th>
-                  <th className="px-3 py-2">
+                  <th className="px-3 py-2.5 text-left font-semibold">Pessoa</th>
+                  <th className="px-3 py-2.5 text-left font-semibold">Participação</th>
+                  <th className="px-3 py-2.5 text-left font-semibold">Presença</th>
+                  <th className="px-3 py-2.5 text-left font-semibold">Conquistas</th>
+                  <th className="px-3 py-2.5 text-right">
                     <span className="sr-only">Ações</span>
                   </th>
                 </tr>
               </thead>
-              <tbody>
-                {entries.map((entry, index) => (
-                  <tr
-                    key={entry.userId}
-                    onClick={() => setActiveIndex(index)}
-                    className={`border-t border-border/60 transition-colors cursor-pointer ${
-                      activeIndex === index
-                        ? 'bg-primary/5 ring-1 ring-inset ring-primary'
-                        : 'hover:bg-muted/30'
-                    }`}
-                    data-testid={`participant-row-${entry.userId}`}
-                    data-active-row={activeIndex === index ? 'true' : 'false'}
-                  >
-                    {canMessage ? (
-                      <td className="px-2 py-2 align-top">
-                        <input
-                          type="checkbox"
-                          checked={selected.includes(entry.userId)}
-                          onChange={(event) => toggle(entry.userId, event.target.checked)}
-                          aria-label={`Selecionar ${entry.name}`}
-                          data-testid={`participant-select-${entry.userId}`}
-                          className="size-3.5"
-                        />
-                      </td>
-                    ) : null}
+              <tbody className="divide-y divide-border/60">
+                {entries.map((entry, index) => {
+                  const isSelected = selected.includes(entry.userId);
+                  const isActive = activeIndex === index;
+                  const profileHref = `/t/${tenantSlug}/participantes/${entry.userId}`;
 
-                    <td className="px-3 py-2 align-top">
-                      <p className="font-medium" data-testid={`participant-name-${entry.userId}`}>
-                        {entry.name}
-                      </p>
-                      <p className="text-xs text-muted-foreground" data-testid={`participant-email-${entry.userId}`}>
-                        {entry.emailMasked}
-                      </p>
-                      <p className="text-xs text-muted-foreground">{entry.originLabel}</p>
-                      <ul className="mt-1 flex flex-wrap gap-1">
-                        {entry.engagement.map((tag) => (
-                          <li
-                            key={tag}
-                            className="rounded-full border border-border px-2 py-0.5 text-xs uppercase tracking-wide text-muted-foreground"
+                  return (
+                    <tr
+                      key={entry.userId}
+                      onClick={() => setActiveIndex(index)}
+                      className={`cursor-pointer transition-colors ${
+                        isActive
+                          ? 'bg-primary/5 ring-1 ring-inset ring-primary'
+                          : isSelected
+                            ? 'bg-primary/5'
+                            : 'hover:bg-muted/30'
+                      }`}
+                      data-testid={`participant-row-${entry.userId}`}
+                      data-active-row={isActive ? 'true' : 'false'}
+                    >
+                      {canMessage ? (
+                        <td className="px-3 py-3 text-center align-top">
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={(event) => toggle(entry.userId, event.target.checked)}
+                            aria-label={`Selecionar ${entry.name}`}
+                            data-testid={`participant-select-${entry.userId}`}
+                            className="mt-1 size-3.5 accent-primary"
+                          />
+                        </td>
+                      ) : null}
+
+                      <td className="px-3 py-3 align-top">
+                        <div className="flex items-start gap-3">
+                          <span
+                            className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary"
+                            aria-hidden
                           >
-                            {tag}
-                          </li>
-                        ))}
-                      </ul>
-                    </td>
+                            {initialsOf(entry.name)}
+                          </span>
+                          <div className="min-w-0 space-y-0.5">
+                            <p className="font-medium text-foreground" data-testid={`participant-name-${entry.userId}`}>
+                              <AppLink
+                                href={profileHref}
+                                className="transition hover:text-primary hover:underline underline-offset-4"
+                              >
+                                {entry.name}
+                              </AppLink>
+                            </p>
+                            <p
+                              className="truncate text-xs text-muted-foreground"
+                              data-testid={`participant-email-${entry.userId}`}
+                            >
+                              {entry.emailMasked} · {entry.originLabel}
+                            </p>
+                            {entry.engagement.length > 0 ? (
+                              <ul className="flex flex-wrap gap-1 pt-1">
+                                {entry.engagement.map((tag) => (
+                                  <li
+                                    key={tag}
+                                    className="rounded-full border border-border bg-muted/40 px-2 py-0.5 text-xs font-medium text-muted-foreground"
+                                  >
+                                    {tag}
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : null}
+                          </div>
+                        </div>
+                      </td>
 
-                    <td className="px-3 py-2 align-top text-xs">
-                      <p>{entry.events} evento(s)</p>
-                      <p className="text-muted-foreground">{entry.confirmed} inscrição(ões) confirmada(s)</p>
-                    </td>
+                      <td className="px-3 py-3 align-top text-xs">
+                        <p className={entry.events > 0 ? 'font-medium text-foreground' : 'text-muted-foreground'}>
+                          {plural(entry.events, 'evento', 'eventos')}
+                        </p>
+                        <p className="text-muted-foreground">
+                          {plural(entry.confirmed, 'inscrição confirmada', 'inscrições confirmadas')}
+                        </p>
+                      </td>
 
-                    <td className="px-3 py-2 align-top text-xs">
-                      <p data-testid={`participant-rate-${entry.userId}`}>{entry.rateLabel}</p>
-                      <p className="text-muted-foreground">
-                        {entry.visits} visita(s) · {entry.minutes} min
-                      </p>
-                    </td>
+                      <td className="px-3 py-3 align-top text-xs">
+                        <p
+                          className={
+                            entry.ratePercent !== null ? 'font-medium text-foreground' : 'text-muted-foreground'
+                          }
+                          data-testid={`participant-rate-${entry.userId}`}
+                        >
+                          {entry.rateLabel}
+                        </p>
+                        <p className="text-muted-foreground">
+                          {plural(entry.visits, 'visita', 'visitas')} · {entry.minutes} min
+                        </p>
+                      </td>
 
-                    <td className="px-3 py-2 align-top text-xs">
-                      <p>{entry.certificates} certificado(s)</p>
-                      <p className="text-muted-foreground">
-                        {entry.cards} carta(s) · {entry.xp} XP
-                      </p>
-                    </td>
+                      <td className="px-3 py-3 align-top text-xs">
+                        <p
+                          className={
+                            entry.certificates > 0 ? 'font-medium text-foreground' : 'text-muted-foreground'
+                          }
+                        >
+                          {plural(entry.certificates, 'certificado', 'certificados')}
+                        </p>
+                        <p className="text-muted-foreground">
+                          {plural(entry.cards, 'carta', 'cartas')} · {entry.xp} XP
+                        </p>
+                      </td>
 
-                    <td className="px-3 py-2 align-top text-right">
-                      <AppLink
-                        href={`/t/${tenantSlug}/participantes/${entry.userId}`}
-                        data-testid={`participant-open-${entry.userId}`}
-                        className="inline-flex items-center gap-1 text-xs font-medium underline underline-offset-4"
-                      >
-                        <UserRound className="size-3.5" aria-hidden />
-                        Abrir ficha
-                      </AppLink>
-                    </td>
-                  </tr>
-                ))}
+                      <td className="px-3 py-3 text-right align-top">
+                        <AppLink
+                          href={profileHref}
+                          data-testid={`participant-open-${entry.userId}`}
+                          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+                        >
+                          <UserRound className="size-3.5 text-muted-foreground" aria-hidden />
+                          Abrir ficha
+                        </AppLink>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
