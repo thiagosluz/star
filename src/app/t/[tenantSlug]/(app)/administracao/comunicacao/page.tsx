@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Mail, Send } from 'lucide-react';
 
 import { OutboxPanel } from '@/components/communication/outbox-panel';
 import { SegmentsPanel } from '@/components/communication/segments-panel';
@@ -46,7 +47,7 @@ export default async function CommunicationPage({
       ? [
           {
             key: 'segmentos',
-            label: 'Segmentos',
+            label: 'Campanhas e segmentos',
             href: `${basePath}?aba=segmentos`,
             active: segmentTab,
           },
@@ -55,16 +56,28 @@ export default async function CommunicationPage({
   ];
 
   return (
-    <main className="space-y-8" data-testid="communication-page">
+    <main className="max-w-6xl space-y-6" data-testid="communication-page">
       <PageHeader
         title="Comunicação"
         eyebrow={TENANT_NAV_GROUPS.operacao}
-        description="O que a plataforma enviou em nome da instituição — e para quem: convites, avisos, conquistas, certificados e as campanhas segmentadas."
+        icon={<Mail className="size-6 text-primary" aria-hidden />}
+        description="Acompanhe os e-mails enviados em nome da instituição e crie campanhas segmentadas para o público dos eventos."
         breadcrumbs={[
           { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
           { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
           { label: 'Comunicação' },
         ]}
+        actions={
+          !segmentTab && canSend ? (
+            <Link
+              href={`${basePath}?aba=segmentos`}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90"
+            >
+              <Send className="size-3.5" aria-hidden />
+              Nova campanha
+            </Link>
+          ) : undefined
+        }
       />
 
       {driver === 'log' ? (

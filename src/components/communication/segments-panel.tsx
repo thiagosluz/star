@@ -195,14 +195,56 @@ export async function SegmentsPanel({
   const baseQuery = segmentQuery(searchParams, { omit: [SEGMENT_REVIEW_FIELD] });
   const editableHref = baseQuery ? `${basePath}?${baseQuery}` : `${basePath}?aba=segmentos`;
 
+  const stepIndex = step === 'confirmar' ? 3 : step === 'contar' ? 2 : 1;
+
   return (
     <>
       <section className="space-y-4" aria-labelledby="montar-segmento">
         <SectionHeading
-          title="Montar o segmento"
-          description="Escolha as condições do catálogo — todas precisam valer — e, se quiser, um “exceto quem…”. O endereço desta página guarda a seleção: dá para mandar o link para outra pessoa conferir."
+          title="Nova campanha segmentada"
+          description="Defina quem vai receber, escreva a mensagem e revise antes de disparar. O endereço desta página guarda a seleção para conferência."
         />
 
+        <ol
+          className="grid gap-2 sm:grid-cols-3"
+          aria-label="Etapas da campanha"
+        >
+          {[
+            { num: 1, label: 'Definir público' },
+            { num: 2, label: 'Conferir contagem e texto' },
+            { num: 3, label: 'Revisar e enviar' },
+          ].map((item) => {
+            const active = stepIndex === item.num;
+            const done = stepIndex > item.num;
+            return (
+              <li
+                key={item.num}
+                className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
+                  active
+                    ? 'border-primary/40 bg-primary/10 text-primary'
+                    : done
+                      ? 'border-success/40 bg-success-soft/50 text-success-strong'
+                      : 'border-border bg-card text-muted-foreground'
+                }`}
+              >
+                <span
+                  className={`flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                    active
+                      ? 'bg-primary text-primary-foreground'
+                      : done
+                        ? 'bg-success text-primary-foreground'
+                        : 'bg-muted text-muted-foreground'
+                  }`}
+                >
+                  {item.num}
+                </span>
+                <span>{item.label}</span>
+              </li>
+            );
+          })}
+        </ol>
+
+        <Card className="p-5 shadow-sm">
         <GetSearchForm action={basePath} className="space-y-6" data-testid="segment-form">
           <input type="hidden" name="aba" value="segmentos" />
           <input type="hidden" name={SEGMENT_SUBMIT_FIELD} value="1" />
@@ -285,11 +327,10 @@ export async function SegmentsPanel({
             </Field>
 
             <p className="text-xs text-muted-foreground" data-testid="segment-template-note">
-              O modelo da casa (<code className="code-data">CAMPAIGN_MESSAGE</code>) monta o e-mail inteiro: abre
-              com o nome de quem recebe, segue com o seu texto e fecha com “Você recebe esta mensagem porque
-              participa de <em>instituição · evento</em>”, com o{' '}
-              <strong className="font-medium">endereço de descadastro daquela pessoa</strong> e com a assinatura de
-              quem envia.
+              O modelo padrão da instituição monta o e-mail completo: abre com a saudação para quem
+              recebe, segue com o seu texto e fecha com a identificação da instituição, o{' '}
+              <strong className="font-medium text-foreground">link individual de descadastro</strong> e
+              a assinatura de quem envia.
             </p>
 
             <p className="text-xs text-muted-foreground" data-testid="segment-marker-note">
@@ -313,10 +354,13 @@ export async function SegmentsPanel({
             <button
               type="submit"
               data-testid="segment-count-submit"
-              className={buttonClasses({ variant: 'primary', size: 'sm' })}
+              className={buttonClasses({
+                variant: step === 'contar' && text.ok ? 'outline' : 'primary',
+                size: 'sm',
+              })}
             >
               <Filter className="size-3.5" aria-hidden />
-              Ver a seleção
+              {step === 'contar' ? 'Atualizar seleção' : 'Ver a seleção'}
             </button>
 
             {step === 'contar' && text.ok ? (
@@ -325,7 +369,7 @@ export async function SegmentsPanel({
                 name={SEGMENT_REVIEW_FIELD}
                 value="1"
                 data-testid="segment-review-submit"
-                className={buttonClasses({ variant: 'outline', size: 'sm' })}
+                className={buttonClasses({ variant: 'primary', size: 'sm' })}
               >
                 <ListChecks className="size-3.5" aria-hidden />
                 Revisar e enviar
@@ -333,6 +377,7 @@ export async function SegmentsPanel({
             ) : null}
           </div>
         </GetSearchForm>
+        </Card>
       </section>
 
       {step === 'recusado' && refusal ? (

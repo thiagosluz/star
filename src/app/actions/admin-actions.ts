@@ -284,6 +284,10 @@ export async function deleteRoomAction(
 
   await invalidatePublicEventCacheBySlug({ tenantSlug: parsed.data.tenantSlug });
   revalidatePath(tenantPath(parsed.data.tenantSlug, `/administracao/eventos/${parsed.data.eventId}`));
+  revalidatePath(
+    tenantPath(parsed.data.tenantSlug, `/administracao/eventos/${parsed.data.eventId}/programacao`),
+    'layout',
+  );
 
   return result.ok
     ? { ok: true, message: `Sala “${result.name}” excluída.` }
@@ -433,6 +437,10 @@ export async function saveActivityAction(
 
   await invalidatePublicEventCacheBySlug({ tenantSlug: parsed.data.tenantSlug });
   revalidatePath(tenantPath(parsed.data.tenantSlug, `/administracao/eventos/${parsed.data.eventId}`));
+  revalidatePath(
+    tenantPath(parsed.data.tenantSlug, `/administracao/eventos/${parsed.data.eventId}/programacao`),
+    'layout',
+  );
   // A programação pública e a página do evento mudam quando a atividade muda.
   await invalidatePublicEventCacheBySlug({ tenantSlug: parsed.data.tenantSlug });
   revalidatePath(tenantPath(parsed.data.tenantSlug, '/eventos'), 'layout');
@@ -518,6 +526,10 @@ export async function confirmRegistrationAction(
   );
   await invalidatePublicEventCacheBySlug({ tenantSlug: parsed.data.tenantSlug });
   revalidatePath(tenantPath(parsed.data.tenantSlug, `/administracao/eventos/${parsed.data.eventId}`));
+  revalidatePath(
+    tenantPath(parsed.data.tenantSlug, `/administracao/eventos/${parsed.data.eventId}/programacao`),
+    'layout',
+  );
 
   if (!result.ok) {
     return { ok: false, code: result.code, message: result.message };
@@ -602,6 +614,10 @@ export async function resolveConfirmationItemAction(
   );
   await invalidatePublicEventCacheBySlug({ tenantSlug: parsed.data.tenantSlug });
   revalidatePath(tenantPath(parsed.data.tenantSlug, `/administracao/eventos/${parsed.data.eventId}`));
+  revalidatePath(
+    tenantPath(parsed.data.tenantSlug, `/administracao/eventos/${parsed.data.eventId}/programacao`),
+    'layout',
+  );
 
   if (!result.ok) {
     return { ok: false, code: result.code, message: result.message };
@@ -664,6 +680,10 @@ export async function deleteActivityAction(
 
   await invalidatePublicEventCacheBySlug({ tenantSlug: parsed.data.tenantSlug });
   revalidatePath(tenantPath(parsed.data.tenantSlug, `/administracao/eventos/${parsed.data.eventId}`));
+  revalidatePath(
+    tenantPath(parsed.data.tenantSlug, `/administracao/eventos/${parsed.data.eventId}/programacao`),
+    'layout',
+  );
   await invalidatePublicEventCacheBySlug({ tenantSlug: parsed.data.tenantSlug });
   revalidatePath(tenantPath(parsed.data.tenantSlug, '/eventos'), 'layout');
 

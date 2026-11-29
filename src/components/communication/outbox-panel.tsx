@@ -4,7 +4,6 @@ import { AlertTriangle, Mail, MailCheck, MailX, Send } from 'lucide-react';
 import { retryEmailAction } from '@/app/actions/communication-actions';
 import { InlineActionForm } from '@/components/admin/inline-action-form';
 import {
-  Alert,
   Badge,
   Card,
   EmptyState,
@@ -52,6 +51,13 @@ export async function OutboxPanel({
 }) {
   const { rows, summary } = await listEmailMessages({ tenantId, status });
   const basePath = tenantPath(tenantSlug, '/administracao/comunicacao');
+  const totalCount = summary.sent + summary.queued + summary.failed;
+  const filterCounts: Record<string, number> = {
+    ALL: totalCount,
+    SENT: summary.sent,
+    QUEUED: summary.queued,
+    FAILED: summary.failed,
+  };
 
   return (
     <>
@@ -72,15 +78,15 @@ export async function OutboxPanel({
         <StatCard
           label="Falhas"
           value={summary.failed}
-          hint="Precisam de atenção"
+          hint={summary.failed > 0 ? 'Precisam de atenção' : 'Nenhuma falha registrada'}
           icon={<MailX className="size-4" aria-hidden />}
           tone={summary.failed > 0 ? 'warning' : 'primary'}
           data-testid="communication-failed-count"
         />
         <StatCard
-          label="Automáticas"
-          value={summary.sent + summary.queued + summary.failed}
-          hint="Convites, avaliações, conquistas, certificados e campanhas"
+          label="Total de envios"
+          value={totalCount}
+          hint="Convites, avisos, certificados e campanhas"
           icon={<Mail className="size-4" aria-hidden />}
         />
       </section>
@@ -88,12 +94,13 @@ export async function OutboxPanel({
       <section className="space-y-4" aria-labelledby="caixa-de-saida">
         <SectionHeading
           title="Mensagens"
-          description="Cada linha é uma mensagem que a plataforma registrou em nome da instituição."
+          description="Histórico de todos os e-mails registrados pela plataforma em nome da instituição."
           actions={
-            <nav className="flex flex-wrap gap-1" aria-label="Filtrar por situação">
+            <nav className="flex flex-wrap gap-1.5" aria-label="Filtrar por situação">
               {FILTERS.map((filter) => {
                 const active = status === filter.value;
                 const href = filter.value ? `${basePath}?status=${filter.value}` : basePath;
+                const count = filterCounts[filter.value ?? 'ALL'] ?? 0;
 
                 return (
                   <Link
@@ -103,7 +110,8 @@ export async function OutboxPanel({
                     data-testid={`communication-filter-${filter.value ?? 'all'}`}
                     className={buttonClasses({ variant: active ? 'primary' : 'outline', size: 'sm' })}
                   >
-                    {filter.label}
+                    <span>{filter.label}</span>
+                    <span className="ml-1 opacity-80">({count})</span>
                   </Link>
                 );
               })}
@@ -137,8 +145,12 @@ export async function OutboxPanel({
                         <span className="block font-medium text-foreground">{row.subject}</span>
                         <span className="block text-xs text-muted-foreground">
                           {EMAIL_TEMPLATE_LABELS[row.template as EmailTemplateKey] ?? row.template}
-                          {row.error ? ` · ${row.error}` : ''}
                         </span>
+                        {row.error ? (
+                          <span className="mt-0.5 block text-xs font-medium text-destructive">
+                            Motivo da falha: {row.error}
+                          </span>
+                        ) : null}
                       </TD>
                       <TD className="text-xs text-muted-foreground">{maskEmailAddress(row.to)}</TD>
                       <TD>
@@ -177,19 +189,24 @@ export async function OutboxPanel({
         )}
       </section>
 
-      <Alert tone="info" title="Como a entrega funciona">
-        A mensagem nasce registrada (na fila) e é entregue pelo worker, com até cinco tentativas e espera
-        crescente entre elas. Falha por chave inválida ou remetente não verificado não é retentada —
-        insistir não resolveria —, e é o caso que aparece em{' '}
-        <strong className="font-medium">Falhas</strong> com o motivo escrito.
-        {driver === 'log' ? (
-          <>
-            {' '}
-            <AlertTriangle className="inline size-3.5 align-text-bottom" aria-hidden /> Neste ambiente o envio
-            externo está desligado.
-          </>
-        ) : null}
-      </Alert>
+      <details className="rounded-xl border border-border bg-card px-4 py-3 text-xs text-muted-foreground">
+        <summary className="cursor-pointer font-medium text-foreground">
+          Como funciona a entrega e as tentativas de reenvio?
+        </summary>
+        <p className="mt-2 leading-relaxed">
+          Cada mensagem entra na fila e é processada em segundo plano com até cinco tentativas e
+          intervalo crescente. Falhas de configuração (como remetente não verificado) aparecem
+          imediatamente em <strong className="font-medium text-foreground">Falhas</strong> com o
+          motivo detalhado.
+          {driver === 'log' ? (
+            <>
+              {' '}
+              <AlertTriangle className="inline size-3.5 align-text-bottom text-warning-strong" aria-hidden />{' '}
+              Neste ambiente o envio externo está desligado.
+            </>
+          ) : null}
+        </p>
+      </details>
     </>
   );
 }

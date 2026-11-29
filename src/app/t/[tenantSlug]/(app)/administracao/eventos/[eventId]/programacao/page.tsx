@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { CalendarRange } from 'lucide-react';
+import { AlertTriangle, CalendarRange, Clock, QrCode, Users } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
@@ -123,17 +123,24 @@ export default async function EventSchedulePage({
 
   const scheduleSummary = summarizeSchedule(event.activities);
   const scheduleDays = groupActivitiesByDay(event.activities, event.timezone);
+  const totalPendingConfirmations = event.activities.reduce(
+    (sum, item) => sum + item.pendingConfirmations,
+    0,
+  );
+  const plural = (n: number, singular: string, pluralForm: string) =>
+    `${n} ${n === 1 ? singular : pluralForm}`;
 
   return (
-    <main className="max-w-4xl space-y-8" data-testid="event-schedule-page">
+    <main className="max-w-5xl space-y-6" data-testid="event-schedule-page">
       <PageHeader
         title="Programação"
         eyebrow={TENANT_NAV_GROUPS.operacao}
-        description="As atividades do evento: horário, sala, vagas e o que a presença vale."
+        icon={<CalendarRange className="size-6 text-primary" aria-hidden />}
+        description="Gerencie horários, salas, vagas, inscritos e listas de presença de cada atividade."
         actions={
           <Link
             href={tenantPath(tenantSlug, `/administracao/eventos/${eventId}/programacao/nova`)}
-            className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             data-testid="btn-nova-atividade"
           >
             Nova atividade
@@ -148,41 +155,71 @@ export default async function EventSchedulePage({
         ]}
       />
 
-      <section data-testid="activities-section" className="space-y-4">
-        <p className="flex items-center gap-2 text-xs text-muted-foreground">
-          <CalendarRange className="size-3.5 shrink-0" aria-hidden />
-          A sala é o teto das vagas e o teto do horário: o sistema recusa atividade que
-          atravessa outra na mesma sala.
-        </p>
-
+      <section data-testid="activities-section" className="space-y-5">
         {event.activities.length > 0 ? (
-          <div
-            className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-xs shadow-sm"
-            data-testid="schedule-summary"
-          >
-            <span className="font-medium text-foreground">
-              {scheduleSummary.totalActivities} atividade(s)
-            </span>
-            <span className="text-muted-foreground">·</span>
-            <span className="text-muted-foreground">
-              Carga programada: <strong className="text-foreground">{scheduleSummary.totalWorkloadLabel}</strong>
-            </span>
-            <span className="text-muted-foreground">·</span>
-            <span className="text-muted-foreground">
-              {scheduleDays.length} dia(s) de grade
-            </span>
-            {scheduleSummary.withoutRoomCount > 0 ? (
-              <>
-                <span className="text-muted-foreground">·</span>
-                <span className="font-medium text-warning-strong">
-                  {scheduleSummary.withoutRoomCount} sem sala definida
-                </span>
-              </>
-            ) : null}
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="schedule-summary">
+            <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+              <p className="text-xs font-medium text-muted-foreground">Atividades</p>
+              <p className="mt-1 text-lg font-semibold text-foreground">
+                {plural(scheduleSummary.totalActivities, 'atividade', 'atividades')}
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                em {plural(scheduleDays.length, 'dia de grade', 'dias de grade')}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+              <p className="text-xs font-medium text-muted-foreground">Carga programada</p>
+              <p className="mt-1 text-lg font-semibold text-foreground">
+                {scheduleSummary.totalWorkloadLabel}
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {scheduleSummary.totalMinutes} min acumulados
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+              <p className="text-xs font-medium text-muted-foreground">Confirmações pendentes</p>
+              <p
+                className={`mt-1 text-lg font-semibold ${
+                  totalPendingConfirmations > 0 ? 'text-warning-strong' : 'text-foreground'
+                }`}
+              >
+                {totalPendingConfirmations}
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {totalPendingConfirmations > 0 ? (
+                  <Link
+                    href={tenantPath(tenantSlug, `/administracao/eventos/${eventId}/confirmacoes`)}
+                    className="font-medium text-primary hover:underline underline-offset-4"
+                  >
+                    Abrir fila de confirmações →
+                  </Link>
+                ) : (
+                  'Nenhuma vaga aguardando'
+                )}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+              <p className="text-xs font-medium text-muted-foreground">Alocação de salas</p>
+              <p
+                className={`mt-1 text-lg font-semibold ${
+                  scheduleSummary.withoutRoomCount > 0 ? 'text-warning-strong' : 'text-success-strong'
+                }`}
+              >
+                {scheduleSummary.withoutRoomCount > 0
+                  ? `${scheduleSummary.withoutRoomCount} sem sala`
+                  : 'Todas alocadas'}
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Conflitos de horário são bloqueados
+              </p>
+            </div>
           </div>
         ) : null}
 
-        <div className="space-y-5 pt-2">
+        <div className="space-y-5">
           {event.activities.length > 0 ? (
             <div className="space-y-5" data-testid="activity-list">
               {scheduleDays.map((day) => (
@@ -193,60 +230,112 @@ export default async function EventSchedulePage({
                   <ul className="divide-y divide-border rounded-xl border border-border bg-card shadow-sm">
                     {day.items.map((activity) => (
                       <li key={activity.id} className="space-y-3 p-4 text-sm" data-testid={`activity-row-${activity.id}`}>
-                        <div className="space-y-2">
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div className="space-y-1">
+                        <div className="space-y-2.5">
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="min-w-0 space-y-1.5">
                               <p className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
-                                {activity.title}
+                                <span>{activity.title}</span>
+                                <span className="rounded-full border border-border bg-muted/50 px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                                  {activityStatusLabel(activity.status)}
+                                </span>
                                 {!activity.requiresRegistration ? (
                                   <span
-                                    className="rounded border border-secondary/50 px-1.5 py-0.5 text-xs font-medium text-secondary-strong"
+                                    className="rounded-full border border-secondary/50 bg-secondary/10 px-2 py-0.5 text-xs font-medium text-secondary-strong"
                                     data-testid={`activity-open-${activity.id}`}
                                   >
                                     Aberta a todos os inscritos
                                   </span>
                                 ) : null}
+                                {activity.pendingConfirmations > 0 ? (
+                                  <span
+                                    className="inline-flex items-center gap-1 rounded-full border border-warning/40 bg-warning-soft px-2 py-0.5 text-xs font-medium text-warning-strong"
+                                    data-testid={`activity-pending-badge-${activity.id}`}
+                                  >
+                                    <Clock className="size-3" aria-hidden />
+                                    {plural(activity.pendingConfirmations, 'aguardando confirmação', 'aguardando confirmação')}
+                                  </span>
+                                ) : null}
                               </p>
-                              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                                 <span className="rounded-md bg-primary/10 px-2 py-0.5 font-mono font-medium text-primary">
                                   {formatTimePtBr(activity.startsAt, event.timezone)}–{formatTimePtBr(activity.endsAt, event.timezone)}
                                 </span>
-                                <span className="rounded-md border border-border bg-surface-low px-2 py-0.5 text-foreground">
+                                <span className="font-medium text-foreground">
                                   {activityTypeLabel(activity.type)}
                                 </span>
-                                <span className="rounded-md border border-border bg-surface-low px-2 py-0.5 text-muted-foreground">
+                                <span>·</span>
+                                <span>
                                   {formatWorkloadHuman(activity.workloadMinutes)} ({activity.workloadMinutes} min)
                                 </span>
-                                <span className="rounded-md border border-border bg-surface-low px-2 py-0.5 text-muted-foreground">
-                                  {activity.roomName ?? 'Sem sala'}
-                                </span>
-                                <span className="rounded-md border border-border bg-surface-low px-2 py-0.5 text-muted-foreground">
+                                <span>·</span>
+                                <span>{activity.roomName ?? 'Sem sala'}</span>
+                                <span>·</span>
+                                <span>
                                   {activity.requiresRegistration
                                     ? activitySeatsLabel(activity)
                                     : 'Sem controle de vagas'}
                                   {activity.waitlistEnabled && activity.requiresRegistration ? ' · lista de espera' : ''}
                                 </span>
-                                <span className="rounded-md border border-border bg-surface-low px-2 py-0.5 text-muted-foreground">
-                                  {activityStatusLabel(activity.status)} · {activity.registrationCount} inscrito(s)
-                                </span>
+                                {activity.confirmationPolicy === 'REQUIRED' ? (
+                                  <>
+                                    <span>·</span>
+                                    <span>
+                                      Confirmação em {plural(activity.confirmationWindowDays ?? 0, 'dia', 'dias')}
+                                    </span>
+                                  </>
+                                ) : null}
                               </div>
                             </div>
+
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Link
+                                href={tenantPath(
+                                  tenantSlug,
+                                  `/administracao/eventos/${eventId}/programacao/${activity.id}/inscritos`,
+                                )}
+                                data-testid={`activity-roster-link-${activity.id}`}
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary transition hover:bg-primary/10"
+                              >
+                                <Users className="size-3.5" aria-hidden />
+                                {activity.requiresRegistration
+                                  ? `Inscritos (${activity.registrationCount})`
+                                  : 'Inscritos e presença'}
+                              </Link>
+
+                              {activity.checkInEnabled ? (
+                                <Link
+                                  href={tenantPath(tenantSlug, `/credenciamento?evento=${eventId}`)}
+                                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+                                >
+                                  <QrCode className="size-3.5 text-muted-foreground" aria-hidden />
+                                  Credenciamento
+                                </Link>
+                              ) : null}
+                            </div>
                           </div>
+
                           {openActivityOverflowsRoom(activity, event.registrationCount) ? (
-                            <p className="text-xs text-warning-strong" data-testid={`activity-room-overflow-${activity.id}`}>
-                              A sala comporta {activity.roomCapacity} lugares e o evento já tem{' '}
-                              {event.registrationCount} inscrito(s): esta atividade é aberta a todos os inscritos, então
-                              o público não cabe no espaço. Considere uma sala maior ou uma atividade com inscrição própria
-                              e vagas limitadas.
+                            <p
+                              className="flex items-start gap-1.5 rounded-lg border border-warning/40 bg-warning-soft/50 px-3 py-2 text-xs text-warning-strong"
+                              data-testid={`activity-room-overflow-${activity.id}`}
+                            >
+                              <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                              <span>
+                                A sala comporta {activity.roomCapacity} lugares e o evento já tem{' '}
+                                {plural(event.registrationCount, 'inscrito', 'inscritos')}: esta atividade é aberta a todos os inscritos, então
+                                o público não cabe no espaço. Considere uma sala maior ou uma atividade com inscrição própria
+                                e vagas limitadas.
+                              </span>
                             </p>
                           ) : null}
                         </div>
 
                   <div className="flex flex-wrap items-start gap-3">
                     {/* ── Editar: os mesmos campos da criação, preenchidos ─────── */}
-                    <details className="min-w-0 flex-1 rounded-lg border border-border p-2">
+                    <details className="min-w-0 flex-1 rounded-lg border border-border bg-background/60 p-2.5">
                       <summary
-                        className="cursor-pointer text-xs font-medium"
+                        className="cursor-pointer text-xs font-medium text-foreground"
                         data-testid={`edit-activity-${activity.id}`}
                       >
                         Editar atividade
@@ -263,8 +352,8 @@ export default async function EventSchedulePage({
                         <input type="hidden" name="activityId" value={activity.id} />
 
                         <div className="grid gap-3 sm:grid-cols-2">
-                          <Field label="Identificador" name="slug" required defaultValue={activity.slug} />
                           <Field label="Título" name="title" required defaultValue={activity.title} />
+                          <Field label="Identificador" name="slug" required defaultValue={activity.slug} />
                           <SelectField label="Tipo" name="type" options={ACTIVITY_TYPES} defaultValue={activity.type} />
                           <SelectField label="Situação" name="status" options={ACTIVITY_STATUS} defaultValue={activity.status} />
                           <SelectField label="Modalidade" name="modality" options={EVENT_MODALITY_OPTIONS} defaultValue={activity.modality} />

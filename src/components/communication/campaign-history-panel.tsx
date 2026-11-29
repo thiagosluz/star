@@ -2,7 +2,7 @@ import { History } from 'lucide-react';
 
 import { campaignSendAction } from '@/app/actions/communication-actions';
 import { InlineActionForm } from '@/components/admin/inline-action-form';
-import { Alert, Badge, Card, EmptyState, SectionHeading } from '@/components/ui';
+import { Badge, Card, EmptyState, SectionHeading } from '@/components/ui';
 import { CAMPAIGN_STATUS_LABELS, campaignStatusLabel } from '@/domain/communication/campaign-rules';
 import type { CampaignHistoryRow } from '@/lib/communication/campaign-history-service';
 
@@ -69,9 +69,11 @@ export function SegmentHistory({
 
                 <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" data-testid="campaign-counts">
                   <li data-testid="campaign-recipients">Selecionados: {row.recipientCount}</li>
-                  <li>No outbox: {row.reachedCount}</li>
-                  <li>Falharam: {row.failedCount}</li>
-                  <li>Saíram do canal: {row.skippedCount}</li>
+                  <li>Enfileiradas: {row.reachedCount}</li>
+                  <li className={row.failedCount > 0 ? 'font-medium text-destructive' : undefined}>
+                    Falharam: {row.failedCount}
+                  </li>
+                  <li>Descadastrados: {row.skippedCount}</li>
                   {row.finishedAt ? (
                     <li data-testid="campaign-finished-at">
                       Última passada:{' '}
@@ -92,29 +94,43 @@ export function SegmentHistory({
                   </p>
                 ) : null}
 
-                <InlineActionForm
-                  action={campaignSendAction}
-                  submitLabel="Reenviar esta campanha"
-                  testId={`campaign-resend-${row.id}`}
-                  variant="outline"
-                >
-                  <input type="hidden" name="tenantSlug" value={tenantSlug} />
-                  <input type="hidden" name="acao" value="reenviar" />
-                  <input type="hidden" name="campaignId" value={row.id} />
-                </InlineActionForm>
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <InlineActionForm
+                    action={campaignSendAction}
+                    submitLabel={
+                      row.status === 'SENT' && row.failedCount === 0
+                        ? 'Reenviar pendências'
+                        : 'Reenviar esta campanha'
+                    }
+                    testId={`campaign-resend-${row.id}`}
+                    variant="outline"
+                  >
+                    <input type="hidden" name="tenantSlug" value={tenantSlug} />
+                    <input type="hidden" name="acao" value="reenviar" />
+                    <input type="hidden" name="campaignId" value={row.id} />
+                  </InlineActionForm>
+                  {row.status === 'SENT' && row.failedCount === 0 ? (
+                    <span className="text-xs text-muted-foreground">
+                      Quem já recebeu não recebe duas vezes.
+                    </span>
+                  ) : null}
+                </div>
               </Card>
             </li>
           ))}
         </ul>
       )}
 
-      <Alert tone="info" title="Reenviar é caminho de operação, não erro">
-        Uma passada pode parar no meio por causa do limite de ritmo do provedor, ou falhar em parte das
-        mensagens. Reenviar a MESMA campanha continua de onde parou:{' '}
-        <code className="code-data">campaign:&lt;campanha&gt;:&lt;pessoa&gt;</code> é a chave do fato, e quem já
-        entrou no outbox volta como “já existia” — ninguém recebe duas vezes. Os estados são{' '}
-        {Object.values(CAMPAIGN_STATUS_LABELS).join(' · ')}.
-      </Alert>
+      <details className="rounded-xl border border-border bg-card px-4 py-3 text-xs text-muted-foreground">
+        <summary className="cursor-pointer font-medium text-foreground">
+          Como funciona o reenvio seguro de campanhas?
+        </summary>
+        <p className="mt-2 leading-relaxed">
+          Se uma passada parar por limite do provedor ou falhar em parte das mensagens, reenviar a
+          mesma campanha continua de onde parou — quem já entrou na fila de envio não recebe duas
+          vezes. Estados possíveis: {Object.values(CAMPAIGN_STATUS_LABELS).join(' · ')}.
+        </p>
+      </details>
     </section>
   );
 }

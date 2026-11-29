@@ -16,9 +16,9 @@ gamificação (XP, cartas, missões) e certificação com validação pública p
 **Estado atual:**
 
 ```text
-Fases concluídas ........ 1 a 17, 21 a 25, **29 a 140** (**F56 a F140 entregues**)
-Testes ................. **5079** (Vitest: unit + integração, 327 arquivos) + **578** (Playwright E2E) + 1 skip
-ADRs ................... 538 (numeração GLOBAL e sequencial — a próxima é ADR-539)
+Fases concluídas ........ 1 a 17, 21 a 25, **29 a 141** (**F56 a F141 entregues**)
+Testes ................. **5091** (Vitest: unit + integração, 328 arquivos) + **579** (Playwright E2E) + 1 skip
+ADRs ................... 540 (numeração GLOBAL e sequencial — a próxima é ADR-541)
 Permissões ............. 66 (11 papéis, 4 escopos)
 Tabelas de tenant ...... 65 sob RLS + FORCE (+ as partições mensais de audit_logs)
 Tabelas de plataforma .. job_runs, two_factor, identity_audit_logs e cookie_consents — sem RLS (ou sem tenant) e SEM acesso para a role de runtime (verificado no contrato)
@@ -709,7 +709,7 @@ tests/{unit,integration,e2e}
 > As fases **1 a 25**, **29 a 30**, **31 a 35**, **36 a 42**, **43 a 49**, **50 a 59**, **60**, **61 a 62**, **63 a 65**, **66 a 67**, **68 a 69**, **70 a 71**, **72 a 74**, **75 a 76**, **77 a 78**, **79 a 80**, **81 a 82**, **83** (FASE 101), **84** (FASE 102), **85** (FASE 103), **86** (FASE 104), **87** (FASE 106), **88** (FASE 107), **89** (FASE 108), **90 a 91** (FASE 109), **92 a 93** (FASE 110), **94 a 95** (FASE 111), **96 a 97** (FASE 113), **98 a 99** (FASE 114), **100** (FASE 115), **101** (FASE 116), **102** (FASE 117), **103** (FASE 118), **104** (FASE 119), **105** (FASE 122), **106** (FASE 123), **107** (FASE 124), **108** (FASE 125), **109** (FASE 126), **110** (FASE 127), **111** (FASE 128), **112** (FASE 130), **113** (FASE 131), **114** (FASE 132), **115** (FASE 133), **116** (FASE 134), **117** (FASE 135), **118** (FASE 136), **119** (FASE 137), **120** (FASE 138), **121** (FASE 139) e **122** (FASE 140) foram movidas
 > **como estavam** para [`docs/fases-historico.md`](docs/fases-historico.md); o cabeçalho de lá
 > registra cada movimento e o byte count. O registro de cada uma segue em `docs/fase-NN-*.md`
-> e no `README.md`. A tabela abaixo é a corrente (**123 a 140**).
+> e no `README.md`. A tabela abaixo é a corrente (**123 a 141**).
 
 | Fase | Tema | Situação |
 |---|---|---|
@@ -731,6 +731,7 @@ tests/{unit,integration,e2e}
 | 138 | **UX de Upload, Substituição/Remoção de Arquivos e Confirmação de Envio da Submissão** — `canRemoveSubmissionFile` (exclusivo de `DRAFT`), `removeSubmissionFile` + `removeSubmissionFileAction` (posse, trilha `DELETE`, limpeza pós-commit no bucket) e `SubmissionUploader` com dropzone clicável/arrastável, botão `Anexar arquivo` primário apenas após seleção, `Substituir PDF` (v2) e `Remover` (`ADR-533`); `revalidatePath` em `submitSubmissionAction`, rolagem suave ao topo, banner verde `submission-submitted` com protocolo e supressão dos avisos `?rascunho=1`/`?novo=1` fora de `DRAFT` (`ADR-534`). **4 Vitest**; Vitest **5072** (325 arquivos); E2E **578 passando + 1 skip**; **36 dívidas abertas**. ADR-533 … 534 | ✅ |
 | 139 | **Perfil do Avaliador, Elegibilidade Real de Revisores e Clareza da Distribuição no Comitê** — tradução integral dos 6 valores reais de `ReviewStatus` (`INVITED`/`ACCEPTED`/`IN_PROGRESS`/`SUBMITTED`/`DECLINED`/`RECUSED`), `formatAffinitySummary` (`Afinidade razoável (29/100)`), eliminação de duplicidade entre `Atribuídos` e `Elegíveis` e `revalidatePath` em `assignReviewerAction` (`ADR-535`); inclusão de membros ativos `REVIEWER` sem `reviewer_expertise` em `loadReviewerCandidates` (respeitando `isAvailable: false`) + `getMyReviewerProfile`/`saveMyReviewerProfile`/`saveReviewerProfileAction` e card `ReviewerProfileCard` em `/revisoes` (`ADR-536`). **4 Vitest**; Vitest **5076** (326 arquivos); E2E **578 passando + 1 skip**; **36 dívidas abertas**. ADR-535 … 536 | ✅ |
 | 140 | **UX do Avaliador — Feedback Imediato, Leitura do Parecer Enviado e Tradução de Artefatos** — `formatSubmissionFileKindLabel` (elimina `BLIND_PDF` cru) e `revalidatePath` em `submitReviewAction` para `/revisoes/[id]`, `/revisoes` e `/comite/[id]` (`ADR-537`); `ReviewForm` tratando `state?.ok` com rolagem ao topo, `router.refresh()`, resumo completo do parecer enviado (nota ponderada, recomendação, critérios, comentários) + `AppLink` para `/revisoes` e destaque visual de critérios pendentes (`ADR-538`). **3 Vitest**; Vitest **5079** (327 arquivos); E2E **578 passando + 1 skip**; **36 dívidas abertas**. ADR-537 … 538 | ✅ |
+| 141 | **UX de Programação, Inscritos por Atividade e Lista de Presença (PDF + CSV)** — `activity-roster-rules.ts` (`daysRemainingToConfirm`, `classifyRosterEntry`, `summarizeActivityRoster`, `ADR-539`), `getActivityRoster`, folha A4 determinística `renderAttendanceSheetPdf` + `GET /api/t/[slug]/programacao/lista-presenca` (e-mail mascarado + auditoria `EXPORT`, `ADR-540`), KPIs/pendências/`Inscritos (N)` em `/programacao` e rota `/programacao/[activityId]/inscritos` com confirmação rápida e CSV auditado (`ATTENDANCES_CSV`). **12 Vitest** + **1 E2E**; Vitest **5091** (328 arquivos); E2E **579 passando + 1 skip**; **36 dívidas abertas**. ADR-539 … 540 | ✅ |
 > **Numeração de tema, não de ordem.** O número identifica o TEMA, e o humano o escolhe
 > pelo nome: por isso a F16, a F17, a F23, a F24 e a F25 vieram antes da F15, e a F21 foi
 > entregue depois de todas. A tabela segue a ordem cronológica.
@@ -744,7 +745,7 @@ Seguem abertas: **E76, E77, E78, E85** (assinatura `webcal` + revogação indivi
 
 1. Ler `README.md`, `docs/design-system.md`, `docs/dividas-tecnicas.md`,
    `docs/armadilhas.md` (a tabela COMPLETA das 107 armadilhas) e o documento da **última
-   fase entregue** (`docs/fase-140-ux-avaliador-parecer-e-artefatos.md`; antes, F139, F138, F137, F136, F135, F134, F133, F132, F131, F130, F129, F128, F127, F126, F125, F124, F123, F122, F121, F120, F119, F118, F117, F116, F115, F114, F113, F112, F111, F110, F97, ..., F68; a
+   fase entregue** (`docs/fase-141-inscritos-atividade-e-ux-programacao.md`; antes, F140, F139, F138, F137, F136, F135, F134, F133, F132, F131, F130, F129, F128, F127, F126, F125, F124, F123, F122, F121, F120, F119, F118, F117, F116, F115, F114, F113, F112, F111, F110, F97, ..., F68; a
    comunicação é `docs/fase-15-comunicacao.md`).
 2. Rodar a bateria da seção 4 para confirmar que a árvore está verde **antes** de
    mexer em qualquer coisa (se algo falhar, isso é o primeiro trabalho).
