@@ -5,10 +5,16 @@ import { Crown, Users } from 'lucide-react';
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { can } from '@/domain/rbac/authorization';
-import { PERMISSIONS } from '@/domain/rbac/permissions';
+import { PERMISSIONS, roleLabel } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import {
+  EVENT_ASSIGNABLE_ROLES,
+  EVENT_ROLE_DESCRIPTIONS,
+} from '@/domain/tenancy/event-role-rules';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
+import { listEventMemberRoles } from '@/lib/admin/event-role-service';
 import { loadDemandBoard } from '@/lib/events/demand-service';
+import { EventMemberRolesPanel } from '@/components/admin/event-member-roles-panel';
 import { InlineActionForm } from '@/components/admin/inline-action-form';
 import {
   createTeamAction,
@@ -80,19 +86,28 @@ export default async function EventTeamsPage({
   const canConfigure =
     can(principal, PERMISSIONS.DEMAND_TEAM_MANAGE, { scope: 'EVENT', eventId }) ||
     can(principal, PERMISSIONS.DEMAND_TEAM_MANAGE, { scope: 'TENANT' });
+  const canAssignEventRoles = can(principal, PERMISSIONS.TENANT_ROLE_ASSIGN, { scope: 'TENANT' });
 
-  const result = await loadDemandBoard({ tenantId, eventId });
+  const [result, eventMembers] = await Promise.all([
+    loadDemandBoard({ tenantId, eventId }),
+    listEventMemberRoles({ tenantId, eventId }),
+  ]);
   if (!result.ok) notFound();
 
   const { board } = result;
+  const eventRoleOptions = EVENT_ASSIGNABLE_ROLES.map((role) => ({
+    value: role,
+    label: roleLabel(role),
+    description: EVENT_ROLE_DESCRIPTIONS[role],
+  }));
 
   return (
-    <main className="space-y-8">
+    <main className="max-w-5xl space-y-6">
       <PageHeader
-        title="Equipes do evento"
+        title="Equipes e acessos do evento"
         eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<Users className="size-5" aria-hidden />}
-        description={`${event.title} · quem executa as demandas. O líder distribui trabalho dentro da própria equipe.`}
+        icon={<Users className="size-6 text-primary" aria-hidden />}
+        description={`${event.title} · gerencie papéis exclusivos deste evento e os grupos de trabalho das demandas.`}
         breadcrumbs={[
           { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
           { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
@@ -105,22 +120,35 @@ export default async function EventTeamsPage({
         ]}
       />
 
-      {/**
-        * O aviso não é decoração: a MESMA equipe pode virar vitrine na página pública
-        * (bloco "Equipe do evento", FASE 45). Quem cadastra precisa saber que o nome
-        * da equipe é a etiqueta que aparece embaixo da foto — e que a foto e o contato
-        * só saem se a pessoa autorizar no perfil público dela.
-        */}
-      <p className="text-xs text-muted-foreground" data-testid="teams-public-note">
-        Esta lista também pode aparecer na página pública do evento, no bloco{' '}
-        <strong>Equipe do evento</strong>: o nome da equipe vira a etiqueta de cada pessoa, e a
-        ordem mostra o líder primeiro. Foto e contato só aparecem se a própria pessoa autorizar no{' '}
-        <Link href={tenantPath(tenantSlug, '/meu-perfil-publico')} className="underline">
-          perfil público
-        </Link>
-        . As setas <strong>↑</strong> e <strong>↓</strong> definem a ordem das equipes nessa
-        vitrine — equipes sem ordem definida ficam depois das ordenadas, em ordem alfabética.
-      </p>
+      <EventMemberRolesPanel
+        tenantSlug={tenantSlug}
+        eventId={eventId}
+        members={eventMembers.map((m) => ({
+          userId: m.userId,
+          name: m.name,
+          email: m.email,
+          tenantRoleLabels: m.tenantRoles.map((r) => roleLabel(r)),
+          eventRoles: m.eventRoles,
+        }))}
+        options={eventRoleOptions}
+        canAssign={canAssignEventRoles}
+      />
+
+      <section className="space-y-4">
+        <header className="space-y-1">
+          <h2 className="text-base font-semibold text-foreground">
+            Grupos de trabalho (Demandas e vitrine)
+          </h2>
+          <p className="text-xs text-muted-foreground" data-testid="teams-public-note">
+            Grupos organizam a execução das demandas (com um líder) e podem aparecer na página
+            pública do evento no bloco <strong>Equipe do evento</strong>. Foto e contato só aparecem
+            se a própria pessoa autorizar no{' '}
+            <Link href={tenantPath(tenantSlug, '/meu-perfil-publico')} className="underline">
+              perfil público
+            </Link>
+            . As setas <strong>↑</strong> e <strong>↓</strong> definem a ordem na vitrine.
+          </p>
+        </header>
 
       {board.teams.length === 0 ? (
         <p className="text-sm text-muted-foreground" data-testid="teams-empty">
@@ -202,31 +230,42 @@ export default async function EventTeamsPage({
                     <input type="hidden" name="eventId" value={eventId} />
                     <input type="hidden" name="teamId" value={team.id} />
 
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      <label className="space-y-1 text-xs">
-                        <span className="block text-muted-foreground">Membros</span>
-                        <select
-                          name="memberIds"
-                          multiple
-                          size={Math.min(Math.max(board.people.length, 3), 8)}
-                          defaultValue={team.members.map((member) => member.id)}
-                          className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm"
+                    <div className="grid gap-4 lg:grid-cols-[1fr_16rem]">
+                      <fieldset className="space-y-2">
+                        <legend className="text-xs font-medium text-muted-foreground">
+                          Membros do grupo ({team.members.length} selecionado{team.members.length === 1 ? '' : 's'})
+                        </legend>
+                        <div
+                          className="grid max-h-48 gap-1.5 overflow-y-auto rounded-lg border border-border bg-background/60 p-2.5 sm:grid-cols-2"
                           data-testid={`team-members-select-${team.id}`}
                         >
-                          {board.people.map((person) => (
-                            <option key={person.id} value={person.id}>
-                              {person.name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
+                          {board.people.map((person) => {
+                            const isMember = team.members.some((m) => m.id === person.id);
+                            return (
+                              <label
+                                key={person.id}
+                                className="flex cursor-pointer items-center gap-2 rounded-md border border-border/70 bg-card px-2.5 py-1.5 text-xs text-foreground transition hover:bg-muted/40"
+                              >
+                                <input
+                                  type="checkbox"
+                                  name="memberIds"
+                                  value={person.id}
+                                  defaultChecked={isMember}
+                                  className="size-3.5 accent-primary"
+                                />
+                                <span className="truncate">{person.name}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </fieldset>
 
-                      <label className="space-y-1 text-xs">
-                        <span className="block text-muted-foreground">Líder (um por equipe)</span>
+                      <label className="space-y-1.5 text-xs">
+                        <span className="block font-medium text-muted-foreground">Líder (um por grupo)</span>
                         <select
                           name="leadId"
                           defaultValue={team.leadId ?? ''}
-                          className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm"
+                          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
                           data-testid={`team-lead-${team.id}`}
                         >
                           <option value="">sem líder</option>
@@ -344,6 +383,7 @@ export default async function EventTeamsPage({
           </InlineActionForm>
         </details>
       ) : null}
+      </section>
     </main>
   );
 }

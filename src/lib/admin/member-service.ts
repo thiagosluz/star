@@ -45,7 +45,13 @@ export interface TeamMember {
   status: string;
   joinedAt: Date | null;
   lastAccessAt: Date | null;
-  roles: { role: string; scope: string; expiresAt: Date | null }[];
+  roles: {
+    role: string;
+    scope: string;
+    expiresAt: Date | null;
+    eventId?: string | null;
+    eventTitle?: string | null;
+  }[];
   /**
    * Papéis de escopo da INSTITUIÇÃO, que a tela de equipe edita (FASE 21).
    *
@@ -105,7 +111,14 @@ export async function getTeamOverview(tenantId: string): Promise<TeamOverview> {
           revokedAt: null,
           OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
         },
-        select: { userId: true, role: true, scope: true, expiresAt: true },
+        select: {
+          userId: true,
+          role: true,
+          scope: true,
+          expiresAt: true,
+          eventId: true,
+          event: { select: { title: true } },
+        },
       }),
       // A policy de `tenants` permite a leitura (a resolução de slug → id acontece
       // antes de existir contexto); aqui só a quota interessa.
@@ -135,7 +148,13 @@ export async function getTeamOverview(tenantId: string): Promise<TeamOverview> {
 
     for (const assignment of assignments) {
       const list = rolesByUser.get(assignment.userId) ?? [];
-      list.push({ role: assignment.role, scope: assignment.scope, expiresAt: assignment.expiresAt });
+      list.push({
+        role: assignment.role,
+        scope: assignment.scope,
+        expiresAt: assignment.expiresAt,
+        eventId: assignment.eventId,
+        eventTitle: assignment.event?.title ?? null,
+      });
       rolesByUser.set(assignment.userId, list);
     }
 

@@ -102,7 +102,7 @@ export function MemberRolesForm({
           {options.map((option) => (
             <label
               key={option.value}
-              className="flex cursor-pointer items-center gap-2 rounded-sm border border-border px-3 py-2 text-sm"
+              className="flex cursor-pointer items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-xs font-medium text-foreground transition hover:bg-muted/40"
             >
               <Checkbox
                 name="roles"
@@ -111,16 +111,19 @@ export function MemberRolesForm({
                 onChange={() => toggle(option.value)}
                 data-testid={`role-${userId}-${option.value}`}
               />
-              <span className="min-w-0 truncate">{option.label}</span>
+              <span className="leading-snug">{option.label}</span>
             </label>
           ))}
         </div>
 
         <p className="text-xs text-muted-foreground">
-          Papéis de <strong className="font-medium text-foreground">evento</strong> ou de{' '}
-          <strong className="font-medium text-foreground">atividade</strong> não aparecem aqui: quem
-          concede <span className="code-data">STAFF</span> para um dia ou{' '}
-          <span className="code-data">REVIEWER</span> para uma trilha é a tela daquele alvo.
+          Estes papéis valem na <strong className="font-medium text-foreground">instituição inteira</strong>.
+          Para conceder acesso restrito a um evento específico (como Equipe de operação ou Revisor(a)
+          de apenas um congresso), abra{' '}
+          <strong className="font-medium text-foreground">
+            Administração → Eventos → Gerenciar → Equipes do evento
+          </strong>
+          .
         </p>
       </fieldset>
 

@@ -24,7 +24,9 @@ import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { removeMember, updateMemberRoles } from '@/lib/admin/member-service';
+import { updateEventMemberRoles } from '@/lib/admin/event-role-service';
 import { demoteMemberToParticipant } from '@/lib/admin/member-demotion';
+import { roleLabel } from '@/domain/rbac/permissions';
 
 export type MemberActionState = ActionGuardState;
 
@@ -84,6 +86,65 @@ export async function updateMemberRolesAction(
   if (result.revoked.length > 0) parts.push(`retirado: ${result.revoked.join(', ')}`);
 
   return { ok: true, message: `Papéis atualizados — ${parts.join(' · ')}.` };
+}
+
+export async function updateEventMemberRolesAction(
+  _prev: MemberActionState | null,
+  formData: FormData,
+): Promise<MemberActionState> {
+  const parsed = z
+    .object({
+      tenantSlug: z.string().trim().min(1).max(63),
+      eventId: z.string().uuid(),
+      userId: z.string().uuid(),
+    })
+    .safeParse({
+      tenantSlug: formData.get('tenantSlug'),
+      eventId: formData.get('eventId'),
+      userId: formData.get('userId'),
+    });
+
+  if (!parsed.success) {
+    return { ok: false, code: 'INVALID_INPUT', message: 'Dados inválidos para papéis do evento.' };
+  }
+
+  const access = await guardAction<MemberActionState>({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.TENANT_ROLE_ASSIGN,
+  });
+
+  if (!access.ok) return access.state;
+
+  const result = await updateEventMemberRoles({
+    tenantId: access.tenantId,
+    eventId: parsed.data.eventId,
+    actorId: access.userId,
+    userId: parsed.data.userId,
+    roles: readRoles(formData),
+  });
+
+  revalidatePath(
+    tenantPath(parsed.data.tenantSlug, `/administracao/eventos/${parsed.data.eventId}/equipes`),
+  );
+  revalidatePath(tenantPath(parsed.data.tenantSlug, '/administracao/equipe'));
+
+  if (!result.ok) {
+    return { ok: false, code: result.code, message: result.message };
+  }
+
+  if (result.unchanged) {
+    return { ok: true, message: 'Os papéis neste evento já eram exatamente estes.' };
+  }
+
+  const parts: string[] = [];
+  if (result.granted.length > 0) {
+    parts.push(`concedido: ${result.granted.map((r) => roleLabel(r)).join(', ')}`);
+  }
+  if (result.revoked.length > 0) {
+    parts.push(`retirado: ${result.revoked.map((r) => roleLabel(r)).join(', ')}`);
+  }
+
+  return { ok: true, message: `Papéis no evento atualizados — ${parts.join(' · ')}.` };
 }
 
 export async function removeMemberAction(

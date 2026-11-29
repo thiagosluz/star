@@ -136,11 +136,12 @@ export default async function TeamPage({ params }: { params: Promise<{ tenantSlu
   }));
 
   return (
-    <main className="space-y-8" data-testid="team-page">
+    <main className="max-w-6xl space-y-6" data-testid="team-page">
       <PageHeader
         title="Equipe e participantes"
         eyebrow={TENANT_NAV_GROUPS.operacao}
-        description="Quem responde pela instituição e quem é público dos eventos. Só a equipe consome a quota de membros do plano."
+        icon={<Users className="size-6 text-primary" aria-hidden />}
+        description="Gerencie quem tem acesso administrativo na instituição inteira. Para papéis restritos a um único evento (ex.: Equipe de operação de um congresso), use Administração → Eventos → Gerenciar → Equipes do evento."
         breadcrumbs={[
           { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
           { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
@@ -315,26 +316,41 @@ export default async function TeamPage({ params }: { params: Promise<{ tenantSlu
                         <span className="block text-xs text-muted-foreground">{member.email}</span>
                       </TD>
                       <TD>
-                        <span className="flex flex-wrap gap-1">
+                        <span className="flex flex-wrap gap-1.5">
                           {member.roles.length === 0 ? (
                             <span className="text-xs text-muted-foreground">sem papel vigente</span>
                           ) : (
                             member.roles.map((role) => (
                               <Badge
-                                key={`${role.role}-${role.scope}`}
-                                tone="neutral"
+                                key={`${role.role}-${role.scope}-${role.eventId ?? 'tenant'}`}
+                                tone={role.scope === 'EVENT' ? 'info' : 'neutral'}
                                 size="sm"
                               >
                                 {roleLabel(role.role)}
+                                {role.scope === 'EVENT'
+                                  ? ` · ${role.eventTitle ?? 'evento'}`
+                                  : role.scope === 'ACTIVITY'
+                                    ? ' · atividade'
+                                    : ''}
                               </Badge>
                             ))
                           )}
                         </span>
                       </TD>
                       <TD>
-                        <span data-status={member.status} className="text-xs uppercase text-muted-foreground">
+                        <Badge
+                          tone={
+                            member.status === 'ACTIVE'
+                              ? 'success'
+                              : member.status === 'INVITED'
+                                ? 'primary'
+                                : 'neutral'
+                          }
+                          size="sm"
+                          data-status={member.status}
+                        >
                           {STATUS_LABELS[member.status] ?? member.status}
-                        </span>
+                        </Badge>
                       </TD>
                       <TD className="text-xs text-muted-foreground">
                         {member.lastAccessAt
