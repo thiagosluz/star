@@ -31,6 +31,7 @@ import {
 
 import { can, holdsPermission, type Principal } from '@/domain/rbac/authorization';
 import { PERMISSIONS, type RoleScope } from '@/domain/rbac/permissions';
+import { formatGamificationNavBadge } from '@/domain/gamification/dashboard-loop-rules';
 import { PLATFORM_HOME_PATH } from '@/domain/platform/platform-nav-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import type { ShellNavGroup } from '@/components/shell/app-shell';
@@ -176,6 +177,8 @@ export function buildTenantNav(input: {
    *  menu faz a segunda pergunta.
    */
   hasSponsorAccess?: boolean;
+  /** Missões concluídas aguardando resgate (FASE 147 · marcador em Conquistas). */
+  claimableRewardsCount?: number;
 }): ShellNavGroup[] {
   const {
     tenantSlug,
@@ -183,7 +186,9 @@ export function buildTenantNav(input: {
     hasPendingSpeakerInvite = false,
     hasPendingSponsorInvite = false,
     hasSponsorAccess = false,
+    claimableRewardsCount = 0,
   } = input;
+  const achievementsBadge = formatGamificationNavBadge(claimableRewardsCount);
 
   /**
    * O predicado do item, escolhido pelo TIPO da permissão.
@@ -228,6 +233,7 @@ export function buildTenantNav(input: {
       href: string;
       label: string;
       icon: React.ReactNode;
+      badge?: string | null;
       permission?: (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
       exact?: boolean;
       /** Escopos que autorizam a PÁGINA (padrão: só a instituição). */
@@ -278,6 +284,7 @@ export function buildTenantNav(input: {
           href: href('/conquistas'),
           label: 'Conquistas',
           icon: <Sparkles className="size-4" aria-hidden />,
+          badge: achievementsBadge,
           permission: PERMISSIONS.XP_READ_OWN,
         },
         {
@@ -474,7 +481,13 @@ export function buildTenantNav(input: {
         .filter((item) =>
           item.visible ?? (item.permission ? allowedFor(item.permission, item.scopes) : true),
         )
-        .map((item) => ({ href: item.href, label: item.label, icon: item.icon, exact: item.exact })),
+        .map((item) => ({
+          href: item.href,
+          label: item.label,
+          icon: item.icon,
+          badge: item.badge,
+          exact: item.exact,
+        })),
     }))
     .filter((group) => group.items.length > 0);
 }

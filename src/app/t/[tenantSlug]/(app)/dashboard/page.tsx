@@ -16,7 +16,8 @@ import {
 } from 'lucide-react';
 
 import { getRequestContext } from '@/lib/auth/session';
-import { activeRoles } from '@/domain/rbac/authorization';
+import { activeRoles, holdsPermission } from '@/domain/rbac/authorization';
+import { PERMISSIONS } from '@/domain/rbac/permissions';
 import {
   DASHBOARD_BLOCK_META,
   dashboardBlockHref,
@@ -31,9 +32,11 @@ import {
   listMyRegistrations,
   type MyRegistration,
 } from '@/lib/events/registration-read-service';
+import { getXpProfile } from '@/lib/gamification/xp-service';
 import { listReviewerTasks, listSubmissionsForChair } from '@/lib/review/review-service';
 import { listMySubmissions } from '@/lib/review/submission-service';
 import { readSponsorAccess } from '@/lib/sponsors/sponsor-portal-service';
+import { DashboardGamificationStrip } from '@/components/gamification/dashboard-gamification-strip';
 import { DashboardContextLink } from '@/components/shell/dashboard-context';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import { Card, CardContent, EmptyState, PageHeader, StatCard } from '@/components/ui';
@@ -233,7 +236,8 @@ export default async function DashboardPage({
    *  filtra `deletedAt`, e ter uma fonte só impede o painel e a administração de
    *  discordarem sobre o mesmo número.
    */
-  const [overview, certificateResult, submissions, chairSubmissions, reviewerTasks] =
+  const canReadOwnXp = holdsPermission(principal, PERMISSIONS.XP_READ_OWN);
+  const [overview, certificateResult, submissions, chairSubmissions, reviewerTasks, xpResult] =
     await Promise.all([
       visible('gestao') ? getAdminOverview(tenantId) : Promise.resolve(null),
       visible('participacao')
@@ -242,7 +246,9 @@ export default async function DashboardPage({
       visible('submissoes') ? listMySubmissions(tenantId, context.user.id) : Promise.resolve(null),
       visible('comite') ? listSubmissionsForChair(tenantId) : Promise.resolve(null),
       visible('pareceres') ? listReviewerTasks(tenantId, context.user.id) : Promise.resolve(null),
+      canReadOwnXp ? getXpProfile(tenantId, context.user.id) : Promise.resolve(null),
     ]);
+  const xpProfile = xpResult?.ok ? xpResult.profile : null;
 
   const deadlineRegistrations = registrations.filter(hasPendingDeadline);
   const pendingReviews = reviewerTasks?.filter((task) => !task.hasReview).length ?? 0;
@@ -450,6 +456,18 @@ export default async function DashboardPage({
           }
         />
       )}
+
+      {xpProfile ? (
+        <DashboardGamificationStrip
+          tenantSlug={tenantSlug}
+          input={{
+            progress: xpProfile.progress,
+            currentStreak: xpProfile.currentStreak,
+            cardsCollected: xpProfile.cardsCollected,
+            claimableTasks: xpProfile.claimableTasks,
+          }}
+        />
+      ) : null}
     </main>
   );
 }

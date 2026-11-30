@@ -114,12 +114,28 @@ export default async function AlbumPage({
       ) : null}
 
       {owned.length === 0 ? (
-        <p
-          className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground"
+        <div
+          className="space-y-4 rounded-xl border border-border bg-card p-6 shadow-sm"
           data-testid="album-empty"
         >
-          Você ainda não conquistou cartas. O credenciamento no evento já libera a primeira.
-        </p>
+          <p className="text-sm text-muted-foreground">
+            Você ainda não conquistou cartas. O credenciamento no evento já libera a primeira.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={tenantPath(tenantSlug, '/eventos')}
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90"
+            >
+              Ver eventos disponíveis
+            </Link>
+            <Link
+              href={tenantPath(tenantSlug, '/conquistas')}
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium text-foreground transition hover:bg-muted"
+            >
+              Ver missões
+            </Link>
+          </div>
+        </div>
       ) : (
         <section className="space-y-3" aria-labelledby="minhas">
           <h2 id="minhas" className="text-lg font-semibold tracking-tight">

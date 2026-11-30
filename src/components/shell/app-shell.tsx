@@ -43,6 +43,8 @@ export interface ShellNavItem {
   href: string;
   label: string;
   icon?: ReactNode;
+  /** Marcador curto (ex.: recompensas resgatáveis). */
+  badge?: string | null;
   /** Item de raiz de seção: só fica ativo na rota exata. */
   exact?: boolean;
 }
@@ -96,6 +98,7 @@ function ShellNav({
                     href={item.href}
                     label={item.label}
                     icon={item.icon}
+                    badge={item.badge}
                     exact={item.exact}
                     collapsed={collapsed}
                   />
@@ -191,6 +194,7 @@ export async function AppShell({
   context,
   navGroups,
   account,
+  mobileBottomNav,
   children,
   contentClassName,
 }: {
@@ -199,6 +203,8 @@ export async function AppShell({
   context: ShellContext;
   navGroups: readonly ShellNavGroup[];
   account: ReactNode;
+  /** Barra inferior fixa para mobile/tablet (`lg:hidden`) no shell da instituição (FASE 146 · ADR-545). */
+  mobileBottomNav?: ReactNode;
   children: ReactNode;
   contentClassName?: string;
 }) {
@@ -352,9 +358,16 @@ export async function AppShell({
           *  seu (administração, equipe, comunicação e a prévia da página pública, que
           *  herda o da `EventLanding`).
           */}
-        <div className={cn('flex-1 px-4 py-6 lg:px-8 lg:py-8', contentClassName)}>
+        <div
+          className={cn(
+            'flex-1 px-4 py-6 lg:px-8 lg:py-8',
+            mobileBottomNav && 'pb-24 lg:pb-8',
+            contentClassName,
+          )}
+        >
           <div className="mx-auto w-full max-w-[var(--content-max)]">{children}</div>
         </div>
+        {mobileBottomNav}
       </div>
     </div>
   );

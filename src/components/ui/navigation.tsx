@@ -38,6 +38,7 @@ export function NavLink({
   href,
   icon,
   label,
+  badge,
   exact = false,
   className,
   onNavigate,
@@ -59,6 +60,7 @@ export function NavLink({
   href: string;
   icon?: ReactNode;
   label: string;
+  badge?: string | null;
   exact?: boolean;
   className?: string;
   /** Fechar a gaveta no mobile depois de navegar. */
@@ -75,7 +77,7 @@ export function NavLink({
       aria-current={active ? 'page' : undefined}
       title={collapsed ? label : undefined}
       className={cn(
-        'group flex items-center gap-3 rounded-sm px-3 py-2 text-sm transition-colors',
+        'group relative flex items-center gap-3 rounded-sm px-3 py-2 text-sm transition-colors',
         collapsed && 'justify-center px-2',
         active
           ? 'bg-primary-soft font-medium text-brand'
@@ -99,6 +101,21 @@ export function NavLink({
       >
         {label}
       </span>
+      {badge && !collapsed ? (
+        <span
+          data-testid="nav-link-badge"
+          aria-label={`${badge} pendente`}
+          className="ml-auto inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-warning-soft px-1.5 py-0.5 text-xs font-semibold leading-none text-warning-strong"
+        >
+          {badge}
+        </span>
+      ) : null}
+      {badge && collapsed ? (
+        <span
+          aria-hidden
+          className="absolute right-1.5 top-1.5 size-2 rounded-full bg-warning"
+        />
+      ) : null}
     </AppLink>
   );
 }

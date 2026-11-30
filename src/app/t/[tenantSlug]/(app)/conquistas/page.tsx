@@ -125,9 +125,17 @@ export default async function AchievementsPage({
           </h2>
 
           {history.length === 0 ? (
-            <p className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground">
-              Nenhum XP registrado ainda. Faça o credenciamento no evento para começar.
-            </p>
+            <div className="space-y-3 rounded-lg border border-border bg-card p-6">
+              <p className="text-sm text-muted-foreground">
+                Nenhum XP registrado ainda. Faça o credenciamento no evento para começar.
+              </p>
+              <Link
+                href={tenantPath(tenantSlug, '/eventos')}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3.5 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+              >
+                Ver eventos disponíveis
+              </Link>
+            </div>
           ) : (
             <ul className="divide-y divide-border rounded-lg border border-border bg-card" data-testid="xp-history">
               {history.map((entry) => (

@@ -83,6 +83,11 @@ export default async function NewAdminEventPage({
           testId="create-event"
           backHref={tenantPath(tenantSlug, '/administracao/eventos')}
           backLabel="Ver eventos"
+          nextStep={{
+            dataKey: 'eventId',
+            hrefPrefix: tenantPath(tenantSlug, '/administracao/eventos/'),
+            label: 'Configurar evento',
+          }}
         >
           <input type="hidden" name="tenantSlug" value={tenantSlug} />
 

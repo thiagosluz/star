@@ -2,7 +2,10 @@
 
 import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
-import { CheckCircle2, UserPlus } from 'lucide-react';
+import { CalendarDays, CheckCircle2, IdCard, Ticket, UserPlus } from 'lucide-react';
+
+import { AppLink } from '@/components/ui/app-link';
+import { tenantPath } from '@/domain/tenancy/resolution';
 
 import {
   registerForEventAction,
@@ -66,7 +69,7 @@ export function EventRegistrationForm({
 
   if (state?.ok) {
     return (
-      <div className="ef-card space-y-2 p-5" data-testid="event-registration-success">
+      <div className="ef-card space-y-3 p-5" data-testid="event-registration-success">
         <p className="flex items-center gap-2 font-medium">
           <CheckCircle2 className="size-4 text-success-strong" aria-hidden />
           Inscrição no evento confirmada!
@@ -77,8 +80,34 @@ export function EventRegistrationForm({
         {/* Dentro do cartão de sucesso: `.ef-muted-on-card` (FASE 66) no lugar de
             `opacity-60`, que media 4,17:1 sobre o cartão do tema padrão claro. */}
         <p className="ef-muted-on-card text-xs">
-          Acompanhe e cancele em “Minhas inscrições”.
+          Acompanhe, acesse seu crachá ou cancele quando precisar:
         </p>
+        <div className="flex flex-wrap items-center gap-2 pt-1" data-testid="event-registration-next-steps">
+          <AppLink
+            href={tenantPath(tenantSlug, '/meu-cracha')}
+            className="ef-button text-xs"
+            data-testid="event-registration-go-badge"
+          >
+            <IdCard className="size-3.5" aria-hidden />
+            Ver meu crachá
+          </AppLink>
+          <AppLink
+            href={tenantPath(tenantSlug, '/minhas-inscricoes')}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+            data-testid="event-registration-go-registrations"
+          >
+            <Ticket className="size-3.5" aria-hidden />
+            Minhas inscrições
+          </AppLink>
+          <AppLink
+            href={tenantPath(tenantSlug, '/minha-agenda')}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+            data-testid="event-registration-go-agenda"
+          >
+            <CalendarDays className="size-3.5" aria-hidden />
+            Minha agenda
+          </AppLink>
+        </div>
       </div>
     );
   }

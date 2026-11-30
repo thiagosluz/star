@@ -31,7 +31,10 @@ export async function CookieConsentBanner() {
     <aside
       aria-label="Preferências de cookies e privacidade"
       data-testid="cookie-consent-banner"
-      className="sticky bottom-4 z-40 mx-auto my-4 w-[calc(100%-2rem)] max-w-4xl rounded-xl border border-border bg-card p-4 text-card-foreground shadow-lg sm:p-5"
+      // ─── FASE 146: `bottom-20 lg:bottom-4` mantém o banner acima da barra
+      // inferior mobile (`MobileBottomNav`, ~56px) para nunca interceptar
+      // toques na navegação principal no primeiro acesso em telas < lg.
+      className="sticky bottom-20 z-40 mx-auto my-4 w-[calc(100%-2rem)] max-w-4xl rounded-xl border border-border bg-card p-4 text-card-foreground shadow-lg sm:p-5 lg:bottom-4"
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1.5 text-sm">

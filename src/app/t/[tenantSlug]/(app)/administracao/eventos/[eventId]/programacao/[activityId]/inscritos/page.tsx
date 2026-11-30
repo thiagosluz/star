@@ -395,8 +395,95 @@ export default async function ActivityRosterPage({
           ) : null}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-sm">
-          <table className="w-full text-sm" data-testid="activity-roster-table">
+        <>
+          {/* ── Cartões mobile (md:hidden) para operação em pé com o celular na mão ── */}
+          <ul className="space-y-3 md:hidden" data-testid="activity-roster-mobile-cards">
+            {filteredEntries.map((entry) => {
+              const countdownClass =
+                entry.countdown.urgency === 'EXPIRED'
+                  ? 'font-semibold text-destructive'
+                  : entry.countdown.urgency === 'SOON'
+                    ? 'font-semibold text-warning-strong'
+                    : 'font-medium text-foreground';
+
+              return (
+                <li
+                  key={entry.registrationId}
+                  className="space-y-3 rounded-xl border border-border bg-card p-4 shadow-sm"
+                  data-testid={`roster-card-${entry.registrationId}`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      <span
+                        className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary"
+                        aria-hidden
+                      >
+                        {initialsOf(entry.name)}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-foreground">
+                          <Link
+                            href={tenantPath(tenantSlug, `/participantes/${entry.userId}`)}
+                            className="hover:text-primary hover:underline underline-offset-4"
+                          >
+                            {entry.name}
+                          </Link>
+                        </p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {entry.emailMasked}
+                        </p>
+                      </div>
+                    </div>
+                    <Badge tone={entry.statusTone}>{entry.statusLabel}</Badge>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                    {roster.confirmationPolicy === 'REQUIRED' ? (
+                      <span className={`inline-flex items-center gap-1 ${countdownClass}`}>
+                        {entry.filterBucket === 'PENDING' ? (
+                          <Clock className="size-3.5 shrink-0" aria-hidden />
+                        ) : null}
+                        {entry.countdown.label}
+                      </span>
+                    ) : null}
+                    {entry.hasAttendance ? (
+                      <span className="inline-flex items-center gap-1 font-medium text-success-strong">
+                        <CheckCircle2 className="size-3.5" aria-hidden />
+                        Compareceu
+                        {entry.attendanceMinutes > 0 ? ` (${entry.attendanceMinutes} min)` : ''}
+                      </span>
+                    ) : (
+                      <span>Sem registro de presença</span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
+                    {entry.canQuickConfirm && canConfirm ? (
+                      <InlineActionForm
+                        action={confirmRegistrationAction}
+                        submitLabel="Confirmar vaga"
+                        testId={`roster-card-confirm-${entry.registrationId}`}
+                      >
+                        <input type="hidden" name="tenantSlug" value={tenantSlug} />
+                        <input type="hidden" name="eventId" value={eventId} />
+                        <input type="hidden" name="registrationId" value={entry.registrationId} />
+                      </InlineActionForm>
+                    ) : null}
+                    <Link
+                      href={tenantPath(tenantSlug, `/participantes/${entry.userId}`)}
+                      className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+                    >
+                      <UserRound className="size-3.5 text-muted-foreground" aria-hidden />
+                      Abrir ficha
+                    </Link>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="hidden overflow-x-auto rounded-xl border border-border bg-card shadow-sm md:block">
+            <table className="w-full text-sm" data-testid="activity-roster-table">
             <thead className="border-b border-border bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
               <tr>
                 <th className="px-4 py-2.5 text-left font-semibold">Participante</th>
@@ -524,7 +611,8 @@ export default async function ActivityRosterPage({
               })}
             </tbody>
           </table>
-        </div>
+          </div>
+        </>
       )}
 
       {!hasExportFeedback ? exportPanel : null}

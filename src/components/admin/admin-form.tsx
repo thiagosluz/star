@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useEffect, useRef, useState, useTransition } from 'react';
-import { AlertCircle, ArrowLeft, CheckCircle2, Save, X } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Save, X } from 'lucide-react';
 
 import type { AdminActionState } from '@/app/actions/admin-actions';
 import { AppLink, Checkbox, Input, Select, SubmitButton as UiSubmitButton } from '@/components/ui';
@@ -78,6 +78,7 @@ export function AdminForm({
   compact = false,
   backHref,
   backLabel,
+  nextStep,
   warnUnsaved,
 }: {
   action: (prev: AdminActionState | null, formData: FormData) => Promise<AdminActionState>;
@@ -92,6 +93,11 @@ export function AdminForm({
    */
   backHref?: string;
   backLabel?: string;
+  /**
+   * Próximo passo primário pós-criação derivado de `state.data[dataKey]` (FASE 145 · ADR-544).
+   * Ex.: após criar um evento, oferecer "Configurar evento →" direto para `/administracao/eventos/<id>`.
+   */
+  nextStep?: { dataKey: string; hrefPrefix: string; label: string };
   /** Ativa proteção contra perda de alterações não salvas (padrão: ativo nas rotas dedicadas com `backHref`). */
   warnUnsaved?: boolean;
 }) {
@@ -112,6 +118,11 @@ export function AdminForm({
   const formRef = useRef<HTMLFormElement | null>(null);
   const feedbackRef = useRef<HTMLDivElement | null>(null);
   const toastVisible = state !== null && state !== dismissedState;
+  const nextStepId =
+    state?.ok && nextStep && typeof state.data?.[nextStep.dataKey] === 'string'
+      ? (state.data[nextStep.dataKey] as string)
+      : null;
+  const nextStepHref = nextStep && nextStepId ? `${nextStep.hrefPrefix}${nextStepId}` : null;
 
   // Não condiciona a `!state?.ok`: `lastSavedState` acima já limpa `dirty` após o
   // salvamento, e uma 2ª edição deve rearmar o guardião normalmente.
@@ -176,15 +187,29 @@ export function AdminForm({
               {state.message}
             </p>
 
-            {state.ok && backHref ? (
-              <AppLink
-                href={backHref}
-                data-testid={`${testId}-back-link`}
-                className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-low px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
-              >
-                <ArrowLeft className="size-3.5" aria-hidden />
-                {backLabel ?? 'Ver na listagem'}
-              </AppLink>
+            {state.ok && (nextStepHref || backHref) ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {nextStepHref && nextStep ? (
+                  <AppLink
+                    href={nextStepHref}
+                    data-testid={`${testId}-next-link`}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground shadow-xs transition hover:bg-primary/90"
+                  >
+                    {nextStep.label}
+                    <ArrowRight className="size-3.5" aria-hidden />
+                  </AppLink>
+                ) : null}
+                {backHref ? (
+                  <AppLink
+                    href={backHref}
+                    data-testid={`${testId}-back-link`}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-low px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+                  >
+                    <ArrowLeft className="size-3.5" aria-hidden />
+                    {backLabel ?? 'Ver na listagem'}
+                  </AppLink>
+                ) : null}
+              </div>
             ) : null}
           </div>
 
@@ -210,7 +235,15 @@ export function AdminForm({
             <AlertCircle className="size-4 shrink-0 text-destructive" aria-hidden />
           )}
           <span className="min-w-0 flex-1 text-xs font-medium">{state.message}</span>
-          {state.ok && backHref ? (
+          {state.ok && nextStepHref && nextStep ? (
+            <AppLink
+              href={nextStepHref}
+              tabIndex={-1}
+              className="shrink-0 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+            >
+              {nextStep.label}
+            </AppLink>
+          ) : state.ok && backHref ? (
             <AppLink
               href={backHref}
               tabIndex={-1}

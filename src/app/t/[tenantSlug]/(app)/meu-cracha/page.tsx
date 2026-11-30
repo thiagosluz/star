@@ -1,5 +1,6 @@
+import Link from 'next/link';
 import QRCode from 'qrcode';
-import { IdCard, QrCode } from 'lucide-react';
+import { CalendarDays, IdCard, QrCode } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { getRequestContext } from '@/lib/auth/session';
@@ -111,10 +112,23 @@ export default async function OwnBadgePage({
       ) : null}
 
       {events.length === 0 ? (
-        <p className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground">
-          Você não tem inscrição em nenhum evento desta instituição. Inscreva-se no evento ou em uma
-          atividade para receber o seu crachá.
-        </p>
+        <div
+          className="space-y-4 rounded-xl border border-border bg-card p-6 shadow-sm"
+          data-testid="own-badge-empty"
+        >
+          <p className="text-sm text-muted-foreground">
+            Você não tem inscrição em nenhum evento desta instituição. Inscreva-se no evento ou em uma
+            atividade para receber o seu crachá.
+          </p>
+          <Link
+            href={tenantPath(tenantSlug, '/eventos')}
+            data-testid="own-badge-empty-cta"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90"
+          >
+            <CalendarDays className="size-4" aria-hidden />
+            Ver eventos disponíveis
+          </Link>
+        </div>
       ) : (
         <>
           <GetSearchForm className="flex flex-col gap-3 sm:flex-row sm:items-end">

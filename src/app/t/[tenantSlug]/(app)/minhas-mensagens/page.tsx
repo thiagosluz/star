@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Inbox } from 'lucide-react';
 
 import { requirePersonalPage } from '@/lib/auth/guard-page';
@@ -85,9 +86,20 @@ export default async function MyMessagesPage({
           {result.message}
         </p>
       ) : result.entries.length === 0 ? (
-        <p className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground" data-testid="inbox-empty">
-          Você ainda não recebeu nenhum recado desta instituição.
-        </p>
+        <div
+          className="space-y-4 rounded-xl border border-border bg-card p-6 shadow-sm"
+          data-testid="inbox-empty"
+        >
+          <p className="text-sm text-muted-foreground">
+            Você ainda não recebeu nenhum recado desta instituição.
+          </p>
+          <Link
+            href={tenantPath(tenantSlug, '/minhas-inscricoes')}
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium text-foreground transition hover:bg-muted"
+          >
+            Ver minhas inscrições
+          </Link>
+        </div>
       ) : (
         <>
           <p className="text-xs text-muted-foreground" data-testid="inbox-summary">

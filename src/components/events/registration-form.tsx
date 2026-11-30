@@ -2,7 +2,10 @@
 
 import { useActionState, useState } from 'react';
 import { useFormStatus } from 'react-dom';
-import { CheckCircle2, Clock, Hourglass, UserPlus } from 'lucide-react';
+import { CalendarDays, CheckCircle2, Clock, Hourglass, IdCard, Ticket, UserPlus } from 'lucide-react';
+
+import { AppLink } from '@/components/ui/app-link';
+import { tenantPath } from '@/domain/tenancy/resolution';
 
 import {
   registerForActivityAction,
@@ -86,6 +89,31 @@ export function RegistrationForm({
               ? 'Você receberá as instruções de acesso e o certificado após a atividade.'
               : 'Avisaremos assim que uma vaga for liberada. A confirmação é automática e por ordem de chegada.'}
         </p>
+        <div className="flex flex-wrap items-center gap-2 pt-2" data-testid="registration-next-steps">
+          <AppLink
+            href={tenantPath(tenantSlug, '/minhas-inscricoes')}
+            className="ef-button text-xs"
+          >
+            <Ticket className="size-3.5" aria-hidden />
+            Minhas inscrições
+          </AppLink>
+          <AppLink
+            href={tenantPath(tenantSlug, '/minha-agenda')}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+          >
+            <CalendarDays className="size-3.5" aria-hidden />
+            Minha agenda
+          </AppLink>
+          {alreadyRegistered === 'CONFIRMED' ? (
+            <AppLink
+              href={tenantPath(tenantSlug, '/meu-cracha')}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+            >
+              <IdCard className="size-3.5" aria-hidden />
+              Meu crachá
+            </AppLink>
+          ) : null}
+        </div>
       </div>
     );
   }
@@ -93,7 +121,7 @@ export function RegistrationForm({
   // ── Resultado da ação ──────────────────────────────────────────────────────
   if (state?.ok) {
     return (
-      <div className="ef-card space-y-2 p-5" data-testid="registration-success" data-registration-code={state.code}>
+      <div className="ef-card space-y-3 p-5" data-testid="registration-success" data-registration-code={state.code}>
         <p className="flex items-center gap-2 font-medium">
           {state.code === 'PENDING' ? (
             <>
@@ -113,6 +141,34 @@ export function RegistrationForm({
           )}
         </p>
         <p className="text-sm opacity-70">{state.message}</p>
+        <div className="flex flex-wrap items-center gap-2 pt-1" data-testid="registration-next-steps">
+          <AppLink
+            href={tenantPath(tenantSlug, '/minhas-inscricoes')}
+            className="ef-button text-xs"
+            data-testid="registration-go-registrations"
+          >
+            <Ticket className="size-3.5" aria-hidden />
+            Minhas inscrições
+          </AppLink>
+          <AppLink
+            href={tenantPath(tenantSlug, '/minha-agenda')}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+            data-testid="registration-go-agenda"
+          >
+            <CalendarDays className="size-3.5" aria-hidden />
+            Minha agenda
+          </AppLink>
+          {state.code === 'CONFIRMED' ? (
+            <AppLink
+              href={tenantPath(tenantSlug, '/meu-cracha')}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+              data-testid="registration-go-badge"
+            >
+              <IdCard className="size-3.5" aria-hidden />
+              Meu crachá
+            </AppLink>
+          ) : null}
+        </div>
       </div>
     );
   }

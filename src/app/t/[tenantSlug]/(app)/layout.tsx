@@ -7,9 +7,14 @@ import {
   hasPendingSponsorInvite,
   readSponsorAccess,
 } from '@/lib/sponsors/sponsor-portal-service';
+import { readClaimableTasksCount } from '@/lib/gamification/xp-service';
 import { isValidSlug, tenantPath } from '@/domain/tenancy/resolution';
+import { can, holdsPermission } from '@/domain/rbac/authorization';
+import { PERMISSIONS } from '@/domain/rbac/permissions';
+import { buildMobileBottomNavItems } from '@/domain/navigation/mobile-bottom-nav-rules';
 import { AccountBlock } from '@/components/shell/account-block';
 import { AppShell } from '@/components/shell/app-shell';
+import { MobileBottomNav } from '@/components/shell/mobile-bottom-nav';
 import { buildTenantNav } from '@/components/shell/tenant-nav';
 import { VerificationNotice } from '@/components/communication/verification-notice';
 
@@ -130,14 +135,31 @@ export default async function TenantLayout({
    *  três consultas são independentes entre si, `Promise.all` elimina a cascata no
    *  shell de todas as rotas autenticadas da instituição.
    */
-  const [pendingSpeakerInvite, pendingSponsorInvite, sponsorAccess] = await Promise.all([
-    hasPendingSpeakerInvite({
-      tenantId: tenant.id,
-      userEmail: context.user.email,
-    }),
-    hasPendingSponsorInvite(tenant.id, context.user.email),
-    readSponsorAccess(tenant.id, context.user.id),
-  ]);
+  const canReadOwnXp = holdsPermission(principal, PERMISSIONS.XP_READ_OWN);
+  const [pendingSpeakerInvite, pendingSponsorInvite, sponsorAccess, claimableRewardsCount] =
+    await Promise.all([
+      hasPendingSpeakerInvite({
+        tenantId: tenant.id,
+        userEmail: context.user.email,
+      }),
+      hasPendingSponsorInvite(tenant.id, context.user.email),
+      readSponsorAccess(tenant.id, context.user.id),
+      canReadOwnXp ? readClaimableTasksCount(tenant.id, context.user.id) : Promise.resolve(0),
+    ]);
+
+  const canCheckIn =
+    can(principal, PERMISSIONS.REGISTRATION_CHECKIN, { scope: 'TENANT' }) ||
+    principal.assignments.some(
+      (assignment) =>
+        assignment.scope === 'EVENT' &&
+        (assignment.role === 'STAFF' || assignment.role === 'ORGANIZER'),
+    );
+
+  const mobileBottomNavItems = buildMobileBottomNavItems({
+    tenantSlug,
+    canCheckIn,
+    claimableRewardsCount,
+  });
 
   return (
     <AppShell
@@ -155,7 +177,9 @@ export default async function TenantLayout({
         hasPendingSpeakerInvite: pendingSpeakerInvite,
         hasPendingSponsorInvite: pendingSponsorInvite,
         hasSponsorAccess: sponsorAccess.length > 0,
+        claimableRewardsCount,
       })}
+      mobileBottomNav={<MobileBottomNav items={mobileBottomNavItems} />}
       account={
         <AccountBlock
           user={{ name: context.user.name, email: context.user.email }}

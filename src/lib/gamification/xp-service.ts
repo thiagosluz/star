@@ -7,6 +7,8 @@
  *  filtro (a policy é a última linha de defesa, não a única).
  * ═══════════════════════════════════════════════════════════════════════════════
  */
+import { cache } from 'react';
+
 import { withTenant } from '@/lib/db/tenant-client';
 import { errorMessage } from '@/lib/db/prisma-errors';
 import {
@@ -119,6 +121,28 @@ export async function getXpProfile(
     return { ok: false as const, code: 'INTERNAL', message: 'Não foi possível carregar seu perfil.' };
   }
 }
+
+/**
+ * Contagem leve de missões concluídas aguardando resgate para o marcador do
+ * menu lateral e da barra mobile (FASE 147 · ADR-546).
+ *
+ * Deduplicada por requisição via `React.cache` com argumentos primitivos e
+ * falha-aberta em `0` (invariante nº 8: gamificação nunca derruba o shell).
+ */
+export const readClaimableTasksCount = cache(
+  async (tenantId: string, userId: string): Promise<number> => {
+    try {
+      return await withTenant(tenantId, (tx) =>
+        tx.userTaskProgress.count({
+          where: { tenantId, userId, status: 'COMPLETED' },
+        }),
+      );
+    } catch (error) {
+      logger.error(`[gamification] falha ao contar recompensas resgatáveis: ${errorMessage(error)}`);
+      return 0;
+    }
+  },
+);
 
 // ───────────────────────────────────────────────────────────────────────────────
 //  Extrato

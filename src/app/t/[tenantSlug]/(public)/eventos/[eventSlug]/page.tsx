@@ -15,6 +15,8 @@ import { buildHappeningNow, type NowActivityFact } from '@/domain/agenda/now-rul
 import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { getPublicEventView } from '@/lib/events/public-event-view';
+import { withTenant } from '@/lib/db/tenant-client';
+import type { ViewerEventRegistrationStatus } from '@/domain/events/journey-cta-rules';
 
 export const dynamic = 'force-dynamic';
 
@@ -205,25 +207,40 @@ export default async function PublicEventPage({
 
   const { event, byActivity: onlineRooms } = view;
 
-  const [publicRaffles, calls, minhaAgenda, canOperateCounter] = await Promise.all([
-    listPublicRaffleResults(tenant.tenantId, event.id),
-    /**
-     * As chamadas PUBLICADAS (FASE 33). A leitura é do servidor e traz o estado de cada
-     * uma já decidido — o bloco da página só desenha, e por isso a chamada encerrada não
-     * continua anunciando prazo.
-     */
-    listPublicCalls({ tenantId: tenant.tenantId, eventId: event.id, now }),
-    viewer
-      ? getMyAgenda({
-          tenantId: tenant.tenantId,
-          userId: viewer.id,
-          eventId: event.id,
-        })
-      : Promise.resolve(null),
-    viewer
-      ? canOperateCheckIn({ userId: viewer.id, tenantId: tenant.tenantId, eventId: event.id })
-      : Promise.resolve(false),
-  ]);
+  const [publicRaffles, calls, minhaAgenda, canOperateCounter, viewerRegistrationStatus] =
+    await Promise.all([
+      listPublicRaffleResults(tenant.tenantId, event.id),
+      /**
+       * As chamadas PUBLICADAS (FASE 33). A leitura é do servidor e traz o estado de cada
+       * uma já decidido — o bloco da página só desenha, e por isso a chamada encerrada não
+       * continua anunciando prazo.
+       */
+      listPublicCalls({ tenantId: tenant.tenantId, eventId: event.id, now }),
+      viewer
+        ? getMyAgenda({
+            tenantId: tenant.tenantId,
+            userId: viewer.id,
+            eventId: event.id,
+          })
+        : Promise.resolve(null),
+      viewer
+        ? canOperateCheckIn({ userId: viewer.id, tenantId: tenant.tenantId, eventId: event.id })
+        : Promise.resolve(false),
+      viewer
+        ? withTenant(tenant.tenantId, (tx) =>
+            tx.registration.findFirst({
+              where: {
+                tenantId: tenant.tenantId,
+                eventId: event.id,
+                activityId: null,
+                userId: viewer.id,
+                status: { in: ['CONFIRMED', 'PENDING', 'WAITLISTED', 'ATTENDED'] },
+              },
+              select: { status: true },
+            }),
+          ).then((row) => (row?.status as ViewerEventRegistrationStatus | undefined) ?? null)
+        : Promise.resolve(null),
+    ]);
 
   /**
    * ── O ENDEREÇO DE DOWNLOAD DA GRADE (FASE 65 · fatia 3) ───────────────────────
@@ -286,6 +303,7 @@ export default async function PublicEventPage({
       activeTab={parseTab(aba)}
       canOperateCounter={canOperateCounter}
       onlineRooms={onlineRooms}
+      viewerRegistrationStatus={viewerRegistrationStatus}
     />
   );
 }

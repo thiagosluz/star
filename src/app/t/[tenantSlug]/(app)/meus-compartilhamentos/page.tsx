@@ -55,13 +55,21 @@ export default async function MySponsorSharesPage({
       />
 
       {shares.length === 0 ? (
-        <p
-          className="rounded-md border border-border p-4 text-sm text-muted-foreground"
+        <div
+          className="space-y-4 rounded-xl border border-border bg-card p-6 shadow-sm"
           data-testid="my-shares-empty"
         >
-          Você ainda não compartilhou dados com nenhum patrocinador. Ao ler o QR de um estande, a
-          escolha aparece aqui — e você pode mudar de ideia depois.
-        </p>
+          <p className="text-sm text-muted-foreground">
+            Você ainda não compartilhou dados com nenhum patrocinador. Ao ler o QR de um estande, a
+            escolha aparece aqui — e você pode mudar de ideia depois.
+          </p>
+          <Link
+            href={tenantPath(tenantSlug, '/eventos')}
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium text-foreground transition hover:bg-muted"
+          >
+            Ver eventos disponíveis
+          </Link>
+        </div>
       ) : (
         <section className="space-y-3">
           <SectionHeading title={`Autorizações (${shares.length})`} />

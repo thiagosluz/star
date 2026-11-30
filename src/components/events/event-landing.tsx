@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { AlertCircle, ArrowRight, CalendarDays, Clock, MapPin, Users, Eye } from 'lucide-react';
+import { AlertCircle, ArrowRight, CalendarDays, CheckCircle2, Clock, Eye, MapPin, Users } from 'lucide-react';
 
 import '@/app/t/[tenantSlug]/(public)/eventos/event-theme.css';
 
@@ -24,6 +24,10 @@ import { Section, ThemeScope } from '@/components/events/theme-scope';
 import { EMPTY_AGENDA_VIEW, type EventAgendaView } from '@/lib/events/agenda-view';
 import { HappeningNowSection } from '@/components/events/happening-now';
 import { EMPTY_HAPPENING_NOW, type HappeningNowView } from '@/domain/agenda/now-rules';
+import {
+  resolveEventHeroCta,
+  type ViewerEventRegistrationStatus,
+} from '@/domain/events/journey-cta-rules';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -97,6 +101,7 @@ export function EventLanding({
   activeTab = 'programacao',
   canOperateCounter = false,
   onlineRooms = new Map(),
+  viewerRegistrationStatus = null,
   preview,
 }: {
   event: PublicEventDetail;
@@ -152,6 +157,8 @@ export function EventLanding({
    * "Acontecendo agora" lê, renderizado no servidor.
    */
   onlineRooms?: ReadonlyMap<string, string>;
+  /** Situação da inscrição do visitante logado neste evento (FASE 145 · ADR-544). */
+  viewerRegistrationStatus?: ViewerEventRegistrationStatus | null;
   /** Presente apenas na pré-visualização do rascunho. */
   preview?: EventLandingPreviewInfo;
 }) {
@@ -163,6 +170,13 @@ export function EventLanding({
     eventStatus: status,
     registrationOpensAt: event.registrationOpensAt,
     registrationClosesAt: event.registrationClosesAt,
+  });
+  const heroCta = resolveEventHeroCta({
+    eventId: event.id,
+    eventSlug: event.slug,
+    windowOpen: window.open,
+    windowMessage: window.open ? '' : window.message,
+    viewerStatus: preview ? null : viewerRegistrationStatus,
   });
 
   const configuredBlocks = event.page
@@ -348,22 +362,53 @@ export function EventLanding({
 
               {/* ── Chamada para ação ───────────────────────────────────── */}
               <div className="flex flex-wrap items-center gap-3 pt-2">
-                {window.open ? (
+                {heroCta.kind === 'REGISTERED' && heroCta.primaryPath && heroCta.primaryLabel ? (
+                  <>
+                    {heroCta.badgeLabel ? (
+                      <span
+                        className="ef-badge inline-flex items-center gap-1.5"
+                        data-testid="event-registration-status-badge"
+                      >
+                        <CheckCircle2 className="size-3.5 text-success-strong" aria-hidden />
+                        {heroCta.badgeLabel}
+                      </span>
+                    ) : null}
+                    <Link
+                      href={tenantPath(tenantSlug, heroCta.primaryPath)}
+                      className="ef-button"
+                      data-testid="event-registration-cta"
+                    >
+                      {heroCta.primaryLabel}
+                      <ArrowRight className="size-4" aria-hidden />
+                    </Link>
+                    {heroCta.secondaryPath && heroCta.secondaryLabel ? (
+                      <Link
+                        href={tenantPath(tenantSlug, heroCta.secondaryPath)}
+                        className="inline-flex min-h-10 items-center rounded-md border border-border bg-card/90 px-3.5 py-2 text-sm font-medium text-foreground transition hover:bg-muted"
+                        data-testid="event-registration-secondary-cta"
+                      >
+                        {heroCta.secondaryLabel}
+                      </Link>
+                    ) : null}
+                  </>
+                ) : heroCta.kind === 'REGISTER' && heroCta.primaryPath && heroCta.primaryLabel ? (
                   /**
                    * A chamada principal é a inscrição no EVENTO (revisão da FASE 3):
                    * ela é a porta de entrada — inclui as atividades abertas — e a
                    * pessoa escolhe os minicursos depois, na programação.
                    */
                   <Link
-                    href={tenantPath(tenantSlug, `/eventos/${event.slug}/inscricao`)}
+                    href={tenantPath(tenantSlug, heroCta.primaryPath)}
                     className="ef-button"
                     data-testid="event-registration-cta"
                   >
-                    Inscrever-se no evento
+                    {heroCta.primaryLabel}
                     <ArrowRight className="size-4" aria-hidden />
                   </Link>
                 ) : (
-                  <span className="ef-badge">{window.message}</span>
+                  <span className="ef-badge">
+                    {heroCta.badgeLabel ?? (window.open ? '' : window.message)}
+                  </span>
                 )}
               </div>
             </div>

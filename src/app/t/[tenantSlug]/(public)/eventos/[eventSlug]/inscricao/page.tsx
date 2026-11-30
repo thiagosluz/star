@@ -317,9 +317,31 @@ export default async function EventRegistrationPage({
                     </>
                   )}
 
-                  <Link href={tenantPath(tenantSlug, '/minhas-inscricoes')} className="ef-button-outline w-full">
-                    Ver minhas inscrições
-                  </Link>
+                  <div className="flex flex-col gap-2" data-testid="event-registration-next-steps">
+                    {alreadyRegistered !== 'WAITLISTED' ? (
+                      <Link
+                        href={tenantPath(tenantSlug, `/meu-cracha?evento=${event.id}`)}
+                        className="ef-button w-full"
+                        data-testid="event-registration-go-badge"
+                      >
+                        Ver meu crachá
+                      </Link>
+                    ) : null}
+                    <Link
+                      href={tenantPath(tenantSlug, '/minhas-inscricoes')}
+                      className="ef-button-outline w-full"
+                      data-testid="event-registration-go-registrations"
+                    >
+                      Ver minhas inscrições
+                    </Link>
+                    <Link
+                      href={tenantPath(tenantSlug, '/minha-agenda')}
+                      className="ef-button-outline w-full"
+                      data-testid="event-registration-go-agenda"
+                    >
+                      Ver minha agenda
+                    </Link>
+                  </div>
 
                   {/**
                     * ─────────────────────────────────────────────────────────────────────
