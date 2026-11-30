@@ -3,7 +3,7 @@
 import { useActionState } from 'react';
 import { KeyRound, Loader2, MailCheck, ShieldCheck } from 'lucide-react';
 
-import { Alert, Button, Field, Input } from '@/components/ui';
+import { Alert, Button, Field, Input, PasswordInput } from '@/components/ui';
 import { PASSWORD_MIN_LENGTH, passwordHint } from '@/domain/account/account-rules';
 import type { ActionState } from '@/app/actions/auth-actions';
 
@@ -60,6 +60,7 @@ export function RequestResetForm({ action }: { action: Action }) {
           id="reset-email"
           name="email"
           type="email"
+          placeholder="nome@instituicao.edu.br"
           required
           maxLength={255}
           autoComplete="email"
@@ -68,7 +69,7 @@ export function RequestResetForm({ action }: { action: Action }) {
         />
       </Field>
 
-      <Button type="submit" disabled={pending} className="w-full" data-testid="request-reset">
+      <Button type="submit" disabled={pending} className="h-11 w-full" data-testid="request-reset">
         {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <MailCheck className="size-4" aria-hidden />}
         {pending ? 'Enviando…' : 'Enviar link de redefinição'}
       </Button>
@@ -93,32 +94,32 @@ export function ResetPasswordForm({ action, token }: { action: Action; token: st
       ) : null}
 
       <Field name="reset-new-password" label="Nova senha" hint={passwordHint()}>
-        <Input
+        <PasswordInput
           id="reset-new-password"
           name="newPassword"
-          type="password"
           required
           minLength={PASSWORD_MIN_LENGTH}
           maxLength={128}
           autoComplete="new-password"
           data-testid="reset-new-password"
+          toggleTestId="reset-new-password-toggle"
         />
       </Field>
 
       <Field name="reset-confirm-password" label="Repita a nova senha">
-        <Input
+        <PasswordInput
           id="reset-confirm-password"
           name="confirmation"
-          type="password"
           required
           minLength={PASSWORD_MIN_LENGTH}
           maxLength={128}
           autoComplete="new-password"
           data-testid="reset-confirm-password"
+          toggleTestId="reset-confirm-password-toggle"
         />
       </Field>
 
-      <Button type="submit" disabled={pending} className="w-full" data-testid="submit-reset">
+      <Button type="submit" disabled={pending} className="h-11 w-full" data-testid="submit-reset">
         {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <KeyRound className="size-4" aria-hidden />}
         {pending ? 'Salvando…' : 'Definir nova senha'}
       </Button>
@@ -174,7 +175,7 @@ export function TwoFactorChallengeForm({
         />
       </Field>
 
-      <Button type="submit" disabled={pending} className="w-full" data-testid="submit-challenge">
+      <Button type="submit" disabled={pending} className="h-11 w-full" data-testid="submit-challenge">
         {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ShieldCheck className="size-4" aria-hidden />}
         {pending ? 'Confirmando…' : 'Confirmar e entrar'}
       </Button>

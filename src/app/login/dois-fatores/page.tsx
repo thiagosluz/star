@@ -1,7 +1,6 @@
-import Link from 'next/link';
-
+import { AuthShell } from '@/components/auth/auth-shell';
 import { TwoFactorChallengeForm } from '@/components/auth/password-recovery-forms';
-import { PageHeader } from '@/components/ui';
+import { AppLink, PageHeader } from '@/components/ui';
 import { verifyTwoFactorLoginAction } from '@/app/actions/auth-actions';
 import { isSafeEntryRedirect } from '@/domain/platform/entry-destination-rules';
 
@@ -45,23 +44,28 @@ export default async function TwoFactorChallengePage({
   const redirectTo = isSafeEntryRedirect(params.redirectTo) ? params.redirectTo : undefined;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-8 px-6 py-16">
-      <PageHeader
-        title="Verificação em duas etapas"
-        description="Sua conta tem o segundo fator ativo. Informe o código do aplicativo autenticador para concluir a entrada."
-      />
+    <AuthShell>
+      <main className="space-y-6 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
+        <PageHeader
+          title="Verificação em duas etapas"
+          description="Sua conta tem o segundo fator ativo. Informe o código do aplicativo autenticador para concluir a entrada."
+        />
 
-      <TwoFactorChallengeForm
-        action={verifyTwoFactorLoginAction}
-        tenantSlug={tenantSlug}
-        redirectTo={redirectTo}
-      />
+        <TwoFactorChallengeForm
+          action={verifyTwoFactorLoginAction}
+          tenantSlug={tenantSlug}
+          redirectTo={redirectTo}
+        />
 
-      <p className="text-center text-sm text-muted-foreground">
-        <Link href="/login" className="font-medium text-foreground underline underline-offset-4">
-          Entrar com outra conta
-        </Link>
-      </p>
-    </main>
+        <div className="border-t border-border pt-4 text-center text-sm text-muted-foreground">
+          <AppLink
+            href="/login"
+            className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+          >
+            Entrar com outra conta
+          </AppLink>
+        </div>
+      </main>
+    </AuthShell>
   );
 }

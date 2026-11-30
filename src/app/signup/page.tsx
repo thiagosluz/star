@@ -1,8 +1,8 @@
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import { AuthForm } from '@/components/auth/auth-form';
-import { PageHeader } from '@/components/ui';
+import { AuthShell } from '@/components/auth/auth-shell';
+import { AppLink, PageHeader } from '@/components/ui';
 import { signUpAction } from '@/app/actions/auth-actions';
 import { resolveEntryDestinationForUser } from '@/lib/auth/entry-destination';
 import { isSafeEntryRedirect } from '@/domain/platform/entry-destination-rules';
@@ -34,23 +34,25 @@ export default async function SignUpPage({
   const redirectTo = isSafeEntryRedirect(params.redirectTo) ? params.redirectTo : undefined;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-8 px-6 py-16">
-      <PageHeader
-        title="Criar conta"
-        description="Sua conta é única na plataforma: com ela você participa de quantas instituições quiser, com papéis diferentes em cada uma."
-      />
+    <AuthShell>
+      <main className="space-y-6 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
+        <PageHeader
+          title="Criar conta"
+          description="Sua conta é única na plataforma: com ela você participa de quantas instituições quiser, com papéis diferentes em cada uma."
+        />
 
-      <AuthForm mode="signup" action={signUpAction} redirectTo={redirectTo} />
+        <AuthForm mode="signup" action={signUpAction} redirectTo={redirectTo} />
 
-      <p className="text-center text-sm text-muted-foreground">
-        Já tem conta?{' '}
-        <Link
-          href={redirectTo ? `/login?redirectTo=${encodeURIComponent(redirectTo)}` : '/login'}
-          className="font-medium text-foreground underline underline-offset-4"
-        >
-          Entrar
-        </Link>
-      </p>
-    </main>
+        <div className="border-t border-border pt-4 text-center text-sm text-muted-foreground">
+          Já tem conta?{' '}
+          <AppLink
+            href={redirectTo ? `/login?redirectTo=${encodeURIComponent(redirectTo)}` : '/login'}
+            className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+          >
+            Entrar
+          </AppLink>
+        </div>
+      </main>
+    </AuthShell>
   );
 }

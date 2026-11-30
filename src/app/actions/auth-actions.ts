@@ -41,6 +41,7 @@ export interface ActionState {
   code?: string;
   fieldErrors?: Record<string, string[]>;
   values?: {
+    name?: string;
     email?: string;
   };
 }
@@ -123,9 +124,12 @@ export async function signUpAction(
   _prev: ActionState | null,
   formData: FormData,
 ): Promise<ActionState> {
+  const rawName = typeof formData.get('name') === 'string' ? String(formData.get('name')) : '';
+  const rawEmail = typeof formData.get('email') === 'string' ? String(formData.get('email')) : '';
+
   const parsed = signUpSchema.safeParse({
-    name: formData.get('name'),
-    email: formData.get('email'),
+    name: rawName,
+    email: rawEmail,
     password: formData.get('password'),
   });
 
@@ -133,6 +137,7 @@ export async function signUpAction(
     return {
       ok: false,
       fieldErrors: z.flattenError(parsed.error).fieldErrors as Record<string, string[]>,
+      values: { name: rawName, email: rawEmail },
     };
   }
 
@@ -153,6 +158,7 @@ export async function signUpAction(
     return {
       ok: false,
       message: translateAuthError(authErrorMessage(error)),
+      values: { name: rawName, email: rawEmail },
     };
   }
 
@@ -196,8 +202,10 @@ export async function signInAction(
   _prev: ActionState | null,
   formData: FormData,
 ): Promise<ActionState> {
+  const rawEmail = typeof formData.get('email') === 'string' ? String(formData.get('email')) : '';
+
   const parsed = signInSchema.safeParse({
-    email: formData.get('email'),
+    email: rawEmail,
     password: formData.get('password'),
   });
 
@@ -205,6 +213,7 @@ export async function signInAction(
     return {
       ok: false,
       fieldErrors: z.flattenError(parsed.error).fieldErrors as Record<string, string[]>,
+      values: { email: rawEmail },
     };
   }
 
@@ -232,6 +241,7 @@ export async function signInAction(
     return {
       ok: false,
       message: translateAuthError(authErrorMessage(error)),
+      values: { email: rawEmail },
     };
   }
 

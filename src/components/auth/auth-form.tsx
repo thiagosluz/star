@@ -1,52 +1,60 @@
-"use client";
+'use client';
 
-import { useActionState, useState } from "react";
-import type { ActionState } from "@/app/actions/auth-actions";
-import { SubmitButton as UiSubmitButton } from "@/components/ui";
+import { LogIn, Loader2, UserPlus } from 'lucide-react';
+import { useActionState, useState } from 'react';
 
-function SubmitButton({ label }: { label: string }) {
-  return (
-    <UiSubmitButton
-      label={label}
-      pendingLabel="Processando…"
-      showSpinner={false}
-      block
-      className="h-auto rounded-md px-4 py-2.5 transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-    />
-  );
-}
+import type { ActionState } from '@/app/actions/auth-actions';
+import {
+  Alert,
+  AppLink,
+  Button,
+  Field,
+  Input,
+  Label,
+  PasswordInput,
+  fieldAria,
+} from '@/components/ui';
 
-function FieldError({ errors }: { errors?: string[] }) {
-  if (!errors?.length) return null;
-  return (
-    <p role="alert" className="text-xs text-destructive">
-      {errors[0]}
-    </p>
-  );
-}
-
-const inputClass =
-  "w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none transition focus:ring-2 focus:ring-ring/40";
-
+/**
+ * Formulário unificado de entrada e cadastro.
+ *
+ * Consome os mesmos primitivos de `RequestResetForm` (`Alert`, `Field`,
+ * `Input`, `PasswordInput`, `Button` com `h-11`) para manter altura, borda,
+ * foco e feedback consistentes em toda a jornada de autenticação.
+ */
 export function AuthForm({
   mode,
   action,
   tenantSlug,
   redirectTo,
+  forgotPasswordHref,
 }: {
-  mode: "signin" | "signup";
+  mode: 'signin' | 'signup';
   action: (prev: ActionState | null, formData: FormData) => Promise<ActionState>;
   tenantSlug?: string;
   redirectTo?: string;
+  forgotPasswordHref?: string;
 }) {
-  const [state, formAction] = useActionState<ActionState | null, FormData>(
+  const [state, formAction, pending] = useActionState<ActionState | null, FormData>(
     action,
     null,
   );
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [name, setName] = useState(state?.values?.name ?? '');
+  const [email, setEmail] = useState(state?.values?.email ?? '');
+  const [prevState, setPrevState] = useState(state);
 
-  const isSignUp = mode === "signup";
+  if (state !== prevState) {
+    setPrevState(state);
+    if (state && !state.ok && state.values) {
+      if (typeof state.values.name === 'string') setName(state.values.name);
+      if (typeof state.values.email === 'string') setEmail(state.values.email);
+    }
+  }
+
+  const isSignUp = mode === 'signup';
+  const nameError = state?.fieldErrors?.name?.[0];
+  const emailError = state?.fieldErrors?.email?.[0];
+  const passwordError = state?.fieldErrors?.password?.[0];
 
   return (
     <form action={formAction} className="space-y-4" noValidate>
@@ -54,74 +62,87 @@ export function AuthForm({
       {redirectTo ? <input type="hidden" name="redirectTo" value={redirectTo} /> : null}
 
       {state?.message ? (
-        <p
-          role="alert"
-          className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-        >
+        <Alert tone="danger" role="alert">
           {state.message}
-        </p>
+        </Alert>
       ) : null}
 
       {isSignUp ? (
-        <div className="space-y-1.5">
-          <label htmlFor="name" className="text-sm font-medium">
-            Nome completo
-          </label>
-          <input
-            id="name"
-            name="name"
+        <Field name="name" label="Nome completo" error={nameError}>
+          <Input
+            {...fieldAria('name', { error: nameError })}
             type="text"
             autoComplete="name"
+            placeholder="Seu nome completo"
             required
             minLength={3}
             maxLength={160}
             value={name}
             onChange={(event) => setName(event.target.value)}
-            className={inputClass}
           />
-          <FieldError errors={state?.fieldErrors?.name} />
-        </div>
+        </Field>
       ) : null}
 
-      <div className="space-y-1.5">
-        <label htmlFor="email" className="text-sm font-medium">
-          E-mail
-        </label>
-        <input
-          id="email"
-          name="email"
+      <Field name="email" label="E-mail" error={emailError}>
+        <Input
+          {...fieldAria('email', { error: emailError })}
           type="email"
           autoComplete="email"
+          placeholder="nome@instituicao.edu.br"
           required
           maxLength={255}
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          className={inputClass}
         />
-        <FieldError errors={state?.fieldErrors?.email} />
-      </div>
+      </Field>
 
       <div className="space-y-1.5">
-        <label htmlFor="password" className="text-sm font-medium">
-          Senha
-        </label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete={isSignUp ? "new-password" : "current-password"}
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor="password">Senha</Label>
+          {!isSignUp && forgotPasswordHref ? (
+            <AppLink
+              href={forgotPasswordHref}
+              className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+              data-testid="login-forgot-password"
+            >
+              Esqueci minha senha
+            </AppLink>
+          ) : null}
+        </div>
+        <PasswordInput
+          {...fieldAria('password', {
+            hint: isSignUp ? 'Mínimo de 10 caracteres.' : undefined,
+            error: passwordError,
+          })}
+          autoComplete={isSignUp ? 'new-password' : 'current-password'}
+          placeholder={isSignUp ? 'Crie uma senha forte' : 'Digite sua senha'}
           required
           minLength={isSignUp ? 10 : undefined}
           maxLength={128}
-          className={inputClass}
+          toggleTestId="password-toggle"
         />
-        {isSignUp ? (
-          <p className="text-xs text-muted-foreground">Mínimo de 10 caracteres.</p>
+        {isSignUp && !passwordError ? (
+          <p id="password-hint" className="text-xs text-muted-foreground">
+            Mínimo de 10 caracteres.
+          </p>
         ) : null}
-        <FieldError errors={state?.fieldErrors?.password} />
+        {passwordError ? (
+          <p id="password-error" role="alert" className="text-xs text-destructive">
+            {passwordError}
+          </p>
+        ) : null}
       </div>
 
-      <SubmitButton label={isSignUp ? "Criar conta" : "Entrar"} />
+      <Button type="submit" disabled={pending} className="h-11 w-full">
+        {pending ? (
+          <Loader2 className="size-4 animate-spin" aria-hidden />
+        ) : isSignUp ? (
+          <UserPlus className="size-4" aria-hidden />
+        ) : (
+          <LogIn className="size-4" aria-hidden />
+        )}
+        {pending ? 'Processando…' : isSignUp ? 'Criar conta' : 'Entrar'}
+      </Button>
     </form>
   );
 }

@@ -47,6 +47,7 @@ export {
   fieldAria,
   fieldControlClasses,
 } from './form';
+export { PasswordInput } from './password-input';
 /**
  * O topo (`PageHeader`/`Breadcrumbs`) vem de um módulo SERVER desde a FASE 78; o
  * menu (`NavLink`/`TabNav`) continua no módulo `'use client'`. Reexportar os

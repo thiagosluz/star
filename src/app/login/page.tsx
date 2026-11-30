@@ -1,8 +1,8 @@
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import { AuthForm } from '@/components/auth/auth-form';
-import { PageHeader } from '@/components/ui';
+import { AuthShell } from '@/components/auth/auth-shell';
+import { Alert, AppLink, PageHeader } from '@/components/ui';
 import { signInAction } from '@/app/actions/auth-actions';
 import { resolveEntryDestinationForUser } from '@/lib/auth/entry-destination';
 import { isSafeEntryRedirect } from '@/domain/platform/entry-destination-rules';
@@ -37,42 +37,36 @@ export default async function LoginPage({
   const redirectTo = isSafeEntryRedirect(params.redirectTo) ? params.redirectTo : undefined;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-8 px-6 py-16">
-      <PageHeader
-        title="Entrar"
-        description="Acesse com sua conta para gerenciar seus eventos e inscrições."
-      />
+    <AuthShell>
+      <main className="space-y-6 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
+        <PageHeader
+          title="Entrar"
+          description="Acesse com sua conta para gerenciar seus eventos e inscrições."
+        />
 
-      {params.senha === 'redefinida' ? (
-        <p
-          className="rounded-md border border-success/40 bg-success-soft px-4 py-3 text-sm text-success-strong"
-          role="status"
-          data-testid="login-password-reset"
-        >
-          Senha redefinida. Entre com a senha nova — as sessões antigas foram encerradas.
-        </p>
-      ) : null}
+        {params.senha === 'redefinida' ? (
+          <Alert tone="success" data-testid="login-password-reset">
+            Senha redefinida. Entre com a senha nova — as sessões antigas foram encerradas.
+          </Alert>
+        ) : null}
 
-      <AuthForm mode="signin" action={signInAction} redirectTo={redirectTo} />
+        <AuthForm
+          mode="signin"
+          action={signInAction}
+          redirectTo={redirectTo}
+          forgotPasswordHref="/esqueci-senha"
+        />
 
-      <div className="space-y-3 text-center text-sm text-muted-foreground">
-        <p>
-          <Link
-            href="/esqueci-senha"
-            className="font-medium text-foreground underline underline-offset-4"
-            data-testid="login-forgot-password"
-          >
-            Esqueci minha senha
-          </Link>
-        </p>
-
-        <p>
+        <div className="border-t border-border pt-4 text-center text-sm text-muted-foreground">
           Não tem conta?{' '}
-          <Link href="/signup" className="font-medium text-foreground underline underline-offset-4">
+          <AppLink
+            href={redirectTo ? `/signup?redirectTo=${encodeURIComponent(redirectTo)}` : '/signup'}
+            className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+          >
             Cadastre-se
-          </Link>
-        </p>
-      </div>
-    </main>
+          </AppLink>
+        </div>
+      </main>
+    </AuthShell>
   );
 }

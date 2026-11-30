@@ -1,8 +1,8 @@
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
+import { AuthShell } from '@/components/auth/auth-shell';
 import { RequestResetForm } from '@/components/auth/password-recovery-forms';
-import { PageHeader } from '@/components/ui';
+import { AppLink, PageHeader } from '@/components/ui';
 import { requestPasswordResetAction } from '@/app/actions/auth-actions';
 import { getAuthenticatedUser } from '@/lib/auth/session';
 
@@ -30,20 +30,25 @@ export default async function ForgotPasswordPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-8 px-6 py-16">
-      <PageHeader
-        title="Esqueci minha senha"
-        description="Informe o e-mail da sua conta. Enviamos um link para você definir uma nova senha — a senha atual continua valendo até o link ser usado."
-      />
+    <AuthShell>
+      <main className="space-y-6 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
+        <PageHeader
+          title="Esqueci minha senha"
+          description="Informe o e-mail da sua conta. Enviamos um link para você definir uma nova senha — a senha atual continua valendo até o link ser usado."
+        />
 
-      <RequestResetForm action={requestPasswordResetAction} />
+        <RequestResetForm action={requestPasswordResetAction} />
 
-      <p className="text-center text-sm text-muted-foreground">
-        Lembrou a senha?{' '}
-        <Link href="/login" className="font-medium text-foreground underline underline-offset-4">
-          Entrar
-        </Link>
-      </p>
-    </main>
+        <div className="border-t border-border pt-4 text-center text-sm text-muted-foreground">
+          Lembrou a senha?{' '}
+          <AppLink
+            href="/login"
+            className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+          >
+            Entrar
+          </AppLink>
+        </div>
+      </main>
+    </AuthShell>
   );
 }
