@@ -1157,6 +1157,12 @@ model Tenant {
   fundingSources   EventFundingSource[]
   financialEntries EventFinancialEntry[]
 
+  /// FASE 151 — mídia kits de patrocínio e propostas comerciais recebidas.
+  mediaKits         EventMediaKit[]
+  mediaKitInquiries MediaKitInquiry[]
+  eventSurveys      EventSurvey[]
+  surveyResponses   EventSurveyResponse[]
+
   @@index([status])
   @@index([deletedAt])
   @@map("tenants")
@@ -1363,6 +1369,7 @@ model User {
   userProgress              UserTaskProgress[]
   xpProfiles                UserXpProfile[]
   certificates              Certificate[]
+  surveyResponses           EventSurveyResponse[]
   /// FASE 40 — modelos visuais criados por esta pessoa.
   certificateTemplates      CertificateTemplate[]          @relation("CertificateTemplateCreatedBy")
   auditLogs                 AuditLog[]
@@ -1810,6 +1817,12 @@ model Event {
 
   /// FASE 144 — convites diretos com papel restrito a este evento (`scope = 'EVENT'`).
   invitations TenantInvitation[]
+
+  /// FASE 151 — mídia kit de patrocínio e propostas recebidas pelo link público.
+  mediaKit          EventMediaKit?
+  mediaKitInquiries MediaKitInquiry[]
+  survey            EventSurvey?
+  surveyResponses   EventSurveyResponse[]
 
   @@unique([tenantId, slug])
   @@index([tenantId, status])
@@ -4888,6 +4901,151 @@ model EventFinancialEntry {
   @@index([tenantId, eventId, occurredOn])
   @@index([sourceId])
   @@map("event_financial_entries")
+}
+
+/// ═══════════════════════════════════════════════════════════════════════════════
+///  MÍDIA KIT DE PATROCÍNIO DO EVENTO (FASE 151 · ADR-550)
+///
+///  Um mídia kit por evento (`eventId` único), com personalização visual (3 layouts,
+///  paleta primária/secundária, capa e avatar), conteúdo estruturado em JSON
+///  validado no domínio (`media-kit-rules.ts`), publicação com link público
+///  dedicado e contador de visualizações. Tabela de tenant sob RLS + FORCE.
+/// ═══════════════════════════════════════════════════════════════════════════════
+model EventMediaKit {
+  id       String @id @default(uuid(7)) @db.Uuid
+  tenantId String @db.Uuid
+  eventId  String @unique @db.Uuid
+
+  isPublished Boolean   @default(false)
+  publishedAt DateTime? @db.Timestamptz(6)
+
+  /// `CORPORATE` | `MINIMAL` | `CREATIVE`
+  layout         String  @default("CORPORATE") @db.VarChar(20)
+  primaryColor   String? @db.VarChar(40)
+  secondaryColor String? @db.VarChar(40)
+  coverImageUrl  String? @db.Text
+  avatarImageUrl String? @db.Text
+
+  /// Blocos estruturados: profile, metrics, socials, demographics, portfolio, commercial, contact.
+  content Json @default("{}")
+
+  viewCount    Int       @default(0)
+  lastViewedAt DateTime? @db.Timestamptz(6)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  tenant    Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  event     Event             @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  inquiries MediaKitInquiry[]
+
+  @@unique([tenantId, eventId])
+  @@index([tenantId, isPublished])
+  @@map("event_media_kits")
+}
+
+/// Proposta / interesse de patrocínio enviado pelo link público do Mídia Kit (FASE 151).
+model MediaKitInquiry {
+  id         String @id @default(uuid(7)) @db.Uuid
+  tenantId   String @db.Uuid
+  eventId    String @db.Uuid
+  mediaKitId String @db.Uuid
+
+  contactName       String  @db.VarChar(160)
+  companyName       String  @db.VarChar(160)
+  email             String  @db.VarChar(255)
+  phone             String? @db.VarChar(40)
+  interestedPackage String? @db.VarChar(120)
+  message           String  @db.Text
+
+  /// `NEW` | `IN_CONVERSATION` | `CONVERTED` | `DECLINED`
+  status    String  @default("NEW") @db.VarChar(24)
+  ipAddress String? @db.VarChar(64)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  event    Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  mediaKit EventMediaKit @relation(fields: [mediaKitId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, eventId, status, createdAt])
+  @@index([mediaKitId, createdAt])
+  @@map("media_kit_inquiries")
+}
+
+/// Pesquisa de satisfação pós-evento (FASE 153 · ADR-555).
+model EventSurvey {
+  id       String @id @default(uuid(7)) @db.Uuid
+  tenantId String @db.Uuid
+  eventId  String @unique @db.Uuid
+
+  title       String  @db.VarChar(200)
+  description String? @db.Text
+
+  /// `DRAFT` | `OPEN` | `CLOSED`
+  status String @default("DRAFT") @db.VarChar(20)
+
+  /// Quando `true`, o painel analítico e o CSV ocultam nome e e-mail dos respondentes.
+  anonymousResponses Boolean @default(true)
+
+  /// `OPTIONAL` | `SOFT_PROMPT` | `REQUIRED_FOR_DOWNLOAD`
+  certificateGate String @default("SOFT_PROMPT") @db.VarChar(32)
+
+  /// Recompensa opcional em XP ao concluir a pesquisa (0 = desativado).
+  xpReward Int @default(50)
+
+  /// Lista estruturada de perguntas extras (RATING_5, SINGLE_CHOICE, MULTI_CHOICE, TEXT).
+  questions Json @default("[]")
+
+  openedAt DateTime? @db.Timestamptz(6)
+  closedAt DateTime? @db.Timestamptz(6)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  tenant    Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  event     Event                 @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  responses EventSurveyResponse[]
+
+  @@unique([tenantId, eventId])
+  @@index([tenantId, status])
+  @@map("event_surveys")
+}
+
+/// Resposta individual de um participante na pesquisa de satisfação (FASE 153 · ADR-555).
+model EventSurveyResponse {
+  id       String @id @default(uuid(7)) @db.Uuid
+  tenantId String @db.Uuid
+  eventId  String @db.Uuid
+  surveyId String @db.Uuid
+  userId   String @db.Uuid
+
+  /// Nota NPS de 0 a 10 ("De 0 a 10, o quanto você recomendaria este evento?").
+  npsScore Int
+  /// Avaliação geral de 1 a 5 estrelas.
+  overallRating Int
+
+  /// Respostas às perguntas configuradas (`{ [questionId]: number | string | string[] }`).
+  answers Json @default("{}")
+
+  /// O que você mais gostou / onde acertamos.
+  highlightsText   String? @db.Text
+  /// O que podemos melhorar na próxima edição.
+  improvementsText String? @db.Text
+
+  isAnonymous Boolean  @default(true)
+  submittedAt DateTime @default(now()) @db.Timestamptz(6)
+
+  tenant Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  event  Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  survey EventSurvey @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  user   User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([surveyId, userId])
+  @@index([tenantId, eventId, submittedAt])
+  @@index([tenantId, userId])
+  @@map("event_survey_responses")
 }
 
 

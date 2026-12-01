@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Award, Download, ExternalLink, QrCode, ShieldCheck } from 'lucide-react';
+import { Award, Download, ExternalLink, Lock, MessageSquareHeart, QrCode, ShieldCheck } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -7,7 +7,9 @@ import { can } from '@/domain/rbac/authorization';
 import { getRequestContext } from '@/lib/auth/session';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { CERTIFICATE_KIND_LABELS, CERTIFICATE_KINDS } from '@/domain/certificates/certificate-rules';
+import { evaluateCertificateSurveyGate } from '@/domain/surveys/survey-rules';
 import { listCertificates } from '@/lib/certificates/certificate-service';
+import { getUserEventSurveyGates } from '@/lib/surveys/survey-service';
 import { withTenant } from '@/lib/db/tenant-client';
 import { RequestCertificateForm } from '@/components/certificates/request-form';
 import { RevokeCertificateForm } from '@/components/certificates/issue-panel';
@@ -72,6 +74,20 @@ export default async function CertificatesPage({
 
   const certificates = mineResult.ok ? mineResult.certificates : [];
 
+  const surveyEventIds = [
+    ...certificates.map((c) => c.eventId),
+    ...events.map((e) => e.id),
+  ];
+  const surveyGates = await getUserEventSurveyGates(tenantId, userId, surveyEventIds);
+  const softPromptSurveys = Array.from(surveyGates.values()).filter(
+    (s) =>
+      evaluateCertificateSurveyGate({
+        surveyStatus: s.surveyStatus,
+        certificateGate: s.certificateGate,
+        hasResponded: s.hasResponded,
+      }) === 'SOFT_PROMPT',
+  );
+
   const kindOptions = CERTIFICATE_KINDS.filter((kind) => kind !== 'MERIT').map((kind) => ({
     value: kind,
     label: CERTIFICATE_KIND_LABELS[kind],
@@ -91,6 +107,39 @@ export default async function CertificatesPage({
           </>
         }
       />
+
+      {softPromptSurveys.length > 0 ? (
+        <section className="space-y-2.5" aria-label="Pesquisas de satisfação abertas">
+          {softPromptSurveys.map((survey) => (
+            <div
+              key={survey.eventId}
+              data-testid={`certificate-survey-prompt-${survey.eventSlug}`}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand/30 bg-primary-soft/30 p-4"
+            >
+              <div className="flex items-start gap-3">
+                <MessageSquareHeart className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden />
+                <div className="space-y-0.5">
+                  <p className="text-sm font-semibold text-foreground">
+                    Como foi o evento {survey.eventTitle}?
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Conte em menos de 1 minuto o que achou da experiência
+                    {survey.xpReward > 0 ? ` e ganhe +${survey.xpReward} XP` : ''}. Seu feedback é
+                    opcional e não bloqueia o certificado.
+                  </p>
+                </div>
+              </div>
+              <Link
+                href={tenantPath(tenantSlug, `/eventos/${survey.eventSlug}/pesquisa`)}
+                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3.5 py-2 text-xs font-medium text-primary-foreground transition hover:opacity-90"
+              >
+                <MessageSquareHeart className="size-3.5" aria-hidden />
+                Responder pesquisa
+              </Link>
+            </div>
+          ))}
+        </section>
+      ) : null}
 
       <section className="space-y-3" aria-labelledby="emitir">
         <h2 id="emitir" className="text-lg font-semibold tracking-tight">
@@ -162,20 +211,51 @@ export default async function CertificatesPage({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3 text-xs">
-                  {certificate.hasFile ? (
-                    <a
-                      href={`/api/certificados/${certificate.validationCode}/arquivo`}
-                      data-testid={`download-${certificate.validationCode}`}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 font-medium text-primary-foreground transition hover:opacity-90"
-                    >
-                      <Download className="size-3.5" aria-hidden />
-                      Baixar PDF
-                    </a>
-                  ) : (
-                    <span className="text-muted-foreground" data-testid={`pending-${certificate.validationCode}`}>
-                      Arquivo em processamento…
-                    </span>
-                  )}
+                  {(() => {
+                    const surveyInfo = surveyGates.get(certificate.eventId);
+                    const gateDecision = surveyInfo
+                      ? evaluateCertificateSurveyGate({
+                          surveyStatus: surveyInfo.surveyStatus,
+                          certificateGate: surveyInfo.certificateGate,
+                          hasResponded: surveyInfo.hasResponded,
+                        })
+                      : 'ALLOW';
+
+                    if (certificate.hasFile && gateDecision === 'LOCKED_UNTIL_SURVEY' && surveyInfo) {
+                      return (
+                        <Link
+                          href={tenantPath(tenantSlug, `/eventos/${surveyInfo.eventSlug}/pesquisa`)}
+                          data-testid={`survey-lock-${certificate.validationCode}`}
+                          className="inline-flex items-center gap-1.5 rounded-md border border-warning/40 bg-warning-soft px-3 py-1.5 font-medium text-warning-strong transition hover:opacity-90"
+                        >
+                          <Lock className="size-3.5" aria-hidden />
+                          Responder pesquisa para liberar PDF
+                        </Link>
+                      );
+                    }
+
+                    if (certificate.hasFile) {
+                      return (
+                        <a
+                          href={`/api/certificados/${certificate.validationCode}/arquivo`}
+                          data-testid={`download-${certificate.validationCode}`}
+                          className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 font-medium text-primary-foreground transition hover:opacity-90"
+                        >
+                          <Download className="size-3.5" aria-hidden />
+                          Baixar PDF
+                        </a>
+                      );
+                    }
+
+                    return (
+                      <span
+                        className="text-muted-foreground"
+                        data-testid={`pending-${certificate.validationCode}`}
+                      >
+                        Arquivo em processamento…
+                      </span>
+                    );
+                  })()}
 
                   <Link
                     href={`/validar/${certificate.validationCode}`}

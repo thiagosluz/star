@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { BadgeCheck, Handshake, Pencil, Plus, QrCode, Tags } from 'lucide-react';
+import { BadgeCheck, Handshake, Pencil, Plus, Presentation, QrCode, Tags } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
@@ -185,6 +185,14 @@ export default async function EventSponsorsPage({
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={tenantPath(tenantSlug, `/administracao/eventos/${eventId}/midiakit`)}
+              data-testid="btn-midiakit"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-sm font-medium text-foreground hover:bg-accent"
+            >
+              <Presentation className="size-4 text-brand" aria-hidden />
+              Mídia Kit
+            </Link>
             <Link
               href={`${baseUrl}/cotas/nova`}
               data-testid="btn-nova-cota"

@@ -199,6 +199,14 @@ export const EVENT_AREAS: readonly EventArea[] = [
     legacyTestId: 'sponsors-link',
   },
   {
+    id: 'midiakit',
+    label: 'Mídia Kit',
+    purpose: 'Apresentação comercial, cotas, link público, PDF e propostas de patrocínio.',
+    group: 'VITRINE',
+    href: (context) => route(context, '/midiakit'),
+    permission: PERMISSIONS.SPONSOR_MANAGE,
+  },
+  {
     id: 'palestrantes',
     label: 'Palestrantes',
     purpose: 'Perfis, vínculo com as atividades, convite e materiais.',
@@ -258,6 +266,14 @@ export const EVENT_AREAS: readonly EventArea[] = [
     group: 'RESULTADO',
     href: (context) => route(context, '/reconhecimento'),
     permission: PERMISSIONS.CARD_GRANT,
+  },
+  {
+    id: 'pesquisa',
+    label: 'Pesquisa de satisfação',
+    purpose: 'Feedback pós-evento, NPS, avaliação dos participantes e política com certificados.',
+    group: 'RESULTADO',
+    href: (context) => route(context, '/pesquisa'),
+    permission: PERMISSIONS.EVENT_UPDATE,
   },
   {
     id: 'certificados',

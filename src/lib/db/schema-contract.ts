@@ -219,6 +219,18 @@ export const TENANT_SCOPED_TABLES = [
    */
   'event_funding_sources',
   'event_financial_entries',
+  /**
+   * FASE 151 — mídia kit de patrocínio do evento e propostas comerciais enviadas
+   * pelo link público. Isolamento por instituição sob RLS + FORCE.
+   */
+  'event_media_kits',
+  'media_kit_inquiries',
+  /**
+   * FASE 153 — pesquisa de satisfação pós-evento e respostas dos participantes.
+   * Isolamento por instituição sob RLS + FORCE.
+   */
+  'event_surveys',
+  'event_survey_responses',
 ];
 
 /**

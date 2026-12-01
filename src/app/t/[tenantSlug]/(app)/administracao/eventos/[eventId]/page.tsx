@@ -18,7 +18,9 @@ import {
   KeyRound,
   Landmark,
   ListChecks,
+  MessageSquareHeart,
   Mic,
+  Presentation,
   Settings2,
   Trophy,
   Users,
@@ -299,6 +301,7 @@ export default async function AdminEventDetailPage({
     financeiro: Landmark,
     pagina: Settings2,
     patrocinadores: Handshake,
+    midiakit: Presentation,
     palestrantes: Mic,
     confirmacoes: BadgeCheck,
     demandas: ListChecks,
@@ -306,6 +309,7 @@ export default async function AdminEventDetailPage({
     crachas: IdCard,
     certificados: Award,
     reconhecimento: GraduationCap,
+    pesquisa: MessageSquareHeart,
     publico: ExternalLink,
   };
 

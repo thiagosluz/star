@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Crop, RotateCcw, X, ZoomIn } from 'lucide-react';
 
 import type { RecommendedImageSpec } from '@/domain/events/image-rules';
@@ -28,7 +28,7 @@ export function ImageCropDialog({
   onApply: (croppedFile: File, previewUrl: string) => void;
   onClose: () => void;
 }) {
-  const [objectUrl, setObjectUrl] = useState<string | null>(null);
+  const objectUrl = useMemo(() => URL.createObjectURL(file), [file]);
   const [naturalSize, setNaturalSize] = useState<{ w: number; h: number } | null>(null);
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
@@ -45,10 +45,8 @@ export function ImageCropDialog({
   } | null>(null);
 
   useEffect(() => {
-    const url = URL.createObjectURL(file);
-    setObjectUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [objectUrl]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
