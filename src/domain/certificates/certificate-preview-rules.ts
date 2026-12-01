@@ -77,6 +77,52 @@ export interface EventPreviewSummary {
 }
 
 /**
+ * Projeção visual do funil de contemplados (FASE 149 · ADR-548):
+ * Total de inscritos confirmados · Com presença registrada · Contemplados pela regra ativa.
+ */
+export interface ContemplatedPreviewSummary {
+  totalRegistered: number;
+  withAttendance: number;
+  contemplated: number;
+  /** Percentual (0..100) sobre `totalRegistered`; `null` quando não há inscritos. */
+  withAttendancePercent: number | null;
+  /** Percentual (0..100) sobre `totalRegistered`; `null` quando não há inscritos. */
+  contemplatedPercent: number | null;
+  /** Alturas proporcionais das três barras (0..100) relativas ao maior valor do trio. */
+  bars: {
+    registeredHeightPct: number;
+    attendanceHeightPct: number;
+    contemplatedHeightPct: number;
+  };
+}
+
+export function computeContemplatedPreviewSummary(input: {
+  totalRegistered: number;
+  withAttendance: number;
+  contemplated: number;
+}): ContemplatedPreviewSummary {
+  const totalRegistered = Math.max(0, Math.round(input.totalRegistered));
+  const withAttendance = Math.max(0, Math.round(input.withAttendance));
+  const contemplated = Math.max(0, Math.round(input.contemplated));
+  const peak = Math.max(totalRegistered, withAttendance, contemplated, 1);
+
+  return {
+    totalRegistered,
+    withAttendance,
+    contemplated,
+    withAttendancePercent:
+      totalRegistered > 0 ? Math.min(100, Math.round((withAttendance / totalRegistered) * 100)) : null,
+    contemplatedPercent:
+      totalRegistered > 0 ? Math.min(100, Math.round((contemplated / totalRegistered) * 100)) : null,
+    bars: {
+      registeredHeightPct: totalRegistered > 0 ? Math.max(8, Math.round((totalRegistered / peak) * 100)) : 0,
+      attendanceHeightPct: withAttendance > 0 ? Math.max(8, Math.round((withAttendance / peak) * 100)) : 0,
+      contemplatedHeightPct: contemplated > 0 ? Math.max(8, Math.round((contemplated / peak) * 100)) : 0,
+    },
+  };
+}
+
+/**
  * Conta o que a projeção devolveu.
  *
  * `scope` entra explícito (e não é derivado de `people.length`) porque uma pessoa

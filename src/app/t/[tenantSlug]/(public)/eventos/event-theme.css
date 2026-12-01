@@ -70,7 +70,7 @@
 
 .ef-card {
   background-color: color-mix(in oklab, var(--ef-background) 92%, var(--ef-text) 8%);
-  border: 1px solid color-mix(in oklab, var(--ef-text) 12%, transparent);
+  border: 1px solid color-mix(in oklab, var(--ef-secondary) 28%, color-mix(in oklab, var(--ef-text) 12%, transparent));
   border-radius: var(--ef-radius);
 }
 
@@ -104,9 +104,14 @@
   gap: 0.5rem;
   padding: 0.625rem 1.25rem;
   border-radius: var(--ef-radius);
-  border: 1px solid color-mix(in oklab, var(--ef-text) 20%, transparent);
+  border: 1px solid color-mix(in oklab, var(--ef-secondary) 45%, color-mix(in oklab, var(--ef-text) 20%, transparent));
   font-size: 0.875rem;
   font-weight: 500;
+  transition: background-color 150ms ease;
+}
+
+.ef-button-outline:hover {
+  background-color: color-mix(in oklab, var(--ef-secondary) 12%, transparent);
 }
 
 .ef-badge {
@@ -117,7 +122,8 @@
   border-radius: calc(var(--ef-radius) * 0.75);
   font-size: 0.75rem;
   font-weight: 500;
-  background-color: color-mix(in oklab, var(--ef-text) 8%, transparent);
+  background-color: color-mix(in oklab, var(--ef-accent) 14%, var(--ef-background));
+  border: 1px solid color-mix(in oklab, var(--ef-accent) 30%, transparent);
 }
 
 /* ─── Texto secundário do TEMA (FASE 65 · fatia 5) ─────────────────────────────

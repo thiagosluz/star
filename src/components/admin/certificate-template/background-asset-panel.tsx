@@ -1,100 +1,109 @@
 'use client';
 
+import { Image as ImageIcon, Trash2, Upload } from 'lucide-react';
+
 import type { CertificateTemplateActionState } from '@/app/actions/certificate-actions';
 import type { EditorModel } from '@/components/admin/certificate-template/types';
 
-/** Painel lateral para envio e remoção da arte de fundo (JPEG RGB) do modelo salvo. */
+export const BACKGROUND_UPLOAD_FORM_ID = 'template-background-upload-form';
+export const BACKGROUND_CLEAR_FORM_ID = 'template-background-clear-form';
+
+/**
+ * Faixa de envio e remoção da arte de fundo (JPEG/PNG/WebP), posicionada entre
+ * a barra de blocos e o palco ao vivo (FASE 148 · ADR-547).
+ *
+ * Os controles associam-se aos `<form>` irmãos via atributo HTML5 `form="..."`,
+ * evitando `<form>` aninhado dentro do formulário de layout e mantendo
+ * compatibilidade total sem JavaScript.
+ */
 export function BackgroundAssetPanel({
-  tenantSlug,
   model,
-  uploadFormAction,
-  clearFormAction,
   uploadState,
   clearState,
 }: {
-  tenantSlug: string;
   model: EditorModel;
-  uploadFormAction: (payload: FormData) => void;
-  clearFormAction: (payload: FormData) => void;
   uploadState: CertificateTemplateActionState | null;
   clearState: CertificateTemplateActionState | null;
 }) {
   return (
-    <aside className="space-y-4">
-      <section className="space-y-2" data-testid="template-background">
-        <h2 className="text-sm font-semibold">Arte de fundo</h2>
+    <section
+      className="space-y-2.5 rounded-lg border border-border bg-card p-4"
+      data-testid="template-background"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-sm font-semibold">
+          <ImageIcon className="size-4 text-brand" aria-hidden />
+          Arte de fundo
+        </h2>
+        {model.backgroundBytes > 0 ? (
+          <div className="flex items-center gap-2 text-xs">
+            <span className="text-muted-foreground">
+              Arte atual: {Math.round(model.backgroundBytes / 1024)} KB
+            </span>
+            <button
+              type="submit"
+              form={BACKGROUND_CLEAR_FORM_ID}
+              data-testid="background-clear"
+              className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1 font-medium text-destructive transition hover:bg-destructive/10"
+            >
+              <Trash2 className="size-3.5" aria-hidden />
+              Remover arte
+            </button>
+          </div>
+        ) : null}
+      </div>
 
-        {model.templateId ? (
-          <>
-            <form action={uploadFormAction} encType="multipart/form-data" className="space-y-2">
-              <input type="hidden" name="tenantSlug" value={tenantSlug} />
-              <input type="hidden" name="templateId" value={model.templateId} />
-              <input type="hidden" name="eventId" value={model.eventId} />
-              <input
-                type="file"
-                name="background"
-                accept="image/jpeg,image/png,image/webp"
-                required
-                aria-label="Arquivo da arte de fundo (JPEG, PNG ou WebP)"
-                data-testid="background-file"
-                className="block w-full text-xs file:mr-2 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-primary-foreground"
-              />
-              <p className="text-xs text-muted-foreground">
-                Aceita <strong>PNG, WebP ou JPEG em RGB</strong> (mínimo 150 dpi; recomendado 3508 × 2480 px para A4
-                paisagem). Arquivos PNG/WebP (como exportados do Canva) são convertidos automaticamente para JPEG RGB;
-                CMYK e JPEG progressivo são recusados.
-              </p>
-              <button
-                type="submit"
-                data-testid="background-submit"
-                className="rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-accent"
-              >
-                Aplicar arte
-              </button>
-            </form>
-
-            {model.backgroundBytes > 0 ? (
-              <form action={clearFormAction} className="flex items-center justify-between gap-2 text-xs">
-                <input type="hidden" name="tenantSlug" value={tenantSlug} />
-                <input type="hidden" name="templateId" value={model.templateId} />
-                <input type="hidden" name="eventId" value={model.eventId} />
-                <span className="text-muted-foreground">
-                  Arte atual: {Math.round(model.backgroundBytes / 1024)} KB
-                </span>
-                <button
-                  type="submit"
-                  data-testid="background-clear"
-                  className="rounded-md border border-border px-2 py-1 font-medium hover:bg-accent"
-                >
-                  Remover arte
-                </button>
-              </form>
-            ) : null}
-
-            {[uploadState, clearState].map((feedback, index) =>
-              feedback ? (
-                <p
-                  key={index}
-                  role={feedback.ok ? 'status' : 'alert'}
-                  data-testid={feedback.ok ? 'background-ok' : 'background-error'}
-                  className={`text-xs ${feedback.ok ? 'text-success-strong' : 'text-destructive'}`}
-                >
-                  {feedback.message}
-                  {feedback.details?.length ? ` ${feedback.details.join(' ')}` : ''}
-                </p>
-              ) : null,
-            )}
-          </>
-        ) : (
-          <p
-            className="rounded-md border border-border p-3 text-xs text-muted-foreground"
-            data-testid="background-needs-save"
-          >
-            Salve o modelo primeiro: a arte é guardada junto dele e o caminho no bucket usa o identificador
-            do modelo.
+      {model.templateId ? (
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <input
+              type="file"
+              name="background"
+              form={BACKGROUND_UPLOAD_FORM_ID}
+              accept="image/jpeg,image/png,image/webp"
+              required
+              aria-label="Arquivo da arte de fundo (JPEG, PNG ou WebP)"
+              data-testid="background-file"
+              className="block max-w-md flex-1 text-xs file:mr-2 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-primary-foreground"
+            />
+            <button
+              type="submit"
+              form={BACKGROUND_UPLOAD_FORM_ID}
+              data-testid="background-submit"
+              className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-accent"
+            >
+              <Upload className="size-3.5" aria-hidden />
+              Aplicar arte
+            </button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Aceita <strong>PNG, WebP ou JPEG em RGB</strong> (mínimo 150 dpi; recomendado 3508 × 2480 px para A4
+            paisagem). Arquivos PNG/WebP (como exportados do Canva) são convertidos automaticamente para JPEG RGB;
+            CMYK e JPEG progressivo são recusados.
           </p>
-        )}
-      </section>
-    </aside>
+
+          {[uploadState, clearState].map((feedback, index) =>
+            feedback ? (
+              <p
+                key={index}
+                role={feedback.ok ? 'status' : 'alert'}
+                data-testid={feedback.ok ? 'background-ok' : 'background-error'}
+                className={`text-xs ${feedback.ok ? 'text-success-strong' : 'text-destructive'}`}
+              >
+                {feedback.message}
+                {feedback.details?.length ? ` ${feedback.details.join(' ')}` : ''}
+              </p>
+            ) : null,
+          )}
+        </div>
+      ) : (
+        <p
+          className="rounded-md border border-border bg-surface-low p-3 text-xs text-muted-foreground"
+          data-testid="background-needs-save"
+        >
+          Salve o modelo primeiro para enviar a arte de fundo.
+        </p>
+      )}
+    </section>
   );
 }

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { CalendarPlus, Pencil, Plus } from 'lucide-react';
+import { CalendarPlus, Pencil, Plus, SlidersHorizontal } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { can } from '@/domain/rbac/authorization';
@@ -211,20 +211,21 @@ export default async function AdminEventsPage({
 
                   <div className="flex flex-wrap items-center gap-2">
                     <Link
+                      href={tenantPath(tenantSlug, `/administracao/eventos/${event.id}`)}
+                      data-testid={`manage-${event.slug}`}
+                      className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground shadow-xs transition hover:opacity-90"
+                    >
+                      <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+                      Gerenciar
+                    </Link>
+
+                    <Link
                       href={tenantPath(tenantSlug, `/administracao/eventos/${event.id}/dados`)}
                       data-testid={`edit-event-${event.slug}`}
                       className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
                     >
                       <Pencil className="size-3.5" aria-hidden="true" />
                       Editar dados
-                    </Link>
-
-                    <Link
-                      href={tenantPath(tenantSlug, `/administracao/eventos/${event.id}`)}
-                      data-testid={`manage-${event.slug}`}
-                      className="rounded-md border border-border px-3 py-1.5 text-xs font-medium transition hover:bg-muted"
-                    >
-                      Gerenciar
                     </Link>
 
                     <EventLifecycleActions

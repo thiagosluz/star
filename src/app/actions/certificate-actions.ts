@@ -20,19 +20,38 @@ import { z } from 'zod';
 import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
-import { CERTIFICATE_KINDS, type CertificateKind } from '@/domain/certificates/certificate-rules';
-import { CERTIFICATE_POLICY_AGGREGATION } from '@/domain/certificates/certificate-policy-rules';
+import {
+  CERTIFICATE_KINDS,
+  formatWorkload,
+  type CertificateKind,
+} from '@/domain/certificates/certificate-rules';
+import {
+  ROLE_CERTIFICATE_CATALOG,
+  ROLE_CERTIFICATE_KINDS,
+  parseRoleWorkloadMinutes,
+  type RoleCertificateKind,
+} from '@/domain/certificates/role-certificate-rules';
+import { issueEventRoleCertificatesBatch } from '@/lib/certificates/role-certificate-service';
+import {
+  CERTIFICATE_POLICY_AGGREGATION,
+  CERTIFICATE_POLICY_AGGREGATIONS,
+  CERTIFICATE_POLICY_MODES,
+  policyDefaults,
+} from '@/domain/certificates/certificate-policy-rules';
 import { saveCertificatePolicy } from '@/lib/certificates/certificate-policy-service';
 import {
+  CERTIFICATE_TEMPLATE_PRESETS,
   backgroundFitNotice,
   buildLayoutFromRows,
   certificatePreviewSample,
   defaultLayout,
+  findPreset,
   normalizeLayout,
   parsePageFormat,
   validateLayout,
   type CertificateBackground,
 } from '@/domain/certificates/certificate-layout-rules';
+import { buildTemplateEditHref } from '@/domain/certificates/certificate-studio-rules';
 import {
   clearTemplateBackground,
   cloneInstitutionalTemplateToEvent,
@@ -52,8 +71,12 @@ import {
 
 export interface CertificateActionState extends ActionGuardState {
   values?: {
+    mode?: string;
     minRatioPercent?: string;
     minMinutes?: string;
+    requireCheckOut?: string;
+    aggregateBy?: string;
+    defaultWorkloadHours?: string;
   };
 }
 
@@ -216,6 +239,88 @@ export async function issueEventCertificatesAction(
 }
 
 // ───────────────────────────────────────────────────────────────────────────────
+//  Equipe: emissão em lote por papel sem check-in (FASE 150 · ADR-549)
+// ───────────────────────────────────────────────────────────────────────────────
+const roleBatchSchema = z.object({
+  tenantSlug: z.string().trim().min(1).max(63),
+  eventId: z.string().uuid(),
+  kind: z.enum(ROLE_CERTIFICATE_KINDS),
+});
+
+export async function issueEventRoleCertificatesAction(
+  _prev: CertificateActionState | null,
+  formData: FormData,
+): Promise<CertificateActionState> {
+  const rawHours = formData.get('workloadHours');
+  const parsed = roleBatchSchema.safeParse({
+    tenantSlug: formData.get('tenantSlug'),
+    eventId: formData.get('eventId'),
+    kind: formData.get('kind'),
+  });
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      code: 'INVALID_INPUT',
+      message: 'Papel ou evento inválido para emissão em lote.',
+    };
+  }
+
+  const workloadParsed = parseRoleWorkloadMinutes(rawHours);
+  if (!workloadParsed.ok) {
+    return {
+      ok: false,
+      code: 'INVALID_INPUT',
+      message: workloadParsed.message,
+    };
+  }
+
+  const auth = await guardAction<CertificateActionState>({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.CERTIFICATE_ISSUE,
+    eventId: parsed.data.eventId,
+    allowedScopes: ['TENANT', 'EVENT'],
+  });
+
+  if (!auth.ok) return auth.state;
+
+  const result = await issueEventRoleCertificatesBatch({
+    tenantId: auth.tenantId,
+    eventId: parsed.data.eventId,
+    kind: parsed.data.kind as RoleCertificateKind,
+    workloadMinutes: workloadParsed.minutes,
+    actorId: auth.userId,
+  });
+
+  if (!result.ok) {
+    return { ok: false, code: result.code, message: result.message };
+  }
+
+  revalidatePath(
+    tenantPath(parsed.data.tenantSlug, `/administracao/eventos/${parsed.data.eventId}/certificados`),
+  );
+  revalidatePath(tenantPath(parsed.data.tenantSlug, '/administracao/certificados'));
+
+  const meta = ROLE_CERTIFICATE_CATALOG[result.kind];
+  const workloadLabel = formatWorkload(result.workloadMinutes);
+  const existingNote =
+    result.alreadyExisted > 0 ? ` · ${result.alreadyExisted} já existiam` : '';
+
+  return {
+    ok: true,
+    message: `${meta.title}: ${result.requested} novo(s) certificado(s) emitido(s) com carga de ${workloadLabel}${existingNote}.`,
+    data: {
+      kind: result.kind,
+      totalCandidates: result.totalCandidates,
+      requested: result.requested,
+      alreadyExisted: result.alreadyExisted,
+      generated: result.generated,
+      workloadMinutes: result.workloadMinutes,
+    },
+  };
+}
+
+// ───────────────────────────────────────────────────────────────────────────────
 //  Equipe: revogação
 // ───────────────────────────────────────────────────────────────────────────────
 const revokeSchema = z.object({
@@ -288,33 +393,78 @@ export async function revokeCertificateAction(
 const certificatePolicySchema = z.object({
   tenantSlug: z.string().trim().min(1).max(63),
   eventId: z.string().uuid(),
+  mode: z.enum(CERTIFICATE_POLICY_MODES).default('FREQUENCY'),
   minRatioPercent: z.coerce.number().finite(),
   minMinutes: z.coerce.number().finite(),
+  requireCheckOut: z.enum(['true', 'false']).default('true'),
+  aggregateBy: z.enum(CERTIFICATE_POLICY_AGGREGATIONS).default(CERTIFICATE_POLICY_AGGREGATION),
+  defaultWorkloadHours: z.coerce.number().finite().default(1),
 });
 
 export async function saveCertificatePolicyAction(
   _prev: CertificateActionState | null,
   formData: FormData,
 ): Promise<CertificateActionState> {
+  const defaults = policyDefaults();
+  const rawMode = formData.get('mode');
+  const modeStr = typeof rawMode === 'string' && rawMode.trim() !== '' ? rawMode.trim() : defaults.mode;
   const rawRatio = formData.get('minRatioPercent');
   const rawMinutes = formData.get('minMinutes');
+  const rawRequireCheckOut = formData.get('requireCheckOut');
+  const rawAggregateBy = formData.get('aggregateBy');
+  const rawDefaultWorkloadHours = formData.get('defaultWorkloadHours');
+
+  // Quando o modo é ALL_REGISTERED os campos de frequência podem estar ocultos:
+  // preservamos valores válidos de fallback para manter o contrato do domínio.
+  const effectiveRatio =
+    typeof rawRatio === 'string' && rawRatio.trim() !== ''
+      ? rawRatio
+      : modeStr === 'ALL_REGISTERED'
+        ? String(Math.round(defaults.minRatio * 100))
+        : '';
+  const effectiveMinutes =
+    typeof rawMinutes === 'string' && rawMinutes.trim() !== ''
+      ? rawMinutes
+      : modeStr === 'ALL_REGISTERED'
+        ? String(defaults.minMinutes)
+        : '';
+  const effectiveDefaultHours =
+    typeof rawDefaultWorkloadHours === 'string' && rawDefaultWorkloadHours.trim() !== ''
+      ? rawDefaultWorkloadHours
+      : String(defaults.defaultWorkloadMinutes / 60);
+
   const values = {
-    minRatioPercent: typeof rawRatio === 'string' ? rawRatio : '',
-    minMinutes: typeof rawMinutes === 'string' ? rawMinutes : '',
+    mode: modeStr,
+    minRatioPercent: typeof rawRatio === 'string' ? rawRatio : effectiveRatio,
+    minMinutes: typeof rawMinutes === 'string' ? rawMinutes : effectiveMinutes,
+    requireCheckOut:
+      typeof rawRequireCheckOut === 'string' && rawRequireCheckOut.trim() !== ''
+        ? rawRequireCheckOut.trim()
+        : String(defaults.requireCheckOut),
+    aggregateBy:
+      typeof rawAggregateBy === 'string' && rawAggregateBy.trim() !== ''
+        ? rawAggregateBy.trim()
+        : defaults.aggregateBy,
+    defaultWorkloadHours: effectiveDefaultHours,
   };
 
   const parsed = certificatePolicySchema.safeParse({
     tenantSlug: formData.get('tenantSlug'),
     eventId: formData.get('eventId'),
-    minRatioPercent: rawRatio,
-    minMinutes: rawMinutes,
+    mode: values.mode,
+    minRatioPercent: effectiveRatio,
+    minMinutes: effectiveMinutes,
+    requireCheckOut: values.requireCheckOut,
+    aggregateBy: values.aggregateBy,
+    defaultWorkloadHours: effectiveDefaultHours,
   });
 
   if (!parsed.success) {
     return {
       ok: false,
       code: 'INVALID_INPUT',
-      message: 'Informe o percentual mínimo (50 a 100) e o piso em minutos (1 a 240).',
+      message:
+        'Revise os valores da política: percentual mínimo (50 a 100), piso em minutos (1 a 240) e carga padrão (0,25 a 100 h).',
       values,
     };
   }
@@ -339,11 +489,12 @@ export async function saveCertificatePolicyAction(
     eventId: parsed.data.eventId,
     actorId: auth.userId,
     policy: {
+      mode: parsed.data.mode,
       minRatio: parsed.data.minRatioPercent / 100,
       minMinutes: parsed.data.minMinutes,
-      // Forçados pelo servidor — o formulário não os envia (ver o comentário acima).
-      requireCheckOut: true,
-      aggregateBy: CERTIFICATE_POLICY_AGGREGATION,
+      requireCheckOut: parsed.data.requireCheckOut === 'true',
+      aggregateBy: parsed.data.aggregateBy,
+      defaultWorkloadMinutes: Math.round(parsed.data.defaultWorkloadHours * 60),
     },
   });
 
@@ -369,8 +520,12 @@ export async function saveCertificatePolicyAction(
     message:
       'Política de presença salva. A simulação e a próxima emissão já usam esta regra.',
     data: {
+      mode: result.policy.mode,
       minRatio: result.policy.minRatio,
       minMinutes: result.policy.minMinutes,
+      requireCheckOut: result.policy.requireCheckOut,
+      aggregateBy: result.policy.aggregateBy,
+      defaultWorkloadMinutes: result.policy.defaultWorkloadMinutes,
     },
   };
 }
@@ -385,7 +540,9 @@ export async function saveCertificatePolicyAction(
 //
 //  TODA autorização é verificada aqui. A tela esconder o formulário não protege nada.
 // ═══════════════════════════════════════════════════════════════════════════════
-export type CertificateTemplateActionState = ActionGuardState;
+export type CertificateTemplateActionState = ActionGuardState & {
+  values?: Record<string, string>;
+};
 
 /**
  * Lê as linhas do formulário.
@@ -489,25 +646,17 @@ export async function saveCertificateTemplateAction(
     return { ok: false, code: result.code, message: result.message, details: result.details };
   }
 
-  revalidatePath(templatesPath(parsed.data.tenantSlug, eventId));
+  const basePath = templatesPath(parsed.data.tenantSlug, eventId);
+  revalidatePath(basePath);
+  revalidatePath(buildTemplateEditHref(basePath, result.templateId));
 
   /**
-   * ─── O MODELO NOVO CAI NO PRÓPRIO ENDEREÇO (e não numa mensagem na tela) ────────
-   *
-   *  Salvar um modelo NOVO pelo formulário deixava a página onde ela estava: a URL
-   *  continuava `?novo=<modelo pronto>`, e é a URL que monta o editor. O resultado era
-   *  o modelo existindo no banco enquanto a tela seguia desenhando "modelo novo" — a
-   *  caixa de arte dizia "salve o modelo primeiro" **depois** de salvar, o `templateId`
-   *  não existia para o upload e o organizador tinha de recarregar para continuar.
-   *
-   *  Navegar para `?modelo=<id>` resolve as três coisas de uma vez: a tela reabre com o
-   *  identificador, com a arte que houver e com o layout gravado. É o mesmo caminho do
-   *  rascunho de submissão (revisão da FASE 4): depois de criar, a pessoa está NA coisa
-   *  criada. O aviso de sucesso viaja na URL porque o estado da ação não sobrevive à
-   *  navegação.
+   * ─── O MODELO NOVO CAI NA ROTA DEDICADA DE EDIÇÃO (FASE 148 · ADR-547) ─────────
+   *  Ao criar um modelo novo, o organizador já vai direto para `/[templateId]/editar`
+   *  com o identificador gravado no banco e a arte de fundo destravada.
    */
   if (!parsed.data.templateId) {
-    redirect(`${templatesPath(parsed.data.tenantSlug, eventId)}?modelo=${result.templateId}&salvo=1`);
+    redirect(buildTemplateEditHref(basePath, result.templateId, { saved: true }));
   }
 
   return {
@@ -515,6 +664,92 @@ export async function saveCertificateTemplateAction(
     message: 'Modelo salvo. Os certificados já emitidos continuam com o desenho que tinham.',
     data: { templateId: result.templateId },
   };
+}
+
+/**
+ * Etapa 1 da criação dedicada (`/certificados/modelos/novo`, FASE 148 · ADR-547):
+ * coleta identidade (nome, público-alvo, formato da folha) + preset escolhido,
+ * grava o modelo no banco e abre direto a Etapa 2 (`/[templateId]/editar`) com a
+ * arte de fundo já liberada.
+ */
+export async function createCertificateTemplateFromPresetAction(
+  _prev: CertificateTemplateActionState | null,
+  formData: FormData,
+): Promise<CertificateTemplateActionState> {
+  const rawName = String(formData.get('name') ?? '').trim();
+  const rawKind = String(formData.get('kind') ?? '').trim();
+  const rawPage = String(formData.get('page') ?? 'A4_LANDSCAPE').trim();
+  const rawPresetId = String(formData.get('presetId') ?? '').trim();
+  const values = { name: rawName, kind: rawKind, page: rawPage, presetId: rawPresetId };
+
+  const parsed = templateBaseSchema.safeParse({
+    tenantSlug: formData.get('tenantSlug'),
+    name: rawName,
+    eventId: (formData.get('eventId') as string) || undefined,
+    kind: rawKind || undefined,
+    presetId: rawPresetId || undefined,
+  });
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      code: 'INVALID_INPUT',
+      message: 'Informe um nome válido para o modelo (mínimo 3 caracteres).',
+      values,
+    };
+  }
+
+  const auth = await guardAction<CertificateActionState>({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.EVENT_MANAGE,
+  });
+  if (!auth.ok) return auth.state;
+
+  const eventId = parsed.data.eventId ?? null;
+  const preset = findPreset(rawPresetId) ?? CERTIFICATE_TEMPLATE_PRESETS[0]!;
+  const chosenPage = parsePageFormat(rawPage) ?? preset.layout.page;
+
+  const rows: SavedLayoutInput = {
+    page: chosenPage,
+    ids: preset.layout.elements.map((el) => el.id),
+    kinds: preset.layout.elements.map((el) => el.kind),
+    texts: preset.layout.elements.map((el) => el.text ?? ''),
+    variables: preset.layout.elements.map((el) => el.variable ?? ''),
+    xMm: preset.layout.elements.map((el) => String(el.xMm)),
+    yMm: preset.layout.elements.map((el) => String(el.yMm)),
+    widthMm: preset.layout.elements.map((el) => String(el.widthMm)),
+    heightMm: preset.layout.elements.map((el) => String(el.heightMm)),
+    aligns: preset.layout.elements.map((el) => el.align),
+    fonts: preset.layout.elements.map((el) => el.font),
+    sizePt: preset.layout.elements.map((el) => String(el.sizePt)),
+    colors: preset.layout.elements.map((el) => el.color),
+    lineHeights: preset.layout.elements.map((el) => String(el.lineHeight)),
+  };
+
+  const result = await saveCertificateTemplate({
+    tenantId: auth.tenantId,
+    actorId: auth.userId,
+    templateId: null,
+    name: parsed.data.name,
+    eventId,
+    kind: parsed.data.kind ?? null,
+    presetId: preset.id,
+    rows,
+  });
+
+  if (!result.ok) {
+    return {
+      ok: false,
+      code: result.code,
+      message: result.message,
+      details: result.details,
+      values,
+    };
+  }
+
+  const basePath = templatesPath(parsed.data.tenantSlug, eventId);
+  revalidatePath(basePath);
+  redirect(buildTemplateEditHref(basePath, result.templateId, { saved: true }));
 }
 
 /**
@@ -664,7 +899,9 @@ export async function uploadTemplateBackgroundAction(
     return { ok: false, code: result.code, message: result.message, details: result.details };
   }
 
-  revalidatePath(templatesPath(parsed.data.tenantSlug, eventId ?? null));
+  const basePath = templatesPath(parsed.data.tenantSlug, eventId ?? null);
+  revalidatePath(basePath);
+  revalidatePath(buildTemplateEditHref(basePath, parsed.data.templateId));
 
   return {
     ok: true,
@@ -700,7 +937,9 @@ export async function clearTemplateBackgroundAction(
     return { ok: false, code: result.code, message: result.message };
   }
 
-  revalidatePath(templatesPath(parsed.data.tenantSlug, eventId ?? null));
+  const basePath = templatesPath(parsed.data.tenantSlug, eventId ?? null);
+  revalidatePath(basePath);
+  revalidatePath(buildTemplateEditHref(basePath, parsed.data.templateId));
 
   return { ok: true, message: 'Arte removida. O modelo volta ao fundo branco.' };
 }
@@ -732,7 +971,9 @@ async function deleteCertificateTemplateAction(
     return { ok: false, code: result.code, message: result.message };
   }
 
-  revalidatePath(templatesPath(parsed.data.tenantSlug, eventId ?? null));
+  const basePath = templatesPath(parsed.data.tenantSlug, eventId ?? null);
+  revalidatePath(basePath);
+  revalidatePath(buildTemplateEditHref(basePath, parsed.data.templateId));
 
   return {
     ok: true,
@@ -792,5 +1033,5 @@ export async function cloneInstitutionalTemplateFormAction(formData: FormData): 
     tenantPath(parsed.data.tenantSlug, `/administracao/eventos/${parsed.data.eventId}/certificados`),
   );
 
-  redirect(`${targetModelsPath}?modelo=${cloned.templateId}&salvo=1`);
+  redirect(buildTemplateEditHref(targetModelsPath, cloned.templateId, { saved: true }));
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { AlertCircle, CheckCircle2, Loader2, Lock, ShieldCheck } from 'lucide-react';
 
@@ -9,8 +9,10 @@ import {
   CERTIFICATE_POLICY_LIMITS,
   policyPercent,
   type CertificatePolicy,
+  type CertificatePolicyMode,
 } from '@/domain/certificates/certificate-policy-rules';
-import { Button, Field, Input, fieldAria } from '@/components/ui';
+import { formatWorkload } from '@/domain/certificates/certificate-rules';
+import { Button, Field, Input, Select, fieldAria } from '@/components/ui';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -66,6 +68,29 @@ export function CertificatePolicyPanel({
   ) => Promise<CertificateActionState>;
 }) {
   const [state, formAction] = useActionState<CertificateActionState | null, FormData>(action, null);
+  const initialMode: CertificatePolicyMode =
+    state?.values?.mode === 'ALL_REGISTERED' || state?.values?.mode === 'FREQUENCY'
+      ? state.values.mode
+      : policy.mode;
+  const [selectedMode, setSelectedMode] = useState<CertificatePolicyMode>(initialMode);
+  const [syncedPolicyMode, setSyncedPolicyMode] = useState<CertificatePolicyMode>(policy.mode);
+
+  if (policy.mode !== syncedPolicyMode) {
+    setSyncedPolicyMode(policy.mode);
+    setSelectedMode(policy.mode);
+  }
+
+  /**
+   * Chave derivada da política salva no servidor: ao concluir o `<form action>`,
+   * o React 19 chama `form.reset()`, o que devolveria os radios/selects ao valor
+   * da montagem inicial (fazendo o radio visualmente voltar para a opção anterior
+   * mesmo após salvar). Remontar o `<form>` com a chave da nova política mantém
+   * todos os campos sincronizados com o valor recém-salvo sem perder o feedback
+   * do `useActionState` (que vive fora do `<form>`).
+   */
+  const policyFormKey = `${policy.mode}:${policy.minRatio}:${policy.minMinutes}:${policy.requireCheckOut}:${policy.aggregateBy}:${policy.defaultWorkloadMinutes}`;
+
+  const defaultWorkloadHours = Number((policy.defaultWorkloadMinutes / 60).toFixed(2));
 
   return (
     <section
@@ -79,7 +104,7 @@ export function CertificatePolicyPanel({
           Regra de presença do evento
         </h2>
         <p className="text-xs text-muted-foreground">
-          É esta a régua que a simulação acima e a emissão aplicam para decidir quem recebe
+          É esta a régua que a prévia e a emissão aplicam para decidir quem recebe
           certificado. Mudar aqui não altera documento já emitido: cada certificado guarda a
           política do dia em que nasceu.
         </p>
@@ -93,32 +118,53 @@ export function CertificatePolicyPanel({
       <dl
         className="grid gap-3 rounded-lg border border-border bg-background/40 p-3 text-sm sm:grid-cols-2"
         data-testid="certificate-policy-current"
+        data-mode={policy.mode}
         data-min-ratio={String(policy.minRatio)}
         data-min-minutes={String(policy.minMinutes)}
+        data-require-checkout={String(policy.requireCheckOut)}
+        data-aggregate-by={policy.aggregateBy}
+        data-default-workload-minutes={String(policy.defaultWorkloadMinutes)}
       >
-        <div>
-          <dt className="text-xs uppercase tracking-wide text-muted-foreground">
-            Percentual mínimo
-          </dt>
-          <dd className="font-medium">{policyPercent(policy.minRatio)} % da carga da atividade</dd>
-        </div>
-        <div>
-          <dt className="text-xs uppercase tracking-wide text-muted-foreground">Piso em minutos</dt>
-          <dd className="font-medium">{policy.minMinutes} min</dd>
-        </div>
-        <div>
-          <dt className="text-xs uppercase tracking-wide text-muted-foreground">Check-out</dt>
-          <dd className="font-medium">
-            Obrigatório <span className="font-normal text-muted-foreground">(fixo nesta versão)</span>
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs uppercase tracking-wide text-muted-foreground">Soma da presença</dt>
-          <dd className="font-medium">
-            Por atividade{' '}
-            <span className="font-normal text-muted-foreground">(fixo nesta versão)</span>
-          </dd>
-        </div>
+        {policy.mode === 'ALL_REGISTERED' ? (
+          <>
+            <div>
+              <dt className="text-xs uppercase tracking-wide text-muted-foreground">Modo de emissão</dt>
+              <dd className="font-medium">Todos os inscritos confirmados</dd>
+            </div>
+            <div>
+              <dt className="text-xs uppercase tracking-wide text-muted-foreground">Carga horária padrão</dt>
+              <dd className="font-medium">{formatWorkload(policy.defaultWorkloadMinutes)}</dd>
+            </div>
+          </>
+        ) : (
+          <>
+            <div>
+              <dt className="text-xs uppercase tracking-wide text-muted-foreground">
+                Percentual mínimo
+              </dt>
+              <dd className="font-medium">
+                {policyPercent(policy.minRatio)} %{' '}
+                {policy.aggregateBy === 'EVENT' ? 'da carga total do evento' : 'da carga da atividade'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs uppercase tracking-wide text-muted-foreground">Piso em minutos</dt>
+              <dd className="font-medium">{policy.minMinutes} min</dd>
+            </div>
+            <div>
+              <dt className="text-xs uppercase tracking-wide text-muted-foreground">Check-out</dt>
+              <dd className="font-medium">
+                {policy.requireCheckOut ? 'Obrigatório' : 'Apenas check-in'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs uppercase tracking-wide text-muted-foreground">Soma da presença</dt>
+              <dd className="font-medium">
+                {policy.aggregateBy === 'EVENT' ? 'Total no evento' : 'Por atividade'}
+              </dd>
+            </div>
+          </>
+        )}
       </dl>
 
       {problems.length > 0 ? (
@@ -139,51 +185,174 @@ export function CertificatePolicyPanel({
       ) : null}
 
       {canManage ? (
-        <form action={formAction} className="space-y-4" data-testid="certificate-policy-form">
+        <form
+          key={policyFormKey}
+          action={formAction}
+          className="space-y-4"
+          data-testid="certificate-policy-form"
+        >
           <input type="hidden" name="tenantSlug" value={tenantSlug} />
           <input type="hidden" name="eventId" value={eventId} />
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              name="minRatioPercent"
-              label="Percentual mínimo da carga (%)"
-              required
-              hint={`De ${policyPercent(CERTIFICATE_POLICY_LIMITS.minRatio.min)} a ${policyPercent(
-                CERTIFICATE_POLICY_LIMITS.minRatio.max,
-              )}. Abaixo disso a presença não conta — 0 % é recusado porque emitiria para quem não participou.`}
-            >
-              <Input
-                {...fieldAria('minRatioPercent')}
-                type="number"
-                inputMode="numeric"
-                min={policyPercent(CERTIFICATE_POLICY_LIMITS.minRatio.min)}
-                max={policyPercent(CERTIFICATE_POLICY_LIMITS.minRatio.max)}
-                step={1}
-                defaultValue={state?.values?.minRatioPercent ?? policyPercent(policy.minRatio)}
-                required
-                data-testid="certificate-policy-min-ratio"
-              />
-            </Field>
+          <fieldset className="space-y-2">
+            <legend className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Critério de emissão para participantes
+            </legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label
+                className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors ${
+                  selectedMode === 'FREQUENCY'
+                    ? 'border-brand bg-brand/5'
+                    : 'border-border bg-background/40 hover:bg-muted/40'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="mode"
+                  value="FREQUENCY"
+                  checked={selectedMode === 'FREQUENCY'}
+                  onChange={() => setSelectedMode('FREQUENCY')}
+                  className="mt-1 accent-brand"
+                  data-testid="certificate-policy-mode-frequency"
+                />
+                <span className="space-y-0.5">
+                  <span className="block text-sm font-medium text-foreground">
+                    Por frequência mínima
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
+                    Exige presença registrada atingindo o percentual e o piso configurados.
+                  </span>
+                </span>
+              </label>
 
-            <Field
-              name="minMinutes"
-              label="Piso em minutos"
-              required
-              hint={`De ${CERTIFICATE_POLICY_LIMITS.minMinutes.min} a ${CERTIFICATE_POLICY_LIMITS.minMinutes.max}. O mínimo nunca fica abaixo disto, mesmo quando a atividade não declara carga.`}
-            >
-              <Input
-                {...fieldAria('minMinutes')}
-                type="number"
-                inputMode="numeric"
-                min={CERTIFICATE_POLICY_LIMITS.minMinutes.min}
-                max={CERTIFICATE_POLICY_LIMITS.minMinutes.max}
-                step={1}
-                defaultValue={state?.values?.minMinutes ?? policy.minMinutes}
+              <label
+                className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors ${
+                  selectedMode === 'ALL_REGISTERED'
+                    ? 'border-brand bg-brand/5'
+                    : 'border-border bg-background/40 hover:bg-muted/40'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="mode"
+                  value="ALL_REGISTERED"
+                  checked={selectedMode === 'ALL_REGISTERED'}
+                  onChange={() => setSelectedMode('ALL_REGISTERED')}
+                  className="mt-1 accent-brand"
+                  data-testid="certificate-policy-mode-all-registered"
+                />
+                <span className="space-y-0.5">
+                  <span className="block text-sm font-medium text-foreground">
+                    Todos os inscritos confirmados
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
+                    Dispensa conferência de frequência e emite para todo inscrito confirmado.
+                  </span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          {selectedMode === 'FREQUENCY' ? (
+            <div className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  name="minRatioPercent"
+                  label="Percentual mínimo da carga (%)"
+                  required
+                  hint={`De ${policyPercent(CERTIFICATE_POLICY_LIMITS.minRatio.min)} a ${policyPercent(
+                    CERTIFICATE_POLICY_LIMITS.minRatio.max,
+                  )}. Abaixo disso a presença não conta — 0 % é recusado porque emitiria para quem não participou.`}
+                >
+                  <Input
+                    {...fieldAria('minRatioPercent')}
+                    type="number"
+                    inputMode="numeric"
+                    min={policyPercent(CERTIFICATE_POLICY_LIMITS.minRatio.min)}
+                    max={policyPercent(CERTIFICATE_POLICY_LIMITS.minRatio.max)}
+                    step={1}
+                    defaultValue={state?.values?.minRatioPercent ?? policyPercent(policy.minRatio)}
+                    required
+                    data-testid="certificate-policy-min-ratio"
+                  />
+                </Field>
+
+                <Field
+                  name="minMinutes"
+                  label="Piso em minutos"
+                  required
+                  hint={`De ${CERTIFICATE_POLICY_LIMITS.minMinutes.min} a ${CERTIFICATE_POLICY_LIMITS.minMinutes.max}. O mínimo nunca fica abaixo disto, mesmo quando a atividade não declara carga.`}
+                >
+                  <Input
+                    {...fieldAria('minMinutes')}
+                    type="number"
+                    inputMode="numeric"
+                    min={CERTIFICATE_POLICY_LIMITS.minMinutes.min}
+                    max={CERTIFICATE_POLICY_LIMITS.minMinutes.max}
+                    step={1}
+                    defaultValue={state?.values?.minMinutes ?? policy.minMinutes}
+                    required
+                    data-testid="certificate-policy-min-minutes"
+                  />
+                </Field>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  name="requireCheckOut"
+                  label="Check-out na atividade"
+                  hint="Com apenas check-in, quem registrou entrada recebe a carga declarada da atividade mesmo sem marcar saída."
+                >
+                  <Select
+                    {...fieldAria('requireCheckOut')}
+                    defaultValue={
+                      state?.values?.requireCheckOut ?? String(policy.requireCheckOut)
+                    }
+                    data-testid="certificate-policy-require-checkout"
+                  >
+                    <option value="true">Obrigatório (mede entrada e saída)</option>
+                    <option value="false">Apenas check-in (dispensa saída)</option>
+                  </Select>
+                </Field>
+
+                <Field
+                  name="aggregateBy"
+                  label="Soma da presença"
+                  hint="Por atividade avalia cada sala separadamente; total no evento soma todas as horas do participante."
+                >
+                  <Select
+                    {...fieldAria('aggregateBy')}
+                    defaultValue={state?.values?.aggregateBy ?? policy.aggregateBy}
+                    data-testid="certificate-policy-aggregate-by"
+                  >
+                    <option value="ACTIVITY">Por atividade</option>
+                    <option value="EVENT">Total no evento</option>
+                  </Select>
+                </Field>
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-lg border border-border bg-background/40 p-4">
+              <Field
+                name="defaultWorkloadHours"
+                label="Carga horária padrão (horas)"
                 required
-                data-testid="certificate-policy-min-minutes"
-              />
-            </Field>
-          </div>
+                hint="Aplicada aos inscritos confirmados que não tiverem presença medida em atividades (de 0,25 h a 100 h)."
+              >
+                <Input
+                  {...fieldAria('defaultWorkloadHours')}
+                  type="number"
+                  inputMode="decimal"
+                  min={0.25}
+                  max={100}
+                  step={0.25}
+                  defaultValue={state?.values?.defaultWorkloadHours ?? defaultWorkloadHours}
+                  required
+                  data-testid="certificate-policy-default-workload"
+                />
+              </Field>
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center gap-3">
             <SaveButton />

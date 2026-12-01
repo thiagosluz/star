@@ -61,7 +61,14 @@ const COLOR_FIELDS: { name: ThemeColorFieldKey; label: string; hint: string }[] 
 ];
 
 export function LandingThemeFields({ theme }: { theme: ThemeValues }) {
+  const themeSignature = JSON.stringify(theme);
+  const [syncedSignature, setSyncedSignature] = useState(themeSignature);
   const [values, setValues] = useState<ThemeValues>(theme);
+
+  if (themeSignature !== syncedSignature) {
+    setSyncedSignature(themeSignature);
+    setValues(theme);
+  }
 
   function set(name: keyof ThemeValues, value: string) {
     setValues((current) => ({ ...current, [name]: value }));

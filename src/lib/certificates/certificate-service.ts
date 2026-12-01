@@ -52,7 +52,11 @@ import {
   aggregateAttendanceByActivity,
   type AttendanceAggregateRow,
 } from '@/domain/certificates/attendance-aggregate';
-import type { PreviewPerson } from '@/domain/certificates/certificate-preview-rules';
+import {
+  computeContemplatedPreviewSummary,
+  type ContemplatedPreviewSummary,
+  type PreviewPerson,
+} from '@/domain/certificates/certificate-preview-rules';
 import {
   certificateBodyTemplate,
   contentValuesFrom,
@@ -171,6 +175,7 @@ interface SpeakerLinkRow {
 function baseFactsFrom(input: {
   attendances: readonly AttendanceRecord[];
   eventCheckedIn: boolean;
+  eventRegistered?: boolean;
   speakerLinks: readonly SpeakerLinkRow[];
   completedReviews: number;
   acceptedSubmissions: number;
@@ -181,6 +186,7 @@ function baseFactsFrom(input: {
   return {
     attendances: input.attendances,
     eventCheckedIn: input.eventCheckedIn,
+    eventRegistered: input.eventRegistered ?? false,
     miniCourseCount: input.miniCourseCount,
     isSpeaker: input.speakerLinks.length > 0,
     speakerWorkload:
@@ -303,14 +309,22 @@ async function loadFacts(
     }),
   ]);
 
+  const policy = readCertificatePolicy(event?.settings).policy;
+  const eventRegistered = Boolean(
+    registration && (registration.status === 'CONFIRMED' || registration.status === 'ATTENDED'),
+  );
+
   return {
     facts: {
       kind: 'ATTENDANCE',
       ...baseFactsFrom({
         // Uma linha por pessoa × atividade — a soma das visitas com o teto da
         // atividade. `computeWorkload` segue recebendo uma entrada por par.
-        attendances: aggregateAttendanceByActivity(attendances),
+        attendances: aggregateAttendanceByActivity(attendances, {
+          requireCheckOut: policy.requireCheckOut,
+        }),
         eventCheckedIn: Boolean(registration?.checkedInAt),
+        eventRegistered,
         speakerLinks: speaker,
         completedReviews: reviews,
         acceptedSubmissions: accepted,
@@ -319,7 +333,7 @@ async function loadFacts(
         now,
       }),
     },
-    policy: readCertificatePolicy(event?.settings).policy,
+    policy,
   };
 }
 
@@ -420,7 +434,7 @@ interface EventFactsProjection {
   eventFinished: boolean;
   miniCourseCount: number;
   /**
-   * A política de presença do evento (FASE 86 · fatia 5), lida do `settings` que
+   * A política de presença do evento (FASE 86 · fatia 5 · FASE 149), lida do `settings` que
    * a MESMA consulta do evento já trazia. Não é consulta nova: entra no `select`
    * de `eventFacts` e a régua das SEIS chamadas Prisma da projeção não muda.
    */
@@ -429,6 +443,8 @@ interface EventFactsProjection {
   names: Map<string, string>;
   attendancesByUser: Map<string, AttendanceRecord[]>;
   checkedInUsers: Set<string>;
+  registeredUsers: Set<string>;
+  usersWithAttendance: Set<string>;
   speakersByUser: Map<string, SpeakerLinkRow[]>;
   reviewsByUser: Map<string, number>;
   acceptedByUser: Map<string, number>;
@@ -467,7 +483,7 @@ async function loadEventFacts(
      */
     tx.registration.findMany({
       where: { tenantId, eventId, activityId: null, deletedAt: null },
-      select: { userId: true, checkedInAt: true },
+      select: { userId: true, checkedInAt: true, status: true, user: { select: { name: true } } },
     }),
     tx.activitySpeaker.findMany({
       where: { tenantId, activity: { eventId }, userId: { not: null } },
@@ -530,10 +546,13 @@ async function loadEventFacts(
   ]);
   /** <!-- f85-projecao-fim --> */
 
+  const policy = readCertificatePolicy(eventFacts?.settings).policy;
   const candidateIds = new Set<string>();
   const names = new Map<string, string>();
   const attendancesByUser = new Map<string, AttendanceRecord[]>();
   const checkedInUsers = new Set<string>();
+  const registeredUsers = new Set<string>();
+  const usersWithAttendance = new Set<string>();
   const speakersByUser = new Map<string, SpeakerLinkRow[]>();
   const reviewsByUser = new Map<string, number>();
   const acceptedByUser = new Map<string, number>();
@@ -548,6 +567,7 @@ async function loadEventFacts(
 
   for (const row of attendances) {
     candidateIds.add(row.userId);
+    usersWithAttendance.add(row.userId);
     names.set(row.userId, row.user.name);
 
     const rows = attendanceRowsByUser.get(row.userId) ?? [];
@@ -556,11 +576,27 @@ async function loadEventFacts(
   }
 
   for (const [userId, rows] of attendanceRowsByUser) {
-    attendancesByUser.set(userId, aggregateAttendanceByActivity(rows));
+    attendancesByUser.set(
+      userId,
+      aggregateAttendanceByActivity(rows, { requireCheckOut: policy.requireCheckOut }),
+    );
   }
 
   for (const row of registrations) {
-    if (row.checkedInAt) checkedInUsers.add(row.userId);
+    if (row.checkedInAt) {
+      checkedInUsers.add(row.userId);
+      usersWithAttendance.add(row.userId);
+    }
+
+    if (row.status === 'CONFIRMED' || row.status === 'ATTENDED') {
+      registeredUsers.add(row.userId);
+      if (policy.mode === 'ALL_REGISTERED') {
+        candidateIds.add(row.userId);
+        if (!names.has(row.userId)) {
+          names.set(row.userId, row.user.name);
+        }
+      }
+    }
   }
 
   for (const row of speakers) {
@@ -615,11 +651,13 @@ async function loadEventFacts(
     eventFound: Boolean(eventFacts),
     eventFinished: eventFacts ? eventFacts.endsAt.getTime() <= now.getTime() : false,
     miniCourseCount: eventFacts?.activities.length ?? 0,
-    policy: readCertificatePolicy(eventFacts?.settings).policy,
+    policy,
     candidateIds: [...candidateIds],
     names,
     attendancesByUser,
     checkedInUsers,
+    registeredUsers,
+    usersWithAttendance,
     speakersByUser,
     reviewsByUser,
     acceptedByUser,
@@ -630,6 +668,10 @@ export interface EventCertificatePreview {
   /** Pessoas com direito a avaliação — a população que a emissão percorre. */
   scope: number;
   people: PreviewPerson[];
+  /** Funil visual de contemplados pela regra em vigor (FASE 149). */
+  contemplatedPreview: ContemplatedPreviewSummary;
+  /** Política aplicada nesta simulação. */
+  policy: CertificatePolicy;
 }
 
 /**
@@ -676,6 +718,7 @@ export async function previewEventCertificates(input: {
         const base = baseFactsFrom({
           attendances: facts.attendancesByUser.get(userId) ?? [],
           eventCheckedIn: facts.checkedInUsers.has(userId),
+          eventRegistered: facts.registeredUsers.has(userId),
           speakerLinks: facts.speakersByUser.get(userId) ?? [],
           completedReviews: facts.reviewsByUser.get(userId) ?? 0,
           acceptedSubmissions: facts.acceptedByUser.get(userId) ?? 0,
@@ -707,7 +750,25 @@ export async function previewEventCertificates(input: {
         (a, b) => a.name.localeCompare(b.name, 'pt-BR') || a.userId.localeCompare(b.userId),
       );
 
-      return { ok: true as const, preview: { scope: people.length, people } };
+      const contemplated = people.filter((person) =>
+        person.verdicts.some((verdict) => verdict.eligible),
+      ).length;
+
+      const contemplatedPreview = computeContemplatedPreviewSummary({
+        totalRegistered: facts.registeredUsers.size,
+        withAttendance: facts.usersWithAttendance.size,
+        contemplated,
+      });
+
+      return {
+        ok: true as const,
+        preview: {
+          scope: people.length,
+          people,
+          contemplatedPreview,
+          policy: facts.policy,
+        },
+      };
     });
   } catch (error) {
     logger.error(`[certificates] falha ao simular a emissão em lote: ${errorMessage(error)}`);
@@ -731,6 +792,15 @@ export interface RequestCertificateInput {
   /** Quem pediu (para auditoria). `null` em emissão automática por evento. */
   actorId?: string | null;
   now?: Date;
+  /**
+   * Sobreposição de elegibilidade e carga horária exclusiva do lote de Equipe e
+   * Papéis Acadêmicos (FASE 150 · ADR-549). Nunca preenchida por autoatendimento
+   * de participante — somente após verificação de papel pela equipe autorizada.
+   */
+  roleWorkloadOverride?: {
+    workload: WorkloadResult;
+    reason: string;
+  };
 }
 
 export interface RequestCertificateOutput {
@@ -794,13 +864,19 @@ export async function requestCertificate(
        */
       const { facts, policy } = await loadFacts(tx, { ...input, now });
 
-      const verdict = evaluateEligibility(
-        {
-          ...facts,
-          kind: input.kind,
-        },
-        policy,
-      );
+      const verdict = input.roleWorkloadOverride
+        ? {
+            eligible: true,
+            reason: input.roleWorkloadOverride.reason,
+            workload: input.roleWorkloadOverride.workload,
+          }
+        : evaluateEligibility(
+            {
+              ...facts,
+              kind: input.kind,
+            },
+            policy,
+          );
 
       if (!verdict.eligible) {
         return {
@@ -823,12 +899,14 @@ export async function requestCertificate(
 
       /**
        * Carga horária:
-       *   • MINI_COURSE → só os minicursos;
-       *   • SPEAKER     → carga das atividades efetivamente ministradas (FASE 25);
-       *   • demais      → tudo o que foi cumprido no evento.
+       *   • roleWorkloadOverride → carga definida pelo lote de equipe/papéis (FASE 150);
+       *   • MINI_COURSE          → só os minicursos;
+       *   • SPEAKER              → carga das atividades efetivamente ministradas (FASE 25);
+       *   • demais               → tudo o que foi cumprido no evento.
        */
-      const workload =
-        input.kind === 'SPEAKER' && facts.speakerWorkload
+      const workload = input.roleWorkloadOverride
+        ? input.roleWorkloadOverride.workload
+        : input.kind === 'SPEAKER' && facts.speakerWorkload
           ? facts.speakerWorkload
           : verdict.workload;
 
@@ -1435,7 +1513,7 @@ export async function requestEventCertificates(input: {
 }): Promise<CertificateResult<BatchIssueOutput>> {
   try {
     const candidates = await withTenant(input.tenantId, async (tx) => {
-      const [attendances, speakers, reviewers, authors] = await Promise.all([
+      const [attendances, speakers, reviewers, authors, eventRow, registrations] = await Promise.all([
         tx.attendance.findMany({
           where: { tenantId: input.tenantId, eventId: input.eventId },
           select: { userId: true },
@@ -1456,7 +1534,24 @@ export async function requestEventCertificates(input: {
           select: { userId: true },
           distinct: ['userId'],
         }),
+        tx.event.findFirst({
+          where: { id: input.eventId, tenantId: input.tenantId },
+          select: { settings: true },
+        }),
+        tx.registration.findMany({
+          where: {
+            tenantId: input.tenantId,
+            eventId: input.eventId,
+            activityId: null,
+            status: { in: ['CONFIRMED', 'ATTENDED'] },
+            deletedAt: null,
+          },
+          select: { userId: true },
+          distinct: ['userId'],
+        }),
       ]);
+
+      const policy = readCertificatePolicy(eventRow?.settings).policy;
 
       return [
         ...new Set([
@@ -1464,6 +1559,7 @@ export async function requestEventCertificates(input: {
           ...speakers.map((row) => row.userId).filter((id): id is string => Boolean(id)),
           ...reviewers.map((row) => row.reviewerId),
           ...authors.map((row) => row.userId).filter((id): id is string => Boolean(id)),
+          ...(policy.mode === 'ALL_REGISTERED' ? registrations.map((row) => row.userId) : []),
         ]),
       ];
     });

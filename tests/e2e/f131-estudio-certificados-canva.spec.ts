@@ -92,10 +92,15 @@ test.describe('FASE 131 — Estúdio Visual de Certificados (Estilo Canva)', () 
       `/t/${tenantSlug}/administracao/eventos/${eventId}/certificados/modelos?novo=classico-institucional`,
     );
 
+    // FASE 148: ?novo= redireciona para a Etapa 1 (/novo?preset=...), que cria o modelo e abre o estúdio.
+    await expect(page.getByTestId('template-create-step')).toBeVisible({ timeout: 20_000 });
+    await page.getByTestId('template-create-step-submit').click();
+
     await expect(page.getByTestId('studio-toolbar')).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId('studio-inspector')).toBeVisible();
 
     const initialCount = await page.locator('[data-testid^="stage-element-"]').count();
+    await page.getByTestId('studio-add-menu-trigger').click();
     await page.getByTestId('studio-add-signature').click();
     await expect(page.locator('[data-testid^="stage-element-"]')).toHaveCount(initialCount + 1);
 

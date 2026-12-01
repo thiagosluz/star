@@ -8,7 +8,11 @@ import type { CertificateTemplateActionState } from '@/app/actions/certificate-a
 import { MAX_LAYOUT_ELEMENTS } from '@/domain/certificates/certificate-layout-rules';
 import { useIsInteractive } from '@/hooks/use-is-interactive';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
-import { BackgroundAssetPanel } from '@/components/admin/certificate-template/background-asset-panel';
+import {
+  BACKGROUND_CLEAR_FORM_ID,
+  BACKGROUND_UPLOAD_FORM_ID,
+  BackgroundAssetPanel,
+} from '@/components/admin/certificate-template/background-asset-panel';
 import { TemplateElementsFieldset } from '@/components/admin/certificate-template/elements-fieldset';
 import { TemplateIdentityBar } from '@/components/admin/certificate-template/template-identity-bar';
 import { TemplateWorkbench } from '@/components/admin/certificate-template/template-workbench';
@@ -61,9 +65,9 @@ export interface TemplateEditorProps {
 }
 
 /**
- * Orquestrador do editor visual do certificado: sincroniza o estado do formulário
- * com a bancada (`TemplateWorkbench`), a tabela (`TemplateElementsFieldset`) e a arte
- * de fundo (`BackgroundAssetPanel`), preservando a submissão completa sem JS.
+ * Orquestrador do estúdio visual do certificado (FASE 148 · ADR-547):
+ * botão único de salvar no topo, Arte de fundo logo abaixo da barra de blocos
+ * (via `<form>` irmão HTML5) e Atualizar prévia no cabeçalho do Palco ao vivo.
  */
 export function CertificateTemplateEditor({
   tenantSlug,
@@ -114,6 +118,21 @@ export function CertificateTemplateEditor({
 
   return (
     <div className="space-y-6" data-testid="template-editor">
+      {model.templateId ? (
+        <>
+          <form id={BACKGROUND_UPLOAD_FORM_ID} action={uploadFormAction} encType="multipart/form-data" className="hidden">
+            <input type="hidden" name="tenantSlug" value={tenantSlug} />
+            <input type="hidden" name="templateId" value={model.templateId} />
+            <input type="hidden" name="eventId" value={model.eventId} />
+          </form>
+          <form id={BACKGROUND_CLEAR_FORM_ID} action={clearFormAction} className="hidden">
+            <input type="hidden" name="tenantSlug" value={tenantSlug} />
+            <input type="hidden" name="templateId" value={model.templateId} />
+            <input type="hidden" name="eventId" value={model.eventId} />
+          </form>
+        </>
+      ) : null}
+
       {model.backgroundNotice ? (
         <p className="rounded-md border border-warning bg-warning-soft p-3 text-xs text-warning-strong" data-testid="background-notice">
           {model.backgroundNotice}
@@ -141,7 +160,7 @@ export function CertificateTemplateEditor({
         </p>
       ) : null}
 
-      <form action={saveFormAction} className="space-y-6" data-testid="template-form">
+      <form id="template-form" action={saveFormAction} className="space-y-6" data-testid="template-form">
         <input type="hidden" name="tenantSlug" value={tenantSlug} />
         {model.templateId ? <input type="hidden" name="templateId" value={model.templateId} /> : null}
 
@@ -152,7 +171,7 @@ export function CertificateTemplateEditor({
           submitSlot={
             <SubmitButton
               label={model.templateId ? 'Salvar alterações' : 'Criar e salvar modelo'}
-              testId="template-submit-top"
+              testId="template-submit"
             />
           }
         />
@@ -177,6 +196,24 @@ export function CertificateTemplateEditor({
           onRemoveSelected={() => selected !== null && removeElement(selected)}
           onUndo={studio.undo}
           onRedo={studio.redo}
+          backgroundSlot={
+            <BackgroundAssetPanel
+              model={model}
+              uploadState={uploadState}
+              clearState={clearState}
+            />
+          }
+          refreshPreviewSlot={
+            <button
+              type="submit"
+              form="template-form"
+              formAction={previewFormAction}
+              data-testid="template-preview-submit"
+              className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-border bg-card px-2.5 text-xs font-medium text-foreground transition hover:bg-surface-low"
+            >
+              <RotateCcw className="size-3.5" aria-hidden /> Atualizar prévia
+            </button>
+          }
         />
 
         <TemplateElementsFieldset
@@ -191,28 +228,7 @@ export function CertificateTemplateEditor({
           onAddElement={addElement}
           onRemoveSelected={() => selected !== null && removeElement(selected)}
         />
-
-        <div className="flex flex-wrap items-center gap-3">
-          <SubmitButton label={model.templateId ? 'Salvar modelo' : 'Criar e salvar modelo'} testId="template-submit" />
-          <button
-            type="submit"
-            formAction={previewFormAction}
-            data-testid="template-preview-submit"
-            className="inline-flex items-center gap-2 rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-accent"
-          >
-            <RotateCcw className="size-4" aria-hidden /> Atualizar prévia
-          </button>
-        </div>
       </form>
-
-      <BackgroundAssetPanel
-        tenantSlug={tenantSlug}
-        model={model}
-        uploadFormAction={uploadFormAction}
-        clearFormAction={clearFormAction}
-        uploadState={uploadState}
-        clearState={clearState}
-      />
     </div>
   );
 }

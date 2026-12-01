@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { FileBadge } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
@@ -73,6 +73,10 @@ export default async function EventCertificateTemplatesPage({
     event: { id: event.id, title: event.title },
     query,
   });
+
+  if (data.legacyRedirect) {
+    redirect(data.legacyRedirect);
+  }
 
   /**
    * A emissão é a tela irmã — o link de volta é a MATERIALIZAÇÃO do caminho

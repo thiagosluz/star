@@ -311,10 +311,12 @@ test.describe('a política de presença na tela do evento', () => {
     const settings = await lerSettings(tenant.id, event.id);
 
     expect(settings.certificatePolicy).toEqual({
+      mode: 'FREQUENCY',
       minRatio: 0.9,
       minMinutes: 30,
       requireCheckOut: true,
       aggregateBy: 'ACTIVITY',
+      defaultWorkloadMinutes: 60,
     });
     expect(settings.chaveDeOutraFase).toEqual({ intacta: true });
   });

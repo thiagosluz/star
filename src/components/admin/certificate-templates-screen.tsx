@@ -16,7 +16,14 @@ import {
   type CertificateLayout,
   type CertificatePreviewVariant,
 } from '@/domain/certificates/certificate-layout-rules';
+import {
+  buildTemplateCreateHref,
+  buildTemplateEditHref,
+  resolveLegacyTemplateQueryRedirect,
+} from '@/domain/certificates/certificate-studio-rules';
+import { pluralPt } from '@/domain/shared/text-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import type { PresetOptionView } from '@/components/admin/certificate-template-create-step';
 import { resolveUuidQueryFilter } from '@/domain/validation/query-filter-rules';
 import {
   getCertificateTemplate,
@@ -40,10 +47,65 @@ import {
   uploadTemplateBackgroundAction,
 } from '@/app/actions/certificate-actions';
 
-const KIND_OPTIONS = CERTIFICATE_KINDS.map((kind: CertificateKind) => ({
+export const CERTIFICATE_TEMPLATE_KIND_OPTIONS = CERTIFICATE_KINDS.map((kind: CertificateKind) => ({
   value: kind,
   label: CERTIFICATE_KIND_LABELS[kind],
 }));
+
+const KIND_OPTIONS = CERTIFICATE_TEMPLATE_KIND_OPTIONS;
+
+/** Monta a lista de presets com miniaturas SVG para a Etapa 1 (`/novo`). */
+export function buildPresetOptionsForCreateStep(): PresetOptionView[] {
+  return CERTIFICATE_TEMPLATE_PRESETS.map((item) => ({
+    id: item.id,
+    name: item.name,
+    description: item.description,
+    defaultPage: item.layout.page,
+    thumbSvg: renderPreview({
+      layout: item.layout,
+      backgroundBytes: null,
+      variant: 'FULL',
+    }),
+  }));
+}
+
+/** Carrega um modelo salvo no escopo para a Etapa 2 (`/[templateId]/editar`). */
+export async function loadCertificateTemplateEditorModel(input: {
+  tenantId: string;
+  templateId: string;
+  eventId: string | null;
+}): Promise<{ name: string; editorModel: EditorModel } | null> {
+  const editing = await getCertificateTemplate(input.tenantId, input.templateId, {
+    eventId: input.eventId,
+  });
+  if (!editing) return null;
+
+  const backgroundBytes = editing.layout.background
+    ? await readTemplateBackground(editing.layout).catch(() => null)
+    : null;
+  const backgroundHref = backgroundBytes
+    ? `data:image/jpeg;base64,${backgroundBytes.toString('base64')}`
+    : null;
+
+  return {
+    name: editing.name,
+    editorModel: {
+      templateId: editing.id,
+      name: editing.name,
+      eventId: input.eventId ?? '',
+      kind: editing.kind ?? '',
+      page: editing.layout.page,
+      backgroundHref,
+      backgroundNotice: editing.layout.background
+        ? backgroundFitNotice(editing.layout.background, editing.layout.page)
+        : null,
+      backgroundBytes: editing.backgroundBytes,
+      previewSvg: renderPreview({ layout: editing.layout, backgroundBytes, variant: 'FULL' }),
+      previewWorstSvg: renderPreview({ layout: editing.layout, backgroundBytes, variant: 'WORST_CASE' }),
+      elements: toEditorElements(editing.layout),
+    },
+  };
+}
 
 function formatBytes(bytes: number): string {
   if (bytes <= 0) return '0 KB';
@@ -101,6 +163,8 @@ export interface CertificateTemplatesScreenData {
   presetName: string | null;
   editorModel: EditorModel | null;
   salvo: boolean;
+  /** Redirecionamento de compatibilidade para links antigos `?modelo=` / `?novo=`. */
+  legacyRedirect: string | null;
 }
 
 /**
@@ -213,6 +277,13 @@ export async function loadCertificateTemplatesScreen(input: {
     };
   }
 
+  const legacyRedirect = resolveLegacyTemplateQueryRedirect({
+    basePath,
+    validTemplateId: editing?.id ?? null,
+    validPresetId: preset?.id ?? null,
+    saved: query.salvo === '1',
+  });
+
   return {
     tenantSlug,
     event,
@@ -226,6 +297,7 @@ export async function loadCertificateTemplatesScreen(input: {
     presetName: preset?.name ?? null,
     editorModel,
     salvo: query.salvo === '1',
+    legacyRedirect,
   };
 }
 
@@ -286,52 +358,7 @@ export function CertificateTemplatesScreen({ data }: { data: CertificateTemplate
         )}
       </section>
 
-      {/* ── Herdados da instituição (somente leitura) ────────────────────────── */}
-      {event ? (
-        <section className="space-y-4" aria-labelledby="herdados">
-          <SectionHeading
-            title="Herdados da instituição"
-            description="Os modelos padrão que ainda valem para algum tipo deste evento, porque nenhum modelo do evento os substitui. Eles são editados na tela dos modelos padrão."
-          />
-
-          {inherited.length === 0 ? (
-            <p
-              className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground"
-              data-testid="inherited-empty"
-            >
-              {data.institutionalCount === 0
-                ? 'A instituição não tem modelos padrão. Sem modelo do evento, o certificado sai no desenho do sistema.'
-                : 'Todos os modelos padrão da instituição já foram substituídos por modelos deste evento.'}
-            </p>
-          ) : (
-            <ul className="grid gap-3 md:grid-cols-2" data-testid="inherited-template-list">
-              {inherited.map((template) => (
-                <li key={template.id}>
-                  <TemplateCard
-                    template={template}
-                    tenantSlug={tenantSlug}
-                    basePath={basePath}
-                    eventId={event.id}
-                    badge="Herdado"
-                    editable={false}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <Link
-            href={tenantPath(tenantSlug, '/administracao/certificados/modelos')}
-            className="inline-flex w-fit items-center gap-1.5 text-sm font-medium underline underline-offset-4"
-            data-testid="institution-models-link"
-          >
-            <FileBadge className="size-3.5" aria-hidden />
-            Ver e editar os modelos padrão da instituição
-          </Link>
-        </section>
-      ) : null}
-
-      {/* ── Modelos prontos ───────────────────────────────────────────────────── */}
+      {/* ── Modelos prontos (vem logo após os modelos do evento — FASE 148) ──── */}
       <section className="space-y-4" aria-labelledby="prontos">
         <SectionHeading
           title="Começar de um modelo pronto"
@@ -369,7 +396,7 @@ export function CertificateTemplatesScreen({ data }: { data: CertificateTemplate
                     </div>
 
                     <Link
-                      href={`${basePath}?novo=${item.id}#editor`}
+                      href={buildTemplateCreateHref(basePath, item.id)}
                       className="inline-flex w-fit items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
                       data-testid={`preset-use-${item.id}`}
                     >
@@ -382,6 +409,62 @@ export function CertificateTemplatesScreen({ data }: { data: CertificateTemplate
           })}
         </ul>
       </section>
+
+      {/* ── Herdados da instituição (por último na hierarquia — FASE 148) ─────── */}
+      {event ? (
+        <section className="space-y-4" aria-labelledby="herdados">
+          <SectionHeading
+            title="Herdados da instituição"
+            description="Modelos padrão usados como fallback quando não há modelo próprio do evento."
+          />
+
+          {inherited.length === 0 ? (
+            <div
+              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 text-xs text-muted-foreground"
+              data-testid="inherited-empty"
+            >
+              <span>
+                {data.institutionalCount === 0
+                  ? 'A instituição não tem modelos padrão. Sem modelo do evento, o certificado sai no desenho do sistema.'
+                  : 'Todos os modelos padrão da instituição já foram substituídos por modelos deste evento.'}
+              </span>
+              <Link
+                href={tenantPath(tenantSlug, '/administracao/certificados/modelos')}
+                className="inline-flex shrink-0 items-center gap-1.5 font-medium text-foreground underline underline-offset-4"
+                data-testid="institution-models-link"
+              >
+                <FileBadge className="size-3.5" aria-hidden />
+                Ver e editar os modelos padrão da instituição
+              </Link>
+            </div>
+          ) : (
+            <>
+              <ul className="grid gap-3 md:grid-cols-2" data-testid="inherited-template-list">
+                {inherited.map((template) => (
+                  <li key={template.id}>
+                    <TemplateCard
+                      template={template}
+                      tenantSlug={tenantSlug}
+                      basePath={basePath}
+                      eventId={event.id}
+                      badge="Herdado"
+                      editable={false}
+                    />
+                  </li>
+                ))}
+              </ul>
+              <Link
+                href={tenantPath(tenantSlug, '/administracao/certificados/modelos')}
+                className="inline-flex w-fit items-center gap-1.5 text-sm font-medium underline underline-offset-4"
+                data-testid="institution-models-link"
+              >
+                <FileBadge className="size-3.5" aria-hidden />
+                Ver e editar os modelos padrão da instituição
+              </Link>
+            </>
+          )}
+        </section>
+      ) : null}
 
       {/* ── Editor ───────────────────────────────────────────────────────────── */}
       {data.editorModel ? (
@@ -474,7 +557,8 @@ function TemplateCard({
         </div>
 
         <p className="text-xs text-muted-foreground">
-          {CERTIFICATE_PAGE_FORMAT_LABELS[template.page]} · {template.elementCount} elemento(s)
+          {CERTIFICATE_PAGE_FORMAT_LABELS[template.page]} ·{' '}
+          {pluralPt(template.elementCount, 'elemento', 'elementos')}
         </p>
 
         {template.backgroundNotice ? (
@@ -484,11 +568,11 @@ function TemplateCard({
         {editable ? (
           <div className="flex flex-wrap items-center gap-2">
             <Link
-              href={`${basePath}?modelo=${template.id}`}
+              href={buildTemplateEditHref(basePath, template.id)}
               className="rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-accent"
               data-testid={`template-edit-${template.id}`}
             >
-              Editar modelo
+              Abrir estúdio
             </Link>
 
             <form action={deleteCertificateTemplateFormAction}>

@@ -6,6 +6,43 @@ import {
   type CertificateKind,
 } from '@/domain/certificates/certificate-rules';
 import type { EventTemplateKindInfo } from '@/lib/certificates/certificate-template-service';
+import { Badge, type BadgeTone } from '@/components/ui';
+
+function sourceBadgeFor(resolution: EventTemplateKindInfo): {
+  tone: BadgeTone;
+  label: string;
+  cardClass: string;
+} {
+  if (resolution.state === 'INVALID') {
+    return {
+      tone: 'warning',
+      label: 'Modelo inválido',
+      cardClass: 'border-warning/60 bg-warning-soft/20',
+    };
+  }
+
+  if (resolution.state === 'TEMPLATE') {
+    if (resolution.target === 'EVENT') {
+      return {
+        tone: 'primary',
+        label: 'Do evento',
+        cardClass: 'border-brand/40 bg-primary-soft/30',
+      };
+    }
+
+    return {
+      tone: 'info',
+      label: 'Da instituição',
+      cardClass: 'border-secondary-strong/30 bg-secondary/20',
+    };
+  }
+
+  return {
+    tone: 'neutral',
+    label: 'Padrão do sistema',
+    cardClass: 'border-border bg-background/40',
+  };
+}
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -71,50 +108,71 @@ export function EventTemplateSummary({
       </div>
 
       <ul className="grid gap-2 sm:grid-cols-2" data-testid="event-template-list">
-        {resolutions.map((resolution) => (
-          <li
-            key={resolution.kind}
-            className="rounded-md border border-border p-3 text-sm"
-            data-testid={`event-template-${resolution.kind}`}
-            data-state={resolution.state}
-          >
-            <p className="font-medium">{CERTIFICATE_KIND_LABELS[resolution.kind as CertificateKind]}</p>
+        {resolutions.map((resolution) => {
+          const sourceBadge = sourceBadgeFor(resolution);
 
-            {resolution.state === 'TEMPLATE' ? (
-              <p className="text-xs text-muted-foreground" data-testid={`event-template-name-${resolution.kind}`}>
-                {resolution.templateName} —{' '}
-                {resolution.target === 'EVENT' ? 'modelo do evento' : 'modelo padrão da instituição'}
-              </p>
-            ) : null}
+          return (
+            <li
+              key={resolution.kind}
+              className={`rounded-md border p-3 text-sm ${sourceBadge.cardClass}`}
+              data-testid={`event-template-${resolution.kind}`}
+              data-state={resolution.state}
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <p className="font-medium">
+                  {CERTIFICATE_KIND_LABELS[resolution.kind as CertificateKind]}
+                </p>
+                <Badge
+                  tone={sourceBadge.tone}
+                  size="sm"
+                  data-testid={`event-template-badge-${resolution.kind}`}
+                >
+                  {sourceBadge.label}
+                </Badge>
+              </div>
 
-            {resolution.state === 'DEFAULT' ? (
-              <p className="text-xs text-muted-foreground" data-testid={`event-template-name-${resolution.kind}`}>
-                Desenho padrão do sistema — nenhum modelo configurado.
-              </p>
-            ) : null}
+              {resolution.state === 'TEMPLATE' ? (
+                <p
+                  className="mt-1 text-xs text-muted-foreground"
+                  data-testid={`event-template-name-${resolution.kind}`}
+                >
+                  {resolution.templateName} —{' '}
+                  {resolution.target === 'EVENT' ? 'modelo do evento' : 'modelo padrão da instituição'}
+                </p>
+              ) : null}
 
-            {resolution.state === 'INVALID' ? (
-              <p
-                role="alert"
-                className="mt-1 flex items-start gap-1.5 rounded-sm border border-warning bg-warning-soft p-2 text-xs text-warning-strong"
-                data-testid={`event-template-invalid-${resolution.kind}`}
-              >
-                <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-                <span>
-                  Modelo inválido (“{resolution.templateName}”, layout ilegível) → usando o desenho padrão.
-                  {' '}
-                  {canManage ? (
-                    <Link href={modelsHref} className="font-medium underline underline-offset-2">
-                      Corrija o modelo.
-                    </Link>
-                  ) : (
-                    'Peça a quem administra a instituição para corrigir o modelo.'
-                  )}
-                </span>
-              </p>
-            ) : null}
-          </li>
-        ))}
+              {resolution.state === 'DEFAULT' ? (
+                <p
+                  className="mt-1 text-xs text-muted-foreground"
+                  data-testid={`event-template-name-${resolution.kind}`}
+                >
+                  Desenho padrão do sistema — nenhum modelo configurado.
+                </p>
+              ) : null}
+
+              {resolution.state === 'INVALID' ? (
+                <p
+                  role="alert"
+                  className="mt-2 flex items-start gap-1.5 rounded-sm border border-warning bg-warning-soft p-2 text-xs text-warning-strong"
+                  data-testid={`event-template-invalid-${resolution.kind}`}
+                >
+                  <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                  <span>
+                    Modelo inválido (“{resolution.templateName}”, layout ilegível) → usando o desenho padrão.
+                    {' '}
+                    {canManage ? (
+                      <Link href={modelsHref} className="font-medium underline underline-offset-2">
+                        Corrija o modelo.
+                      </Link>
+                    ) : (
+                      'Peça a quem administra a instituição para corrigir o modelo.'
+                    )}
+                  </span>
+                </p>
+              ) : null}
+            </li>
+          );
+        })}
       </ul>
 
       {!canManage ? (

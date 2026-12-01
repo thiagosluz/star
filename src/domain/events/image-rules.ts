@@ -110,6 +110,77 @@ export const ASSET_TARGET_LABELS: Record<ImageTarget, string> = {
   TENANT_LOGO: 'Logotipo da instituição',
 };
 
+export interface RecommendedImageSpec {
+  width: number;
+  height: number;
+  aspectRatio: number;
+  ratioLabel: string;
+  hint: string;
+}
+
+/**
+ * Dimensões e proporções recomendadas por finalidade — fonte única para as dicas
+ * da interface e para a ferramenta de recorte pré-upload.
+ */
+export const ASSET_RECOMMENDED_DIMENSIONS: Record<ImageTarget, RecommendedImageSpec> = {
+  COVER: {
+    width: 1600,
+    height: 900,
+    aspectRatio: 16 / 9,
+    ratioLabel: '16:9',
+    hint: 'Recomendado: 1600 × 900 px (proporção 16:9, horizontal)',
+  },
+  LOGO: {
+    width: 512,
+    height: 512,
+    aspectRatio: 1,
+    ratioLabel: '1:1',
+    hint: 'Recomendado: 512 × 512 px (proporção 1:1, quadrado)',
+  },
+  SPONSOR_LOGO: {
+    width: 600,
+    height: 300,
+    aspectRatio: 2,
+    ratioLabel: '2:1',
+    hint: 'Recomendado: 600 × 300 px (proporção 2:1, horizontal)',
+  },
+  GALLERY: {
+    width: 1200,
+    height: 800,
+    aspectRatio: 3 / 2,
+    ratioLabel: '3:2',
+    hint: 'Recomendado: 1200 × 800 px (proporção 3:2)',
+  },
+  SPEAKER_AVATAR: {
+    width: 512,
+    height: 512,
+    aspectRatio: 1,
+    ratioLabel: '1:1',
+    hint: 'Recomendado: 512 × 512 px (proporção 1:1, quadrado)',
+  },
+  USER_AVATAR: {
+    width: 512,
+    height: 512,
+    aspectRatio: 1,
+    ratioLabel: '1:1',
+    hint: 'Recomendado: 512 × 512 px (proporção 1:1, quadrado)',
+  },
+  TENANT_COVER: {
+    width: 1600,
+    height: 900,
+    aspectRatio: 16 / 9,
+    ratioLabel: '16:9',
+    hint: 'Recomendado: 1600 × 900 px (proporção 16:9, horizontal)',
+  },
+  TENANT_LOGO: {
+    width: 512,
+    height: 512,
+    aspectRatio: 1,
+    ratioLabel: '1:1',
+    hint: 'Recomendado: 512 × 512 px (proporção 1:1, quadrado)',
+  },
+};
+
 /**
  * Limite por finalidade, em bytes.
  *

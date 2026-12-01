@@ -92,10 +92,12 @@ describe('readCertificatePolicy() — o padrão e o válido', () => {
 
       expect(read.problems).toEqual([]);
       expect(read.policy).toEqual({
+        mode: 'FREQUENCY',
         minRatio: 0.75,
         minMinutes: 30,
         requireCheckOut: true,
         aggregateBy: 'ACTIVITY',
+        defaultWorkloadMinutes: 60,
       });
     }
   });
@@ -116,10 +118,12 @@ describe('readCertificatePolicy() — o padrão e o válido', () => {
 
     expect(read.problems).toEqual([]);
     expect(read.policy).toEqual({
+      mode: 'FREQUENCY',
       minRatio: 0.9,
       minMinutes: 60,
       requireCheckOut: true,
       aggregateBy: 'ACTIVITY',
+      defaultWorkloadMinutes: 60,
     });
     // O leitor é PURO: o JSON do evento continua exatamente como estava.
     expect(settings.registrationRequiresMembership).toBe(true);
@@ -151,10 +155,12 @@ describe('readCertificatePolicy() — o padrão e o válido', () => {
 
     expect(read.problems).toEqual([]);
     expect(read.policy).toEqual({
+      mode: 'FREQUENCY',
       minRatio: 0.9,
       minMinutes: 30,
       requireCheckOut: true,
       aggregateBy: 'ACTIVITY',
+      defaultWorkloadMinutes: 60,
     });
   });
 
@@ -216,13 +222,11 @@ describe('readCertificatePolicy() — cada recusa, com o motivo', () => {
     expect(read.problems[0]).toContain('número inteiro');
   });
 
-  it('requireCheckOut: false é RECUSADO — o check-out é a prova da saída', () => {
+  it('requireCheckOut: false passou a ser aceito na FASE 149 (ADR-548 — apenas check-in)', () => {
     const read = readCertificatePolicy({ certificatePolicy: { requireCheckOut: false } });
 
-    expect(read.policy.requireCheckOut).toBe(true);
-    expect(read.problems).toHaveLength(1);
-    expect(read.problems[0]).toContain('requireCheckOut = false');
-    expect(read.problems[0]).toContain('check-out');
+    expect(read.policy.requireCheckOut).toBe(false);
+    expect(read.problems).toEqual([]);
   });
 
   it('requireCheckOut que não é booleano é RECUSADO', () => {
@@ -232,7 +236,7 @@ describe('readCertificatePolicy() — cada recusa, com o motivo', () => {
     expect(read.problems[0]).toContain('deveria ser um booleano');
   });
 
-  it('aggregateBy diferente de ACTIVITY é RECUSADO (a LINHA era a dívida E92)', () => {
+  it('aggregateBy diferente de ACTIVITY/EVENT é RECUSADO (a LINHA era a dívida E92)', () => {
     const read = readCertificatePolicy({ certificatePolicy: { aggregateBy: 'ROW' } });
 
     expect(read.policy.aggregateBy).toBe('ACTIVITY');
@@ -243,7 +247,7 @@ describe('readCertificatePolicy() — cada recusa, com o motivo', () => {
 
   it('vários campos inválidos produzem UM problema por campo, e cada um cai no padrão', () => {
     const read = readCertificatePolicy({
-      certificatePolicy: { minRatio: 0, minMinutes: 0, requireCheckOut: false, aggregateBy: 'ROW' },
+      certificatePolicy: { minRatio: 0, minMinutes: 0, requireCheckOut: 'nao', aggregateBy: 'ROW' },
     });
 
     expect(read.problems).toHaveLength(4);

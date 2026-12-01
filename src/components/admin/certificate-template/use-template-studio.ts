@@ -63,7 +63,18 @@ export function useTemplateStudio(initialElements: EditorElement[], page: Certif
       setHistory((prev) => {
         if (prev.present.length >= MAX_LAYOUT_ELEMENTS) return prev;
         const created = block.build(page, prev.present.length);
-        const next = [...prev.present, created];
+        const [maxW, maxH] = page === 'A4_PORTRAIT' ? [210, 297] : [297, 210];
+        let xMm = created.xMm;
+        let yMm = created.yMm;
+        // Desloca levemente em cascata se já existir bloco na mesma posição.
+        while (
+          prev.present.some((el) => Math.abs(el.xMm - xMm) < 4 && Math.abs(el.yMm - yMm) < 4) &&
+          yMm + created.heightMm + 8 <= maxH
+        ) {
+          yMm = Math.round((yMm + 8) * 10) / 10;
+          xMm = Math.min(Math.round((xMm + 4) * 10) / 10, Math.max(0, maxW - created.widthMm));
+        }
+        const next = [...prev.present, { ...created, xMm, yMm }];
         setSelected(next.length - 1);
         return pushStudioHistory(prev, next);
       });

@@ -16,15 +16,19 @@ import {
 } from '@/domain/certificates/certificate-preview-rules';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
 import { previewEventCertificates } from '@/lib/certificates/certificate-service';
+import { loadEventRoleCertificateOverview } from '@/lib/certificates/role-certificate-service';
 import { resolveEventTemplateKinds } from '@/lib/certificates/certificate-template-service';
 import { certificateDurationSample, certificateQueueStats } from '@/lib/certificates/queue';
 import { IssueBatchPanel } from '@/components/certificates/issue-panel';
 import { CertificatePolicyPanel } from '@/components/certificates/certificate-policy-panel';
+import { ContemplatedPreviewChart } from '@/components/certificates/contemplated-preview-chart';
+import { RoleCertificatesBatchPanel } from '@/components/certificates/role-certificates-batch-panel';
 import { EventTemplateSummary } from '@/components/certificates/event-template-summary';
 import { PageHeader, Skeleton } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import {
   issueEventCertificatesAction,
+  issueEventRoleCertificatesAction,
   saveCertificatePolicyAction,
 } from '@/app/actions/certificate-actions';
 
@@ -285,8 +289,9 @@ async function EventCertificatesIssueSection({
   event: { id: string; title: string };
   kinds: { value: string; label: string }[];
 }) {
-  const [previewResult, queue, durationSample] = await Promise.all([
+  const [previewResult, roleOverviewResult, queue, durationSample] = await Promise.all([
     previewEventCertificates({ tenantId, eventId: event.id, kinds: DEFAULT_BATCH_KINDS }),
+    loadEventRoleCertificateOverview({ tenantId, eventId: event.id }),
     certificateQueueStats(),
     certificateDurationSample(),
   ]);
@@ -306,16 +311,34 @@ async function EventCertificatesIssueSection({
     : null;
 
   return (
-    <IssueBatchPanel
-      tenantSlug={tenantSlug}
-      event={event}
-      kinds={kinds}
-      action={issueEventCertificatesAction}
-      simulation={simulation}
-      simulationProblem={previewResult.ok ? null : previewResult.message}
-      estimate={estimate}
-      queue={queue}
-    />
+    <div className="space-y-6">
+      {previewResult.ok ? (
+        <ContemplatedPreviewChart
+          summary={previewResult.preview.contemplatedPreview}
+          policy={previewResult.preview.policy}
+        />
+      ) : null}
+
+      <IssueBatchPanel
+        tenantSlug={tenantSlug}
+        event={event}
+        kinds={kinds}
+        action={issueEventCertificatesAction}
+        simulation={simulation}
+        simulationProblem={previewResult.ok ? null : previewResult.message}
+        estimate={estimate}
+        queue={queue}
+      />
+
+      {roleOverviewResult.ok ? (
+        <RoleCertificatesBatchPanel
+          tenantSlug={tenantSlug}
+          eventId={event.id}
+          groups={roleOverviewResult.overview.groups}
+          action={issueEventRoleCertificatesAction}
+        />
+      ) : null}
+    </div>
   );
 }
 

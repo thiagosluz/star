@@ -80,6 +80,7 @@ export function AdminForm({
   backLabel,
   nextStep,
   warnUnsaved,
+  resetOnSuccess = true,
 }: {
   action: (prev: AdminActionState | null, formData: FormData) => Promise<AdminActionState>;
   submitLabel: string;
@@ -100,6 +101,12 @@ export function AdminForm({
   nextStep?: { dataKey: string; hrefPrefix: string; label: string };
   /** Ativa proteção contra perda de alterações não salvas (padrão: ativo nas rotas dedicadas com `backHref`). */
   warnUnsaved?: boolean;
+  /**
+   * Limpa o formulário via `form.reset()` após `{ ok: true }` (padrão `true` para
+   * cadastros). Em formulários de EDIÇÃO com campos controlados (`<Select>`),
+   * passe `false` para não resetar os selects para a primeira opção após salvar.
+   */
+  resetOnSuccess?: boolean;
 }) {
   const [dirty, setDirty] = useState(false);
   const [isTransitionPending, startTransition] = useTransition();
@@ -133,7 +140,7 @@ export function AdminForm({
 
     // Preserva todos os campos preenchidos em erro `{ ok: false }` (evita o reset nativo
     // do React 19 via submit interceptado) e limpa/ressincroniza apenas no sucesso.
-    if (state.ok) {
+    if (state.ok && resetOnSuccess) {
       formRef.current?.reset();
     }
 
@@ -144,7 +151,7 @@ export function AdminForm({
     }, 6_000);
 
     return () => clearTimeout(timer);
-  }, [state]);
+  }, [state, resetOnSuccess]);
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

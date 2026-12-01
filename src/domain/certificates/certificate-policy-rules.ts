@@ -55,38 +55,54 @@
  */
 import { asRecordOrNull as settingsObject } from '@/domain/shared/json-record';
 
-/** A única forma de agregação aceita nesta versão (ver o cabeçalho). */
+/** Modos de elegibilidade suportados pela política de presença do evento (FASE 149 · ADR-548). */
+export const CERTIFICATE_POLICY_MODES = ['FREQUENCY', 'ALL_REGISTERED'] as const;
+
+export type CertificatePolicyMode = (typeof CERTIFICATE_POLICY_MODES)[number];
+
+/** Agregação padrão (por atividade). */
 export const CERTIFICATE_POLICY_AGGREGATION = 'ACTIVITY' as const;
 
-export type CertificatePolicyAggregation = typeof CERTIFICATE_POLICY_AGGREGATION;
+/** Formas de agregação aceitas pela política (por atividade individual ou soma total no evento). */
+export const CERTIFICATE_POLICY_AGGREGATIONS = ['ACTIVITY', 'EVENT'] as const;
 
-/** Limites das duas grandezas — a tela e o validador leem daqui. */
+export type CertificatePolicyAggregation = (typeof CERTIFICATE_POLICY_AGGREGATIONS)[number];
+
+/** Limites das grandezas — a tela e o validador leem daqui. */
 export const CERTIFICATE_POLICY_LIMITS = {
   minRatio: { min: 0.5, max: 1 },
   minMinutes: { min: 1, max: 240 },
+  defaultWorkloadMinutes: { min: 15, max: 6000 },
 } as const;
 
 /**
  * A política aplicada a um evento.
  *
- * Os quatro campos são CONGELADOS no `workloadBreakdown` do certificado no momento
+ * Os campos são CONGELADOS no `workloadBreakdown` do certificado no momento
  * da emissão — é o que permite responder "por que este documento tem 40 h" mesmo
  * depois de o organizador mudar a regra. O `workloadBreakdown` NÃO entra no
  * conteúdo canônico assinado (ver `certificate-rules.ts`), então congelá-lo não
  * muda o hash de documento nenhum.
  */
 export interface CertificatePolicy {
+  /**
+   * `FREQUENCY` exige presença medida (padrão);
+   * `ALL_REGISTERED` contempla todos os inscritos confirmados do evento (FASE 149).
+   */
+  mode: CertificatePolicyMode;
   /** Fração mínima da carga da atividade, em [0,5; 1,0]. */
   minRatio: number;
   /** Piso em minutos, em [1; 240]. */
   minMinutes: number;
   /**
-   * O check-out é obrigatório nesta versão. O campo existe para evolução, mas o
-   * leitor RECUSA `false` e devolve `true` (ver o cabeçalho).
+   * Quando `true` (padrão), só tempo com check-out registrado entra na conta.
+   * Quando `false` (FASE 149), check-in na atividade sem check-out credita a carga declarada.
    */
   requireCheckOut: boolean;
-  /** Como a presença é somada — só `ACTIVITY` (dívida E92). */
+  /** Como a presença é somada: `ACTIVITY` (por atividade) ou `EVENT` (soma total no evento). */
   aggregateBy: CertificatePolicyAggregation;
+  /** Carga horária padrão em minutos usada quando `mode === 'ALL_REGISTERED'` sem presença medida. */
+  defaultWorkloadMinutes: number;
 }
 
 /**
@@ -98,10 +114,12 @@ export interface CertificatePolicy {
  */
 export function policyDefaults(): CertificatePolicy {
   return {
+    mode: 'FREQUENCY',
     minRatio: 0.75,
     minMinutes: 30,
     requireCheckOut: true,
     aggregateBy: CERTIFICATE_POLICY_AGGREGATION,
+    defaultWorkloadMinutes: 60,
   };
 }
 
@@ -179,17 +197,43 @@ function readMinMinutes(raw: unknown, fallback: number, problems: string[]): num
   return raw;
 }
 
+function readMode(raw: unknown, fallback: CertificatePolicyMode, problems: string[]): CertificatePolicyMode {
+  if (raw === undefined) return fallback;
+
+  if (raw === 'FREQUENCY' || raw === 'ALL_REGISTERED') return raw;
+
+  problems.push(
+    `settings.certificatePolicy.mode = ${describeValue(raw)} não é aceito (use "FREQUENCY" ou "ALL_REGISTERED"); o padrão "${fallback}" foi aplicado.`,
+  );
+  return fallback;
+}
+
+function readDefaultWorkloadMinutes(raw: unknown, fallback: number, problems: string[]): number {
+  if (raw === undefined) return fallback;
+
+  const { min, max } = CERTIFICATE_POLICY_LIMITS.defaultWorkloadMinutes;
+
+  if (typeof raw !== 'number' || !Number.isFinite(raw) || !Number.isInteger(raw)) {
+    problems.push(
+      `settings.certificatePolicy.defaultWorkloadMinutes deveria ser um número inteiro entre ${formatNumber(min)} e ${formatNumber(max)}; o padrão ${formatNumber(fallback)} foi aplicado.`,
+    );
+    return fallback;
+  }
+
+  if (raw < min || raw > max) {
+    problems.push(
+      `settings.certificatePolicy.defaultWorkloadMinutes = ${describeValue(raw)} está fora da faixa permitida (${formatNumber(min)} a ${formatNumber(max)}); o padrão ${formatNumber(fallback)} foi aplicado.`,
+    );
+    return fallback;
+  }
+
+  return raw;
+}
+
 function readRequireCheckOut(raw: unknown, problems: string[]): boolean {
   if (raw === undefined) return true;
 
-  if (raw === true) return true;
-
-  if (raw === false) {
-    problems.push(
-      'settings.certificatePolicy.requireCheckOut = false não é permitido nesta versão: o check-out é o que prova a saída e a política não pode desligá-lo; o padrão true foi aplicado.',
-    );
-    return true;
-  }
+  if (typeof raw === 'boolean') return raw;
 
   problems.push(
     `settings.certificatePolicy.requireCheckOut deveria ser um booleano; ${describeValue(raw)} foi recusado e o padrão true foi aplicado.`,
@@ -200,7 +244,7 @@ function readRequireCheckOut(raw: unknown, problems: string[]): boolean {
 function readAggregation(raw: unknown, problems: string[]): CertificatePolicyAggregation {
   if (raw === undefined) return CERTIFICATE_POLICY_AGGREGATION;
 
-  if (raw === CERTIFICATE_POLICY_AGGREGATION) return CERTIFICATE_POLICY_AGGREGATION;
+  if (raw === 'ACTIVITY' || raw === 'EVENT') return raw;
 
   problems.push(
     `settings.certificatePolicy.aggregateBy = ${describeValue(raw)} não é aceito nesta versão: a agregação por LINHA era a dívida E92; o padrão "${CERTIFICATE_POLICY_AGGREGATION}" foi aplicado.`,
@@ -250,10 +294,16 @@ export function readCertificatePolicy(settings: unknown): ReadCertificatePolicyR
 
   const problems: string[] = [];
 
+  policy.mode = readMode(record.mode, policy.mode, problems);
   policy.minRatio = readMinRatio(record.minRatio, policy.minRatio, problems);
   policy.minMinutes = readMinMinutes(record.minMinutes, policy.minMinutes, problems);
   policy.requireCheckOut = readRequireCheckOut(record.requireCheckOut, problems);
   policy.aggregateBy = readAggregation(record.aggregateBy, problems);
+  policy.defaultWorkloadMinutes = readDefaultWorkloadMinutes(
+    record.defaultWorkloadMinutes,
+    policy.defaultWorkloadMinutes,
+    problems,
+  );
 
   return { policy, problems };
 }

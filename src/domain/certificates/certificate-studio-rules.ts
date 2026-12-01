@@ -470,3 +470,44 @@ export function redoStudioHistory<T>(history: StudioHistory<T>): StudioHistory<T
     future: history.future.slice(1),
   };
 }
+
+// ───────────────────────────────────────────────────────────────────────────────
+//  Rotas dedicadas do estúdio (FASE 148 · ADR-547)
+// ───────────────────────────────────────────────────────────────────────────────
+export function buildTemplateGalleryHref(basePath: string): string {
+  return basePath;
+}
+
+export function buildTemplateCreateHref(basePath: string, presetId?: string | null): string {
+  const normalized = presetId?.trim();
+  return normalized
+    ? `${basePath}/novo?preset=${encodeURIComponent(normalized)}`
+    : `${basePath}/novo`;
+}
+
+export function buildTemplateEditHref(
+  basePath: string,
+  templateId: string,
+  options: { saved?: boolean } = {},
+): string {
+  return `${basePath}/${encodeURIComponent(templateId)}/editar${options.saved ? '?salvo=1' : ''}`;
+}
+
+/**
+ * Resolve redirecionamento de compatibilidade para links antigos `?modelo=` e `?novo=`.
+ * Retorna `null` quando a galeria deve permanecer aberta (sem redirecionar).
+ */
+export function resolveLegacyTemplateQueryRedirect(input: {
+  basePath: string;
+  validTemplateId: string | null;
+  validPresetId: string | null;
+  saved: boolean;
+}): string | null {
+  if (input.validTemplateId) {
+    return buildTemplateEditHref(input.basePath, input.validTemplateId, { saved: input.saved });
+  }
+  if (input.validPresetId) {
+    return buildTemplateCreateHref(input.basePath, input.validPresetId);
+  }
+  return null;
+}

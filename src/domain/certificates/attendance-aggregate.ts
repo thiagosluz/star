@@ -77,6 +77,15 @@ interface Group {
   minutesAttended: number;
 }
 
+export interface AggregateAttendanceOptions {
+  /**
+   * Quando `true` (padrão), linhas sem `checkedOutAt` valem 0 min.
+   * Quando `false` (FASE 149 · ADR-548), o check-in na atividade sem check-out
+   * credita a carga declarada da atividade (ou janela/piso quando 0).
+   */
+  requireCheckOut?: boolean;
+}
+
 /**
  * Agrupa as linhas por `(userId, activityId)` e soma os minutos medidos.
  *
@@ -87,12 +96,14 @@ interface Group {
  */
 export function aggregateAttendanceByActivity(
   rows: readonly AttendanceAggregateRow[],
+  options: AggregateAttendanceOptions = {},
 ): AggregatedAttendance[] {
+  const requireCheckOut = options.requireCheckOut ?? true;
   const groups = new Map<string, Group>();
 
   for (const row of rows) {
     const key = `${row.userId}${KEY_SEPARATOR}${row.activityId ?? ''}`;
-    const measured = measuredMinutesOf(row);
+    const measured = measuredMinutesOf(row, requireCheckOut);
     const current = groups.get(key);
 
     if (current) {
@@ -126,11 +137,24 @@ export function aggregateAttendanceByActivity(
 /**
  * Minutos efetivamente medidos em UMA linha.
  *
- * A saída ausente zera a linha em vez de "não sei": o certificado atesta tempo
- * cumprido, e tempo não medido não é tempo cumprido.
+ * Quando `requireCheckOut` é `true` (padrão), a saída ausente zera a linha.
+ * Quando `requireCheckOut` é `false` (FASE 149 · ADR-548), o check-in na atividade
+ * credita a carga declarada (ou a duração da janela quando a carga é 0), limitada
+ * ao teto da atividade no agrupamento.
  */
-function measuredMinutesOf(row: AttendanceAggregateRow): number {
-  if (!row.checkedOutAt) return 0;
+function measuredMinutesOf(row: AttendanceAggregateRow, requireCheckOut: boolean): number {
+  if (row.checkedOutAt) {
+    return Math.max(0, Math.round(row.minutesAttended ?? 0));
+  }
+
+  if (requireCheckOut) return 0;
+
+  const workload = workloadOf(row.activity);
+  if (workload > 0) return workload;
+
+  const window = windowMinutesOf(row.activity);
+  if (window !== null) return window;
+
   return Math.max(0, Math.round(row.minutesAttended ?? 0));
 }
 

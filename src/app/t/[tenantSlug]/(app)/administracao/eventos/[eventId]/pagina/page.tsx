@@ -280,7 +280,12 @@ export default async function EventLandingPageEditor({
             </summary>
 
             <div className="space-y-4 pt-4">
-              <AdminForm action={savePageSettingsAction} submitLabel="Salvar página" testId="save-page">
+              <AdminForm
+                action={savePageSettingsAction}
+                submitLabel="Salvar página"
+                testId="save-page"
+                resetOnSuccess={false}
+              >
                 <input type="hidden" name="tenantSlug" value={tenantSlug} />
                 <input type="hidden" name="eventId" value={eventId} />
                 {/*

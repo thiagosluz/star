@@ -226,6 +226,80 @@ export function computeWorkload(
   let declaredMinutes = 0;
   const percent = policyPercent(policy.minRatio);
 
+  if (policy.aggregateBy === 'EVENT') {
+    const applicable: {
+      record: AttendanceRecord;
+      title: string;
+      measured: number;
+      workload: number;
+      capped: number;
+    }[] = [];
+
+    for (const record of input.attendances) {
+      const title = record.activityTitle?.trim() || 'Atividade';
+      const measured = Math.max(0, Math.round(record.minutesAttended));
+      const workload = Math.max(0, Math.round(record.workloadMinutes));
+
+      if (input.activityFilter && !input.activityFilter(record)) {
+        entries.push({
+          activityId: record.activityId,
+          title,
+          type: record.activityType,
+          minutesAttended: measured,
+          workloadMinutes: workload,
+          countedMinutes: 0,
+          counted: false,
+          reason: 'Atividade não se aplica a este tipo de certificado.',
+        });
+        continue;
+      }
+
+      const capped = workload > 0 ? Math.min(measured, workload) : measured;
+      applicable.push({ record, title, measured, workload, capped });
+    }
+
+    const totalMeasured = applicable.reduce((sum, item) => sum + item.capped, 0);
+    const totalDeclared = applicable.reduce((sum, item) => sum + item.workload, 0);
+    const eventThreshold = Math.max(policy.minMinutes, Math.round(totalDeclared * policy.minRatio));
+    const eventPassed = applicable.length > 0 && totalMeasured >= eventThreshold;
+
+    for (const item of applicable) {
+      if (!eventPassed || item.capped <= 0) {
+        entries.push({
+          activityId: item.record.activityId,
+          title: item.title,
+          type: item.record.activityType,
+          minutesAttended: item.measured,
+          workloadMinutes: item.workload,
+          countedMinutes: 0,
+          counted: false,
+          reason: `Presença acumulada de ${totalMeasured} min abaixo do mínimo de ${eventThreshold} min (${percent} % da carga total do evento).`,
+        });
+        continue;
+      }
+
+      entries.push({
+        activityId: item.record.activityId,
+        title: item.title,
+        type: item.record.activityType,
+        minutesAttended: item.measured,
+        workloadMinutes: item.workload,
+        countedMinutes: item.capped,
+        counted: true,
+        reason:
+          item.workload > 0 && item.measured > item.workload
+            ? 'Minutos excedentes limitados à carga da atividade.'
+            : null,
+      });
+
+      totalMinutes += item.capped;
+      countedActivities += 1;
+      declaredMinutes += item.workload;
+    }
+
+    return { totalMinutes, entries, countedActivities, declaredMinutes };
+  }
+
   for (const record of input.attendances) {
     const title = record.activityTitle?.trim() || 'Atividade';
     const measured = Math.max(0, Math.round(record.minutesAttended));
@@ -302,6 +376,11 @@ export interface EligibilityFacts {
   attendances: readonly AttendanceRecord[];
   /** O usuário tem check-in de credenciamento no evento? */
   eventCheckedIn: boolean;
+  /**
+   * O usuário possui inscrição confirmada (`CONFIRMED` ou `ATTENDED`) no evento?
+   * Usado quando `policy.mode === 'ALL_REGISTERED'` (FASE 149 · ADR-548).
+   */
+  eventRegistered?: boolean;
   /** Quantas atividades do evento são do tipo minicurso. */
   miniCourseCount: number;
   /** É palestrante de alguma atividade? */
@@ -352,6 +431,28 @@ export interface EligibilityVerdict {
  * recusa cita o percentual, o texto acompanha a política — um evento que exige
  * 90 % não pode recusar dizendo "mínimo de 75 %".
  */
+function buildDefaultRegisteredWorkload(defaultWorkloadMinutes: number): WorkloadResult {
+  const safe = Math.max(15, Math.round(defaultWorkloadMinutes));
+
+  return {
+    totalMinutes: safe,
+    countedActivities: 1,
+    declaredMinutes: safe,
+    entries: [
+      {
+        activityId: null,
+        title: 'Participação no evento (regra geral)',
+        type: null,
+        minutesAttended: safe,
+        workloadMinutes: safe,
+        countedMinutes: safe,
+        counted: true,
+        reason: 'Carga padrão definida pela regra de emissão para todos os inscritos.',
+      },
+    ],
+  };
+}
+
 export function evaluateEligibility(
   facts: EligibilityFacts,
   policy: CertificatePolicy = policyDefaults(),
@@ -389,6 +490,27 @@ export function evaluateEligibility(
     }
 
     case 'ATTENDANCE': {
+      if (policy.mode === 'ALL_REGISTERED') {
+        if (!facts.eventRegistered && !facts.eventCheckedIn && all.countedActivities === 0) {
+          return {
+            eligible: false,
+            reason: 'O participante não possui inscrição confirmada neste evento.',
+            workload: all,
+          };
+        }
+
+        const workload =
+          all.totalMinutes > 0
+            ? all
+            : buildDefaultRegisteredWorkload(policy.defaultWorkloadMinutes);
+
+        return {
+          eligible: true,
+          reason: 'Emitido pela regra do evento: todos os inscritos confirmados.',
+          workload,
+        };
+      }
+
       if (all.countedActivities === 0) {
         return {
           eligible: false,
@@ -401,6 +523,27 @@ export function evaluateEligibility(
     }
 
     case 'PARTICIPATION': {
+      if (policy.mode === 'ALL_REGISTERED') {
+        if (!facts.eventRegistered && !facts.eventCheckedIn && all.countedActivities === 0) {
+          return {
+            eligible: false,
+            reason: 'O participante não possui inscrição confirmada neste evento.',
+            workload: all,
+          };
+        }
+
+        const workload =
+          all.totalMinutes > 0
+            ? all
+            : buildDefaultRegisteredWorkload(policy.defaultWorkloadMinutes);
+
+        return {
+          eligible: true,
+          reason: 'Emitido pela regra do evento: todos os inscritos confirmados.',
+          workload,
+        };
+      }
+
       if (!facts.eventCheckedIn && all.countedActivities === 0) {
         return {
           eligible: false,

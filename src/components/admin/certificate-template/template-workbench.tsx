@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { FileDown, Grid3X3, Loader2, Move } from 'lucide-react';
 
 import {
@@ -44,6 +44,8 @@ export function TemplateWorkbench({
   onRemoveSelected,
   onUndo,
   onRedo,
+  backgroundSlot,
+  refreshPreviewSlot,
 }: {
   tenantSlug: string;
   model: EditorModel;
@@ -64,6 +66,8 @@ export function TemplateWorkbench({
   onRemoveSelected: () => void;
   onUndo: () => void;
   onRedo: () => void;
+  backgroundSlot?: ReactNode;
+  refreshPreviewSlot?: ReactNode;
 }) {
   const [stageVariant, setStageVariant] = useState<CertificatePreviewVariant>('FULL');
   const [zoom, setZoom] = useState<StudioZoomPercent>('fit');
@@ -124,75 +128,87 @@ export function TemplateWorkbench({
 
   return (
     <section className="space-y-4" data-testid="template-workbench">
-      {interactive ? (
-        <StudioToolbar
-          elementsCount={elements.length}
-          canUndo={canUndo}
-          canRedo={canRedo}
-          onAddQuickBlock={onAddQuickBlock}
-          onUndo={onUndo}
-          onRedo={onRedo}
-        />
-      ) : null}
+      {backgroundSlot}
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-3 rounded-lg border border-border bg-card p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-sm font-semibold">
-              <Move className="size-4" aria-hidden /> Palco ao vivo
-            </h2>
+          <div className="space-y-2.5 border-b border-border pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="flex items-center gap-2 text-sm font-semibold">
+                  <Move className="size-4" aria-hidden /> Palco ao vivo
+                </h2>
+                {interactive ? (
+                  <StudioToolbar
+                    elementsCount={elements.length}
+                    canUndo={canUndo}
+                    canRedo={canRedo}
+                    onAddQuickBlock={onAddQuickBlock}
+                    onUndo={onUndo}
+                    onRedo={onRedo}
+                  />
+                ) : null}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {refreshPreviewSlot}
+                {interactive ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={pdfLoading}
+                    onClick={handlePreviewPdf}
+                    data-testid="studio-preview-pdf"
+                  >
+                    {pdfLoading ? (
+                      <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <FileDown className="size-3.5" aria-hidden="true" />
+                    )}
+                    {pdfLoading ? 'Gerando PDF…' : 'Abrir PDF real'}
+                  </Button>
+                ) : null}
+              </div>
+            </div>
 
             {interactive ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <div
-                  className="inline-flex rounded-sm border border-border bg-surface-low p-0.5 text-xs"
-                  role="group"
-                  aria-label="Zoom do palco"
-                >
-                  {STUDIO_ZOOM_LEVELS.map((level) => (
-                    <button
-                      key={level}
-                      type="button"
-                      onClick={() => setZoom(level)}
-                      aria-pressed={zoom === level}
-                      data-testid={`stage-zoom-${level}`}
-                      className={`rounded-xs px-2 py-1 font-medium transition ${zoom === level
-                        ? 'bg-primary text-primary-foreground'
-                        : 'text-muted-foreground hover:text-foreground'
-                        }`}
-                    >
-                      {level === 'fit' ? 'Ajustar' : `${level}%`}
-                    </button>
-                  ))}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div
+                    className="inline-flex rounded-sm border border-border bg-surface-low p-0.5 text-xs"
+                    role="group"
+                    aria-label="Zoom do palco"
+                  >
+                    {STUDIO_ZOOM_LEVELS.map((level) => (
+                      <button
+                        key={level}
+                        type="button"
+                        onClick={() => setZoom(level)}
+                        aria-pressed={zoom === level}
+                        data-testid={`stage-zoom-${level}`}
+                        className={`rounded-xs px-2 py-1 font-medium transition ${zoom === level
+                          ? 'bg-primary text-primary-foreground'
+                          : 'text-muted-foreground hover:text-foreground'
+                          }`}
+                      >
+                        {level === 'fit' ? 'Ajustar' : `${level}%`}
+                      </button>
+                    ))}
+                  </div>
+
+                  <Button
+                    type="button"
+                    variant={snapGrid ? 'primary' : 'outline'}
+                    size="sm"
+                    aria-pressed={snapGrid}
+                    onClick={() => setSnapGrid((prev) => !prev)}
+                    data-testid="stage-grid-toggle"
+                  >
+                    <Grid3X3 className="size-3.5" aria-hidden="true" />
+                    Grade 5 mm
+                  </Button>
                 </div>
-
-                <Button
-                  type="button"
-                  variant={snapGrid ? 'primary' : 'outline'}
-                  size="sm"
-                  aria-pressed={snapGrid}
-                  onClick={() => setSnapGrid((prev) => !prev)}
-                  data-testid="stage-grid-toggle"
-                >
-                  <Grid3X3 className="size-3.5" aria-hidden="true" />
-                  Grade 5 mm
-                </Button>
-
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={pdfLoading}
-                  onClick={handlePreviewPdf}
-                  data-testid="studio-preview-pdf"
-                >
-                  {pdfLoading ? (
-                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <FileDown className="size-3.5" aria-hidden="true" />
-                  )}
-                  {pdfLoading ? 'Gerando PDF…' : 'Abrir PDF real'}
-                </Button>
 
                 <div className="inline-flex rounded-sm border border-border bg-surface-low p-0.5 text-xs">
                   <button

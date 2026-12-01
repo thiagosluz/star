@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import { FileBadge } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
@@ -59,6 +60,10 @@ export default async function CertificateTemplatesPage({
     event: null,
     query,
   });
+
+  if (data.legacyRedirect) {
+    redirect(data.legacyRedirect);
+  }
 
   /**
    * A bancada desenha uma página FÍSICA em milímetros: o palco e a prévia precisam
