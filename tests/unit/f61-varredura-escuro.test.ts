@@ -129,6 +129,11 @@ const DEBITO_PB: Record<string, { teto: number; motivo: string }> = {
     motivo:
       'a prévia do certificado simula PAPEL: o SVG da prévia é transparente e o texto é tinta escura nos dois modos',
   },
+  'src/app/t/[tenantSlug]/(public)/eventos/[eventSlug]/midiakit/imprimir/page.tsx': {
+    teto: 1,
+    motivo:
+      'folha de impressão A4/16:9 do Mídia Kit simula PAPEL branco para exportação fiel via Salvar como PDF nos dois modos',
+  },
 };
 
 describe('FASE 61 · H3 — cor crua que a trava do design system não enxerga', () => {

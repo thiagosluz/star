@@ -41,6 +41,10 @@ import {
   type CertificatePolicy,
 } from '@/domain/certificates/certificate-policy-rules';
 import {
+  readEventModules,
+  type EventModulesConfig,
+} from '@/domain/events/event-modules-rules';
+import {
   readRegistrationForm,
   type FormSpecProblem,
   type RegistrationFormField,
@@ -176,6 +180,8 @@ export interface EventInput {
   registrationRequiresMembership?: boolean;
   /** Categoria temática do evento (FASE 71) para descoberta e filtros da vitrine. */
   category?: EventCategoryKey | null;
+  /** Módulos opcionais escolhidos já na criação do evento (FASE 158). */
+  modules?: EventModulesConfig;
 }
 
 /**
@@ -362,6 +368,7 @@ export async function saveEvent(input: EventInput): Promise<AdminResult<{ eventI
           usesCall: input.usesCall === true,
           settings: {
             registrationRequiresMembership: input.registrationRequiresMembership === true,
+            ...(input.modules ? { modules: input.modules } : {}),
           } as unknown as object,
         },
       });
@@ -509,6 +516,8 @@ export interface AdminEventDetail extends AdminEventRow {
     policy: CertificatePolicy;
     problems: readonly string[];
   };
+  /** Módulos opcionais ativados para o evento (FASE 158 · fail-open). */
+  modules: EventModulesConfig;
   rooms: { id: string; name: string; capacity: number | null }[];
   activities: {
     id: string;
@@ -748,6 +757,8 @@ export async function getAdminEvent(
     registrationForm: readRegistrationForm(event.settings),
     /** A regra de presença do evento — usada na tela de certificados (FASE 86). */
     certificatePolicy: readCertificatePolicy(event.settings),
+    /** Módulos opcionais ativos no painel do evento (FASE 158 · fail-open). */
+    modules: readEventModules(event.settings),
     activityCount: event._count.activities,
     trackCount: event._count.tracks,
     roomCount: event._count.rooms,

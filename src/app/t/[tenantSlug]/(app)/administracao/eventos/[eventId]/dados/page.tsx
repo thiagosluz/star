@@ -8,6 +8,7 @@ import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
 import { saveEventAction } from '@/app/actions/admin-actions';
+import { saveEventModulesAction } from '@/app/actions/event-modules-actions';
 import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import { toLocalInput } from '@/lib/events/activity-presentation';
@@ -15,6 +16,7 @@ import { onlineRoomFieldVisibility } from '@/domain/events/event-form-defaults';
 import { EVENT_MODALITY_OPTIONS } from '@/domain/events/event-modality-rules';
 import { EVENT_CATEGORY_OPTIONS } from '@/domain/events/event-category-rules';
 import { AdminForm, CheckboxField, Field, SelectField } from '@/components/admin/admin-form';
+import { EventModulesPanel } from '@/components/admin/event-modules-panel';
 
 /**
  * A lista `MODALITY` que morava AQUI virou a fonte única do domínio (FASE 69):
@@ -204,6 +206,30 @@ export default async function EventDataPage({
             />
           </div>
         </AdminForm>
+      </section>
+
+      <section
+        id="modulos"
+        className="space-y-4 rounded-xl border border-border bg-card p-6 shadow-sm"
+        data-testid="event-modules-section"
+        aria-labelledby="modulos-evento"
+      >
+        <div className="space-y-1">
+          <h2 id="modulos-evento" className="text-base font-semibold tracking-tight text-foreground">
+            Módulos ativos do evento
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Escolha um perfil pronto ou ligue apenas o que este evento utiliza para manter o painel
+            limpo e focado.
+          </p>
+        </div>
+
+        <EventModulesPanel
+          tenantSlug={tenantSlug}
+          eventId={event.id}
+          initialModules={event.modules}
+          action={saveEventModulesAction}
+        />
       </section>
 
       <p className="flex items-center gap-2 text-xs text-muted-foreground">

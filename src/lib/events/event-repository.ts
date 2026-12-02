@@ -1203,3 +1203,28 @@ export async function getPublicSpeaker(
   return { event, speaker };
 }
 
+/**
+ * Situação da inscrição principal (nível de evento) do visitante autenticado,
+ * usada para adaptar o CTA da vitrine pública sem abrir `withTenant` na página.
+ */
+export async function getViewerEventRegistrationStatus(input: {
+  tenantId: string;
+  eventId: string;
+  userId: string;
+}): Promise<'CONFIRMED' | 'PENDING' | 'WAITLISTED' | 'ATTENDED' | null> {
+  const row = await withTenant(input.tenantId, (tx) =>
+    tx.registration.findFirst({
+      where: {
+        tenantId: input.tenantId,
+        eventId: input.eventId,
+        activityId: null,
+        userId: input.userId,
+        status: { in: ['CONFIRMED', 'PENDING', 'WAITLISTED', 'ATTENDED'] },
+      },
+      select: { status: true },
+    }),
+  );
+
+  return (row?.status as 'CONFIRMED' | 'PENDING' | 'WAITLISTED' | 'ATTENDED' | undefined) ?? null;
+}
+

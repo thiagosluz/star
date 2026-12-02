@@ -243,7 +243,14 @@ describe('FASE 109 · Fechamento de UX, React 19 & App Router', () => {
         createElement(CertificatePolicyPanel, {
           tenantSlug: 'demo',
           eventId: 'evt-1',
-          policy: { minRatio: 0.75, minMinutes: 30, requireCheckOut: true, aggregateBy: 'ACTIVITY' },
+          policy: {
+            mode: 'FREQUENCY',
+            minRatio: 0.75,
+            minMinutes: 30,
+            requireCheckOut: true,
+            aggregateBy: 'ACTIVITY',
+            defaultWorkloadMinutes: 120,
+          },
           problems: [],
           canManage: true,
           action: async () => ({ ok: false }),

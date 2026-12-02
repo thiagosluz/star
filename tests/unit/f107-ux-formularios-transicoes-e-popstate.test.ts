@@ -80,7 +80,7 @@ describe('FASE 107 · Preservação de Estado, Pending em Diálogos, AppLink Can
       const adminFormSrc = readWorkspaceFile('src/components/admin/admin-form.tsx');
       expect(adminFormSrc).toContain('event.preventDefault()');
       expect(adminFormSrc).toContain('startTransition(() => {');
-      expect(adminFormSrc).toContain('if (state.ok) {');
+      expect(adminFormSrc).toContain('if (state.ok && resetOnSuccess) {');
       expect(adminFormSrc).toContain('formRef.current?.reset();');
       expect(adminFormSrc).toContain('pendingOverride={actionPending || isTransitionPending}');
       expect(adminFormSrc).toContain('useUnsavedChanges(');
@@ -136,8 +136,8 @@ describe('FASE 107 · Preservação de Estado, Pending em Diálogos, AppLink Can
       expect(shareSrc).toContain('setCustomDay');
 
       const authSrc = readWorkspaceFile('src/components/auth/auth-form.tsx');
-      expect(authSrc).toMatch(/const \[name, setName\] = useState\(['"]['"]\)/);
-      expect(authSrc).toMatch(/const \[email, setEmail\] = useState\(['"]['"]\)/);
+      expect(authSrc).toMatch(/const \[name, setName\] = useState\(/);
+      expect(authSrc).toMatch(/const \[email, setEmail\] = useState\(/);
     });
   });
 

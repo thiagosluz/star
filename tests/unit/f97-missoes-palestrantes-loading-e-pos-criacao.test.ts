@@ -104,6 +104,9 @@ const withTenantSpy = vi.fn(
       tenant: {
         findUnique: vi.fn(async () => ({ timezone: 'America/Bahia' })),
       },
+      event: {
+        findFirst: vi.fn(async () => ({ title: EVENT_FIXTURE.title })),
+      },
     };
     return fn(fakeTx);
   },

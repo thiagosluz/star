@@ -28,6 +28,10 @@ import {
   formNullableText as nullable,
 } from '@/lib/http/form-data';
 import { readRequestMeta } from '@/lib/http/request-meta';
+import {
+  EVENT_MODULE_KEYS,
+  type EventModulesConfig,
+} from '@/domain/events/event-modules-rules';
 import { revalidateTenantArea, TENANT_CACHE_AREAS } from '@/lib/cache/revalidate-area';
 import { requirePlatformPermission } from '@/lib/platform/guard';
 import { decideReport } from '@/lib/platform/profile-moderation';
@@ -159,6 +163,14 @@ export async function saveEventAction(
     // FASE 12 (item I3): sem marcar, a inscrição segue aberta a qualquer conta —
     // o padrão desde a FASE 10. A caixa vem do formulário do painel.
     registrationRequiresMembership: formData.get('registrationRequiresMembership') === 'on',
+    // FASE 158: módulos opcionais escolhidos já na criação do evento.
+    ...(formData.get('modulesConfigured') === '1'
+      ? {
+          modules: Object.fromEntries(
+            EVENT_MODULE_KEYS.map((key) => [key, formData.get(`module_${key}`) === 'true']),
+          ) as EventModulesConfig,
+        }
+      : {}),
   });
 
   await invalidatePublicEventCacheBySlug({ tenantSlug: parsed.data.tenantSlug, includeDirectory: true });

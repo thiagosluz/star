@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
-import { getTenantContext } from '@/lib/events/event-repository';
+import { getTenantContext, getViewerEventRegistrationStatus } from '@/lib/events/event-repository';
 import { buildEventMetadata } from '@/domain/events/landing-page';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { listPublicRaffleResults } from '@/lib/raffles/raffle-public-view-service';
@@ -15,8 +15,6 @@ import { buildHappeningNow, type NowActivityFact } from '@/domain/agenda/now-rul
 import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { getPublicEventView } from '@/lib/events/public-event-view';
-import { withTenant } from '@/lib/db/tenant-client';
-import type { ViewerEventRegistrationStatus } from '@/domain/events/journey-cta-rules';
 
 export const dynamic = 'force-dynamic';
 
@@ -227,18 +225,11 @@ export default async function PublicEventPage({
         ? canOperateCheckIn({ userId: viewer.id, tenantId: tenant.tenantId, eventId: event.id })
         : Promise.resolve(false),
       viewer
-        ? withTenant(tenant.tenantId, (tx) =>
-            tx.registration.findFirst({
-              where: {
-                tenantId: tenant.tenantId,
-                eventId: event.id,
-                activityId: null,
-                userId: viewer.id,
-                status: { in: ['CONFIRMED', 'PENDING', 'WAITLISTED', 'ATTENDED'] },
-              },
-              select: { status: true },
-            }),
-          ).then((row) => (row?.status as ViewerEventRegistrationStatus | undefined) ?? null)
+        ? getViewerEventRegistrationStatus({
+            tenantId: tenant.tenantId,
+            eventId: event.id,
+            userId: viewer.id,
+          })
         : Promise.resolve(null),
     ]);
 

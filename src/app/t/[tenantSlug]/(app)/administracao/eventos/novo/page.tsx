@@ -6,6 +6,7 @@ import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { AdminForm } from '@/components/admin/admin-form';
 import { EventCreateFields } from '@/components/admin/event-create-fields';
+import { EventModulesCreateFields } from '@/components/admin/event-modules-fields';
 import { saveEventAction } from '@/app/actions/admin-actions';
 import { defaultEventPeriod } from '@/domain/events/event-form-defaults';
 import { toLocalInput } from '@/lib/events/activity-presentation';
@@ -96,6 +97,8 @@ export default async function NewAdminEventPage({
             defaultEndLocal={toLocalInput(defaultEnd)}
             statusOptions={STATUS_LABELS}
           />
+
+          <EventModulesCreateFields />
         </AdminForm>
       </section>
     </main>

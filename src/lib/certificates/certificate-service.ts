@@ -1,28 +1,7 @@
 /**
- * ═══════════════════════════════════════════════════════════════════════════════
- *  APLICAÇÃO — Certificação
- *
- *  ─────────────────────────────────────────────────────────────────────────────
- *  O FLUXO EM DUAS FASES, E POR QUE ELE É ASSIM
- *  ─────────────────────────────────────────────────────────────────────────────
- *      1. `requestCertificate`  cria a linha QUEUED com o SNAPSHOT + código +
- *         hash + assinatura. É barato e é o que o usuário espera ver na tela.
- *      2. `generateCertificate` renderiza, envia ao storage e marca ISSUED.
- *         É a parte pesada (PDF, QR, upload) e roda no worker.
- *
- *  O snapshot e a assinatura são criados na FASE 1 de propósito: o certificado
- *  passa a existir (com código válido e conteúdo congelado) antes de o arquivo
- *  existir. Se o worker estiver fora do ar, o participante vê "em processamento"
- *  em vez de nada — e o QR nunca aponta para um código inexistente.
- *
- *  ─────────────────────────────────────────────────────────────────────────────
- *  A VALIDAÇÃO PÚBLICA NÃO TEM CONTEXTO DE TENANT
- *  ─────────────────────────────────────────────────────────────────────────────
- *  Quem valida um QR Code não está logado e não sabe a qual instituição o
- *  documento pertence. A leitura acontece por uma policy dedicada
- *  (`certificate_public_validation`), em que o PRÓPRIO CÓDIGO é a capacidade de
- *  acesso: sem a variável de sessão `app.validation_code`, nada é visível.
- * ═══════════════════════════════════════════════════════════════════════════════
+ * APLICAÇÃO — Certificação (fluxo em duas fases: `requestCertificate` cria snapshot
+ * assinado QUEUED; `generateCertificate` renderiza no worker e marca ISSUED; validação
+ * pública usa policy `certificate_public_validation` via `app.validation_code`).
  */
 import { randomInt, randomUUID } from 'node:crypto';
 

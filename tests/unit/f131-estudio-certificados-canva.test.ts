@@ -139,7 +139,7 @@ describe('FASE 131 — Estúdio Visual de Certificados (Estilo Canva)', () => {
       }),
     );
     expect(toolbarHtml).toContain('data-testid="studio-toolbar"');
-    expect(toolbarHtml).toContain('data-testid="studio-add-title"');
+    expect(toolbarHtml).toContain('data-testid="studio-add-menu-trigger"');
     expect(toolbarHtml).toContain('data-testid="studio-undo"');
     expect(toolbarHtml).toContain('data-testid="studio-redo"');
 

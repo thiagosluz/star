@@ -41,6 +41,10 @@ import {
   type EventAreaGroupView,
 } from '@/domain/events/event-areas';
 import {
+  countDisabledEventModules,
+  isEventAreaEnabled,
+} from '@/domain/events/event-modules-rules';
+import {
   EVENT_LAUNCH_NOTE,
   EVENT_LAUNCH_STATE_LABEL,
   eventLaunchPath,
@@ -279,14 +283,18 @@ export default async function AdminEventDetailPage({
     />
   );
 
-  const gruposDeAreas = groupEventAreas(
-    visibleEventAreas({
-      allowed: (permission) =>
-        can(principal, permission as (typeof PERMISSIONS)[keyof typeof PERMISSIONS], {
-          scope: 'TENANT',
-        }),
-    }),
+  const areasPermitidas = visibleEventAreas({
+    allowed: (permission) =>
+      can(principal, permission as (typeof PERMISSIONS)[keyof typeof PERMISSIONS], {
+        scope: 'TENANT',
+      }),
+  });
+  const areasAtivas = areasPermitidas.filter((area) =>
+    isEventAreaEnabled(area.id, event.modules),
   );
+  const disabledModulesCount = countDisabledEventModules(event.modules);
+  const hiddenAreasCount = areasPermitidas.length - areasAtivas.length;
+  const gruposDeAreas = groupEventAreas(areasAtivas);
 
   /** O ícone de cada área: o domínio não conhece React, então o mapa vive aqui. */
   const AREA_ICONS: Record<string, LucideIcon> = {
@@ -407,6 +415,21 @@ export default async function AdminEventDetailPage({
           { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
           { label: event.title },
         ]}
+        actions={
+          <Link
+            href={tenantPath(tenantSlug, `/administracao/eventos/${event.id}/dados#modulos`)}
+            data-testid="event-header-manage-modules"
+            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+          >
+            <Settings2 className="size-3.5 text-primary" aria-hidden />
+            Gerenciar módulos
+            {disabledModulesCount > 0 ? (
+              <span className="rounded-full bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+                {disabledModulesCount} oculto{disabledModulesCount === 1 ? '' : 's'}
+              </span>
+            ) : null}
+          </Link>
+        }
       />
 
       <EventOverviewPanel
@@ -606,6 +629,30 @@ export default async function AdminEventDetailPage({
        * carta, ou seja, o que fica DEPOIS do trabalho do comitê, junto dos certificados.
        * (O humano apontou isso ao ver a seção no fim do grupo Configurar.)
        */}
+
+      {disabledModulesCount > 0 ? (
+        <div
+          data-testid="event-modules-hidden-banner"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card/70 px-4 py-3 text-xs text-muted-foreground"
+        >
+          <span>
+            <strong className="text-foreground">
+              {pluralPt(disabledModulesCount, 'módulo opcional oculto', 'módulos opcionais ocultos')}
+            </strong>
+            {hiddenAreasCount > 0
+              ? ` (${pluralPt(hiddenAreasCount, 'cartão oculto', 'cartões ocultos')} neste painel)`
+              : ''}{' '}
+            para manter a gestão focada.
+          </span>
+          <Link
+            href={tenantPath(tenantSlug, `/administracao/eventos/${event.id}/dados#modulos`)}
+            data-testid="event-modules-manage-link"
+            className="font-medium text-brand underline underline-offset-4 hover:opacity-80"
+          >
+            Gerenciar módulos
+          </Link>
+        </div>
+      ) : null}
 
     </main>
   );

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Award, CheckCircle2, Lock, LogIn, MessageSquareHeart } from 'lucide-react';
+import { ArrowLeft, Award, CheckCircle2, Lock, LogIn } from 'lucide-react';
 
 import { getTenantContext } from '@/lib/events/event-repository';
 import { getRequestContext } from '@/lib/auth/session';
@@ -9,6 +9,7 @@ import { tenantPath } from '@/domain/tenancy/resolution';
 import { getEventSurveyForParticipant } from '@/lib/surveys/survey-service';
 import { submitEventSurveyResponseAction } from '@/app/actions/survey-actions';
 import { SurveyResponseForm } from '@/components/surveys/survey-response-form';
+import { PageHeader } from '@/components/ui';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,29 +58,19 @@ export default async function ParticipantEventSurveyPage({
 
   return (
     <main className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <Link
-          href={eventHref}
-          className="inline-flex items-center gap-1.5 font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-        >
-          <ArrowLeft className="size-3.5" aria-hidden />
-          Voltar para o evento
-        </Link>
-        <span className="text-muted-foreground">{data.tenantName}</span>
-      </div>
-
-      <header className="space-y-2 rounded-xl border border-border bg-card p-6">
-        <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand">
-          <MessageSquareHeart className="size-4" aria-hidden />
-          Pesquisa pós-evento
-        </div>
-        <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-          {data.survey.title}
-        </h1>
-        {data.survey.description ? (
-          <p className="text-sm text-muted-foreground">{data.survey.description}</p>
-        ) : null}
-      </header>
+      <PageHeader
+        title={data.survey.title}
+        description={data.survey.description ?? undefined}
+        actions={
+          <Link
+            href={eventHref}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
+            <ArrowLeft className="size-3.5" aria-hidden />
+            Voltar para o evento
+          </Link>
+        }
+      />
 
       {!ctx ? (
         <section

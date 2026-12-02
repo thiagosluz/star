@@ -201,6 +201,30 @@ const PAGINAS: readonly PaginaEsperada[] = [
     params: ['eventId'],
   },
   {
+    arquivo: 'src/app/t/[tenantSlug]/(app)/administracao/certificados/modelos/[templateId]/editar/page.tsx',
+    params: ['templateId'],
+  },
+  {
+    arquivo: 'src/app/t/[tenantSlug]/(app)/administracao/eventos/[eventId]/certificados/modelos/[templateId]/editar/page.tsx',
+    params: ['eventId', 'templateId'],
+  },
+  {
+    arquivo: 'src/app/t/[tenantSlug]/(app)/administracao/eventos/[eventId]/certificados/modelos/novo/page.tsx',
+    params: ['eventId'],
+  },
+  {
+    arquivo: 'src/app/t/[tenantSlug]/(app)/administracao/eventos/[eventId]/midiakit/page.tsx',
+    params: ['eventId'],
+  },
+  {
+    arquivo: 'src/app/t/[tenantSlug]/(app)/administracao/eventos/[eventId]/pesquisa/page.tsx',
+    params: ['eventId'],
+  },
+  {
+    arquivo: 'src/app/t/[tenantSlug]/(app)/administracao/eventos/[eventId]/programacao/[activityId]/inscritos/page.tsx',
+    params: ['eventId', 'activityId'],
+  },
+  {
     arquivo: 'src/app/t/[tenantSlug]/(app)/administracao/eventos/[eventId]/pagina/page.tsx',
     params: ['eventId'],
   },
@@ -434,6 +458,26 @@ const ROTAS: readonly RotaEsperada[] = [
     arquivo: 'src/app/api/t/[tenantSlug]/patrocinadores/qr/[qrId]/route.ts',
     paramsDoCaminho: ['qrId'],
     paramsDaQuery: [],
+  },
+  {
+    arquivo: 'src/app/api/t/[tenantSlug]/midiakit/pdf/route.ts',
+    paramsDoCaminho: [],
+    paramsDaQuery: ['eventId'],
+  },
+  {
+    arquivo: 'src/app/api/t/[tenantSlug]/pesquisa/exportar/route.ts',
+    paramsDoCaminho: [],
+    paramsDaQuery: ['eventId'],
+  },
+  {
+    arquivo: 'src/app/api/t/[tenantSlug]/pesquisa/relatorio-pdf/route.ts',
+    paramsDoCaminho: [],
+    paramsDaQuery: ['eventId'],
+  },
+  {
+    arquivo: 'src/app/api/t/[tenantSlug]/programacao/lista-presenca/route.ts',
+    paramsDoCaminho: [],
+    paramsDaQuery: ['activityId', 'eventId'],
   },
 ];
 
@@ -747,15 +791,15 @@ describe('FASE 76 · o catálogo das páginas com id na URL', () => {
      * segmentos foi validado" — a igualdade por página já pega, e a contagem
      * torna a regressão visível de relance.
      */
-    expect(PAGINAS).toHaveLength(41);
-    expect(PAGINAS.reduce((total, pagina) => total + pagina.params.length, 0)).toBe(46);
+    expect(PAGINAS).toHaveLength(47);
+    expect(PAGINAS.reduce((total, pagina) => total + pagina.params.length, 0)).toBe(54);
     expect(PAGINAS_FORA_DA_REGRA).toHaveLength(4);
 
     const paramsEncontrados = PAGINAS_COM_ID.reduce(
       (total, pagina) => total + pagina.params.length,
       0,
     );
-    expect(paramsEncontrados).toBe(50); // 46 positivos + 4 das exceções
+    expect(paramsEncontrados).toBe(58); // 54 positivos + 4 das exceções
   });
 
   it('cada página chama `requireUuidParam` com o MESMO param do segmento', () => {
@@ -838,10 +882,10 @@ describe('FASE 76 · o catálogo das rotas de API com id', () => {
     ).toEqual([]);
   });
 
-  it('são 12 rotas — 6 params de caminho e 8 de query (14 no total)', () => {
-    expect(ROTAS).toHaveLength(12);
+  it('são 16 rotas — 6 params de caminho e 13 de query (19 no total)', () => {
+    expect(ROTAS).toHaveLength(16);
     expect(ROTAS.reduce((total, rota) => total + rota.paramsDoCaminho.length, 0)).toBe(6);
-    expect(ROTAS.reduce((total, rota) => total + rota.paramsDaQuery.length, 0)).toBe(8);
+    expect(ROTAS.reduce((total, rota) => total + rota.paramsDaQuery.length, 0)).toBe(13);
     expect(ROTAS_FORA_DA_REGRA).toHaveLength(1);
   });
 

@@ -124,6 +124,10 @@ const ALLOWLIST: Readonly<Record<string, string>> = {
 
   'src/app/t/[tenantSlug]/(public)/eventos/[eventSlug]/palestrantes/[speakerId]/page.tsx':
     MOTIVO_TEMA_DO_EVENTO,
+  'src/app/t/[tenantSlug]/(public)/eventos/[eventSlug]/midiakit/page.tsx':
+    MOTIVO_TEMA_DO_EVENTO,
+  'src/app/t/[tenantSlug]/(public)/eventos/[eventSlug]/midiakit/imprimir/page.tsx':
+    MOTIVO_TEMA_DO_EVENTO,
 };
 
 /**
@@ -252,9 +256,9 @@ describe('catraca — todo `page.tsx` do produto usa o topo único (FASE 78)', (
      * a FASE 125 acrescentou 3 telas dedicadas de patrocínio (/cotas/nova,
      * /cotas/[tierId]/editar e /[sponsorId]/editar), todas com `PageHeader` e `eyebrow={TENANT_NAV_GROUPS.operacao}`.
      */
-    expect(PAGINAS.length).toBe(123);
-    expect(MIGRADAS.length).toBe(108);
-    expect(Object.keys(ALLOWLIST)).toHaveLength(15);
+    expect(PAGINAS.length).toBe(134);
+    expect(MIGRADAS.length).toBe(117);
+    expect(Object.keys(ALLOWLIST)).toHaveLength(17);
     expect(Object.keys(TOPO_COMPARTILHADO)).toHaveLength(1);
   });
 

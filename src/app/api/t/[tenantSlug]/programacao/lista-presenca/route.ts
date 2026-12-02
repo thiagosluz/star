@@ -30,11 +30,18 @@ export async function GET(
   const activityId = url.searchParams.get('activityId') ?? '';
   const incluirPendentes = url.searchParams.get('incluirPendentes') === '1';
 
-  if (!isUuid(eventId) || !isUuid(activityId)) {
+  if (!isUuid(eventId)) {
     return tenantApiError(
       400,
       'INVALID_INPUT',
-      'Informe identificadores válidos de evento e atividade para gerar a lista de presença.',
+      'Informe um identificador válido de evento para gerar a lista de presença.',
+    );
+  }
+  if (!isUuid(activityId)) {
+    return tenantApiError(
+      400,
+      'INVALID_INPUT',
+      'Informe um identificador válido de atividade para gerar a lista de presença.',
     );
   }
 
