@@ -3,7 +3,6 @@ import Link from 'next/link';
 import {
   Building2,
   ShieldCheck,
-  FileCheck2,
   Award,
   Sparkles,
   QrCode,
@@ -13,119 +12,47 @@ import {
   Users,
   Compass,
   HardDrive,
+  Presentation,
+  Wallet,
+  BookOpen,
+  BarChart3,
 } from 'lucide-react';
 
 import { PublicLegalLinks } from '@/components/privacy/public-legal-links';
 import { ThemeChoice } from '@/components/theme/theme-choice';
 import { KovenoMark } from '@/components/ui/brand-mark';
 import { InstitutionLeadForm } from '@/components/platform/lead-form';
+import {
+  INSTITUTION_DIFFERENTIALS,
+  INSTITUTION_LIFECYCLE_STAGES,
+  INSTITUTION_PLANS,
+  type InstitutionDifferentialIconKey,
+} from '@/domain/platform/public-showcase-content';
 
 export const metadata: Metadata = {
   title: 'Para Instituições · Koveno',
   description:
-    'Infraestrutura completa de eventos acadêmicos, corporativos e comunitários: submissão de trabalhos com revisão por pares, gamificação, certificação e segurança multi-tenant.',
+    'Plataforma completa de ponta a ponta para eventos acadêmicos, corporativos e comunitários: Mídia Kit de patrocínio, finanças e fomento, submissão e Anais, credenciamento offline, certificados e pesquisa NPS.',
 };
 
 const ROOT_DOMAIN = process.env.ROOT_DOMAIN ?? 'lvh.me';
 
-export default function ParaInstituicoesPage() {
-  const differentials = [
-    {
-      icon: ShieldCheck,
-      title: 'Isolamento Real de Dados (RLS)',
-      description:
-        'Cada instituição opera sob isolamento estrito via PostgreSQL Row-Level Security. Nenhum vazamento de inscrições, trabalhos, pareceres ou dados financeiros.',
-    },
-    {
-      icon: FileCheck2,
-      title: 'Submissão e Avaliação por Pares',
-      description:
-        'Chamadas de trabalho com versão cega, rubricas de critérios ponderados configuráveis, verificação automática de conflito de interesse e controle de rodadas.',
-    },
-    {
-      icon: Award,
-      title: 'Certificação Digital com QR Code',
-      description:
-        'Emissão assíncrona em lote calculando a carga horária real presenciada, com página pública de validação criptográfica imediata e layout personalizado.',
-    },
-    {
-      icon: QrCode,
-      title: 'Credenciamento & Crachás Térmicos',
-      description:
-        'Emissão de crachás em folha A4 e suporte a impressoras térmicas ZPL. Leitura rápida na portaria e registro de sessões de presença por atividade.',
-    },
-    {
-      icon: Sparkles,
-      title: 'Gamificação Nativa com Cartas Colecionáveis',
-      description:
-        'Aumente o engajamento do público com pontos de experiência (XP), missões de networking e cartas digitais colecionáveis com efeitos holográficos.',
-    },
-    {
-      icon: Building2,
-      title: 'Página Pública & Subdomínio Próprio',
-      description:
-        'Sua vitrine institucional dedicada sob subdomínio próprio (ex: suauniversidade.koveno.com.br), paleta de cores personalizada e editor de blocos.',
-    },
-  ];
+const DIFFERENTIAL_ICONS: Record<InstitutionDifferentialIconKey, typeof Building2> = {
+  presentation: Presentation,
+  wallet: Wallet,
+  book: BookOpen,
+  qr: QrCode,
+  award: Award,
+  chart: BarChart3,
+  sparkles: Sparkles,
+  building: Building2,
+  shield: ShieldCheck,
+};
 
-  const plans = [
-    {
-      name: 'Gratuito (Free)',
-      description: 'Ideal para comunidades abertas e experimentos institucionais.',
-      events: '1 evento ativo',
-      members: 'Até 3 membros na equipe',
-      storage: '500 MB de armazenamento',
-      features: [
-        'Inscrições públicas ilimitadas',
-        'Crachá digital no celular',
-        'Validação pública por QR Code',
-        'Subdomínio compartilhado',
-      ],
-      highlight: false,
-    },
-    {
-      name: 'Starter',
-      description: 'Para departamentos universitários e simpósios regionais.',
-      events: 'Até 5 eventos ativos',
-      members: 'Até 10 membros na equipe',
-      storage: '5 GB de armazenamento',
-      features: [
-        'Tudo do plano Gratuito',
-        'Submissão por pares com pareceristas',
-        'Emissão de crachás térmicos ZPL',
-        'Gamificação básica e cartas',
-      ],
-      highlight: false,
-    },
-    {
-      name: 'Profissional',
-      description: 'Para congressos anuais, faculdades e grandes conferências.',
-      events: 'Até 20 eventos ativos',
-      members: 'Até 30 membros na equipe',
-      storage: '25 GB de armazenamento',
-      features: [
-        'Tudo do plano Starter',
-        'Editor avançado de rubricas e cegueira',
-        'Relatórios gerenciais e exportação CSV',
-        'Disparo de comunicados em massa',
-      ],
-      highlight: true,
-    },
-    {
-      name: 'Enterprise / Redes',
-      description: 'Para reitorias, federações e grandes corporações multinacionais.',
-      events: 'Eventos ilimitados',
-      members: 'Equipe ilimitada',
-      storage: 'Armazenamento sob demanda',
-      features: [
-        'Tudo do plano Profissional',
-        'Suporte dedicado com SLA',
-        'Integrações via Webhook / API',
-        'Auditoria estendida e compliance',
-      ],
-      highlight: false,
-    },
-  ];
+export default function ParaInstituicoesPage() {
+  const differentials = INSTITUTION_DIFFERENTIALS;
+  const lifecycleStages = INSTITUTION_LIFECYCLE_STAGES;
+  const plans = INSTITUTION_PLANS;
 
   return (
     <main className="min-h-screen bg-background text-foreground" data-testid="para-instituicoes-page">
@@ -189,8 +116,9 @@ export default function ParaInstituicoesPage() {
           </h1>
 
           <p className="mx-auto max-w-2xl text-pretty text-base sm:text-lg text-muted-foreground">
-            Centralize inscrições, submissões por pares, credenciamento na portaria e emissão de certificados
-            com governança corporativa e isolamento absoluto de dados.
+            Da captação de patrocínio com Mídia Kit à prestação de contas sem glosa: centralize
+            inscrições, submissões e Anais, credenciamento offline, certificados e pesquisa NPS com
+            dados isolados por instituição.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -211,33 +139,92 @@ export default function ParaInstituicoesPage() {
         </div>
       </section>
 
-      {/* ─── 5 DIFERENCIAIS TÉCNICOS ────────────────────────────────────────── */}
+      {/* ─── 9 DIFERENCIAIS DE PONTA A PONTA ─────────────────────────────────── */}
       <section id="diferenciais" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 space-y-12" data-testid="differentials-section">
         <div className="text-center space-y-3 max-w-2xl mx-auto">
           <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-            Diferenciais de Engenharia
+            Plataforma Completa de Ponta a Ponta
           </span>
           <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            Construído para atender os comitês mais exigentes
+            Da captação de patrocínio à prestação de contas — sem planilhas paralelas
           </h2>
           <p className="text-sm sm:text-base text-muted-foreground">
-            Elimine planilhas manuais e sistemas fragmentados com uma plataforma que combina rigor acadêmico e usabilidade de ponta.
+            Substitua ferramentas soltas por uma operação unificada que combina rigor acadêmico,
+            controle financeiro e experiência moderna para participantes e patrocinadores.
           </p>
         </div>
 
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {differentials.map(({ icon: Icon, title, description }) => (
-            <article
-              key={title}
-              className="rounded-xl border border-border bg-card p-6 space-y-3 transition hover:border-primary/50"
-            >
-              <span className="inline-flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <Icon className="size-5" aria-hidden />
-              </span>
-              <h3 className="text-base font-semibold text-foreground">{title}</h3>
-              <p className="text-xs text-muted-foreground leading-relaxed">{description}</p>
-            </article>
-          ))}
+          {differentials.map(({ id, icon, badge, title, description }) => {
+            const Icon = DIFFERENTIAL_ICONS[icon];
+            return (
+              <article
+                key={id}
+                data-testid={`differential-card-${id}`}
+                className="rounded-xl border border-border bg-card p-6 space-y-3 transition hover:border-primary/50"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <Icon className="size-5" aria-hidden />
+                  </span>
+                  <span className="rounded-full border border-border bg-muted/60 px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+                    {badge}
+                  </span>
+                </div>
+                <h3 className="text-base font-semibold text-foreground">{title}</h3>
+                <p className="text-xs text-muted-foreground leading-relaxed">{description}</p>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ─── JORNADA COMPLETA: ANTES · DURANTE · DEPOIS ─────────────────────── */}
+      <section className="border-t border-border bg-card/40 py-16 sm:py-20" data-testid="lifecycle-section">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-12">
+          <div className="text-center space-y-3 max-w-2xl mx-auto">
+            <span className="text-xs font-semibold uppercase tracking-wider text-primary">
+              Ciclo Completo do Evento
+            </span>
+            <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+              Uma plataforma para o antes, o durante e o depois
+            </h2>
+            <p className="text-sm sm:text-base text-muted-foreground">
+              Todos os módulos conversam entre si: a presença alimenta o certificado, os aceitos
+              viram Anais e as respostas pós-evento geram o relatório da edição.
+            </p>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-3">
+            {lifecycleStages.map((stage) => (
+              <article
+                key={stage.id}
+                data-testid={`lifecycle-stage-${stage.id}`}
+                className="flex flex-col justify-between rounded-xl border border-border bg-card p-6 space-y-5"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-primary">
+                      {stage.label}
+                    </span>
+                    <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-bold text-muted-foreground">
+                      {stage.step}
+                    </span>
+                  </div>
+                  <h3 className="text-lg font-bold text-foreground">{stage.title}</h3>
+                </div>
+
+                <ul className="space-y-2.5 text-xs text-muted-foreground">
+                  {stage.items.map((item) => (
+                    <li key={item} className="flex items-start gap-2">
+                      <CheckCircle2 className="size-3.5 text-primary shrink-0 mt-0.5" aria-hidden />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </div>
         </div>
       </section>
 

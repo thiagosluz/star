@@ -31,10 +31,24 @@ import {
   formatMetricCount,
 } from '@/domain/platform/platform-metrics-rules';
 import {
+  HOME_INSTITUTION_HIGHLIGHTS,
+  HOME_JOURNEY_HEADING,
+  HOME_JOURNEY_PILLARS,
+  HOME_JOURNEY_SUBTITLE,
+  type HomeJourneyIconKey,
+} from '@/domain/platform/public-showcase-content';
+import {
   EVENT_CATEGORIES,
   getEventCategoryLabel,
 } from '@/domain/events/event-category-rules';
 import { eventModalityLabel } from '@/domain/events/event-modality-rules';
+
+const HOME_JOURNEY_ICONS: Record<HomeJourneyIconKey, typeof CalendarDays> = {
+  calendar: CalendarDays,
+  qr: QrCode,
+  sparkles: Sparkles,
+  award: Award,
+};
 
 export const metadata: Metadata = {
   title: 'Koveno · A Vitrine Viva de Eventos Acadêmicos e Corporativos',
@@ -412,53 +426,32 @@ export default async function PlatformHomePage() {
               Experiência Completa
             </span>
             <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-              Toda a jornada do evento: do credenciamento ao certificado
+              {HOME_JOURNEY_HEADING}
             </h2>
             <p className="text-sm sm:text-base text-muted-foreground">
-              Acompanhe sua trajetória acadêmica e profissional com infraestrutura desenhada para valorizar cada atividade realizada.
+              {HOME_JOURNEY_SUBTITLE}
             </p>
           </div>
 
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            <article className="rounded-xl border border-border bg-card p-6 space-y-3">
-              <span className="inline-flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <CalendarDays className="size-5" aria-hidden />
-              </span>
-              <h3 className="text-base font-semibold text-foreground">Inscrições Ágeis</h3>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Inscreva-se em múltiplos eventos com seu perfil único. Controle de lotação transparente, lista de espera automática e formulários personalizados.
-              </p>
-            </article>
-
-            <article className="rounded-xl border border-border bg-card p-6 space-y-3">
-              <span className="inline-flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <QrCode className="size-5" aria-hidden />
-              </span>
-              <h3 className="text-base font-semibold text-foreground">Credenciamento & Crachá</h3>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Crachá digital no celular com QR Code exclusivo para portaria e leitura de frequência por atividade e minicurso em tempo real.
-              </p>
-            </article>
-
-            <article className="rounded-xl border border-border bg-card p-6 space-y-3">
-              <span className="inline-flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <Sparkles className="size-5" aria-hidden />
-              </span>
-              <h3 className="text-base font-semibold text-foreground">Gamificação & XP</h3>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Ganhe pontos de experiência (XP), cumpra missões e desbloqueie cartas colecionáveis exclusivas por sua presença, submissão e avaliação de trabalhos.
-              </p>
-            </article>
-
-            <article className="rounded-xl border border-border bg-card p-6 space-y-3">
-              <span className="inline-flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <Award className="size-5" aria-hidden />
-              </span>
-              <h3 className="text-base font-semibold text-foreground">Certificação Oficial</h3>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Certificados digitais com carga horária real discriminada, hash criptográfico de integridade e link público permanente para verificação instantânea.
-              </p>
-            </article>
+            {HOME_JOURNEY_PILLARS.map((pillar) => {
+              const Icon = HOME_JOURNEY_ICONS[pillar.icon];
+              return (
+                <article
+                  key={pillar.id}
+                  data-testid={`journey-pillar-${pillar.id}`}
+                  className="rounded-xl border border-border bg-card p-6 space-y-3"
+                >
+                  <span className="inline-flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                    <Icon className="size-5" aria-hidden />
+                  </span>
+                  <h3 className="text-base font-semibold text-foreground">{pillar.title}</h3>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    {pillar.description}
+                  </p>
+                </article>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -535,8 +528,9 @@ export default async function PlatformHomePage() {
               </h2>
 
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Garanta isolamento completo dos seus dados, submissão cega com critérios de avaliação por pares,
-                crachás térmicos e emissão automática em lote com a sua própria marca e subdomínio institucional.
+                Centralize do Mídia Kit de patrocínio à prestação de contas: gestão financeira e
+                editais de fomento, submissão por pares com Anais científicos, credenciamento
+                offline, Estúdio de Certificados e pesquisa pós-evento com NPS sob sua própria marca.
               </p>
 
               <div className="flex flex-wrap items-center gap-4 pt-2">
@@ -557,24 +551,14 @@ export default async function PlatformHomePage() {
               </div>
             </div>
 
-            <div className="w-full lg:w-auto shrink-0 space-y-3 rounded-xl border border-border bg-muted/50 p-6 text-xs text-muted-foreground">
+            <div className="w-full lg:max-w-md shrink-0 space-y-3 rounded-xl border border-border bg-muted/50 p-6 text-xs text-muted-foreground">
               <div className="font-semibold text-foreground text-sm">O que sua organização ganha:</div>
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="size-4 text-primary shrink-0" />
-                <span>Isolamento seguro de dados via Row-Level Security</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="size-4 text-primary shrink-0" />
-                <span>Submissão por trilha com avaliação duplamente cega</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="size-4 text-primary shrink-0" />
-                <span>Leitura ágil de crachás e controle de presença</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="size-4 text-primary shrink-0" />
-                <span>Página pública personalizada com sua identidade visual</span>
-              </div>
+              {HOME_INSTITUTION_HIGHLIGHTS.map((highlight) => (
+                <div key={highlight} className="flex items-start gap-2">
+                  <CheckCircle2 className="size-4 text-primary shrink-0 mt-0.5" aria-hidden />
+                  <span>{highlight}</span>
+                </div>
+              ))}
             </div>
           </div>
         </div>

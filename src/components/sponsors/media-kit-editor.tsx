@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, useTransition, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
@@ -12,6 +12,7 @@ import {
   Loader2,
   Plus,
   Presentation,
+  RotateCcw,
   Save,
   Sparkles,
   Trash2,
@@ -27,6 +28,10 @@ import {
   MEDIA_KIT_BIO_TONE_LABELS,
   type MediaKitBioTone,
 } from '@/domain/sponsors/media-kit-assist-rules';
+import {
+  evaluateMediaKitSaveState,
+  type MediaKitEditorSnapshot,
+} from '@/domain/sponsors/media-kit-editor-rules';
 import {
   MEDIA_KIT_COLOR_PRESETS,
   MEDIA_KIT_LAYOUTS,
@@ -70,11 +75,29 @@ const TABS: { id: EditorTab; label: string }[] = [
   { id: 'inquiries', label: '7. Propostas' },
 ];
 
-function SaveMediaKitButton({ pending }: { pending: boolean }) {
+function SaveMediaKitButton({
+  pending,
+  label,
+  highlight,
+}: {
+  pending: boolean;
+  label: string;
+  highlight: boolean;
+}) {
   return (
-    <Button type="submit" size="sm" disabled={pending} data-testid="mediakit-save">
-      {pending ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Save className="size-3.5" aria-hidden />}
-      {pending ? 'Salvando…' : 'Salvar Mídia Kit'}
+    <Button
+      type="submit"
+      size="sm"
+      variant={highlight ? 'primary' : 'outline'}
+      disabled={pending}
+      data-testid="mediakit-save"
+    >
+      {pending ? (
+        <Loader2 className="size-3.5 animate-spin" aria-hidden />
+      ) : (
+        <Save className="size-3.5" aria-hidden />
+      )}
+      {pending ? 'Salvando…' : label}
     </Button>
   );
 }
@@ -107,13 +130,24 @@ export function MediaKitEditor({
   const [isSaving, startSaving] = useTransition();
   const [activeTab, setActiveTab] = useState<EditorTab>('profile');
 
-  const [layout, setLayout] = useState<MediaKitLayout>(data.kit.layout);
-  const [primaryColor, setPrimaryColor] = useState<string>(data.kit.primaryColor);
-  const [secondaryColor, setSecondaryColor] = useState<string>(data.kit.secondaryColor);
-  const [coverImageUrl, setCoverImageUrl] = useState<string>(data.kit.coverImageUrl ?? '');
-  const [avatarImageUrl, setAvatarImageUrl] = useState<string>(data.kit.avatarImageUrl ?? '');
-  const [isPublished, setIsPublished] = useState<boolean>(data.kit.isPublished);
-  const [content, setContent] = useState<MediaKitContent>(data.kit.content);
+  const initialSnapshot: MediaKitEditorSnapshot = {
+    layout: data.kit.layout,
+    primaryColor: data.kit.primaryColor,
+    secondaryColor: data.kit.secondaryColor,
+    coverImageUrl: data.kit.coverImageUrl ?? '',
+    avatarImageUrl: data.kit.avatarImageUrl ?? '',
+    isPublished: data.kit.isPublished,
+    content: data.kit.content,
+  };
+
+  const [savedSnapshot, setSavedSnapshot] = useState<MediaKitEditorSnapshot>(initialSnapshot);
+  const [layout, setLayout] = useState<MediaKitLayout>(initialSnapshot.layout);
+  const [primaryColor, setPrimaryColor] = useState<string>(initialSnapshot.primaryColor);
+  const [secondaryColor, setSecondaryColor] = useState<string>(initialSnapshot.secondaryColor);
+  const [coverImageUrl, setCoverImageUrl] = useState<string>(initialSnapshot.coverImageUrl);
+  const [avatarImageUrl, setAvatarImageUrl] = useState<string>(initialSnapshot.avatarImageUrl);
+  const [isPublished, setIsPublished] = useState<boolean>(initialSnapshot.isPublished);
+  const [content, setContent] = useState<MediaKitContent>(initialSnapshot.content);
 
   const [bioTone, setBioTone] = useState<MediaKitBioTone>('EXECUTIVE');
   const [bioAssistFeedback, setBioAssistFeedback] = useState<string | null>(null);
@@ -122,32 +156,110 @@ export function MediaKitEditor({
   const pdfA4Href = `${publicPath}/imprimir?formato=a4&auto=1`;
   const pdfDeckHref = `${publicPath}/imprimir?formato=presentation&auto=1`;
 
+  const draftSnapshot: MediaKitEditorSnapshot = useMemo(
+    () => ({
+      layout,
+      primaryColor,
+      secondaryColor,
+      coverImageUrl,
+      avatarImageUrl,
+      isPublished,
+      content,
+    }),
+    [layout, primaryColor, secondaryColor, coverImageUrl, avatarImageUrl, isPublished, content],
+  );
+
+  const saveState = useMemo(
+    () => evaluateMediaKitSaveState({ saved: savedSnapshot, draft: draftSnapshot }),
+    [savedSnapshot, draftSnapshot],
+  );
+
   /**
    * Envio controlado sem `form.reset()` automático do React 19:
    * monta o `FormData` diretamente a partir do estado vivo do editor para que
    * `isPublished`, layout, cores e blocos nunca voltem ao valor inicial do DOM.
    */
-  function handleSaveSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  const performSave = useCallback(() => {
+    const snapshotBeingSaved: MediaKitEditorSnapshot = {
+      layout,
+      primaryColor,
+      secondaryColor,
+      coverImageUrl,
+      avatarImageUrl,
+      isPublished,
+      content,
+    };
     const formData = new FormData();
     formData.set('tenantSlug', tenantSlug);
     formData.set('eventId', data.event.id);
-    formData.set('layout', layout);
-    formData.set('primaryColor', primaryColor);
-    formData.set('secondaryColor', secondaryColor);
-    formData.set('coverImageUrl', coverImageUrl);
-    formData.set('avatarImageUrl', avatarImageUrl);
-    formData.set('isPublished', String(isPublished));
-    formData.set('contentJson', JSON.stringify(content));
+    formData.set('layout', snapshotBeingSaved.layout);
+    formData.set('primaryColor', snapshotBeingSaved.primaryColor);
+    formData.set('secondaryColor', snapshotBeingSaved.secondaryColor);
+    formData.set('coverImageUrl', snapshotBeingSaved.coverImageUrl);
+    formData.set('avatarImageUrl', snapshotBeingSaved.avatarImageUrl);
+    formData.set('isPublished', String(snapshotBeingSaved.isPublished));
+    formData.set('contentJson', JSON.stringify(snapshotBeingSaved.content));
 
     startSaving(async () => {
       const nextState = await action(state, formData);
       setState(nextState);
       if (nextState.ok) {
+        setSavedSnapshot(snapshotBeingSaved);
         router.refresh();
       }
     });
+  }, [
+    action,
+    avatarImageUrl,
+    content,
+    coverImageUrl,
+    data.event.id,
+    isPublished,
+    layout,
+    primaryColor,
+    router,
+    secondaryColor,
+    state,
+    tenantSlug,
+  ]);
+
+  function handleSaveSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    performSave();
   }
+
+  function handleDiscardChanges() {
+    setLayout(savedSnapshot.layout);
+    setPrimaryColor(savedSnapshot.primaryColor);
+    setSecondaryColor(savedSnapshot.secondaryColor);
+    setCoverImageUrl(savedSnapshot.coverImageUrl);
+    setAvatarImageUrl(savedSnapshot.avatarImageUrl);
+    setIsPublished(savedSnapshot.isPublished);
+    setContent(savedSnapshot.content);
+    setState(null);
+  }
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        if (!isSaving) {
+          performSave();
+        }
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isSaving, performSave]);
+
+  useEffect(() => {
+    if (!saveState.isDirty) return;
+    function handleBeforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault();
+    }
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [saveState.isDirty]);
 
   function handleImproveBio() {
     setBioAssistFeedback(null);
@@ -224,12 +336,32 @@ export function MediaKitEditor({
   return (
     <form onSubmit={handleSaveSubmit} className="space-y-6" data-testid="mediakit-editor-form">
 
-      {/* ── Barra superior de status, visualizações e ações rápidas ────────── */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
+      {/* ── Barra superior: status REAL salvo no servidor + compartilhar/exportar ── */}
+      <div
+        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4"
+        data-testid="mediakit-top-bar"
+      >
         <div className="flex flex-wrap items-center gap-3">
-          <Badge tone={isPublished ? 'success' : 'neutral'} size="sm" withDot>
-            {isPublished ? 'Publicado' : 'Rascunho'}
+          <Badge
+            tone={saveState.savedStatusTone}
+            size="sm"
+            withDot
+            data-testid="mediakit-saved-status"
+          >
+            {saveState.savedStatusLabel}
           </Badge>
+
+          {saveState.pendingBadgeLabel ? (
+            <Badge
+              tone="warning"
+              size="sm"
+              withDot
+              data-testid="mediakit-dirty-badge"
+            >
+              {saveState.pendingBadgeLabel}
+            </Badge>
+          ) : null}
+
           <span
             className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"
             data-testid="mediakit-view-count"
@@ -246,17 +378,6 @@ export function MediaKitEditor({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium">
-            <input
-              type="checkbox"
-              checked={isPublished}
-              onChange={(event) => setIsPublished(event.target.checked)}
-              className="accent-brand"
-              data-testid="mediakit-publish-toggle"
-            />
-            Publicar link público
-          </label>
-
           <CopyButton value={publicUrl} label="Copiar link" />
 
           <AppLink
@@ -264,11 +385,18 @@ export function MediaKitEditor({
             target="_blank"
             rel="noopener noreferrer"
             data-testid="mediakit-open-public"
+            title={
+              savedSnapshot.isPublished
+                ? 'Abre a página pública do Mídia Kit em nova aba'
+                : 'O link público ainda está em rascunho — publique e salve para liberar a visitantes'
+            }
             className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
           >
             <ExternalLink className="size-3.5" aria-hidden />
-            Abrir página
+            {savedSnapshot.isPublished ? 'Abrir página' : 'Abrir página (rascunho)'}
           </AppLink>
+
+          <span className="hidden h-4 w-px bg-border sm:inline-block" aria-hidden />
 
           <AppLink
             href={pdfA4Href}
@@ -293,8 +421,6 @@ export function MediaKitEditor({
             <Presentation className="size-3.5" aria-hidden />
             PDF (16:9)
           </AppLink>
-
-          <SaveMediaKitButton pending={isSaving} />
         </div>
       </div>
 
@@ -1138,6 +1264,65 @@ export function MediaKitEditor({
               eventId={data.event.id}
               initialInquiries={data.inquiries}
             />
+          ) : null}
+
+          {/* ── Rodapé fixo de publicação e salvamento (acompanha a rolagem) ── */}
+          {activeTab !== 'inquiries' || saveState.isDirty ? (
+            <div
+              data-testid="mediakit-sticky-save-bar"
+              data-dirty={saveState.isDirty ? 'true' : 'false'}
+              className={`sticky bottom-3 z-20 mt-4 rounded-xl border p-3 shadow-md backdrop-blur-sm transition ${
+                saveState.isDirty
+                  ? 'border-warning/60 bg-card/95 ring-1 ring-warning/20'
+                  : 'border-border bg-card/95'
+              }`}
+            >
+              <div className="flex flex-col gap-2.5">
+                <p
+                  data-testid="mediakit-save-hint"
+                  className={`text-xs font-medium ${
+                    saveState.isDirty ? 'text-warning-strong' : 'text-muted-foreground'
+                  }`}
+                >
+                  {saveState.statusHint}
+                </p>
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground">
+                    <input
+                      type="checkbox"
+                      checked={isPublished}
+                      onChange={(event) => setIsPublished(event.target.checked)}
+                      className="accent-brand"
+                      data-testid="mediakit-publish-toggle"
+                    />
+                    Publicar link público
+                  </label>
+
+                  <div className="flex items-center gap-2">
+                    {saveState.isDirty ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={isSaving}
+                        onClick={handleDiscardChanges}
+                        data-testid="mediakit-discard"
+                      >
+                        <RotateCcw className="size-3.5" aria-hidden />
+                        Descartar
+                      </Button>
+                    ) : null}
+
+                    <SaveMediaKitButton
+                      pending={isSaving}
+                      label={saveState.saveButtonLabel}
+                      highlight={saveState.isDirty}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
           ) : null}
         </section>
 
