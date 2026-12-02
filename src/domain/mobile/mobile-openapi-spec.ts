@@ -1,0 +1,677 @@
+/**
+ * ═══════════════════════════════════════════════════════════════════════════════
+ *  DOMÍNIO — Especificação OpenAPI 3.1.0 da API Mobile v1 (FASE 167 · ADR-580)
+ *
+ *  Fonte única do contrato HTTP consumido pelo aplicativo Flutter (geração de
+ *  clientes Dart e auditoria automatizada de rotas em disco vs especificação).
+ *  Zero dependências de Next.js ou Prisma.
+ * ═══════════════════════════════════════════════════════════════════════════════
+ */
+import { MOBILE_API_VERSION } from '@/domain/mobile/mobile-api-rules';
+import { MOBILE_SYNC_MAX_BATCH } from '@/domain/mobile/mobile-checkin-rules';
+
+export interface MobileOpenApiParameter {
+  name: string;
+  in: 'path' | 'query';
+  required: boolean;
+  description: string;
+  schema: Record<string, unknown>;
+}
+
+export interface MobileOpenApiOperation {
+  operationId: string;
+  tags: readonly string[];
+  summary: string;
+  description?: string;
+  security: ReadonlyArray<Record<string, readonly string[]>>;
+  parameters?: readonly MobileOpenApiParameter[];
+  requestBody?: {
+    required: boolean;
+    content: {
+      'application/json': {
+        schema: Record<string, unknown>;
+      };
+    };
+  };
+  responses: Record<
+    string,
+    {
+      description: string;
+      content?: {
+        'application/json': {
+          schema: Record<string, unknown>;
+        };
+      };
+    }
+  >;
+}
+
+export type MobileHttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
+
+export interface MobileOpenApiDocument {
+  openapi: '3.1.0';
+  info: {
+    title: string;
+    version: string;
+    description: string;
+  };
+  servers: ReadonlyArray<{ url: string; description: string }>;
+  tags: ReadonlyArray<{ name: string; description: string }>;
+  components: {
+    securitySchemes: {
+      bearerAuth: {
+        type: 'http';
+        scheme: 'bearer';
+        bearerFormat: string;
+        description: string;
+      };
+    };
+    schemas: Record<string, Record<string, unknown>>;
+  };
+  paths: Record<string, Partial<Record<MobileHttpMethod, MobileOpenApiOperation>>>;
+}
+
+const BEARER_SECURITY = [{ bearerAuth: [] }] as const;
+
+function tenantSlugParam(): MobileOpenApiParameter {
+  return {
+    name: 'tenantSlug',
+    in: 'path',
+    required: true,
+    description: 'Identificador público (slug) da instituição na URL `/t/{tenantSlug}`.',
+    schema: { type: 'string', minLength: 1 },
+  };
+}
+
+function eventQueryParam(required: boolean): MobileOpenApiParameter {
+  return {
+    name: 'evento',
+    in: 'query',
+    required,
+    description: required
+      ? 'UUID obrigatório do evento.'
+      : 'UUID opcional para filtrar pelo evento.',
+    schema: { type: 'string', format: 'uuid' },
+  };
+}
+
+function pageQueryParam(): MobileOpenApiParameter {
+  return {
+    name: 'pagina',
+    in: 'query',
+    required: false,
+    description: 'Número da página (>= 1).',
+    schema: { type: 'integer', minimum: 1, default: 1 },
+  };
+}
+
+function limitQueryParam(defaultLimit: number, maxLimit: number): MobileOpenApiParameter {
+  return {
+    name: 'limite',
+    in: 'query',
+    required: false,
+    description: `Tamanho da página/lote (1 a ${maxLimit}).`,
+    schema: { type: 'integer', minimum: 1, maximum: maxLimit, default: defaultLimit },
+  };
+}
+
+function envelopeSuccessResponse(
+  description: string,
+  dataSchema: Record<string, unknown>,
+): MobileOpenApiOperation['responses']['200'] {
+  return {
+    description,
+    content: {
+      'application/json': {
+        schema: {
+          type: 'object',
+          required: ['ok', 'version', 'data'],
+          properties: {
+            ok: { type: 'boolean', enum: [true] },
+            version: { type: 'string', enum: [MOBILE_API_VERSION] },
+            data: dataSchema,
+          },
+        },
+      },
+    },
+  };
+}
+
+function failureResponse(description: string): MobileOpenApiOperation['responses']['401'] {
+  return {
+    description,
+    content: {
+      'application/json': {
+        schema: { $ref: '#/components/schemas/MobileApiFailureEnvelope' },
+      },
+    },
+  };
+}
+
+function standardTenantErrors(options?: {
+  withBadRequest?: boolean;
+  withNotFound?: boolean;
+  withConflict?: boolean;
+}): MobileOpenApiOperation['responses'] {
+  return {
+    ...(options?.withBadRequest
+      ? { '400': failureResponse('Parâmetro ou corpo da requisição inválido (`INVALID_INPUT`).') }
+      : {}),
+    '401': failureResponse('Token Bearer ausente, expirado ou inválido (`UNAUTHORIZED`).'),
+    '403': failureResponse(
+      'Instituição bloqueada, sem vínculo ativo ou permissão insuficiente (`FORBIDDEN`).',
+    ),
+    ...(options?.withNotFound
+      ? { '404': failureResponse('Instituição, evento ou recurso não encontrado (`NOT_FOUND`).') }
+      : {}),
+    ...(options?.withConflict
+      ? {
+          '409': failureResponse(
+            'Conflito operacional de credenciamento, crachá revogado ou janela fechada (`CONFLICT`).',
+          ),
+        }
+      : {}),
+  };
+}
+
+function buildComponentSchemas(): Record<string, Record<string, unknown>> {
+  return {
+    MobileApiError: {
+      type: 'object',
+      required: ['code', 'message'],
+      properties: {
+        code: {
+          type: 'string',
+          enum: [
+            'UNAUTHORIZED',
+            'FORBIDDEN',
+            'NOT_FOUND',
+            'INVALID_INPUT',
+            'CONFLICT',
+            'RATE_LIMITED',
+            'INTERNAL_ERROR',
+          ],
+        },
+        message: { type: 'string' },
+        details: { type: 'array', items: { type: 'string' } },
+      },
+    },
+    MobileApiFailureEnvelope: {
+      type: 'object',
+      required: ['ok', 'version', 'error'],
+      properties: {
+        ok: { type: 'boolean', enum: [false] },
+        version: { type: 'string', enum: [MOBILE_API_VERSION] },
+        error: { $ref: '#/components/schemas/MobileApiError' },
+      },
+    },
+    MobileTenantCapabilities: {
+      type: 'object',
+      required: ['canParticipate', 'canCheckin', 'isEventStaff'],
+      properties: {
+        canParticipate: { type: 'boolean' },
+        canCheckin: { type: 'boolean' },
+        isEventStaff: { type: 'boolean' },
+      },
+    },
+    MobileBadgeBackConfig: {
+      type: 'object',
+      required: ['enabled', 'style', 'foilEffect'],
+      properties: {
+        enabled: { type: 'boolean' },
+        style: { type: 'string', enum: ['THEME_GRADIENT', 'CUSTOM_ART', 'MINIMAL'] },
+        foilEffect: { type: 'boolean' },
+        backgroundImageUrl: { type: ['string', 'null'] },
+        headline: { type: ['string', 'null'] },
+        wifiNetwork: { type: ['string', 'null'] },
+        wifiPassword: { type: ['string', 'null'] },
+        infoNote: { type: ['string', 'null'] },
+        sponsorLabel: { type: ['string', 'null'] },
+        sponsorLogoUrl: { type: ['string', 'null'] },
+      },
+    },
+    MobileSingleScanRequest: {
+      type: 'object',
+      required: ['eventId', 'code', 'contextKind'],
+      properties: {
+        eventId: { type: 'string', format: 'uuid' },
+        code: { type: 'string', minLength: 1, maxLength: 128 },
+        contextKind: { type: 'string', enum: ['EVENT', 'ACTIVITY'] },
+        activityId: { type: ['string', 'null'], format: 'uuid' },
+        mode: { type: 'string', enum: ['IN', 'OUT', 'TOGGLE'], default: 'TOGGLE' },
+        readAt: { type: ['string', 'null'], format: 'date-time' },
+        idempotencyKey: { type: ['string', 'null'], maxLength: 120 },
+      },
+    },
+    MobileOfflineScanItem: {
+      type: 'object',
+      required: ['id', 'code', 'contextKind', 'readAt'],
+      properties: {
+        id: { type: 'string', minLength: 1, maxLength: 120 },
+        code: { type: 'string', minLength: 1, maxLength: 128 },
+        contextKind: { type: 'string', enum: ['EVENT', 'ACTIVITY'] },
+        activityId: { type: ['string', 'null'], format: 'uuid' },
+        mode: { type: 'string', enum: ['IN', 'OUT', 'TOGGLE'], default: 'IN' },
+        readAt: { type: 'string', format: 'date-time' },
+        idempotencyKey: { type: 'string', maxLength: 120 },
+      },
+    },
+    MobileSyncBatchRequest: {
+      type: 'object',
+      required: ['eventId', 'scans'],
+      properties: {
+        eventId: { type: 'string', format: 'uuid' },
+        scans: {
+          type: 'array',
+          minItems: 1,
+          maxItems: MOBILE_SYNC_MAX_BATCH,
+          items: { $ref: '#/components/schemas/MobileOfflineScanItem' },
+        },
+      },
+    },
+    MobileCloseSessionsRequest: {
+      type: 'object',
+      required: ['eventId'],
+      properties: {
+        eventId: { type: 'string', format: 'uuid' },
+        activityId: { type: ['string', 'null'], format: 'uuid' },
+      },
+    },
+  };
+}
+
+/**
+ * Constrói o documento OpenAPI 3.1.0 completo para todas as rotas REST Mobile v1.
+ */
+export function buildMobileOpenApiSpec(options?: { serverUrl?: string }): MobileOpenApiDocument {
+  const serverUrl = options?.serverUrl?.trim() || '/';
+
+  return {
+    openapi: '3.1.0',
+    info: {
+      title: 'Koveno Mobile API v1',
+      version: '1.0.0',
+      description:
+        'API REST oficial para o aplicativo Flutter da Koveno (Participante e Credenciamento/Frequência). ' +
+        'Autenticação stateless via Better Auth (`POST /api/auth/sign-in/email`), enviando o header ' +
+        '`set-auth-token` obtido no login em `Authorization: Bearer <token>`.',
+    },
+    servers: [{ url: serverUrl, description: 'Servidor Koveno' }],
+    tags: [
+      {
+        name: 'Autenticação',
+        description: 'Identidade, instituições ativas e capacidades RBAC por papel.',
+      },
+      {
+        name: 'Participante',
+        description: 'Eventos, inscrições, agenda, crachá virtual 3D, certificados, recados e XP.',
+      },
+      {
+        name: 'Credenciamento',
+        description: 'Operação de portaria e atividades, coleta offline com `/sync` e encerramento.',
+      },
+    ],
+    components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'BetterAuthSessionToken',
+          description:
+            'Token opaco de sessão obtido no cabeçalho `set-auth-token` após login no Better Auth.',
+        },
+      },
+      schemas: buildComponentSchemas(),
+    },
+    paths: {
+      '/api/mobile/v1/me': {
+        get: {
+          operationId: 'getMobileMe',
+          tags: ['Autenticação'],
+          summary: 'Retorna usuário autenticado, instituições ativas e capacidades por papel.',
+          security: BEARER_SECURITY,
+          responses: {
+            '200': envelopeSuccessResponse('Perfil e capacidades por instituição.', {
+              type: 'object',
+              required: ['user', 'sessionId', 'tenants'],
+              properties: {
+                user: { type: 'object' },
+                sessionId: { type: 'string' },
+                tenants: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      tenantId: { type: 'string', format: 'uuid' },
+                      slug: { type: 'string' },
+                      name: { type: 'string' },
+                      roles: { type: 'array', items: { type: 'string' } },
+                      capabilities: { $ref: '#/components/schemas/MobileTenantCapabilities' },
+                    },
+                  },
+                },
+              },
+            }),
+            ...standardTenantErrors(),
+          },
+        },
+      },
+      '/api/mobile/v1/t/{tenantSlug}/eventos': {
+        get: {
+          operationId: 'listParticipantEvents',
+          tags: ['Participante'],
+          summary: 'Lista eventos públicos da instituição marcando em quais o usuário está inscrito.',
+          security: BEARER_SECURITY,
+          parameters: [tenantSlugParam(), pageQueryParam(), limitQueryParam(20, 50)],
+          responses: {
+            '200': envelopeSuccessResponse('Página de eventos e IDs inscritos.', {
+              type: 'object',
+              required: ['events', 'pagination', 'registeredEventIds'],
+              properties: {
+                events: { type: 'array', items: { type: 'object' } },
+                pagination: { type: 'object' },
+                registeredEventIds: { type: 'array', items: { type: 'string', format: 'uuid' } },
+              },
+            }),
+            ...standardTenantErrors({ withNotFound: true }),
+          },
+        },
+      },
+      '/api/mobile/v1/t/{tenantSlug}/minhas-inscricoes': {
+        get: {
+          operationId: 'listParticipantRegistrations',
+          tags: ['Participante'],
+          summary: 'Lista as próprias inscrições do participante (com filtro opcional por evento).',
+          security: BEARER_SECURITY,
+          parameters: [tenantSlugParam(), eventQueryParam(false)],
+          responses: {
+            '200': envelopeSuccessResponse('Lista de inscrições.', {
+              type: 'object',
+              required: ['registrations', 'total'],
+              properties: {
+                registrations: { type: 'array', items: { type: 'object' } },
+                total: { type: 'integer' },
+              },
+            }),
+            ...standardTenantErrors({ withBadRequest: true, withNotFound: true }),
+          },
+        },
+      },
+      '/api/mobile/v1/t/{tenantSlug}/minha-agenda': {
+        get: {
+          operationId: 'getParticipantAgenda',
+          tags: ['Participante'],
+          summary: 'Retorna a grade pessoal (inscrições + favoritos + choques) sem URLs brutas.',
+          security: BEARER_SECURITY,
+          parameters: [tenantSlugParam(), eventQueryParam(true)],
+          responses: {
+            '200': envelopeSuccessResponse('Grade pessoal do evento.', {
+              type: 'object',
+              required: ['eventId', 'eventSlug', 'eventTitle', 'timezone', 'entries', 'clashes', 'counts'],
+              properties: {
+                eventId: { type: 'string', format: 'uuid' },
+                eventSlug: { type: 'string' },
+                eventTitle: { type: 'string' },
+                timezone: { type: 'string' },
+                entries: { type: 'array', items: { type: 'object' } },
+                clashes: { type: 'array', items: { type: 'object' } },
+                counts: { type: 'object' },
+              },
+            }),
+            ...standardTenantErrors({ withBadRequest: true, withNotFound: true }),
+          },
+        },
+      },
+      '/api/mobile/v1/t/{tenantSlug}/meu-cracha': {
+        get: {
+          operationId: 'getParticipantCredential',
+          tags: ['Participante'],
+          summary: 'Retorna ou emite de forma idempotente o crachá virtual (frente QR + verso).',
+          security: BEARER_SECURITY,
+          parameters: [tenantSlugParam(), eventQueryParam(true)],
+          responses: {
+            '200': envelopeSuccessResponse('Dados do crachá virtual e verso personalizável.', {
+              type: 'object',
+              required: ['credential'],
+              properties: {
+                credential: {
+                  type: 'object',
+                  properties: {
+                    code: { type: 'string' },
+                    qrPayload: { type: 'string' },
+                    badgeBack: { $ref: '#/components/schemas/MobileBadgeBackConfig' },
+                  },
+                },
+              },
+            }),
+            ...standardTenantErrors({ withBadRequest: true, withNotFound: true }),
+          },
+        },
+      },
+      '/api/mobile/v1/t/{tenantSlug}/certificados': {
+        get: {
+          operationId: 'listParticipantCertificates',
+          tags: ['Participante'],
+          summary: 'Lista certificados do participante autenticado com caminho para download do PDF.',
+          security: BEARER_SECURITY,
+          parameters: [tenantSlugParam(), eventQueryParam(false), limitQueryParam(50, 100)],
+          responses: {
+            '200': envelopeSuccessResponse('Lista de certificados.', {
+              type: 'object',
+              required: ['certificates', 'total'],
+              properties: {
+                certificates: { type: 'array', items: { type: 'object' } },
+                total: { type: 'integer' },
+              },
+            }),
+            ...standardTenantErrors({ withBadRequest: true, withNotFound: true }),
+          },
+        },
+      },
+      '/api/mobile/v1/t/{tenantSlug}/minhas-mensagens': {
+        get: {
+          operationId: 'listParticipantMessages',
+          tags: ['Participante'],
+          summary: 'Lista recados da caixa de entrada pessoal do participante e contagem não lida.',
+          security: BEARER_SECURITY,
+          parameters: [tenantSlugParam(), limitQueryParam(50, 100)],
+          responses: {
+            '200': envelopeSuccessResponse('Caixa de entrada do participante.', {
+              type: 'object',
+              required: ['entries', 'unread'],
+              properties: {
+                entries: { type: 'array', items: { type: 'object' } },
+                unread: { type: 'integer' },
+              },
+            }),
+            ...standardTenantErrors({ withNotFound: true }),
+          },
+        },
+      },
+      '/api/mobile/v1/t/{tenantSlug}/minhas-mensagens/{messageId}/ler': {
+        post: {
+          operationId: 'markParticipantMessageRead',
+          tags: ['Participante'],
+          summary: 'Marca um recado da própria caixa de entrada como lido.',
+          security: BEARER_SECURITY,
+          parameters: [
+            tenantSlugParam(),
+            {
+              name: 'messageId',
+              in: 'path',
+              required: true,
+              description: 'UUID da mensagem a marcar como lida.',
+              schema: { type: 'string', format: 'uuid' },
+            },
+          ],
+          responses: {
+            '200': envelopeSuccessResponse('Confirmação de leitura.', {
+              type: 'object',
+              required: ['messageId', 'marked'],
+              properties: {
+                messageId: { type: 'string', format: 'uuid' },
+                marked: { type: 'boolean' },
+              },
+            }),
+            ...standardTenantErrors({ withBadRequest: true, withNotFound: true }),
+          },
+        },
+      },
+      '/api/mobile/v1/t/{tenantSlug}/gamificacao': {
+        get: {
+          operationId: 'getParticipantGamification',
+          tags: ['Participante'],
+          summary: 'Retorna perfil de XP, posição no ranking e missões da janela corrente.',
+          security: BEARER_SECURITY,
+          parameters: [tenantSlugParam()],
+          responses: {
+            '200': envelopeSuccessResponse('Perfil de XP e missões.', {
+              type: 'object',
+              required: ['profile', 'missions'],
+              properties: {
+                profile: { type: 'object' },
+                missions: { type: 'array', items: { type: 'object' } },
+              },
+            }),
+            ...standardTenantErrors({ withNotFound: true }),
+          },
+        },
+      },
+      '/api/mobile/v1/t/{tenantSlug}/credenciamento/contexto': {
+        get: {
+          operationId: 'getCheckinContext',
+          tags: ['Credenciamento'],
+          summary: 'Carrega evento, totais ao vivo e atividades elegíveis para o coletor mobile.',
+          security: BEARER_SECURITY,
+          parameters: [tenantSlugParam(), eventQueryParam(true)],
+          responses: {
+            '200': envelopeSuccessResponse('Contexto de credenciamento do evento.', {
+              type: 'object',
+              required: ['event', 'summary', 'activities'],
+              properties: {
+                event: { type: 'object' },
+                summary: { type: 'object' },
+                activities: { type: 'array', items: { type: 'object' } },
+              },
+            }),
+            ...standardTenantErrors({ withBadRequest: true, withNotFound: true }),
+          },
+        },
+      },
+      '/api/mobile/v1/t/{tenantSlug}/credenciamento/ler': {
+        post: {
+          operationId: 'recordSingleCheckinScan',
+          tags: ['Credenciamento'],
+          summary: 'Registra uma leitura pontual de QR Code na Portaria ou em uma Atividade.',
+          security: BEARER_SECURITY,
+          parameters: [tenantSlugParam()],
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/MobileSingleScanRequest' },
+              },
+            },
+          },
+          responses: {
+            '200': envelopeSuccessResponse('Resultado do registro de presença.', {
+              type: 'object',
+              required: ['action', 'attendanceId', 'minutes', 'warnings', 'rewarded', 'target'],
+              properties: {
+                action: {
+                  type: 'string',
+                  enum: ['CHECKED_IN', 'CHECKED_OUT', 'ALREADY_INSIDE', 'NOT_INSIDE'],
+                },
+                attendanceId: { type: ['string', 'null'] },
+                minutes: { type: ['integer', 'null'] },
+                warnings: { type: 'array', items: { type: 'string' } },
+                rewarded: { type: 'boolean' },
+                target: { type: 'object' },
+              },
+            }),
+            ...standardTenantErrors({
+              withBadRequest: true,
+              withNotFound: true,
+              withConflict: true,
+            }),
+          },
+        },
+      },
+      '/api/mobile/v1/t/{tenantSlug}/credenciamento/sync': {
+        post: {
+          operationId: 'syncOfflineCheckinBatch',
+          tags: ['Credenciamento'],
+          summary: 'Sincroniza lote offline (até 200 leituras) ordenado cronologicamente e idempotente.',
+          security: BEARER_SECURITY,
+          parameters: [tenantSlugParam()],
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/MobileSyncBatchRequest' },
+              },
+            },
+          },
+          responses: {
+            '200': envelopeSuccessResponse('Resumo do processamento item a item.', {
+              type: 'object',
+              required: ['eventId', 'total', 'succeeded', 'failed', 'results'],
+              properties: {
+                eventId: { type: 'string', format: 'uuid' },
+                total: { type: 'integer' },
+                succeeded: { type: 'integer' },
+                failed: { type: 'integer' },
+                results: { type: 'array', items: { type: 'object' } },
+              },
+            }),
+            ...standardTenantErrors({ withBadRequest: true, withNotFound: true }),
+          },
+        },
+      },
+      '/api/mobile/v1/t/{tenantSlug}/credenciamento/fechar-sessoes': {
+        post: {
+          operationId: 'closeOpenCheckinSessions',
+          tags: ['Credenciamento'],
+          summary: 'Fecha sessões de presença abertas de uma atividade ou da portaria.',
+          security: BEARER_SECURITY,
+          parameters: [tenantSlugParam()],
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/MobileCloseSessionsRequest' },
+              },
+            },
+          },
+          responses: {
+            '200': envelopeSuccessResponse('Resumo das sessões encerradas.', {
+              type: 'object',
+              required: ['eventId', 'activityId', 'closed', 'minutes'],
+              properties: {
+                eventId: { type: 'string', format: 'uuid' },
+                activityId: { type: ['string', 'null'], format: 'uuid' },
+                closed: { type: 'integer' },
+                minutes: { type: 'integer' },
+              },
+            }),
+            ...standardTenantErrors({ withBadRequest: true, withNotFound: true }),
+          },
+        },
+      },
+    },
+  };
+}
+
+/**
+ * Extrai a lista ordenada de chaves `"METHOD /path"` declaradas no OpenAPI v1,
+ * usada pela catraca bidirecional Spec × Disco em `f167`.
+ */
+export function listMobileOpenApiOperationKeys(spec: MobileOpenApiDocument): string[] {
+  const keys: string[] = [];
+  for (const [pathKey, methods] of Object.entries(spec.paths)) {
+    for (const method of Object.keys(methods)) {
+      keys.push(`${method.toUpperCase()} ${pathKey}`);
+    }
+  }
+  return keys.sort();
+}

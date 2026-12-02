@@ -29,7 +29,7 @@
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { nextCookies } from 'better-auth/next-js';
-import { twoFactor } from 'better-auth/plugins';
+import { bearer, twoFactor } from 'better-auth/plugins';
 import { adminPrisma } from '@/lib/db/admin-client';
 import { errorMessage } from '@/lib/db/prisma-errors';
 import { createRedisRateLimitStorage } from '@/lib/auth/rate-limit-storage';
@@ -348,6 +348,9 @@ export const auth = betterAuth({
       totpOptions: { digits: 6, period: 30 },
       backupCodeOptions: { amount: 10, length: 10, storeBackupCodes: 'encrypted' },
     }),
+
+    // Suporte a `Authorization: Bearer <token>` para aplicativos móveis (FASE 164 · ADR-574).
+    bearer(),
 
     // `nextCookies` DEVE ser o último plugin: ele intercepta a resposta para
     // escrever os cookies de sessão em Server Actions.

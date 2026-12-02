@@ -1,0 +1,103 @@
+/**
+ * ═══════════════════════════════════════════════════════════════════════════════
+ *  DOMÍNIO — Regras puras dos endpoints Mobile v1 do Participante (FASE 165)
+ *
+ *  Validação de parâmetros de consulta e mapeamento de erros de domínio para o
+ *  envelope JSON versionado (`MOBILE_API_VERSION`), sem importar Prisma nem Next.
+ * ═══════════════════════════════════════════════════════════════════════════════
+ */
+import type { MobileApiErrorCode } from '@/domain/mobile/mobile-api-rules';
+import { isUuid } from '@/domain/validation/id-rules';
+
+export type ParsedOptionalEventId =
+  | { ok: true; eventId: string | null }
+  | { ok: false; message: string };
+
+export type ParsedRequiredEventId =
+  | { ok: true; eventId: string }
+  | { ok: false; message: string };
+
+/**
+ * Valida `?evento=` quando opcional (ex.: filtros em inscrições ou certificados).
+ */
+export function parseMobileEventIdParam(raw: string | null | undefined): ParsedOptionalEventId {
+  if (raw === null || raw === undefined) {
+    return { ok: true, eventId: null };
+  }
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return { ok: true, eventId: null };
+  }
+  if (!isUuid(trimmed)) {
+    return { ok: false, message: 'Identificador de evento inválido.' };
+  }
+  return { ok: true, eventId: trimmed };
+}
+
+/**
+ * Valida `?evento=` quando obrigatório (ex.: agenda e crachá de um evento).
+ */
+export function parseMobileRequiredEventIdParam(
+  raw: string | null | undefined,
+): ParsedRequiredEventId {
+  const trimmed = typeof raw === 'string' ? raw.trim() : '';
+  if (!trimmed) {
+    return { ok: false, message: 'Informe o identificador do evento (?evento=).' };
+  }
+  if (!isUuid(trimmed)) {
+    return { ok: false, message: 'Identificador de evento inválido.' };
+  }
+  return { ok: true, eventId: trimmed };
+}
+
+/**
+ * Converte `?limite=` para um inteiro seguro dentro de `[1, max]`.
+ */
+export function parseMobileLimitParam(
+  raw: string | null | undefined,
+  fallback = 50,
+  max = 100,
+): number {
+  const safeMax = Math.max(1, Math.trunc(max));
+  const safeFallback = Math.min(Math.max(1, Math.trunc(fallback)), safeMax);
+  if (!raw) return safeFallback;
+
+  const parsed = Number.parseInt(raw.trim(), 10);
+  if (!Number.isFinite(parsed) || parsed < 1) return safeFallback;
+  return Math.min(parsed, safeMax);
+}
+
+/**
+ * Converte `?pagina=` para um número de página inteiro `>= 1`.
+ */
+export function parseMobilePageParam(raw: string | null | undefined): number {
+  if (!raw) return 1;
+  const parsed = Number.parseInt(raw.trim(), 10);
+  if (!Number.isFinite(parsed) || parsed < 1) return 1;
+  return parsed;
+}
+
+/**
+ * Traduz códigos de erro do serviço de crachás (`CredentialErrorCode`) para
+ * códigos de erro padronizados da API Mobile v1.
+ */
+export function mapCredentialErrorToMobileCode(code: string): MobileApiErrorCode {
+  switch (code) {
+    case 'NOT_FOUND':
+      return 'NOT_FOUND';
+    case 'NO_ELIGIBLE':
+      return 'FORBIDDEN';
+    case 'INVALID_INPUT':
+      return 'INVALID_INPUT';
+    default:
+      return 'INTERNAL_ERROR';
+  }
+}
+
+/**
+ * Monta o caminho relativo para download de um certificado emitido pelo código
+ * de validação (reaproveita o portão já autenticado em `/api/certificados/[code]/arquivo`).
+ */
+export function buildMobileCertificateDownloadPath(validationCode: string): string {
+  return `/api/certificados/${encodeURIComponent(validationCode)}/arquivo`;
+}
