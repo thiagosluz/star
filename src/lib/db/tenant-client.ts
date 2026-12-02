@@ -193,11 +193,31 @@ async function bindTenantToTransaction(tx: TxClient, tenantId: string): Promise<
 }
 
 export interface WithTenantOptions {
-  /** Timeout da transação em ms. Default: 10s (o default do Prisma é 5s). */
+  /** Timeout da transação em ms. Default configurável via `DB_TX_TIMEOUT_MS` (10s). */
   timeout?: number;
-  /** Tempo máximo de espera por uma conexão do pool, em ms. */
+  /** Tempo máximo de espera por uma conexão do pool, em ms (`DB_TX_MAX_WAIT_MS`, default 10s). */
   maxWait?: number;
 }
+
+/**
+ * Resolve os timeouts padrão de transação interativa do `withTenant` a partir do ambiente
+ * (FASE 159 · ADR-565), evitando `P2028` em rajadas de abertura de inscrições.
+ */
+export function resolveRuntimeTxOptions(
+  env: NodeJS.ProcessEnv = process.env,
+): Required<WithTenantOptions> {
+  const parsedTimeout = Number(env.DB_TX_TIMEOUT_MS ?? 10_000);
+  const timeout =
+    Number.isInteger(parsedTimeout) && parsedTimeout >= 1_000 ? parsedTimeout : 10_000;
+
+  const parsedMaxWait = Number(env.DB_TX_MAX_WAIT_MS ?? 10_000);
+  const maxWait =
+    Number.isInteger(parsedMaxWait) && parsedMaxWait >= 1_000 ? parsedMaxWait : 10_000;
+
+  return { timeout, maxWait };
+}
+
+const DEFAULT_TX_OPTIONS = resolveRuntimeTxOptions();
 
 /**
  * Executa `fn` dentro de uma transação com o contexto de tenant aplicado.
@@ -223,8 +243,8 @@ export async function withTenant<T>(
       return contextStore.run({ tx, tenantId }, () => fn(tx));
     },
     {
-      timeout: options.timeout ?? 10_000,
-      maxWait: options.maxWait ?? 5_000,
+      timeout: options.timeout ?? DEFAULT_TX_OPTIONS.timeout,
+      maxWait: options.maxWait ?? DEFAULT_TX_OPTIONS.maxWait,
     },
   );
 }

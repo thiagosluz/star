@@ -345,6 +345,10 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-eventflow}
       APP_DB_USER: ${APP_DB_USER:-eventflow_app}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:-eventflow_app_password}
+      # Dimensionamento do pool de runtime para suportar picos de abertura de inscrições (FASE 159).
+      DB_POOL_MAX: ${DB_POOL_MAX:-25}
+      DB_CONN_TIMEOUT_MS: ${DB_CONN_TIMEOUT_MS:-10000}
+      DB_TX_MAX_WAIT_MS: ${DB_TX_MAX_WAIT_MS:-15000}
       # Usada SOMENTE por scripts administrativos rodados dentro do container.
       MIGRATE_DATABASE_URL: postgresql://${POSTGRES_USER:-eventflow_admin}:${POSTGRES_PASSWORD:-eventflow_dev_password}@postgres:5432/${POSTGRES_DB:-eventflow}?schema=public
 
@@ -440,6 +444,10 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-eventflow}
       APP_DB_USER: ${APP_DB_USER:-eventflow_app}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:-eventflow_app_password}
+      # Dimensionamento do pool de runtime para suportar picos de abertura de inscrições (FASE 159).
+      DB_POOL_MAX: ${DB_POOL_MAX:-25}
+      DB_CONN_TIMEOUT_MS: ${DB_CONN_TIMEOUT_MS:-10000}
+      DB_TX_MAX_WAIT_MS: ${DB_TX_MAX_WAIT_MS:-15000}
       # ─── POR QUE O WORKER TAMBÉM TEM A CONEXÃO ADMIN (FASE 36) ──────────────────
       #  Ele já rodava as varreduras pela role de runtime. Desde esta fase ele
       #  também escreve os REGISTROS das rotinas (`job_runs`) e cria as partições

@@ -2,10 +2,13 @@ import Link from 'next/link';
 import { Building2, ShieldCheck } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import { CommandPalette, CommandPaletteTrigger } from '@/components/shell/command-palette';
 import { MobileNav } from '@/components/shell/mobile-nav';
 import { NavCollapseToggle } from '@/components/shell/nav-collapse-toggle';
 import { RouteProgress } from '@/components/shell/route-progress';
+import { flattenNavGroupsToCommands } from '@/domain/shell/command-palette-rules';
 import { KovenoMark, PLATFORM_BRAND_NAME } from '@/components/ui/brand-mark';
+import { MediaImage } from '@/components/ui/media-image';
 import { NavLink } from '@/components/ui/navigation';
 import { isVisitorPreferenceRejected } from '@/lib/privacy/cookie-consent-service';
 import { NAV_MODE_RAIL } from '@/lib/shell/nav-mode';
@@ -134,8 +137,21 @@ function ShellContextBlock({
     <div className={cn('flex min-w-0 items-center gap-3', compact && 'justify-center')}>
       <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-surface-low text-on-surface-variant">
         {context.logoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={context.logoUrl} alt="" className="size-full object-cover" />
+          <MediaImage
+            src={context.logoUrl}
+            alt=""
+            width={40}
+            height={40}
+            priority
+            className="size-full"
+            fallback={
+              variant === 'platform' ? (
+                <ShieldCheck className="size-5" aria-hidden />
+              ) : (
+                <Building2 className="size-5" aria-hidden />
+              )
+            }
+          />
         ) : variant === 'platform' ? (
           <ShieldCheck className="size-5" aria-hidden />
         ) : (
@@ -233,10 +249,12 @@ export async function AppShell({
     isVisitorPreferenceRejected(),
   ]);
   const recolhida = navMode === NAV_MODE_RAIL;
+  const paletteItems = flattenNavGroupsToCommands(navGroups);
 
   return (
     <div className="flex min-h-screen bg-surface">
       <RouteProgress variant={variant} />
+      <CommandPalette items={paletteItems} />
       {/**
         * ───────────────────────────────────────────────────────────────────────────
         *  BARRA LATERAL (desktop) — DOIS ESTADOS (FASE 59)
@@ -303,6 +321,9 @@ export async function AppShell({
 
         <div className="border-b border-border py-2">
           <ShellContextBlock context={context} variant={variant} compact={recolhida} />
+          <div className={cn('pt-2', recolhida ? 'flex justify-center px-2' : 'px-3')}>
+            <CommandPaletteTrigger collapsed={recolhida} />
+          </div>
         </div>
 
         {/**
@@ -342,6 +363,7 @@ export async function AppShell({
           <span className="min-w-0 flex-1 truncate font-display text-body-lg font-semibold text-foreground">
             {context.name}
           </span>
+          <CommandPaletteTrigger compact />
         </header>
 
         {/**

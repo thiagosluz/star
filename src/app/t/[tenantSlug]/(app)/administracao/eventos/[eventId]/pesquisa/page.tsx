@@ -1,3 +1,4 @@
+import dynamicLoader from 'next/dynamic';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { BarChart3, MessageSquareHeart, Settings2 } from 'lucide-react';
@@ -9,10 +10,23 @@ import { tenantPath } from '@/domain/tenancy/resolution';
 import { publicBaseUrl } from '@/lib/public-url';
 import { getEventSurveyForAdmin } from '@/lib/surveys/survey-service';
 import { saveEventSurveyAction } from '@/app/actions/survey-actions';
-import { SurveyBuilder } from '@/components/surveys/survey-builder';
-import { SurveyAnalyticsPanel } from '@/components/surveys/survey-analytics-panel';
-import { PageHeader } from '@/components/ui';
+import { PageHeader, PageSkeleton } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+
+const SurveyBuilder = dynamicLoader(
+  () => import('@/components/surveys/survey-builder').then((mod) => mod.SurveyBuilder),
+  {
+    loading: () => <PageSkeleton variant="event" label="Carregando construtor de pesquisa…" />,
+  },
+);
+
+const SurveyAnalyticsPanel = dynamicLoader(
+  () =>
+    import('@/components/surveys/survey-analytics-panel').then((mod) => mod.SurveyAnalyticsPanel),
+  {
+    loading: () => <PageSkeleton variant="dashboard" label="Carregando painel analítico…" />,
+  },
+);
 
 export const metadata = { title: 'Pesquisa de satisfação' };
 export const dynamic = 'force-dynamic';

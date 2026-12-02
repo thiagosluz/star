@@ -876,7 +876,15 @@ async function enqueueEventRegistration(
     } catch (error) {
       await tx.$executeRawUnsafe('ROLLBACK TO SAVEPOINT event_waitlist_pos');
       lastError = error;
-      if (classifyUniqueConflict(error) !== 'retry-position') break;
+
+      const conflict = classifyUniqueConflict(error);
+      if (conflict === 'already-in-event') {
+        throw new RegistrationError(
+          'DUPLICATE',
+          'Você já está inscrito neste evento.',
+        );
+      }
+      if (conflict !== 'retry-position') break;
     }
   }
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition, type FormEvent } from 'react';
+import { useOptimistic, useState, useTransition, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, CheckCircle2, Layers, Loader2, Save } from 'lucide-react';
 
@@ -13,7 +13,7 @@ import {
   type EventModuleKey,
   type EventModulesConfig,
 } from '@/domain/events/event-modules-rules';
-import { Button } from '@/components/ui';
+import { Button, toast } from '@/components/ui';
 
 export function EventModulesPanel({
   tenantSlug,
@@ -31,10 +31,11 @@ export function EventModulesPanel({
 }) {
   const router = useRouter();
   const [modules, setModules] = useState<EventModulesConfig>(initialModules);
+  const [optimisticModules, setOptimisticModules] = useOptimistic(modules);
   const [state, setState] = useState<EventModulesActionState | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const activePreset = detectEventModulePreset(modules);
+  const activePreset = detectEventModulePreset(optimisticModules);
 
   function toggleModule(key: EventModuleKey, checked: boolean) {
     setModules((prev) => ({ ...prev, [key]: checked }));
@@ -46,19 +47,24 @@ export function EventModulesPanel({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const submittedModules = { ...modules };
     const formData = new FormData();
     formData.set('tenantSlug', tenantSlug);
     formData.set('eventId', eventId);
     for (const key of EVENT_MODULE_KEYS) {
-      formData.set(`module_${key}`, String(modules[key]));
+      formData.set(`module_${key}`, String(submittedModules[key]));
     }
 
     startTransition(async () => {
+      setOptimisticModules(submittedModules);
       const next = await action(state, formData);
       setState(next);
       if (next.ok) {
         setModules(next.modules);
+        toast.success(next.message);
         router.refresh();
+      } else {
+        toast.error(next.message);
       }
     });
   }
@@ -106,7 +112,7 @@ export function EventModulesPanel({
             >
               <input
                 type="checkbox"
-                checked={modules[mod.key]}
+                checked={optimisticModules[mod.key]}
                 onChange={(e) => toggleModule(mod.key, e.target.checked)}
                 className="mt-0.5 accent-brand"
                 data-testid={`event-module-toggle-${mod.key}`}

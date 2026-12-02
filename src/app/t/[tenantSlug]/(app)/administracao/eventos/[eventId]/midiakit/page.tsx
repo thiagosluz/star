@@ -1,3 +1,4 @@
+import dynamicLoader from 'next/dynamic';
 import { notFound } from 'next/navigation';
 import { Presentation } from 'lucide-react';
 
@@ -8,9 +9,15 @@ import { tenantPath } from '@/domain/tenancy/resolution';
 import { publicBaseUrl } from '@/lib/public-url';
 import { getEventMediaKitForEdit } from '@/lib/sponsors/media-kit-service';
 import { saveEventMediaKitAction } from '@/app/actions/media-kit-actions';
-import { MediaKitEditor } from '@/components/sponsors/media-kit-editor';
-import { PageHeader } from '@/components/ui';
+import { PageHeader, PageSkeleton } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+
+const MediaKitEditor = dynamicLoader(
+  () => import('@/components/sponsors/media-kit-editor').then((mod) => mod.MediaKitEditor),
+  {
+    loading: () => <PageSkeleton variant="event" label="Carregando editor de Mídia Kit…" />,
+  },
+);
 
 export const metadata = { title: 'Mídia Kit de Patrocínio' };
 export const dynamic = 'force-dynamic';

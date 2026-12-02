@@ -3,6 +3,7 @@ import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 
 import { CookieConsentBanner } from '@/components/privacy/cookie-consent-banner';
 import { NavigationProgressBar } from '@/components/ui';
+import { Toaster } from '@/components/ui/toast';
 import { UnsavedChangesDialog } from '@/components/ui/unsaved-changes-dialog';
 import { themeMarkup } from '@/lib/theme/theme-mode';
 import { readThemeMode } from '@/lib/theme/theme-mode-server';
@@ -102,6 +103,7 @@ export default async function RootLayout({
         <NavigationProgressBar />
         <UnsavedChangesDialog />
         {children}
+        <Toaster />
         <CookieConsentBanner />
       </body>
     </html>
