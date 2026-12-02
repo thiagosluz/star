@@ -197,6 +197,7 @@ export default async function OwnBadgePage({
               categoryLabel={badge.category.label}
               categoryTone={badge.category.tone}
               eventTone={badge.theme.primaryColor ? 'event' : null}
+              badgeBack={badge.badgeBack}
               generateAction={generateOwnCredentialAction}
             />
           ) : null}

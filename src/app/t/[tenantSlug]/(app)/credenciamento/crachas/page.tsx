@@ -1,4 +1,5 @@
-import { IdCard, Search } from 'lucide-react';
+import Link from 'next/link';
+import { IdCard, Search, Sparkles } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -158,6 +159,21 @@ export default async function BadgesPage({
           { label: 'Credenciamento', href: tenantPath(tenantSlug, '/credenciamento') },
           { label: 'Crachás' },
         ]}
+        actions={
+          selectedEventId ? (
+            <Link
+              href={tenantPath(
+                tenantSlug,
+                `/administracao/eventos/${selectedEventId}/dados#cracha-verso`,
+              )}
+              data-testid="badge-back-customize-link"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+            >
+              <Sparkles className="size-3.5 text-primary" aria-hidden />
+              Personalizar verso do crachá
+            </Link>
+          ) : undefined
+        }
       />
 
       {eventSelection.discardedNotice ? (

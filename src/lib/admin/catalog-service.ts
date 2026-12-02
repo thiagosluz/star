@@ -45,6 +45,10 @@ import {
   type EventModulesConfig,
 } from '@/domain/events/event-modules-rules';
 import {
+  readEventBadgeBack,
+  type BadgeBackConfig,
+} from '@/domain/events/badge-back-rules';
+import {
   readRegistrationForm,
   type FormSpecProblem,
   type RegistrationFormField,
@@ -518,6 +522,8 @@ export interface AdminEventDetail extends AdminEventRow {
   };
   /** Módulos opcionais ativados para o evento (FASE 158 · fail-open). */
   modules: EventModulesConfig;
+  /** Verso personalizável do crachá virtual (FASE 163 · fail-open). */
+  badgeBack: BadgeBackConfig;
   rooms: { id: string; name: string; capacity: number | null }[];
   activities: {
     id: string;
@@ -759,6 +765,8 @@ export async function getAdminEvent(
     certificatePolicy: readCertificatePolicy(event.settings),
     /** Módulos opcionais ativos no painel do evento (FASE 158 · fail-open). */
     modules: readEventModules(event.settings),
+    /** Verso personalizável do crachá virtual (FASE 163 · fail-open). */
+    badgeBack: readEventBadgeBack(event.settings),
     activityCount: event._count.activities,
     trackCount: event._count.tracks,
     roomCount: event._count.rooms,

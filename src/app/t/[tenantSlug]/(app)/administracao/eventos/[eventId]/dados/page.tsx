@@ -7,8 +7,14 @@ import { requireUuidParam } from '@/lib/validation/id';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
+import { withTenant } from '@/lib/db/tenant-client';
 import { saveEventAction } from '@/app/actions/admin-actions';
 import { saveEventModulesAction } from '@/app/actions/event-modules-actions';
+import { saveEventBadgeBackAction } from '@/app/actions/badge-back-actions';
+import {
+  confirmAssetUploadAction,
+  requestAssetUploadAction,
+} from '@/app/actions/landing-actions';
 import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import { toLocalInput } from '@/lib/events/activity-presentation';
@@ -17,6 +23,7 @@ import { EVENT_MODALITY_OPTIONS } from '@/domain/events/event-modality-rules';
 import { EVENT_CATEGORY_OPTIONS } from '@/domain/events/event-category-rules';
 import { AdminForm, CheckboxField, Field, SelectField } from '@/components/admin/admin-form';
 import { EventModulesPanel } from '@/components/admin/event-modules-panel';
+import { EventBadgeBackPanel } from '@/components/admin/event-badge-back-panel';
 
 /**
  * A lista `MODALITY` que morava AQUI virou a fonte única do domínio (FASE 69):
@@ -68,12 +75,26 @@ export default async function EventDataPage({
   const eventId = requireUuidParam(resolvedParams, 'eventId');
   const { tenantSlug } = resolvedParams;
 
-  const { tenantId } = await requirePagePermission({
+  const { tenantId, tenantName } = await requirePagePermission({
     tenantSlug,
     permission: PERMISSIONS.EVENT_UPDATE,
   });
 
-  const event = await getAdminEvent(tenantId, eventId);
+  const [event, eventSponsors] = await Promise.all([
+    getAdminEvent(tenantId, eventId),
+    withTenant(tenantId, (tx) =>
+      tx.sponsor.findMany({
+        where: { tenantId, eventId, isActive: true },
+        orderBy: { name: 'asc' },
+        select: {
+          id: true,
+          name: true,
+          logoUrl: true,
+          tier: { select: { name: true } },
+        },
+      }),
+    ),
+  ]);
   if (!event) notFound();
 
   /**
@@ -229,6 +250,43 @@ export default async function EventDataPage({
           eventId={event.id}
           initialModules={event.modules}
           action={saveEventModulesAction}
+        />
+      </section>
+
+      <section
+        id="cracha-verso"
+        className="space-y-4 rounded-xl border border-border bg-card p-6 shadow-sm"
+        data-testid="event-badge-back-section"
+        aria-labelledby="cracha-verso-titulo"
+      >
+        <div className="space-y-1">
+          <h2
+            id="cracha-verso-titulo"
+            className="text-base font-semibold tracking-tight text-foreground"
+          >
+            Verso do crachá virtual
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Personalize o verso giratório do crachá no celular do participante com arte, efeito
+            foil, Wi-Fi do evento, avisos rápidos e patrocinador master.
+          </p>
+        </div>
+
+        <EventBadgeBackPanel
+          tenantSlug={tenantSlug}
+          eventId={event.id}
+          eventTitle={event.title}
+          tenantName={tenantName}
+          initialConfig={event.badgeBack}
+          sponsors={eventSponsors.map((sponsor) => ({
+            id: sponsor.id,
+            name: sponsor.name,
+            logoUrl: sponsor.logoUrl,
+            tierName: sponsor.tier?.name ?? null,
+          }))}
+          action={saveEventBadgeBackAction}
+          requestUploadAction={requestAssetUploadAction}
+          confirmUploadAction={confirmAssetUploadAction}
         />
       </section>
 

@@ -1,12 +1,17 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { useFormStatus } from 'react-dom';
-import { Loader2, Printer, TriangleAlert } from 'lucide-react';
+import { Loader2, Printer, RotateCw, TriangleAlert } from 'lucide-react';
 
 import { Badge, type BadgeTone } from '@/components/ui/badge';
 import { pluralPt } from '@/domain/shared/text-rules';
+import {
+  DEFAULT_BADGE_BACK_CONFIG,
+  type BadgeBackConfig,
+} from '@/domain/events/badge-back-rules';
 import type { CredentialActionState } from '@/app/actions/credential-actions';
+import { BadgeBackFace } from './badge-back-face';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -66,6 +71,7 @@ export function OwnBadge({
   categoryLabel,
   categoryTone,
   eventTone,
+  badgeBack = DEFAULT_BADGE_BACK_CONFIG,
   generateAction,
 }: {
   tenantSlug: string;
@@ -89,27 +95,20 @@ export function OwnBadge({
   categoryTone: BadgeTone;
   /** Tom da cor do EVENTO, ou `null` quando o evento não escolheu tema (E42). */
   eventTone: BadgeTone | null;
+  /** Verso personalizável do crachá virtual (FASE 163 · ADR-572). */
+  badgeBack?: BadgeBackConfig;
   generateAction: (prev: CredentialActionState | null, formData: FormData) => Promise<CredentialActionState>;
 }) {
   const [state_, formAction] = useActionState<CredentialActionState | null, FormData>(generateAction, null);
+  const [flipped, setFlipped] = useState(false);
+  const hasFlipBack = badgeBack.enabled;
 
-  return (
-    <section className="space-y-4" data-testid="own-badge" data-credential-state={state}>
-      <div className="space-y-3 overflow-hidden rounded-xl border border-border bg-card p-0 text-center">
-        {/**
-         * ── A FAIXA DO TOPO: A COR DO EVENTO (E42) ──────────────────────────────
-         *  O papel tem a cor do evento no código do crachá e no cabeçalho da folha;
-         *  aqui ela é a barra que abre o cartão. O tom é `event` quando o evento
-         *  escolheu cor e o de marca da plataforma quando não escolheu — o
-         *  componente não decide nada disso.
-         */}
+  const frontFace = (
+    <div className="flex h-full flex-col justify-between overflow-hidden rounded-xl border border-border bg-card p-0 text-center">
+      <div>
         <div
           aria-hidden
           data-testid="own-badge-event-bar"
-          /*
-            O TOM é escolhido no SERVIDOR (`'event'` quando o evento tem cor): o
-            componente só sabe qual classe de token usar, nunca um hexadecimal.
-          */
           className={`h-2 w-full ${eventTone === 'event' ? 'bg-theme-primary' : 'bg-primary'}`}
         />
 
@@ -121,10 +120,6 @@ export function OwnBadge({
             <p className="text-xs uppercase tracking-wide text-muted-foreground">{eventTitle}</p>
           </div>
 
-          {/**
-           * O QR vem do servidor como SVG inline: determinístico, nítido em qualquer zoom
-           * e sem dependência de biblioteca no cliente.
-           */}
           <div
             className="mx-auto w-fit max-w-full overflow-x-auto rounded-lg bg-white p-3"
             data-testid="own-badge-qr"
@@ -147,6 +142,51 @@ export function OwnBadge({
           </p>
         </div>
       </div>
+
+      {hasFlipBack ? (
+        <div className="border-t border-border/60 bg-surface-low/60 px-5 py-3">
+          <button
+            type="button"
+            onClick={() => setFlipped(true)}
+            data-testid="own-badge-flip-to-back"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+          >
+            <RotateCw className="size-3.5 text-primary" aria-hidden />
+            Ver verso do crachá
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+
+  return (
+    <section className="space-y-4" data-testid="own-badge" data-credential-state={state}>
+      {hasFlipBack ? (
+        <div className="badge-flip-scene">
+          <div
+            className="badge-flip-card"
+            data-flipped={flipped ? 'true' : 'false'}
+            data-testid="own-badge-flip-card"
+          >
+            <div className="badge-flip-face badge-flip-front" aria-hidden={flipped}>
+              {frontFace}
+            </div>
+            <div className="badge-flip-face badge-flip-back" aria-hidden={!flipped}>
+              <BadgeBackFace
+                config={badgeBack}
+                eventTitle={eventTitle}
+                tenantName={tenantName}
+                categoryLabel={categoryLabel}
+                categoryTone={categoryTone}
+                code={code}
+                onFlipToFront={() => setFlipped(false)}
+              />
+            </div>
+          </div>
+        </div>
+      ) : (
+        frontFace
+      )}
 
       <dl className="grid gap-2 text-sm sm:grid-cols-2">
         <div className="rounded-lg border border-border bg-surface-low p-3">

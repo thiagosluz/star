@@ -1051,3 +1051,64 @@
     transform: rotate(360deg);
   }
 }
+
+/* ── Crachá Virtual 3D Flip + Foil (FASE 163 · ADR-573) ─────────────────────── */
+.badge-flip-scene {
+  perspective: 1200px;
+}
+
+.badge-flip-card {
+  position: relative;
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.badge-flip-card[data-flipped='true'] {
+  transform: rotateY(180deg);
+}
+
+.badge-flip-face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.badge-flip-back {
+  transform: rotateY(180deg);
+}
+
+.badge-foil-sheen {
+  background-image: linear-gradient(
+    125deg,
+    transparent 15%,
+    color-mix(in oklab, var(--primary-foreground) 18%, transparent) 45%,
+    transparent 70%
+  );
+  background-size: 200% 200%;
+  animation: ef-holo-drift 5.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badge-flip-card {
+    transition: none;
+    transform-style: flat;
+  }
+
+  .badge-flip-card[data-flipped='true'] {
+    transform: none;
+  }
+
+  .badge-flip-back {
+    transform: none;
+  }
+
+  .badge-flip-card[data-flipped='false'] .badge-flip-back,
+  .badge-flip-card[data-flipped='true'] .badge-flip-front {
+    display: none;
+  }
+
+  .badge-foil-sheen {
+    animation: none;
+  }
+}

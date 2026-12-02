@@ -42,6 +42,7 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import { randomInt, randomUUID } from 'node:crypto';
+import { readEventBadgeBack, type BadgeBackConfig } from '@/domain/events/badge-back-rules';
 
 import { withTenant, type TxClient } from '@/lib/db/tenant-client';
 import { errorMessage, isUniqueViolation } from '@/lib/db/prisma-errors';
@@ -1620,6 +1621,8 @@ export interface OwnCredential {
    *  no pior caso ele sai com a identidade da plataforma.
    */
   theme: { primaryColor: string | null };
+  /** Verso personalizável do crachá virtual (FASE 163 · ADR-572). */
+  badgeBack: BadgeBackConfig;
 }
 
 /**
@@ -1639,7 +1642,7 @@ export async function getOwnCredential(input: {
     const outcome = await withTenant(input.tenantId, async (tx) => {
       const event = await tx.event.findFirst({
         where: { id: input.eventId, tenantId: input.tenantId, deletedAt: null },
-        select: { id: true, title: true, slug: true, startsAt: true, theme: true },
+        select: { id: true, title: true, slug: true, startsAt: true, theme: true, settings: true },
       });
 
       if (!event) return { error: 'NOT_FOUND' as const };
@@ -1752,6 +1755,7 @@ export async function getOwnCredential(input: {
       attendedActivities: outcome.attendedActivities,
       minutesAttended: outcome.minutesAttended,
       theme: { primaryColor: resolveTheme(outcome.event.theme).theme.primaryColor ?? null },
+      badgeBack: readEventBadgeBack(outcome.event.settings),
     };
   } catch (error) {
     logger.error(`[credentials] falha ao carregar o crachá: ${errorMessage(error)}`);
