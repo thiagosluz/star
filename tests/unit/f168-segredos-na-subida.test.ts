@@ -20,7 +20,8 @@ const STRONG: BootEnv = {
   CERTIFICATE_HMAC_SECRET: 'w'.repeat(32),
   S3_SECRET_KEY: 'e'.repeat(20),
   APP_DB_PASSWORD: 'r'.repeat(20),
-  MIGRATE_DATABASE_URL: `postgresql://adm:${'t'.repeat(20)}@db:5432/k`,
+  PLATFORM_DATABASE_URL: `postgresql://plat:${'t'.repeat(20)}@db:5432/k`,
+  REDIS_URL: `redis://:${'y'.repeat(20)}@redis:6379`,
 };
 
 describe('decisão de subida', () => {
@@ -38,8 +39,15 @@ describe('decisão de subida', () => {
     ['S3_SECRET_KEY', 'eventflow_minio_secret'],
     ['S3_SECRET_KEY', 'minioadmin'],
     ['APP_DB_PASSWORD', 'eventflow_app_password'],
-    ['MIGRATE_DATABASE_URL', 'postgresql://a:eventflow_dev_password@db:5432/k'],
-    ['MIGRATE_DATABASE_URL', 'não é url'],
+    ['PLATFORM_DATABASE_URL', undefined],
+    ['PLATFORM_DATABASE_URL', 'postgresql://a:eventflow_platform_password@db:5432/k'],
+    ['PLATFORM_DATABASE_URL', 'não é url'],
+    ['REDIS_URL', undefined],
+    ['REDIS_URL', 'redis://redis:6379'],
+    // FASE 169: credencial de superusuário não entra em processo que atende gente.
+    ['MIGRATE_DATABASE_URL', `postgresql://adm:${'z'.repeat(20)}@db:5432/k`],
+    ['DATABASE_URL', `postgresql://adm:${'z'.repeat(20)}@db:5432/k`],
+    ['POSTGRES_PASSWORD', 'z'.repeat(20)],
     ['APP_DATABASE_URL', 'postgresql://a:eventflow_app_password@db:5432/k'],
     ['RATE_LIMIT_ENABLED', 'false'],
   ])('recusa %s = %s', (name, value) => {
@@ -48,7 +56,7 @@ describe('decisão de subida', () => {
 
   it('lista TODOS os problemas e nunca escreve o valor do segredo', () => {
     const problems = findBootSecurityProblems({ NODE_ENV: 'production', RATE_LIMIT_ENABLED: 'false' }, 'web');
-    expect(problems).toHaveLength(6);
+    expect(problems).toHaveLength(7);
     const leaked = findBootSecurityProblems(
       { ...STRONG, S3_SECRET_KEY: 'eventflow_minio_secret' },
       'web',
@@ -99,7 +107,7 @@ describe('os valores publicados e a lista não divergem', () => {
   const example = readFileSync('.env.example', 'utf8');
 
   it('todo segredo do .env.example está na lista de conhecidos', () => {
-    for (const name of ['BETTER_AUTH_SECRET', 'CERTIFICATE_HMAC_SECRET', 'POSTGRES_PASSWORD', 'APP_DB_PASSWORD', 'MINIO_ROOT_PASSWORD']) {
+    for (const name of ['BETTER_AUTH_SECRET', 'CERTIFICATE_HMAC_SECRET', 'POSTGRES_PASSWORD', 'APP_DB_PASSWORD', 'PLATFORM_DB_PASSWORD', 'MINIO_ROOT_PASSWORD']) {
       const value = new RegExp(`^${name}=(.+)$`, 'm').exec(example)?.[1]?.trim();
       expect(value, name).toBeTruthy();
       expect(KNOWN_DEV_SECRETS.has(value!), name).toBe(true);

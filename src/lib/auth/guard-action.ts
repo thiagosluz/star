@@ -21,7 +21,7 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import { getAuthenticatedUser, loadPrincipal } from '@/lib/auth/session';
-import { adminPrisma } from '@/lib/db/admin-client';
+import { readLiveMembership, readMembership } from '@/lib/tenancy/membership';
 import { resolveOperationalTenant } from '@/lib/tenancy/operational-tenant';
 import { can, type Principal } from '@/domain/rbac/authorization';
 import type { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -120,10 +120,7 @@ export async function guardAction<TState extends ActionGuardState = ActionGuardS
 
   const { tenant } = operational;
 
-  const membership = await adminPrisma.userTenantProfile.findFirst({
-    where: { tenantId: tenant.id, userId: user.id, deletedAt: null },
-    select: { status: true },
-  });
+  const membership = await readLiveMembership(tenant.id, user.id);
 
   if (!membership || membership.status !== 'ACTIVE') {
     return fail(
@@ -233,10 +230,7 @@ export async function guardSelfServiceAction(input: {
    * "acesso bloqueado" (mensagem do serviço), e não o silêncio de um vínculo
    * inexistente. Um filtro aqui transformaria um bloqueio em "não encontrado".
    */
-  const membership = await adminPrisma.userTenantProfile.findFirst({
-    where: { tenantId: tenant.id, userId: user.id },
-    select: { status: true, deletedAt: true },
-  });
+  const membership = await readMembership(tenant.id, user.id);
 
   if (membership?.status === 'ACTIVE' && membership.deletedAt === null) {
     const principal = await loadPrincipal(user.id, tenant.id, 'ACTIVE');

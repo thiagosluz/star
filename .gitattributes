@@ -1,0 +1,2 @@
+# Roda dentro de contêiner Linux: com CRLF o bash não o entende.
+*.sh text eol=lf

@@ -137,15 +137,14 @@ test.describe.serial('FASE 116 — Cache público, invalidação imediata e jane
     }
   });
 
-  test('1. /validar/[code] expõe Cache-Control CDN seguro e /credenciamento limita janela inicial a 25 cards com busca completa', async ({
+  test('1. /validar/[code] não é guardada por CDN e /credenciamento limita janela inicial a 25 cards com busca completa', async ({
     page,
     request,
   }) => {
-    // 1. Validação pública responde 200 com Cache-Control para CDN (max-age=0 no browser, s-maxage=30 na borda)
+    // 1. A validação NÃO vai para a CDN: cada resposta tem um nonce próprio (FASE 169 · ADR-593)
     const certRes = await request.get(`/validar/${certCode}`);
     expect(certRes.status()).toBe(200);
-    expect(certRes.headers()['cache-control']).toContain('s-maxage=30');
-    expect(certRes.headers()['cache-control']).toContain('max-age=0');
+    expect(certRes.headers()['cache-control'] ?? '').not.toContain('s-maxage');
 
     // 2. Página pública do evento aquece cache sem expor Cache-Control: public (protege sessão e sala online)
     const eventRes = await request.get(`/t/${tenantSlug}/eventos/${eventSlug}`);

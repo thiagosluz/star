@@ -26,7 +26,7 @@
  *  deduplicação falharia silenciosamente.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
-import { createHash } from 'node:crypto';
+import { createHash } from '#node-crypto';
 
 import { PAGE_BLOCK_TYPES, type PageBlockType } from '@/domain/events/landing-page';
 

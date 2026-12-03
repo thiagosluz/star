@@ -44,7 +44,7 @@
  */
 import { NextResponse } from 'next/server';
 
-import { adminPrisma } from '@/lib/db/admin-client';
+import { readLiveMembership } from '@/lib/tenancy/membership';
 import { resolveOperationalTenant } from '@/lib/tenancy/operational-tenant';
 import { getAuthenticatedUser, loadPrincipal } from '@/lib/auth/session';
 import { can } from '@/domain/rbac/authorization';
@@ -159,10 +159,7 @@ export async function GET(
 
   const { tenant } = operational;
 
-  const membership = await adminPrisma.userTenantProfile.findFirst({
-    where: { tenantId: tenant.id, userId: user.id, deletedAt: null },
-    select: { status: true },
-  });
+  const membership = await readLiveMembership(tenant.id, user.id);
 
   if (!membership || membership.status !== 'ACTIVE') {
     return tenantApiError(

@@ -24,6 +24,8 @@ import {
   APP_ROLE,
   IDENTITY_ONLY_TABLES,
   PLATFORM_ONLY_TABLES,
+  PLATFORM_ROLE,
+  PLATFORM_ROLE_GRANTS,
   TABLES_WITHOUT_RLS,
   TENANT_SCOPED_TABLES,
 } from '../../src/lib/db/schema-contract.ts';
@@ -255,6 +257,69 @@ try {
       `Tabela "${table}" (plataforma ou identidade) tem privilégio para a role "${APP_ROLE}" ` +
         `(${rows.map((r) => r.privilege_type).join(', ')}). Revogue na migração.`,
     );
+  }
+
+  // ── 9. A conexão de PLATAFORMA tem exatamente a lista, nem mais nem menos (FASE 169) ─
+  const { rows: platformRole } = await client.query(
+    `SELECT rolsuper, rolcreaterole, rolcreatedb, rolreplication,
+            (SELECT count(*)::int FROM pg_auth_members m WHERE m.member = r.oid) AS memberships,
+            (SELECT count(*)::int FROM pg_class c WHERE c.relowner = r.oid) AS owned,
+            has_schema_privilege(r.rolname, 'public', 'CREATE') AS can_create
+       FROM pg_roles r WHERE rolname = $1`,
+    [PLATFORM_ROLE],
+  );
+
+  check(platformRole.length === 1, `Role de plataforma "${PLATFORM_ROLE}" não existe. Rode npm run db:rls.`);
+  if (platformRole.length === 1) {
+    const r = platformRole[0];
+    check(!r.rolsuper, `Role "${PLATFORM_ROLE}" é SUPERUSER.`);
+    check(!r.rolcreaterole && !r.rolcreatedb && !r.rolreplication, `Role "${PLATFORM_ROLE}" tem atributo administrativo.`);
+    check(r.memberships === 0, `Role "${PLATFORM_ROLE}" herda de outra role.`);
+    check(r.owned === 0, `Role "${PLATFORM_ROLE}" é dona de objeto do banco.`);
+    check(!r.can_create, `Role "${PLATFORM_ROLE}" pode criar objeto no schema public.`);
+
+    const { rows: platformGrants } = await client.query(
+      `SELECT c.relname AS table_name, c.relispartition AS is_partition,
+              string_agg(a.privilege_type, ',' ORDER BY a.privilege_type) AS privileges
+         FROM pg_class c
+         JOIN pg_namespace n ON n.oid = c.relnamespace
+         CROSS JOIN LATERAL aclexplode(c.relacl) a
+         JOIN pg_roles r ON r.oid = a.grantee
+        WHERE n.nspname = 'public' AND r.rolname = $1
+        GROUP BY c.relname, c.relispartition`,
+      [PLATFORM_ROLE],
+    );
+    const actual = new Map(
+      platformGrants.filter((row) => !row.is_partition).map((row) => [row.table_name, row.privileges]),
+    );
+
+    for (const row of platformGrants.filter((candidate) => candidate.is_partition)) {
+      check(row.privileges === 'SELECT', `Role "${PLATFORM_ROLE}" tem ${row.privileges} na partição "${row.table_name}".`);
+    }
+    for (const [table, privileges] of Object.entries(PLATFORM_ROLE_GRANTS)) {
+      const expected = [...privileges].sort().join(',');
+      check(
+        actual.get(table) === expected,
+        `Role "${PLATFORM_ROLE}" em "${table}": esperado ${expected}, encontrado ${actual.get(table) ?? 'nada'}.`,
+      );
+      actual.delete(table);
+    }
+    check(actual.size === 0, `Role "${PLATFORM_ROLE}" alcança tabela fora da lista: ${[...actual.keys()].join(', ')}.`);
+  }
+
+  // ── 10. A função de partição roda como a dona do schema: só a plataforma a chama ────
+  const { rows: definer } = await client.query(
+    `SELECT p.prosecdef, p.proconfig::text AS config,
+            has_function_privilege($1, p.oid, 'EXECUTE') AS platform,
+            has_function_privilege($2, p.oid, 'EXECUTE') AS runtime
+       FROM pg_proc p WHERE p.oid = to_regprocedure('public.ensure_audit_partition(date)')`,
+    [PLATFORM_ROLE, APP_ROLE],
+  );
+  check(definer.length === 1, 'Função ensure_audit_partition ausente. Rode npm run db:rls.');
+  if (definer.length === 1) {
+    check(definer[0].prosecdef && /search_path=/.test(definer[0].config ?? ''), 'ensure_audit_partition sem SECURITY DEFINER ou sem search_path fixo.');
+    check(definer[0].platform, 'A role de plataforma não executa ensure_audit_partition.');
+    check(!definer[0].runtime, 'A role de runtime executa ensure_audit_partition.');
   }
 } catch (error) {
   failures.push(`Erro ao inspecionar o banco: ${error.message}`);

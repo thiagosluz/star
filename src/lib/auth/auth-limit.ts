@@ -40,7 +40,7 @@ export async function consumeAuthLimit(
 
   const storage = deps.storage ?? defaultStorage;
   const rules = AUTH_LIMIT_RULES[input.operation];
-  const ip = extractClientIp(input.headers);
+  const ip = extractClientIp(input.headers, deps.env ?? process.env);
 
   const decisions = await Promise.all([
     input.account

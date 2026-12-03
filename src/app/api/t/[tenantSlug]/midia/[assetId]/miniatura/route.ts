@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { getTenantContext } from '@/lib/events/event-repository';
 import { getAuthenticatedUser, loadPrincipal } from '@/lib/auth/session';
-import { adminPrisma } from '@/lib/db/admin-client';
+import { readLiveMembership } from '@/lib/tenancy/membership';
 import { withTenant } from '@/lib/db/tenant-client';
 import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -92,10 +92,7 @@ export async function GET(
     return tenantApiError(401, 'UNAUTHENTICATED', 'Entre para ver esta imagem.');
   }
 
-  const membership = await adminPrisma.userTenantProfile.findFirst({
-    where: { tenantId: tenant.tenantId, userId: user.id, deletedAt: null },
-    select: { status: true },
-  });
+  const membership = await readLiveMembership(tenant.tenantId, user.id);
 
   if (membership?.status !== 'ACTIVE') {
     return tenantApiError(403, 'FORBIDDEN', 'Esta imagem é do acervo da instituição.');

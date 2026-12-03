@@ -13,7 +13,7 @@ import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { getAuthenticatedUser, loadPrincipal } from '@/lib/auth/session';
-import { adminPrisma } from '@/lib/db/admin-client';
+import { readMembership } from '@/lib/tenancy/membership';
 import { getPublicActivity, getTenantContext } from '@/lib/events/event-repository';
 import { resolveOnlineRoomViewer } from '@/lib/events/online-room-service';
 import { findMyRegistrationFor } from '@/lib/events/registration-read-service';
@@ -82,10 +82,7 @@ export default async function ActivityPage({
   let isOrganizer = false;
 
   if (user) {
-    const membership = await adminPrisma.userTenantProfile.findFirst({
-      where: { tenantId: tenant.tenantId, userId: user.id },
-      select: { status: true, deletedAt: true },
-    });
+    const membership = await readMembership(tenant.tenantId, user.id);
     membershipStatus = membership?.deletedAt ? 'REMOVED' : (membership?.status ?? null);
 
     if (membershipStatus === 'ACTIVE') {

@@ -31,8 +31,11 @@ import type { ActionGuardState } from '@/lib/auth/guard-action';
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 import { z } from 'zod';
 
+import { PUBLIC_FORM_LIMIT_MESSAGE } from '@/domain/platform/public-form-limit-rules';
+import { consumePublicFormLimit } from '@/lib/http/public-form-limit';
 import { getTenantContext } from '@/lib/events/event-repository';
 import {
   resubscribeByUnsubscribeToken,
@@ -120,6 +123,13 @@ export async function confirmUnsubscribeAction(
     note: formData.get(UNSUBSCRIBE_REASON_NOTE_FIELD),
   });
 
+  const allowed = await consumePublicFormLimit({
+    operation: 'UNSUBSCRIBE',
+    target: parsed.data.token,
+    headers: await headers(),
+  });
+  if (!allowed) return { ok: false, code: 'RATE_LIMITED', message: PUBLIC_FORM_LIMIT_MESSAGE };
+
   const result = await unsubscribeByToken({
     tenantId: tenant.tenantId,
     token: parsed.data.token,
@@ -156,6 +166,13 @@ export async function confirmResubscribeAction(
   const tenant = await getTenantContext(parsed.data.tenantSlug);
 
   if (!tenant) return invalidState('Instituição não encontrada.');
+
+  const allowed = await consumePublicFormLimit({
+    operation: 'UNSUBSCRIBE',
+    target: parsed.data.token,
+    headers: await headers(),
+  });
+  if (!allowed) return { ok: false, code: 'RATE_LIMITED', message: PUBLIC_FORM_LIMIT_MESSAGE };
 
   const result = await resubscribeByUnsubscribeToken({
     tenantId: tenant.tenantId,

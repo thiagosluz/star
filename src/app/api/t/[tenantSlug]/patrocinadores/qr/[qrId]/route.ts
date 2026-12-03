@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { getAuthenticatedUser, loadPrincipal } from '@/lib/auth/session';
-import { adminPrisma } from '@/lib/db/admin-client';
+import { readLiveMembership } from '@/lib/tenancy/membership';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { can } from '@/domain/rbac/authorization';
 import { getTenantContext } from '@/lib/events/event-repository';
@@ -72,10 +72,7 @@ export async function GET(
     return tenantApiError(404, 'NOT_FOUND', 'Instituição não encontrada.');
   }
 
-  const membership = await adminPrisma.userTenantProfile.findFirst({
-    where: { tenantId: tenant.tenantId, userId: user.id, deletedAt: null },
-    select: { status: true },
-  });
+  const membership = await readLiveMembership(tenant.tenantId, user.id);
 
   if (!membership || membership.status !== 'ACTIVE') {
     return tenantApiError(403, 'FORBIDDEN', 'Sem vínculo ativo com a instituição.');

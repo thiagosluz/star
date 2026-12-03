@@ -31,6 +31,7 @@ export const KNOWN_DEV_SECRETS: ReadonlySet<string> = new Set([
   'eventflow_dev_password',
   'eventflow_app_password',
   'eventflow_minio_secret',
+  'eventflow_platform_password',
 ]);
 
 /** Marcas de valor que alguém esqueceu de trocar, mesmo fora da lista. */
@@ -97,13 +98,20 @@ export function findBootSecurityProblems(env: BootEnv, process: BootProcess): st
       : secretProblem('APP_DB_PASSWORD', env.APP_DB_PASSWORD, MIN_SERVICE_PASSWORD),
   ];
 
-  // A mesma precedência de `admin-client.ts`.
-  const adminUrl = env.MIGRATE_DATABASE_URL?.trim() || env.DATABASE_URL?.trim();
   problems.push(
-    adminUrl
-      ? secretProblem('MIGRATE_DATABASE_URL (senha)', passwordFromUrl(adminUrl) ?? '', MIN_SERVICE_PASSWORD)
-      : secretProblem('POSTGRES_PASSWORD', env.POSTGRES_PASSWORD, MIN_SERVICE_PASSWORD),
+    secretProblem('PLATFORM_DATABASE_URL (senha)', passwordFromUrl(env.PLATFORM_DATABASE_URL) ?? '', MIN_SERVICE_PASSWORD),
+    secretProblem('REDIS_URL (senha)', passwordFromUrl(env.REDIS_URL) ?? '', MIN_SERVICE_PASSWORD),
   );
+
+  /**
+   * O superusuário do banco não entra em processo que atende gente (FASE 169 · ADR-594):
+   * com ele, execução de código vira leitura, DDL e arquivo do servidor de banco.
+   */
+  for (const name of ['MIGRATE_DATABASE_URL', 'DATABASE_URL', 'POSTGRES_PASSWORD'] as const) {
+    if (env[name]?.trim()) {
+      problems.push(`${name} não pode existir neste processo: é a credencial da CLI (superusuário).`);
+    }
+  }
 
   // O worker não assina sessão; se recebeu o segredo, ele vale a mesma régua.
   if (process === 'web' || env.BETTER_AUTH_SECRET) {

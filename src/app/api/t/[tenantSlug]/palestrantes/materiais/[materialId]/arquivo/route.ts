@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { getTenantContext } from '@/lib/events/event-repository';
 import { getAuthenticatedUser, loadPrincipal } from '@/lib/auth/session';
-import { adminPrisma } from '@/lib/db/admin-client';
+import { readLiveMembership } from '@/lib/tenancy/membership';
 import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { resolveMaterialDownload, resolveMaterialViewer } from '@/lib/speakers/material-service';
@@ -72,10 +72,7 @@ export async function GET(
   let isOrganizer = false;
 
   if (user) {
-    const membership = await adminPrisma.userTenantProfile.findFirst({
-      where: { tenantId: tenant.tenantId, userId: user.id, deletedAt: null },
-      select: { status: true },
-    });
+    const membership = await readLiveMembership(tenant.tenantId, user.id);
 
     if (membership?.status === 'ACTIVE') {
       const principal = await loadPrincipal(user.id, tenant.tenantId, 'ACTIVE');

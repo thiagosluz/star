@@ -466,11 +466,30 @@ async function authHeaders(): Promise<Headers> {
 }
 
 /**
+ * Sessão conferida no BANCO, sem o cookie em cache (FASE 169 · ADR-591).
+ *
+ * O cache de 5 minutos existe para a leitura de páginas (`getRequestContext`). Uma
+ * escrita não pode usá-lo: quem encerra "todos os dispositivos" depois de perder o
+ * celular espera que o celular pare de agir AGORA. Custa uma consulta por ação.
+ *
+ * São duas leituras de propósito. A primeira mantém a renovação da sessão (grava cookie
+ * só quando o cache venceu). A segunda confere no banco SEM gravar cookie: o Next refaz a
+ * página depois de toda action que grava um, e o retorno da action sumia da tela.
+ */
+async function readFreshSession() {
+  const headers = await authHeaders();
+  const cached = await auth.api.getSession({ headers });
+  if (!cached) return null;
+
+  return auth.api.getSession({ headers, query: { disableCookieCache: true, disableRefresh: true } });
+}
+
+/**
  * Variante leve: só o usuário autenticado, sem carregar vínculos.
  * Use em rotas que não dependem de tenancy (perfil global, logout).
  */
 export async function getAuthenticatedUser(): Promise<AuthenticatedUser | null> {
-  const session = await auth.api.getSession({ headers: await authHeaders() });
+  const session = await readFreshSession();
   if (!session?.user) return null;
 
   return {

@@ -5,6 +5,10 @@ import { logger } from '@/lib/observability/logger';
 export function enforceBootSecurity(processKind: BootProcess): void {
   const decision = decideBoot(process.env, processKind);
 
+  if (processKind === 'web' && process.env.NODE_ENV === 'production' && !process.env.TRUSTED_PROXY_HOPS?.trim()) {
+    logger.warn('[segurança] TRUSTED_PROXY_HOPS não definida: auditoria e limites ficam sem IP de cliente');
+  }
+
   if (decision.action === 'ALLOW') return;
 
   if (decision.action === 'ALLOW_INSECURE_LOCAL') {

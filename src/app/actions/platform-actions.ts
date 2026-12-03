@@ -26,6 +26,7 @@ import type { ActionGuardState } from '@/lib/auth/guard-action';
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import { revalidatePath, revalidateTag } from 'next/cache';
+import { headers } from 'next/headers';
 import { z } from 'zod';
 
 import { requirePlatformPermission } from '@/lib/platform/guard';
@@ -56,6 +57,8 @@ import {
   isLeadStatus,
   type LeadStatusKey,
 } from '@/domain/platform/lead-rules';
+import { PUBLIC_FORM_LIMIT_MESSAGE } from '@/domain/platform/public-form-limit-rules';
+import { consumePublicFormLimit } from '@/lib/http/public-form-limit';
 import { logger } from '@/lib/observability/logger';
 
 export interface PlatformActionState extends ActionGuardState {
@@ -593,6 +596,15 @@ export async function submitInstitutionLeadAction(
       ...failure(validation.code, validation.message),
       values: submittedValues,
     };
+  }
+
+  const allowed = await consumePublicFormLimit({
+    operation: 'INSTITUTION_LEAD',
+    target: 'plataforma',
+    headers: await headers(),
+  });
+  if (!allowed) {
+    return { ...failure('RATE_LIMITED', PUBLIC_FORM_LIMIT_MESSAGE), values: submittedValues };
   }
 
   try {

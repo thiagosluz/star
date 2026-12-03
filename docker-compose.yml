@@ -66,13 +66,14 @@ services:
       # Necessário para que os scripts de init apliquem a senha da role de app.
       APP_DB_USER: ${APP_DB_USER:-eventflow_app}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:-eventflow_app_password}
+      PLATFORM_DB_PASSWORD: ${PLATFORM_DB_PASSWORD:-eventflow_platform_password}
       # Ordenação/ctype previsíveis (evita divergência entre máquinas).
       # C.UTF-8 é obrigatório para casar com --encoding=UTF8.
       POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8"
       TZ: UTC
       PGTZ: UTC
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       # ATENÇÃO — mudança de layout no PostgreSQL 18:
       # antes montava-se o volume em /var/lib/postgresql/data. A partir da 18 a
@@ -121,18 +122,25 @@ services:
     image: redis:8-alpine
     container_name: eventflow-redis
     <<: [*restart, *default-logging]
+    environment:
+      # Só para o healthcheck; o servidor lê a senha do `command`.
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
     ports:
-      - "${REDIS_PORT:-6379}:6379"
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
     volumes:
       - redis-data:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
       interval: 5s
       timeout: 3s
       retries: 20
       start_period: 5s
     command:
       - redis-server
+      # Vazia = sem senha, aceitável só porque a porta local está presa em 127.0.0.1.
+      # O compose de produção a exige (FASE 169).
+      - --requirepass
+      - "${REDIS_PASSWORD:-}"
       # As filas do BullMQ não podem perder dados em restart.
       - --appendonly
       - "yes"
@@ -168,8 +176,8 @@ services:
       # Formato de alias do `mc`, consumido apenas pelo healthcheck abaixo.
       MC_HOST_local: http://${MINIO_ROOT_USER:-eventflow_minio}:${MINIO_ROOT_PASSWORD:-eventflow_minio_secret}@127.0.0.1:9000
     ports:
-      - "${MINIO_API_PORT:-9000}:9000"
-      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+      - "127.0.0.1:${MINIO_API_PORT:-9000}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"
     volumes:
       - minio-data:/data
     healthcheck:
@@ -260,7 +268,7 @@ services:
       SERVER_RESET_QUERY: DISCARD ALL
       MAX_CLIENT_CONN_LIFETIME: "1800"
     ports:
-      - "${PGBOUNCER_PORT:-6432}:6432"
+      - "127.0.0.1:${PGBOUNCER_PORT:-6432}:6432"
     healthcheck:
       # Imagem alpine/busybox: `nc` é o probe disponível sem instalar cliente.
       test: ["CMD-SHELL", "nc -z 127.0.0.1 6432 || exit 1"]
@@ -297,7 +305,7 @@ services:
       # Duas verificações de base por dia bastam para desenvolvimento.
       FRESHCLAM_CHECKS: "2"
     ports:
-      - "${CLAMAV_PORT:-3310}:3310"
+      - "127.0.0.1:${CLAMAV_PORT:-3310}:3310"
     volumes:
       - clamav-data:/var/lib/clamav
     healthcheck:
@@ -352,12 +360,13 @@ services:
       DB_POOL_MAX: ${DB_POOL_MAX:-25}
       DB_CONN_TIMEOUT_MS: ${DB_CONN_TIMEOUT_MS:-10000}
       DB_TX_MAX_WAIT_MS: ${DB_TX_MAX_WAIT_MS:-15000}
-      # Usada SOMENTE por scripts administrativos rodados dentro do container.
-      MIGRATE_DATABASE_URL: postgresql://${POSTGRES_USER:-eventflow_admin}:${POSTGRES_PASSWORD:-eventflow_dev_password}@postgres:5432/${POSTGRES_DB:-eventflow}?schema=public
+      # Login e governança. NÃO é superusuária e só alcança a lista do 03-platform-role.sql;
+      # a credencial da CLI não entra neste processo (FASE 169).
+      PLATFORM_DATABASE_URL: postgresql://eventflow_platform:${PLATFORM_DB_PASSWORD:-eventflow_platform_password}@postgres:5432/${POSTGRES_DB:-eventflow}?schema=public
 
       REDIS_HOST: redis
       REDIS_PORT: "6379"
-      REDIS_URL: redis://redis:6379
+      REDIS_URL: redis://${REDIS_PASSWORD:+:${REDIS_PASSWORD}@}redis:6379
 
       S3_ENDPOINT: http://minio:9000
       S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:9000}
@@ -401,6 +410,11 @@ services:
       # dezenas de cadastros do mesmo IP contra este container e seria derrubada
       # com 429 — não porque o contador seja local.
       RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-false}
+      # Quantos proxies confiáveis há na frente (FASE 169). 0 = nenhum IP é registrado.
+      TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-}
+      # Política de conteúdo só em relatório, e para onde relatar (FASE 169).
+      CSP_REPORT_ONLY: ${CSP_REPORT_ONLY:-false}
+      CSP_REPORT_URI: ${CSP_REPORT_URI:-}
 
       # Inspeção antivírus (FASE 36). O padrão é `none` — NÃO inspecionar —, e é uma
       # decisão, não um esquecimento: com o driver desligado o arquivo enviado é
@@ -455,17 +469,13 @@ services:
       DB_POOL_MAX: ${DB_POOL_MAX:-25}
       DB_CONN_TIMEOUT_MS: ${DB_CONN_TIMEOUT_MS:-10000}
       DB_TX_MAX_WAIT_MS: ${DB_TX_MAX_WAIT_MS:-15000}
-      # ─── POR QUE O WORKER TAMBÉM TEM A CONEXÃO ADMIN (FASE 36) ──────────────────
-      #  Ele já rodava as varreduras pela role de runtime. Desde esta fase ele
-      #  também escreve os REGISTROS das rotinas (`job_runs`) e cria as partições
-      #  mensais de `audit_logs` — as duas operações de PLATAFORMA, que não pertencem
-      #  a instituição nenhuma e por isso não cabem em `withTenant` (invariante nº 1).
-      #  Sem esta variável o `job_runs` e a manutenção das partições falhariam dentro
-      #  do container, e o painel de rotinas mostraria uma falha a cada passada.
-      MIGRATE_DATABASE_URL: postgresql://${POSTGRES_USER:-eventflow_admin}:${POSTGRES_PASSWORD:-eventflow_dev_password}@postgres:5432/${POSTGRES_DB:-eventflow}?schema=public
+      # ─── A CONEXÃO DE PLATAFORMA TAMBÉM NO WORKER (FASE 36 · FASE 169) ──────────
+      #  Ele registra as rotinas (`job_runs`) e cria as partições da auditoria: operações
+      #  que não pertencem a instituição nenhuma e não cabem em `withTenant`.
+      PLATFORM_DATABASE_URL: postgresql://eventflow_platform:${PLATFORM_DB_PASSWORD:-eventflow_platform_password}@postgres:5432/${POSTGRES_DB:-eventflow}?schema=public
       REDIS_HOST: redis
       REDIS_PORT: "6379"
-      REDIS_URL: redis://redis:6379
+      REDIS_URL: redis://${REDIS_PASSWORD:+:${REDIS_PASSWORD}@}redis:6379
       S3_ENDPOINT: http://minio:9000
       S3_ACCESS_KEY: ${MINIO_ROOT_USER:-eventflow_minio}
       S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-eventflow_minio_secret}

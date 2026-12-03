@@ -4,7 +4,7 @@ Plataforma SaaS multi-tenant para gestão de **eventos acadêmicos, corporativos
 comunitários** — da inscrição ao certificado, passando por submissão de trabalhos,
 avaliação por pares e gamificação.
 
-> **Estado:** FASES 1 a 17, 21 a 25, 29 a 168 concluídas · **F168 entregue** (**Portão Verde e Bloqueadores de Produção** — CI, limite de tentativas nos formulários de login, convite de palestrante com prova de posse, suspensão que vale em todas as portas, recusa de subida com segredo de desenvolvimento e contraste do modo escuro, `ADR-582` … `587`); **35 dívidas abertas** · **5311 testes** unitários/integração (362 arquivos) · **601 testes E2E** aprovados (+ 1 skip)
+> **Estado:** FASES 1 a 17, 21 a 25, 29 a 169 concluídas · **F169 entregue** (**Endurecimento de Produção** — IP de proxy confiável, cabeçalhos internos, limite nos formulários públicos, sessão revogada na hora, CSP com nonce, portas fechadas e fim do superusuário na aplicação, `ADR-588` … `594`); **35 dívidas abertas** · **5369 testes** unitários/integração (365 arquivos) · **601 testes E2E** aprovados (+ 1 skip)
 > · ESLint e `tsc` sem erros · isolamento multi-tenant provado contra o banco real
 > (inclusive sob PgBouncer em modo transação) · métricas em `/api/metrics`, `audit_logs`
 > particionada por mês · **quotas de plano aplicadas** (eventos, membros da equipe e
@@ -380,11 +380,13 @@ A partir daí o painel `/superadmin/governanca` concede e revoga os demais — e
 O `.env.example` é a fonte da verdade; abaixo estão as que realmente importam para
 entender o comportamento do sistema.
 
-### Banco de dados — **dois papéis, de propósito**
+### Banco de dados — **três papéis, de propósito**
 
 | Variável | Papel |
 |---|---|
-| `MIGRATE_DATABASE_URL` | role **admin/dona do schema** (`eventflow_admin`): usada por CLI, seed e Better Auth |
+| `MIGRATE_DATABASE_URL` | role **admin/dona do schema** (`eventflow_admin`): usada por CLI, seed e testes. **Não entra** nos containers web/worker, que recusam subir com ela em produção |
+| `PLATFORM_DATABASE_URL` / `PLATFORM_DB_PASSWORD` | role de **plataforma** (`eventflow_platform`): login e governança. Atravessa a RLS, sem superusuário nem DDL, só na lista de `PLATFORM_ROLE_GRANTS`. Sem ela, fora do container, vale a da CLI |
+| `APP_DB_PASSWORD` | senha da role de runtime; `npm run db:rls` aplica esta e a de plataforma no banco |
 | `APP_DATABASE_URL` | role de **runtime** (`eventflow_app`, `NOSUPERUSER`, `NOBYPASSRLS`): é a conexão que sofre RLS |
 
 Usar a mesma conexão para tudo faria a RLS perder sentido: o dono da tabela a ignora
@@ -398,6 +400,9 @@ sem `FORCE ROW LEVEL SECURITY`, e o runtime **nunca** pode ter esse privilégio.
 | `CERTIFICATE_SIGNING_KEY_ID` | identificador da chave de assinatura (permite rotação auditável) |
 | `CERTIFICATE_HMAC_SECRET` | segredo HMAC dos certificados — **o web e o worker precisam do MESMO valor**, senão todo certificado parece adulterado |
 | `RATE_LIMIT_ENABLED` | nos E2E precisa ser `false` (o contador agora vive no Redis, mas a suíte dispara dezenas de cadastros do mesmo IP) |
+| `TRUSTED_PROXY_HOPS` | quantos proxies confiáveis há na frente do web. **Vazio ou 0: o IP do cliente é ignorado** na auditoria e nos limites |
+| `REDIS_PASSWORD` | senha do Redis; vazia só em desenvolvimento |
+| `CSP_REPORT_ONLY` / `CSP_REPORT_URI` | política de conteúdo só em relatório, e o endereço que recebe as violações |
 | `METRICS_TOKEN` | token do `/api/metrics`; **sem ele, em produção, o endpoint responde 404** (a rota não existe para quem sonda) |
 | `DATABASE_URL_POOLED` / `PGBOUNCER_PORT` | endereço do pooler (`6432`) usado pela prova de pooling |
 | `PARTITION_MONTHS_AHEAD` | quantos meses à frente o `db:partitions` mantém criados (padrão `2`) |
@@ -454,7 +459,7 @@ sem `FORCE ROW LEVEL SECURITY`, e o runtime **nunca** pode ter esse privilégio.
 ## 10. Testes
 
 ```bash
-npm test                  # 5311 testes (362 arquivos) — unit + integração com banco real
+npm test                  # 5369 testes (365 arquivos) — unit + integração com banco real
 npm run test:e2e          # 601 testes E2E (+1 skip) contra o container de produção
 npm run typecheck         # 0 erros
 npm run lint              # 0 erros / 0 warnings
@@ -557,6 +562,7 @@ reais encontrados por testes), **evidências de verificação** e **comandos**.
 | [`docs/fase-54-selo-de-contagem-nos-cartoes.md`](docs/fase-54-selo-de-contagem-nos-cartoes.md) | **Selo de contagem nos cartões**: cada área da raiz do evento passou a dizer **quanto há lá dentro** ("3 chamadas", "nenhuma vaga retida", "publicada"), contado **por evento** e só sobre o que está valendo, em **uma leitura** na transação de tenant. A frase é regra de domínio: zero aparece ("nenhuma chamada"), `null` significa **sem selo** (nunca zero inventado) e singular/plural são corretos. As vagas retidas continuam vindo do número que a tela já calcula — uma verdade por fato |
 | [`docs/fase-55-secoes-viram-paginas.md`](docs/fase-55-secoes-viram-paginas.md) | **As seções da raiz viram páginas com cartão**: as quatro sanfonas que sobravam na raiz do evento viraram **páginas próprias com cartão** (Reconhecimento do comitê, Dados do evento, Salas e Programação), e a raiz ficou sendo **prontidão + mapa** — 341 linhas (eram 955) e **zero sanfonas**, preso no E2E. Entregue em 4 fatias verificadas, com os `data-testid` das seções preservados, os sete specs da Programação reapontados, as pendências do painel **linkando para o cartão** e os selos "N salas"/"N atividades" pelo caminho da FASE 54 |
 | [`docs/fase-70-formulario-do-organizador.md`](docs/fase-70-formulario-do-organizador.md) | **A inscrição que não deixa buraco · o formulário que o organizador monta**: inscrever-se numa **ATIVIDADE** passa a **materializar** a inscrição no **EVENTO** — e o conserto é a **reserva de vaga MOVIDA** (a linha do evento nasce `EVENT_AUTO`, idempotente por `(eventId, userId)`, e o invariante é **uma reserva por pessoa por evento**; evento lotado **enfileira** e a oficina segue), com `registrationRequiresMembership` conferido **no SERVIDOR**. O organizador monta um **formulário por evento** (`Event.settings`, sem migração): **allowlist de seis tipos** com os **sensíveis proibidos por construção**, identificador **derivado do rótulo** (preservando a chave gravada), aviso declarado sobre texto livre, trilha por operação e **selo de contagem** na área nova (`null` = configuração inválida = **sem selo**). O participante vê e responde os campos **sem JavaScript** (mensagem do domínio, digitado de volta) e **apaga as próprias respostas** sem cancelar a inscrição; as respostas **não** saem no CSV nem no perfil público. O **fecho**: a porta **"Completar meus dados"** — a única de quem veio pela atividade — passou a pedir **também** os campos declarados, com **um componente**, o **mesmo validador** e **mescla** (as chaves do sistema por último), e a **corrida** da segunda inscrição simultânea (`DUPLICATE` indevido, **3 de 9** execuções isoladas) foi consertada; a **página de inscrição entrou no portão WCAG AA** (28 → **29 casos**, `ISENCOES = []`, **mutação provada**) e a varredura achou **3 violações antigas** que as telas irmãs já tinham corrigido — corrigidas **sem isenção**; a **linha de base visual** foi **medida antes de decidida** (0 pixel entre execuções; 1.662 px ao deslocar a janela em um dia): visual 22 → **23**. Declarou **A7** e **B10** | ADR-347 … 349 |
+| [`docs/fase-169-endurecimento-de-producao.md`](docs/fase-169-endurecimento-de-producao.md) | **Endurecimento de Produção:** IP do cliente (`ADR-588`), cabeçalhos internos (`ADR-589`), limite nos formulários públicos (`ADR-590`), sessão revogada (`ADR-591`), infraestrutura e `docker-compose.prod.yml` (`ADR-592`), CSP com nonce e HSTS (`ADR-593`) e role de plataforma (`ADR-594`); 35 dívidas | ADR-588 … 594 |
 | [`docs/fase-168-portao-verde-e-bloqueadores.md`](docs/fase-168-portao-verde-e-bloqueadores.md) | **Portão Verde e Bloqueadores de Produção:** CI no GitHub Actions (`ADR-587`), limite por conta e IP nos formulários de identidade (`ADR-582`), convite de palestrante com código ou e-mail confirmado (`ADR-583`, quita **E30**), `resolveOperationalTenant` em todas as portas (`ADR-584`), recusa de subida com segredo publicado (`ADR-585`) e tinta da marca no modo escuro (`ADR-586`); 35 dívidas | ADR-582 … 587 |
 | [`docs/fase-167-api-mobile-openapi-e-contrato.md`](docs/fase-167-api-mobile-openapi-e-contrato.md) | **API Mobile v1 (Flutter) — Etapa 4 (OpenAPI 3.1.0 e Suíte de Contrato & Segurança):** `mobile-openapi-spec.ts` com as 13 operações mobile, `GET /api/mobile/v1/openapi.json` (`ADR-580`) e catraca bidirecional Spec × Disco + invariantes de segurança (`ADR-581`); 36 dívidas mantidas | ADR-580 … 581 |
 | [`docs/fase-166-api-mobile-credenciamento-e-sync.md`](docs/fase-166-api-mobile-credenciamento-e-sync.md) | **API Mobile v1 (Flutter) — Etapa 3 (Credenciamento & Sync Offline):** `mobile-checkin-rules.ts` (lote até `200` leituras ordenado por `readAt`, `mapCheckinServiceErrorToMobileCode`) + 4 rotas REST (`contexto`, `ler`, `sync` idempotente, `fechar-sessoes`) com escopo `TENANT` + `EVENT` (`STAFF`, `ADR-578` … `579`); 36 dívidas mantidas | ADR-578 … 579 |

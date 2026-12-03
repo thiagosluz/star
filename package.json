@@ -8,7 +8,11 @@
     "node": ">=24.0.0"
   },
   "imports": {
-    "#db/prisma-client": "./src/generated/prisma/client.ts"
+    "#db/prisma-client": "./src/generated/prisma/client.ts",
+    "#node-crypto": {
+      "browser": "./src/lib/crypto/node-crypto.browser.ts",
+      "default": "./src/lib/crypto/node-crypto.ts"
+    }
   },
   "scripts": {
     "dev": "next dev",
@@ -105,6 +109,9 @@
     "typescript": "5.9.3",
     "vite": "^8.4.1",
     "vitest": "5.1.2"
+  },
+  "overrides": {
+    "effect": "3.22.6"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,

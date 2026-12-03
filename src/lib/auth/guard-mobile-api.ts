@@ -23,6 +23,7 @@ import type { ActionPermission } from '@/lib/auth/guard-action';
 import { auth } from '@/lib/auth/auth';
 import { loadPrincipal } from '@/lib/auth/session';
 import { adminPrisma } from '@/lib/db/admin-client';
+import { readLiveMembership } from '@/lib/tenancy/membership';
 
 export interface MobileAuthenticatedUser {
   id: string;
@@ -77,7 +78,11 @@ export function mobileJsonError(
  * (habilitado pelo plugin `bearer()` no Better Auth) ou cookie de sessão.
  */
 export async function authenticateMobileRequest(request: Request): Promise<MobileAuthResult> {
-  const session = await auth.api.getSession({ headers: request.headers });
+  const session = await auth.api.getSession({
+    headers: request.headers,
+    // Aparelho revogado para na hora: a sessão vem do banco (FASE 169).
+    query: { disableCookieCache: true },
+  });
   if (!session?.user || !session.session) {
     return {
       ok: false,
@@ -130,10 +135,7 @@ export async function guardMobileTenantRoute(input: {
     };
   }
 
-  const membership = await adminPrisma.userTenantProfile.findFirst({
-    where: { tenantId: tenant.id, userId: authResult.user.id, deletedAt: null },
-    select: { status: true },
-  });
+  const membership = await readLiveMembership(tenant.id, authResult.user.id);
 
   if (!membership || membership.status !== 'ACTIVE') {
     return {

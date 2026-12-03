@@ -28,7 +28,8 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
 import { getAuthenticatedUser, loadPrincipal } from '@/lib/auth/session';
-import { adminPrisma } from '@/lib/db/admin-client';
+import { readLiveMembership } from '@/lib/tenancy/membership';
+import { withTenant } from '@/lib/db/tenant-client';
 import { resolveOperationalTenant } from '@/lib/tenancy/operational-tenant';
 import { can, type Principal } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -83,10 +84,7 @@ async function guard(input: {
 
   const { tenant } = operational;
 
-  const membership = await adminPrisma.userTenantProfile.findFirst({
-    where: { tenantId: tenant.id, userId: user.id, deletedAt: null },
-    select: { status: true },
-  });
+  const membership = await readLiveMembership(tenant.id, user.id);
 
   if (!membership || membership.status !== 'ACTIVE') {
     return {
@@ -138,10 +136,9 @@ function toDueAt(value: FormDataEntryValue | null, timeZone: string): Date | nul
 }
 
 async function eventTimeZone(tenantId: string, eventId: string): Promise<string> {
-  const event = await adminPrisma.event.findFirst({
-    where: { id: eventId, tenantId },
-    select: { timezone: true },
-  });
+  const event = await withTenant(tenantId, (tx) =>
+    tx.event.findFirst({ where: { id: eventId }, select: { timezone: true } }),
+  );
 
   return event?.timezone ?? 'UTC';
 }

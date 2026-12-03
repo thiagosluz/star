@@ -15,7 +15,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
 import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
-import { getRequestContext } from '@/lib/auth/session';
+import { getAuthenticatedUser } from '@/lib/auth/session';
 import { getTenantContext } from '@/lib/events/event-repository';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
@@ -158,8 +158,8 @@ export async function submitEventSurveyResponseAction(
     };
   }
 
-  const ctx = await getRequestContext();
-  if (!ctx) {
+  const user = await getAuthenticatedUser();
+  if (!user) {
     return {
       ok: false,
       code: 'UNAUTHENTICATED',
@@ -185,7 +185,7 @@ export async function submitEventSurveyResponseAction(
   const result = await submitEventSurveyResponse({
     tenantId: tenant.tenantId,
     eventSlug: parsed.data.eventSlug,
-    userId: ctx.user.id,
+    userId: user.id,
     npsScore: parsed.data.npsScore,
     overallRating: parsed.data.overallRating,
     answers,

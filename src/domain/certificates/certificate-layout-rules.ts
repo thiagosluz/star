@@ -43,7 +43,7 @@
  *  confere, e um certificado bonito que ninguém consegue validar não é certificado.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
-import { createHash } from 'node:crypto';
+import { createHash } from '#node-crypto';
 
 /**
  * A régua do CPF mora no domínio de INSCRIÇÃO (é lá que o campo existe), e o layout
