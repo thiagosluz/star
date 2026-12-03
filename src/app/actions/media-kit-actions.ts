@@ -11,6 +11,7 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 import { z } from 'zod';
 
 import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
@@ -32,6 +33,8 @@ import {
   type MediaKitBioTone,
 } from '@/domain/sponsors/media-kit-assist-rules';
 import { getTenantContext } from '@/lib/events/event-repository';
+import { PUBLIC_FORM_LIMIT_MESSAGE } from '@/domain/platform/public-form-limit-rules';
+import { consumePublicFormLimit } from '@/lib/http/public-form-limit';
 import { readRequestMeta } from '@/lib/http/request-meta';
 import {
   convertMediaKitInquiryToSponsor,
@@ -196,6 +199,13 @@ export async function submitMediaKitInquiryAction(
   if (!tenant) {
     return { ok: false, code: 'NOT_FOUND', message: 'Instituição não encontrada.' };
   }
+
+  const allowed = await consumePublicFormLimit({
+    operation: 'MEDIA_KIT_INQUIRY',
+    target: `${tenant.tenantId}:${parsed.data.eventSlug}`,
+    headers: await headers(),
+  });
+  if (!allowed) return { ok: false, code: 'RATE_LIMITED', message: PUBLIC_FORM_LIMIT_MESSAGE };
 
   const meta = await readRequestMeta();
   const result = await submitMediaKitInquiry({

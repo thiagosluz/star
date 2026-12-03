@@ -26,7 +26,7 @@ import { z } from 'zod';
 
 import { getAuthenticatedUser, loadPrincipal } from '@/lib/auth/session';
 import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
-import { adminPrisma } from '@/lib/db/admin-client';
+import { readLiveMembership } from '@/lib/tenancy/membership';
 import { resolveOperationalTenant } from '@/lib/tenancy/operational-tenant';
 import { withTenant } from '@/lib/db/tenant-client';
 import { can, holdsPermission, type Principal } from '@/domain/rbac/authorization';
@@ -169,10 +169,7 @@ async function speakerGuard(input: {
 
   const { tenant } = operational;
 
-  const membership = await adminPrisma.userTenantProfile.findFirst({
-    where: { tenantId: tenant.id, userId: user.id, deletedAt: null },
-    select: { status: true },
-  });
+  const membership = await readLiveMembership(tenant.id, user.id);
 
   if (!membership || membership.status !== 'ACTIVE') {
     return {

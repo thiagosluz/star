@@ -13,7 +13,8 @@ import { describe, expect, it } from 'vitest';
 import { AUTH_LIMIT_RULES, isAuthLimitEnabled } from '../../src/domain/identity/auth-limit-rules';
 import { consumeAuthLimit } from '../../src/lib/auth/auth-limit';
 
-const PROD = { NODE_ENV: 'production' } as NodeJS.ProcessEnv;
+/** Um proxy declarado: é o que torna o IP do cabeçalho confiável (FASE 169). */
+const PROD = { NODE_ENV: 'production', TRUSTED_PROXY_HOPS: '1' } as NodeJS.ProcessEnv;
 
 function memoryStorage() {
   const counts = new Map<string, number>();

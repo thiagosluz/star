@@ -22,7 +22,7 @@
  *     o MESMO hash — o renderizador vira detalhe de apresentação.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
-import { createHash } from 'node:crypto';
+import { createHash } from '#node-crypto';
 
 import { policyDefaults, policyPercent, readCertificatePolicy, type CertificatePolicy } from './certificate-policy-rules';
 

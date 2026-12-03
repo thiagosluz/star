@@ -103,6 +103,15 @@ try {
       break;
     }
   }
+  /** A senha das roles vem do AMBIENTE, nunca do repositório (FASE 169). */
+  for (const [role, password] of [
+    ['eventflow_app', process.env.APP_DB_PASSWORD],
+    ['eventflow_platform', process.env.PLATFORM_DB_PASSWORD],
+  ]) {
+    if (failed || !password) continue;
+    await client.query(`ALTER ROLE ${role} WITH PASSWORD ${client.escapeLiteral(password)}`);
+    console.log(`  → senha de ${role} aplicada do ambiente`);
+  }
 } catch (error) {
   console.error(`\n  ✗ Erro de conexão: ${error.message}\n`);
   failed = true;

@@ -32,7 +32,7 @@
  *  é função pura — a leitura e a gravação vivem em `src/lib/tenancy/**`.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
-import { createHash } from 'node:crypto';
+import { createHash } from '#node-crypto';
 import { z } from 'zod';
 
 import {

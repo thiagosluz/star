@@ -20,7 +20,7 @@
  *    sem o vínculo, trocar o `sponsorId` entregaria a lista de outra empresa.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
-import { adminPrisma } from '@/lib/db/admin-client';
+import { readLiveMembership } from '@/lib/tenancy/membership';
 import { resolveOperationalTenant } from '@/lib/tenancy/operational-tenant';
 import { getAuthenticatedUser, loadPrincipal } from '@/lib/auth/session';
 import { can, type Principal } from '@/domain/rbac/authorization';
@@ -65,10 +65,7 @@ export async function authorizeDataExport(input: {
    * evento.
    */
   if (input.kind === 'PARTICIPANTS_CSV' || input.kind === 'ATTENDANCES_CSV') {
-    const membership = await adminPrisma.userTenantProfile.findFirst({
-      where: { tenantId: tenant.id, userId: user.id, deletedAt: null },
-      select: { status: true },
-    });
+    const membership = await readLiveMembership(tenant.id, user.id);
 
     if (!membership || membership.status !== 'ACTIVE') {
       return {
@@ -99,10 +96,7 @@ export async function authorizeDataExport(input: {
     return { ok: false, status: 400, code: 'INVALID_INPUT', message: 'Informe o patrocinador.' };
   }
 
-  const membership = await adminPrisma.userTenantProfile.findFirst({
-    where: { tenantId: tenant.id, userId: user.id, deletedAt: null },
-    select: { status: true },
-  });
+  const membership = await readLiveMembership(tenant.id, user.id);
 
   const principal = await loadPrincipal(user.id, tenant.id, membership?.status ?? 'ACTIVE');
 

@@ -7,7 +7,7 @@ import '@/app/t/[tenantSlug]/(public)/eventos/event-theme.css';
 
 import { getPublicEvent, getTenantContext } from '@/lib/events/event-repository';
 import { getAuthenticatedUser, loadPrincipal } from '@/lib/auth/session';
-import { adminPrisma } from '@/lib/db/admin-client';
+import { readMembership } from '@/lib/tenancy/membership';
 import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
@@ -174,10 +174,7 @@ export default async function PublicCallPage({
   let canSubmit = call.state === 'OPEN';
 
   if (user) {
-    const membership = await adminPrisma.userTenantProfile.findFirst({
-      where: { tenantId: tenant.tenantId, userId: user.id },
-      select: { status: true, deletedAt: true },
-    });
+    const membership = await readMembership(tenant.tenantId, user.id);
 
     if (membership?.status === 'ACTIVE' && membership.deletedAt === null) {
       const principal = await loadPrincipal(user.id, tenant.tenantId, 'ACTIVE');

@@ -11,6 +11,7 @@
  */
 import { revalidatePath } from 'next/cache';
 import { cookies, headers } from 'next/headers';
+import { consumePublicFormLimit } from '@/lib/http/public-form-limit';
 import { extractClientIp } from '@/lib/http/request-meta';
 
 import {
@@ -45,6 +46,14 @@ export async function saveCookieConsentAction(formData: FormData): Promise<void>
     headers(),
     getAuthenticatedUser().catch(() => null),
   ]);
+
+  const allowed = await consumePublicFormLimit({
+    operation: 'COOKIE_CONSENT',
+    target: 'consentimento',
+    headers: requestHeaders,
+  });
+  // O banner continua na tela: melhor do que fingir que a escolha foi registrada.
+  if (!allowed) return;
 
   const existing = parseCookieConsent(cookieStore.get(COOKIE_CONSENT_COOKIE)?.value);
 

@@ -13,7 +13,7 @@ import {
   restrictedEventNotice,
 } from '@/domain/events/public-registration-rules';
 import { getAuthenticatedUser, loadPrincipal } from '@/lib/auth/session';
-import { adminPrisma } from '@/lib/db/admin-client';
+import { readMembership } from '@/lib/tenancy/membership';
 import { findMyEventRegistration } from '@/lib/events/registration-read-service';
 import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -82,10 +82,7 @@ export default async function EventRegistrationPage({
   let myAccessibilityNotes: string | null = null;
 
   if (user) {
-    const membership = await adminPrisma.userTenantProfile.findFirst({
-      where: { tenantId: tenant.tenantId, userId: user.id },
-      select: { status: true, deletedAt: true },
-    });
+    const membership = await readMembership(tenant.tenantId, user.id);
     membershipStatus = membership?.deletedAt ? 'REMOVED' : (membership?.status ?? null);
 
     if (membershipStatus === 'ACTIVE') {

@@ -58,7 +58,15 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '#db/prisma-client';
 
 function buildAdminConnectionString(): string {
-  const explicit = process.env.MIGRATE_DATABASE_URL ?? process.env.DATABASE_URL;
+  /**
+   * A aplicação em produção só recebe a role de plataforma, que NÃO é superusuária
+   * (FASE 169 · ADR-594). A da CLI continua valendo onde só ela existe: seed, scripts,
+   * testes e o `next dev` da máquina de quem desenvolve.
+   */
+  const explicit =
+    process.env.PLATFORM_DATABASE_URL?.trim() ||
+    process.env.MIGRATE_DATABASE_URL ||
+    process.env.DATABASE_URL;
   if (explicit) return explicit;
 
   const host = process.env.DB_HOST ?? 'localhost';

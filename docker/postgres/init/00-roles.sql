@@ -22,8 +22,8 @@
 \set ON_ERROR_STOP on
 
 -- ─── Role de runtime ──────────────────────────────────────────────────────────
--- A senha chega por variável de ambiente interpolada pelo entrypoint.
--- NUNCA use estas credenciais fora de desenvolvimento local.
+-- A senha abaixo só vale no nascimento da role: `99-passwords.sh` (primeiro boot) e
+-- `npm run db:rls` a trocam pela do ambiente.
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'eventflow_app') THEN
@@ -36,9 +36,9 @@ BEGIN
       NOBYPASSRLS
       CONNECTION LIMIT 100
       PASSWORD 'eventflow_app_password';
-  ELSE
-    ALTER ROLE eventflow_app WITH PASSWORD 'eventflow_app_password';
   END IF;
+  -- Sem ELSE de propósito: este arquivo é reexecutado por `npm run db:rls`, e regravar
+  -- aqui a senha publicada abriria o banco de produção a cada migração (FASE 169).
 END
 $$;
 

@@ -21,8 +21,9 @@
  *  Agora existe UMA implementação, e três caminhos a chamam: o job do worker, o
  *  botão do painel de governança e a CLI (`npm run db:partitions`).
  *
- *  A conexão é a de PLATAFORMA (`adminPrisma`): criar partição é DDL, e a role de
- *  runtime não tem — nem deve ter — esse privilégio (invariante nº 1).
+ *  A conexão é a de PLATAFORMA (`adminPrisma`), que também não tem DDL: quem cria é a
+ *  função `ensure_audit_partition` do banco. APAGAR partição segue só na CLI, com a
+ *  credencial de superusuário — a aplicação não destrói a própria auditoria.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import {
@@ -112,91 +113,22 @@ export async function ensureAuditPartitions(
 
     for (let offset = 0; offset <= monthsAhead; offset += 1) {
       const start = monthStart(now, offset);
-      const end = monthStart(now, offset + 1);
       const name = partitionName(start);
 
-      const exists = await adminPrisma.$queryRawUnsafe<{ oid: string | null }[]>(
-        `SELECT to_regclass($1)::text AS oid`,
-        `public.${name}`,
-      );
-
-      if (exists[0]?.oid) continue;
-
       /**
-       * ── RESGATE DAS LINHAS QUE CAÍRAM NA DEFAULT ─────────────────────────────
-       *  A ordem importa: o PostgreSQL recusa criar a partição enquanto a DEFAULT
-       *  contiver linhas do intervalo. Guardamos em tabela temporária, apagamos da
-       *  DEFAULT, criamos a partição e reinserimos — sem perder auditoria.
-       *
-       *  O limite da partição vai INTERPOLADO, não parametrizado: o PostgreSQL não
-       *  aceita parâmetros em DDL (`bind message supplies 2 parameters, but
-       *  prepared statement requires 0`). Os valores vêm de `isoDate()` sobre uma
-       *  `Date` calculada aqui, então são sempre `YYYY-MM-DD`.
+       * A criação inteira (resgate da DEFAULT, partição, concessões e policy) é UMA função
+       * do banco, em `docker/postgres/init/03-platform-role.sql`: a conexão de plataforma
+       * não tem DDL, e a função só sabe criar partição de auditoria (FASE 169 · ADR-594).
+       * `-1` = a partição já existia.
        */
-      const counted = await adminPrisma.$queryRawUnsafe<{ total: number }[]>(
-        `SELECT count(*)::int AS total FROM public.audit_logs_default
-          WHERE "createdAt" >= $1::timestamptz AND "createdAt" < $2::timestamptz`,
+      const [outcome] = await adminPrisma.$queryRawUnsafe<{ rescued: number }[]>(
+        `SELECT public.ensure_audit_partition($1::date) AS rescued`,
         isoDate(start),
-        isoDate(end),
       );
-
-      const from = `'${isoDate(start)}'`;
-      const to = `'${isoDate(end)}'`;
-      const pending = counted[0]?.total ?? 0;
-
-      await adminPrisma.$transaction(async (tx) => {
-        if (pending > 0) {
-          await tx.$executeRawUnsafe(
-            `CREATE TEMP TABLE audit_partition_rescue ON COMMIT DROP AS
-               SELECT * FROM public.audit_logs_default
-                WHERE "createdAt" >= $1::timestamptz AND "createdAt" < $2::timestamptz`,
-            isoDate(start),
-            isoDate(end),
-          );
-
-          await tx.$executeRawUnsafe(
-            `DELETE FROM public.audit_logs_default
-              WHERE "createdAt" >= $1::timestamptz AND "createdAt" < $2::timestamptz`,
-            isoDate(start),
-            isoDate(end),
-          );
-        }
-
-        await tx.$executeRawUnsafe(
-          `CREATE TABLE public.${name} PARTITION OF public.audit_logs
-             FOR VALUES FROM (${from}) TO (${to})`,
-        );
-
-        if (pending > 0) {
-          await tx.$executeRawUnsafe(
-            `INSERT INTO public.audit_logs SELECT * FROM audit_partition_rescue`,
-          );
-        }
-
-        /**
-         * Privilégios e RLS para a role de runtime: as partições nascem DEPOIS dos
-         * `ALTER DEFAULT PRIVILEGES`, e uma partição sem policy é uma faixa de
-         * auditoria invisível para a aplicação (fail-closed) — o defeito só
-         * apareceria ao consultar o mês novo.
-         */
-        await tx.$executeRawUnsafe(
-          `GRANT SELECT, INSERT, UPDATE, DELETE ON public.${name} TO eventflow_app`,
-        );
-        await tx.$executeRawUnsafe(`ALTER TABLE public.${name} ENABLE ROW LEVEL SECURITY`);
-        await tx.$executeRawUnsafe(`ALTER TABLE public.${name} FORCE ROW LEVEL SECURITY`);
-        await tx.$executeRawUnsafe(
-          `DROP POLICY IF EXISTS tenant_isolation ON public.${name}`,
-        );
-        await tx.$executeRawUnsafe(
-          `CREATE POLICY tenant_isolation ON public.${name}
-             FOR ALL TO eventflow_app
-             USING ("tenantId" = app_current_tenant_id())
-             WITH CHECK ("tenantId" = app_current_tenant_id())`,
-        );
-      });
+      if (!outcome || outcome.rescued < 0) continue;
 
       created.push(name);
-      rescued += pending;
+      rescued += outcome.rescued;
     }
 
     const partitions = await readPartitionState();

@@ -33,6 +33,13 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { resolveTenant, tenantPath, PATH_TENANT_PREFIX } from '@/domain/tenancy/resolution';
 import { incCounter, observeDuration } from '@/lib/observability/metrics';
 import { routeLabel } from '@/lib/observability/route-label';
+import {
+  buildContentSecurityPolicy,
+  HSTS_VALUE,
+  originOf,
+  reportTargetOf,
+} from '@/domain/platform/csp-rules';
+import { isLocalDeployment, type BootEnv } from '@/domain/platform/boot-security-rules';
 import { lookupTenant } from '@/lib/tenancy/tenant-resolver';
 
 /** Headers internos com o resultado da resolução. */
@@ -41,6 +48,28 @@ export const TENANT_HEADERS = {
   slug: 'x-ef-tenant-slug',
   source: 'x-ef-tenant-source',
 } as const;
+
+/** Override de instituição para E2E e ambientes sem DNS wildcard. */
+const FORCED_TENANT_HEADER = 'x-ef-tenant';
+
+/**
+ * Cabeçalhos da requisição SEM os nossos: o prefixo interno é escrito pelo Proxy e nunca
+ * pelo cliente. Sem esta limpeza, a resposta que não injeta nada repassava adiante o que
+ * veio de fora (FASE 169 · ADR-589).
+ */
+export function stripInternalHeaders(source: Headers): Headers {
+  const headers = new Headers(source);
+  for (const name of [...headers.keys()]) {
+    if (name.startsWith('x-ef-')) headers.delete(name);
+  }
+  return headers;
+}
+
+/** O override é ferramenta de bancada: em produção de verdade ele não existe. */
+export function allowsForcedTenant(env: BootEnv): boolean {
+  if (env.NODE_ENV !== 'production') return true;
+  return env.ALLOW_INSECURE_LOCAL === 'true' && isLocalDeployment(env);
+}
 
 /** Rota da página amigável de instituição bloqueada (fora de `/t/`). */
 const BLOCKED_PATH = '/instituicao-bloqueada';
@@ -60,12 +89,24 @@ const BLOCKED_PATH = '/instituicao-bloqueada';
  *  A decisão é tomada aqui, no caminho de toda requisição, e não em um cache: uma
  *  suspensão passa a valer na requisição seguinte, sem esperar expirar nada.
  */
-function blockedResponse(request: NextRequest, slug: string, status: string): NextResponse {
+function blockedResponse(
+  request: NextRequest,
+  headers: Headers,
+  slug: string,
+  status: string,
+): NextResponse {
   const url = new URL(BLOCKED_PATH, request.url);
   url.searchParams.set('slug', slug);
   url.searchParams.set('estado', status);
 
-  return NextResponse.rewrite(url, { status: 403 });
+  return NextResponse.rewrite(url, { status: 403, request: { headers } });
+}
+
+function notFoundResponse(request: NextRequest, headers: Headers): NextResponse {
+  return NextResponse.rewrite(new URL('/404-tenant', request.url), {
+    status: 404,
+    request: { headers },
+  });
 }
 
 /**
@@ -102,7 +143,7 @@ function firstSegment(pathname: string): string {
  * e o status de TODAS as saídas (next, rewrite 403 e rewrite 404) sem repetir
  * contabilidade em cada `return`.
  */
-async function handle(request: NextRequest): Promise<NextResponse> {
+async function handle(request: NextRequest, cleanHeaders: Headers): Promise<NextResponse> {
   const { pathname, search } = request.nextUrl;
 
   const rootDomain = process.env.ROOT_DOMAIN ?? 'lvh.me';
@@ -110,7 +151,9 @@ async function handle(request: NextRequest): Promise<NextResponse> {
 
   // Header de override para E2E e ambientes sem DNS wildcard.
   // Só é aceito quando o host é o domínio raiz (ver `resolveTenant`).
-  const forcedTenant = request.headers.get('x-ef-tenant');
+  const forcedTenant = allowsForcedTenant(process.env)
+    ? request.headers.get(FORCED_TENANT_HEADER)
+    : null;
 
   const resolution = resolveTenant({
     host,
@@ -127,16 +170,14 @@ async function handle(request: NextRequest): Promise<NextResponse> {
     const lookup = await lookupTenant(resolution);
 
     if (lookup.kind === 'not-operational') {
-      return blockedResponse(request, lookup.tenant.slug, lookup.reason);
+      return blockedResponse(request, cleanHeaders, lookup.tenant.slug, lookup.reason);
     }
 
     if (lookup.kind !== 'ok') {
-      return NextResponse.rewrite(new URL('/404-tenant', request.url), {
-        status: 404,
-      });
+      return notFoundResponse(request, cleanHeaders);
     }
 
-    const headers = new Headers(request.headers);
+    const headers = new Headers(cleanHeaders);
     headers.set(TENANT_HEADERS.id, lookup.tenant.id);
     headers.set(TENANT_HEADERS.slug, lookup.tenant.slug);
     headers.set(TENANT_HEADERS.source, 'path');
@@ -150,21 +191,21 @@ async function handle(request: NextRequest): Promise<NextResponse> {
 
     // Rota de instituição sem instituição no host: não existe.
     if (TENANT_ONLY_SEGMENTS.has(segment)) {
-      return NextResponse.rewrite(new URL('/404-tenant', request.url), { status: 404 });
+      return notFoundResponse(request, cleanHeaders);
     }
 
-    return NextResponse.next();
+    return NextResponse.next({ request: { headers: cleanHeaders } });
   }
 
   // ── Tenant vindo do host (subdomínio ou domínio customizado) ───────────────
   const lookup = await lookupTenant(resolution);
 
   if (lookup.kind === 'not-operational') {
-    return blockedResponse(request, lookup.tenant.slug, lookup.reason);
+    return blockedResponse(request, cleanHeaders, lookup.tenant.slug, lookup.reason);
   }
 
   if (lookup.kind !== 'ok') {
-    return NextResponse.rewrite(new URL('/404-tenant', request.url), { status: 404 });
+    return notFoundResponse(request, cleanHeaders);
   }
 
   const { tenant } = lookup;
@@ -174,7 +215,7 @@ async function handle(request: NextRequest): Promise<NextResponse> {
   // cookie de sessão seja do mesmo site).
   const segment = firstSegment(pathname);
   if (PLATFORM_SEGMENTS.has(segment)) {
-    const headers = new Headers(request.headers);
+    const headers = new Headers(cleanHeaders);
     headers.set(TENANT_HEADERS.id, tenant.id);
     headers.set(TENANT_HEADERS.slug, tenant.slug);
     headers.set(TENANT_HEADERS.source, resolution.source);
@@ -183,7 +224,7 @@ async function handle(request: NextRequest): Promise<NextResponse> {
 
   // Reescreve para a rota canônica por path, mantendo a URL visível no browser.
   const target = `${tenantPath(tenant.slug, pathname)}${search}`;
-  const headers = new Headers(request.headers);
+  const headers = new Headers(cleanHeaders);
   headers.set(TENANT_HEADERS.id, tenant.id);
   headers.set(TENANT_HEADERS.slug, tenant.slug);
   headers.set(TENANT_HEADERS.source, resolution.source);
@@ -191,6 +232,23 @@ async function handle(request: NextRequest): Promise<NextResponse> {
   return NextResponse.rewrite(new URL(target, request.url), {
     request: { headers },
   });
+}
+
+/** Uma política nova por resposta: nonce repetido deixa de ser segredo. */
+function contentSecurityPolicy(): { header: string; value: string } {
+  return {
+    header:
+      process.env.CSP_REPORT_ONLY === 'true'
+        ? 'content-security-policy-report-only'
+        : 'content-security-policy',
+    value: buildContentSecurityPolicy({
+      nonce: crypto.randomUUID().replaceAll('-', ''),
+      isDevelopment: process.env.NODE_ENV !== 'production',
+      storageOrigin: originOf(process.env.S3_PUBLIC_ENDPOINT ?? process.env.S3_ENDPOINT),
+      rootDomain: process.env.ROOT_DOMAIN ?? null,
+      reportUri: reportTargetOf(process.env.CSP_REPORT_URI),
+    }),
+  };
 }
 
 /**
@@ -217,7 +275,20 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   let response: NextResponse;
 
   try {
-    response = await handle(request);
+    const headers = stripInternalHeaders(request.headers);
+    const policy = contentSecurityPolicy();
+
+    // O Next lê o nonce da política na REQUISIÇÃO e o põe nos próprios scripts. As duas
+    // versões do cabeçalho saem antes: a do cliente não pode escolher o nonce.
+    headers.delete('content-security-policy');
+    headers.delete('content-security-policy-report-only');
+    headers.set(policy.header, policy.value);
+
+    response = await handle(request, headers);
+    response.headers.set(policy.header, policy.value);
+    if (process.env.APP_URL?.startsWith('https://')) {
+      response.headers.set('Strict-Transport-Security', HSTS_VALUE);
+    }
   } catch (error) {
     // Erro inesperado no proxy não pode virar página em branco sem diagnóstico.
     incCounter('http_requests_total', {
@@ -243,12 +314,15 @@ export const config = {
    * Roda em tudo, EXCETO:
    *  - `/api/*`         os route handlers resolvem o tenant por conta própria
    *  - `/_next/*`       assets do framework
-   *  - arquivos com extensão (favicon, imagens, css)
+   *  - arquivos estáticos, por EXTENSÃO CONHECIDA: "qualquer caminho com ponto" deixava
+   *    uma página sair sem a política de conteúdo só por ter um ponto no endereço
    *
    * Manter o Proxy fora de `/api` evita custo desnecessário: uma Server Action
    * ou Route Handler já recebe os headers que o Proxy injetou na navegação.
    */
-  matcher: ['/((?!api|_next/static|_next/image|.*\\..*).*)'],
+  matcher: [
+    '/((?!api/|_next/static|_next/image|.*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|woff2?|css|js|map|txt|xml|webmanifest)$).*)',
+  ],
 };
 
 export { PATH_TENANT_PREFIX };

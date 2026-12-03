@@ -163,7 +163,7 @@ Se já existirem certificados emitidos, trocar `CERTIFICATE_HMAC_SECRET` invalid
 
 ## 8. Dívidas Técnicas e Pontos de Atenção
 
-- A CI foi escrita e não foi executada no GitHub: depende do primeiro push.
+- A CI rodou no GitHub no PR da fase e passou (nota acrescentada na FASE 169).
 - Com `restart` no compose, um web recusado reinicia em laço; a causa está no log.
 - O IP vem de `x-forwarded-for`: sem proxy confiável na frente, a cota por IP é contornável (a por conta, não).
 - A cota por conta usa o Redis; com ele fora do ar não há limite, há alerta.
@@ -173,7 +173,7 @@ Se já existirem certificados emitidos, trocar `CERTIFICATE_HMAC_SECRET` invalid
 ## 9. Checklist de Aceite
 
 - [x] Vitest e Playwright inteiros verdes, com total reportado
-- [x] Workflow de CI escrito (execução no GitHub depende do primeiro push)
+- [x] Workflow de CI escrito (executado no GitHub no PR da fase)
 - [x] Limite por conta e por IP, provado no contêiner real
 - [x] E30 quitada: código do convite ou e-mail confirmado
 - [x] Instituição suspensa bloqueada em todas as portas, inclusive leitura e exportação

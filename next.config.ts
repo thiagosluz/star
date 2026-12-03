@@ -21,6 +21,9 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   output: 'standalone',
 
+  // O nome do framework só ajuda quem procura alvo.
+  poweredByHeader: false,
+
   reactStrictMode: true,
   reactCompiler: true,
 
@@ -54,18 +57,6 @@ const nextConfig: NextConfig = {
           {
             key: 'Permissions-Policy',
             value: 'camera=(self), microphone=(), geolocation=(self)',
-          },
-        ],
-      },
-      {
-        // Validação pública de certificado não lê sessão nem cookies: pode ser
-        // servida por CDN (`s-maxage`) mantendo `max-age=0` no navegador para
-        // refletir revogação imediata ao recarregar (FASE 116).
-        source: '/validar/:code',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=0, s-maxage=30, stale-while-revalidate=60',
           },
         ],
       },

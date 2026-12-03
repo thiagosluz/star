@@ -120,6 +120,9 @@ const ROTAS_COM_INTERRUPTOR: {
 ];
 
 /** IPs distintos por chamada para o teto do Redis não acumular entre os testes. */
+// Um proxy declarado: é o que faz o IP do cabeçalho valer (FASE 169).
+process.env.TRUSTED_PROXY_HOPS = "1";
+
 let ipCounter = 0;
 function nextIp(): string {
   ipCounter += 1;

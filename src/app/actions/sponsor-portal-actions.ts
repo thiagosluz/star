@@ -23,7 +23,7 @@ import { z } from 'zod';
 
 import { getAuthenticatedUser } from '@/lib/auth/session';
 import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
-import { adminPrisma } from '@/lib/db/admin-client';
+import { readLiveMembership } from '@/lib/tenancy/membership';
 import { resolveOperationalTenant } from '@/lib/tenancy/operational-tenant';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
@@ -102,10 +102,7 @@ async function guardSession(tenantSlug: string): Promise<
 
   const { tenant } = operational;
 
-  const membership = await adminPrisma.userTenantProfile.findFirst({
-    where: { tenantId: tenant.id, userId: user.id, deletedAt: null },
-    select: { status: true },
-  });
+  const membership = await readLiveMembership(tenant.id, user.id);
 
   if (!membership || membership.status !== 'ACTIVE') {
     return {

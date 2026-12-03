@@ -39,6 +39,7 @@ import {
   VERIFICATION_TOKEN_HOURS,
   sendAccountEmail,
 } from '@/lib/communication/account-mail';
+import { readRequestMeta } from '@/lib/http/request-meta';
 import { logger } from '@/lib/observability/logger';
 
 /**
@@ -91,6 +92,9 @@ function buildTrustedOrigins(): string[] {
 
   return [...origins];
 }
+
+/** Cabeçalho interno com o IP atestado; a rota `/api/auth` o reescreve (FASE 169). */
+export const CLIENT_IP_HEADER = 'x-ef-client-ip';
 
 export const auth = betterAuth({
   appName: 'Koveno',
@@ -289,7 +293,22 @@ export const auth = betterAuth({
     },
   },
 
+  /**
+   * A sessão guarda o IP de quem entrou. As actions chamam `auth.api.*` com os
+   * cabeçalhos crus, sem passar pela rota: decidir aqui cobre os dois caminhos.
+   */
+  databaseHooks: {
+    session: {
+      create: {
+        before: async (session) => ({
+          data: { ...session, ipAddress: (await readRequestMeta()).ipAddress },
+        }),
+      },
+    },
+  },
+
   advanced: {
+    ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
     database: {
       /**
        * Gera UUIDs em vez de nanoids.

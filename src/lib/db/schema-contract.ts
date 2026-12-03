@@ -277,6 +277,45 @@ export const PLATFORM_ONLY_TABLES = ['job_runs', 'institution_leads', 'cookie_co
  */
 export const IDENTITY_ONLY_TABLES = ['two_factor', 'identity_audit_logs'];
 
+/** Role da conexão de plataforma (`adminPrisma`) em produção. */
+export const PLATFORM_ROLE = 'eventflow_platform';
+
+/**
+ * TUDO o que a conexão de plataforma pode fazer, tabela por tabela (FASE 169 · ADR-594).
+ *
+ * Ela atravessa a RLS por natureza (governança e login acontecem fora de uma
+ * instituição), então o que a limita é esta lista. Tabela nova fica de fora até alguém
+ * a escrever aqui E em `docker/postgres/init/03-platform-role.sql`; o `db:verify` exige
+ * igualdade, nem mais nem menos.
+ */
+export const PLATFORM_ROLE_GRANTS: Readonly<Record<string, readonly string[]>> = {
+  user: ['SELECT', 'INSERT', 'UPDATE'],
+  session: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
+  account: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
+  verification: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
+  two_factor: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
+  tenants: ['SELECT', 'INSERT', 'UPDATE'],
+  user_tenant_profiles: ['SELECT', 'INSERT', 'UPDATE'],
+  role_assignments: ['SELECT', 'INSERT', 'UPDATE'],
+  audit_logs: ['SELECT', 'INSERT'],
+  identity_audit_logs: ['SELECT', 'INSERT'],
+  job_runs: ['SELECT', 'INSERT', 'UPDATE'],
+  email_messages: ['SELECT', 'INSERT', 'UPDATE'],
+  cookie_consents: ['SELECT', 'INSERT'],
+  institution_leads: ['SELECT', 'INSERT', 'UPDATE'],
+  profile_reports: ['SELECT', 'UPDATE'],
+  events: ['SELECT'],
+  registrations: ['SELECT'],
+  certificates: ['SELECT'],
+  attendances: ['SELECT'],
+  submissions: ['SELECT'],
+  xp_transactions: ['SELECT'],
+  submission_files: ['SELECT'],
+  media_assets: ['SELECT'],
+  speaker_materials: ['SELECT'],
+  certificate_templates: ['SELECT'],
+};
+
 export const TABLES_WITHOUT_RLS = [
   'account',
   'verification',

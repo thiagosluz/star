@@ -16,7 +16,7 @@
  *  chamador antigo mudou.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from '#node-crypto';
 
 /** Validade do convite: 30 dias. Regerar é barato; um link eterno, não. */
 export const INVITE_TTL_DAYS = 30;

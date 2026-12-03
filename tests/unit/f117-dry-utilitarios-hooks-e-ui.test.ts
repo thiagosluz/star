@@ -152,14 +152,12 @@ describe('FASE 117 — Utilitários HTTP e criptografia de cliente (ADR-473)', (
     expect(formDate('2026-10-15T12:00:00.000Z')?.toISOString()).toBe('2026-10-15T12:00:00.000Z');
   });
 
-  it('extractClientIp lê o primeiro hop de x-forwarded-for e cai para x-real-ip', () => {
-    const forwarded = new Headers({ 'x-forwarded-for': '203.0.113.10, 10.0.0.1' });
-    expect(extractClientIp(forwarded)).toBe('203.0.113.10');
+  it('extractClientIp só confia no hop do proxy declarado (FASE 169)', () => {
+    const forwarded = new Headers({ 'x-forwarded-for': '1.2.3.4, 203.0.113.10', 'x-real-ip': '1.2.3.4' });
 
-    const realIp = new Headers({ 'x-real-ip': '198.51.100.42' });
-    expect(extractClientIp(realIp)).toBe('198.51.100.42');
-
-    expect(extractClientIp(new Headers())).toBeNull();
+    expect(extractClientIp(forwarded, { TRUSTED_PROXY_HOPS: '1' })).toBe('203.0.113.10');
+    expect(extractClientIp(forwarded, {})).toBeNull();
+    expect(extractClientIp(new Headers(), { TRUSTED_PROXY_HOPS: '1' })).toBeNull();
   });
 
   it('sha256Hex e readMagicBytes produzem hash e assinatura determinísticos', async () => {
