@@ -514,6 +514,10 @@ export async function runJobNowAction(
   const job = parsed.data.job;
   const definition = jobDefinition(job);
 
+  if (definition.external) {
+    return failure('INVALID_INPUT', 'Esta rotina roda fora do worker e não pode ser pedida por aqui.');
+  }
+
   const queued = await enqueueJobRun({ job, trigger: 'MANUAL', actorId: operator.userId });
 
   if (!queued) {

@@ -22,6 +22,7 @@
 import { Client } from 'pg';
 import {
   APP_ROLE,
+  BACKUP_ROLE,
   IDENTITY_ONLY_TABLES,
   PLATFORM_ONLY_TABLES,
   PLATFORM_ROLE,
@@ -320,6 +321,50 @@ try {
     check(definer[0].prosecdef && /search_path=/.test(definer[0].config ?? ''), 'ensure_audit_partition sem SECURITY DEFINER ou sem search_path fixo.');
     check(definer[0].platform, 'A role de plataforma não executa ensure_audit_partition.');
     check(!definer[0].runtime, 'A role de runtime executa ensure_audit_partition.');
+  }
+
+  // ── 11. A role de backup lê tudo e não escreve nada (FASE 170) ─────────────────────
+  const { rows: backupRole } = await client.query(
+    `SELECT rolsuper, rolcreaterole, rolcreatedb, rolreplication, rolbypassrls,
+            coalesce('default_transaction_read_only=on' = ANY (rolconfig), false) AS read_only,
+            (SELECT string_agg(g.rolname, ',') FROM pg_auth_members m
+               JOIN pg_roles g ON g.oid = m.roleid WHERE m.member = r.oid) AS memberships,
+            (SELECT count(*)::int FROM pg_class c WHERE c.relowner = r.oid) AS owned,
+            has_schema_privilege(r.rolname, 'public', 'CREATE') AS can_create
+       FROM pg_roles r WHERE rolname = $1`,
+    [BACKUP_ROLE],
+  );
+  check(backupRole.length === 1, `Role de backup "${BACKUP_ROLE}" não existe. Rode npm run db:rls.`);
+  if (backupRole.length === 1) {
+    const r = backupRole[0];
+    check(!r.rolsuper && !r.rolcreaterole && !r.rolcreatedb && !r.rolreplication, `Role "${BACKUP_ROLE}" tem atributo administrativo.`);
+    check(r.rolbypassrls, `Role "${BACKUP_ROLE}" não atravessa a RLS: a cópia sairia vazia.`);
+    check(r.read_only, `Role "${BACKUP_ROLE}" sem default_transaction_read_only.`);
+    check(r.memberships === 'pg_read_all_data', `Role "${BACKUP_ROLE}" herda de: ${r.memberships ?? 'nada'}.`);
+    check(r.owned === 0 && !r.can_create, `Role "${BACKUP_ROLE}" é dona de objeto ou cria no schema public.`);
+
+    const { rows: writable } = await client.query(
+      `SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')
+          AND has_table_privilege($1, c.oid, 'INSERT, UPDATE, DELETE, TRUNCATE')`,
+      [BACKUP_ROLE],
+    );
+    check(writable.length === 0, `Role "${BACKUP_ROLE}" escreve em: ${writable.map((w) => w.relname).join(', ')}.`);
+  }
+
+  const { rows: recorder } = await client.query(
+    `SELECT p.prosecdef, p.proconfig::text AS config,
+            has_function_privilege($1, p.oid, 'EXECUTE') AS backup,
+            has_function_privilege($2, p.oid, 'EXECUTE') AS runtime,
+            has_function_privilege($3, p.oid, 'EXECUTE') AS platform
+       FROM pg_proc p WHERE p.oid = to_regprocedure('public.record_backup_run(text,timestamptz,integer,text)')`,
+    [BACKUP_ROLE, APP_ROLE, PLATFORM_ROLE],
+  );
+  check(recorder.length === 1, 'Função record_backup_run ausente. Rode npm run db:rls.');
+  if (recorder.length === 1) {
+    const r = recorder[0];
+    check(r.prosecdef && /search_path=/.test(r.config ?? ''), 'record_backup_run sem SECURITY DEFINER ou sem search_path fixo.');
+    check(r.backup && !r.runtime && !r.platform, 'record_backup_run executável por quem não é a role de backup.');
   }
 } catch (error) {
   failures.push(`Erro ao inspecionar o banco: ${error.message}`);

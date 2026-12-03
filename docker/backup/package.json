@@ -1,0 +1,12 @@
+{
+  "name": "koveno-backup",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Backup e restauração da Koveno (FASE 170)",
+  "engines": { "node": ">=24" },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1183.0",
+    "pg": "8.23.1"
+  }
+}

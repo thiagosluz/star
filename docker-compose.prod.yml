@@ -17,11 +17,23 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?defina APP_DB_PASSWORD}
       PLATFORM_DB_PASSWORD: ${PLATFORM_DB_PASSWORD:?defina PLATFORM_DB_PASSWORD}
+      BACKUP_DB_PASSWORD: ${BACKUP_DB_PASSWORD:?defina BACKUP_DB_PASSWORD}
 
   redis:
     ports: !reset []
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?defina REDIS_PASSWORD}
+
+  redis-cache:
+    ports: !reset []
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?defina REDIS_PASSWORD}
+
+  backup:
+    environment:
+      BACKUP_DATABASE_URL: postgresql://eventflow_backup:${BACKUP_DB_PASSWORD:?defina BACKUP_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-eventflow}
+      S3_ACCESS_KEY: ${MINIO_ROOT_USER:?defina MINIO_ROOT_USER}
+      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?defina MINIO_ROOT_PASSWORD}
 
   # O navegador envia e lê arquivos direto do storage: ele chega pela rede do compose
   # através do proxy, no endereço de S3_PUBLIC_ENDPOINT.
@@ -54,6 +66,7 @@ services:
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?defina APP_DB_PASSWORD}
       PLATFORM_DATABASE_URL: postgresql://eventflow_platform:${PLATFORM_DB_PASSWORD:?defina PLATFORM_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-eventflow}?schema=public
       REDIS_URL: redis://:${REDIS_PASSWORD:?defina REDIS_PASSWORD}@redis:6379
+      REDIS_CACHE_URL: redis://:${REDIS_PASSWORD:?defina REDIS_PASSWORD}@redis-cache:6379
       S3_ACCESS_KEY: ${MINIO_ROOT_USER:?defina MINIO_ROOT_USER}
       S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?defina MINIO_ROOT_PASSWORD}
       S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:?defina S3_PUBLIC_ENDPOINT}
@@ -71,6 +84,7 @@ services:
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?defina APP_DB_PASSWORD}
       PLATFORM_DATABASE_URL: postgresql://eventflow_platform:${PLATFORM_DB_PASSWORD:?defina PLATFORM_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-eventflow}?schema=public
       REDIS_URL: redis://:${REDIS_PASSWORD:?defina REDIS_PASSWORD}@redis:6379
+      REDIS_CACHE_URL: redis://:${REDIS_PASSWORD:?defina REDIS_PASSWORD}@redis-cache:6379
       S3_ACCESS_KEY: ${MINIO_ROOT_USER:?defina MINIO_ROOT_USER}
       S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?defina MINIO_ROOT_PASSWORD}
       CERTIFICATE_SIGNING_KEY_ID: ${CERTIFICATE_SIGNING_KEY_ID:?defina CERTIFICATE_SIGNING_KEY_ID}

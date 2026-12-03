@@ -38,6 +38,8 @@ import 'dotenv/config';
 import { Redis } from 'ioredis';
 import { Worker, type Job } from 'bullmq';
 
+import { reportLoggedErrors } from '@/lib/observability/error-sink';
+import { flushErrorReports } from '@/lib/observability/error-tracking';
 import { logger } from '@/lib/observability/logger';
 import { enforceBootSecurity } from '@/lib/platform/boot-security';
 
@@ -50,6 +52,18 @@ import type { EmailJobData } from '@/lib/communication/email-queue';
 
 // Antes de qualquer conexão: processo inseguro não abre fila nem banco (ADR-585).
 enforceBootSecurity('worker');
+reportLoggedErrors('worker');
+
+/**
+ * Exceção fora de um job deixa o processo em estado desconhecido: relata, e sai com erro
+ * para o Docker subir outro. Continuar seria atender a fila com memória suspeita.
+ */
+for (const event of ['uncaughtException', 'unhandledRejection'] as const) {
+  process.on(event, (error: unknown) => {
+    logger.error('worker: exceção não tratada', { event, error });
+    void flushErrorReports().finally(() => process.exit(1));
+  });
+}
 
 const redisUrl = process.env.REDIS_URL ?? 'redis://localhost:6379';
 const concurrency = Number(process.env.WORKER_CONCURRENCY ?? 4);

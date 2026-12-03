@@ -12,6 +12,7 @@ import {
   type OperationalMetricsSnapshot,
 } from '@/domain/observability/alert-rules';
 import { certificateQueueStats } from '@/lib/certificates/queue';
+import { readBackupAgeMinutes } from '@/lib/platform/backup-status';
 import { setGauge, sumCounterValues } from '@/lib/observability/metrics';
 
 export type QueueStatsSnapshot = Awaited<ReturnType<typeof certificateQueueStats>>;
@@ -24,8 +25,10 @@ export interface OperationalAlertReport {
 
 export function buildOperationalSnapshot(
   queueStats: QueueStatsSnapshot | null,
+  backupAgeMinutes?: number | null,
 ): OperationalMetricsSnapshot {
   return {
+    backupAgeMinutes,
     queueUp: queueStats !== null,
     queueWorkers: queueStats?.workers ?? 0,
     waitingJobs: queueStats?.waiting ?? 0,
@@ -39,9 +42,9 @@ export function buildOperationalSnapshot(
 
 export function evaluateAndPublishOperationalAlerts(
   queueStats: QueueStatsSnapshot | null,
-  options: { publishToRegistry?: boolean } = {},
+  options: { publishToRegistry?: boolean; backupAgeMinutes?: number | null } = {},
 ): OperationalAlertReport {
-  const snapshot = buildOperationalSnapshot(queueStats);
+  const snapshot = buildOperationalSnapshot(queueStats, options.backupAgeMinutes);
   const alerts = evaluateOperationalAlerts(snapshot);
   const firingCount = alerts.filter((alert) => alert.firing).length;
 
@@ -59,6 +62,9 @@ export function evaluateAndPublishOperationalAlerts(
 }
 
 export async function readOperationalAlertReport(): Promise<OperationalAlertReport> {
-  const stats = await certificateQueueStats().catch(() => null);
-  return evaluateAndPublishOperationalAlerts(stats, { publishToRegistry: false });
+  const [stats, backupAgeMinutes] = await Promise.all([
+    certificateQueueStats().catch(() => null),
+    readBackupAgeMinutes(),
+  ]);
+  return evaluateAndPublishOperationalAlerts(stats, { publishToRegistry: false, backupAgeMinutes });
 }

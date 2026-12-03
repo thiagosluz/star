@@ -90,7 +90,27 @@ function isProduction(): boolean {
   return process.env.NODE_ENV === 'production';
 }
 
+/**
+ * Quem recebe os `error` além do log. Global porque o Next duplica módulos entre bundles;
+ * injetado porque o logger não pode depender da rede (FASE 170 · ADR-597).
+ */
+type ErrorSink = (event: string, fields: LogFields) => void;
+
+const sinkHolder = globalThis as unknown as { __kovenoErrorSink?: ErrorSink };
+
+export function setErrorSink(sink: ErrorSink | null): void {
+  sinkHolder.__kovenoErrorSink = sink ?? undefined;
+}
+
 function write(level: LogLevel, event: string, fields: LogFields = {}): void {
+  if (level === 'error') {
+    try {
+      sinkHolder.__kovenoErrorSink?.(event, fields);
+    } catch {
+      // O log não pode falhar por causa de quem o escuta.
+    }
+  }
+
   const sanitized = sanitizeLogValue(fields) as Record<string, unknown>;
   const timestamp = new Date().toISOString();
 

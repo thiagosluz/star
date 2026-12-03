@@ -4,7 +4,8 @@
 #
 # O entrypoint pode executar ou fazer `source` deste arquivo: por isso nada de `set -e`
 # próprio nem de função com nome genérico vazando para ele.
-for pair in "eventflow_app=${APP_DB_PASSWORD:-}" "eventflow_platform=${PLATFORM_DB_PASSWORD:-}"; do
+for pair in "eventflow_app=${APP_DB_PASSWORD:-}" "eventflow_platform=${PLATFORM_DB_PASSWORD:-}" \
+  "eventflow_backup=${BACKUP_DB_PASSWORD:-}"; do
   ef_role="${pair%%=*}"
   ef_password="${pair#*=}"
   [ -n "$ef_password" ] || continue

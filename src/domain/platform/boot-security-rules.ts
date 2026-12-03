@@ -32,6 +32,7 @@ export const KNOWN_DEV_SECRETS: ReadonlySet<string> = new Set([
   'eventflow_app_password',
   'eventflow_minio_secret',
   'eventflow_platform_password',
+  'eventflow_backup_password',
 ]);
 
 /** Marcas de valor que alguém esqueceu de trocar, mesmo fora da lista. */
@@ -101,6 +102,9 @@ export function findBootSecurityProblems(env: BootEnv, process: BootProcess): st
   problems.push(
     secretProblem('PLATFORM_DATABASE_URL (senha)', passwordFromUrl(env.PLATFORM_DATABASE_URL) ?? '', MIN_SERVICE_PASSWORD),
     secretProblem('REDIS_URL (senha)', passwordFromUrl(env.REDIS_URL) ?? '', MIN_SERVICE_PASSWORD),
+    env.REDIS_CACHE_URL?.trim()
+      ? secretProblem('REDIS_CACHE_URL (senha)', passwordFromUrl(env.REDIS_CACHE_URL) ?? '', MIN_SERVICE_PASSWORD)
+      : null,
   );
 
   /**

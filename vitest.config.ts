@@ -64,6 +64,7 @@ export default defineConfig(({ mode }) => ({
         test: {
           name: 'integration',
           include: ['tests/integration/**/*.test.ts'],
+          globalSetup: ['tests/global-setup.ts'],
           fileParallelism: false,
         },
       },

@@ -14,6 +14,8 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 
+import { BACKUP_STALE_AFTER_MINUTES } from './backup-rules';
+
 export const JOB_KEYS = [
   'review-deadlines',
   'attendance-sweep',
@@ -21,6 +23,7 @@ export const JOB_KEYS = [
   'demand-due',
   'file-scan',
   'audit-partitions',
+  'backup',
 ] as const;
 
 export type JobKey = (typeof JOB_KEYS)[number];
@@ -39,6 +42,10 @@ export interface JobDefinition {
    * não comparar números que significam coisas diferentes.
    */
   itemsLabel: string;
+  /** Roda em contêiner próprio: a fila não a alcança, e a tela não oferece "executar agora". */
+  external?: boolean;
+  /** Atraso tolerado, quando "duas cadências" é folga demais. */
+  lateAfterMinutes?: number;
 }
 
 export const JOB_CATALOG: Record<JobKey, JobDefinition> = {
@@ -95,6 +102,17 @@ export const JOB_CATALOG: Record<JobKey, JobDefinition> = {
     pattern: '0 3 * * *',
     cadenceLabel: 'todo dia às 3h',
     itemsLabel: 'partições criadas',
+  },
+  backup: {
+    key: 'backup',
+    label: 'Backup',
+    description:
+      'Copia o banco e os arquivos, cifrados, para o storage externo. Roda em contêiner próprio: sem ele no ar, nada é copiado.',
+    pattern: '0 */6 * * *',
+    cadenceLabel: 'de 6 em 6 horas',
+    itemsLabel: 'arquivos novos copiados',
+    external: true,
+    lateAfterMinutes: BACKUP_STALE_AFTER_MINUTES,
   },
 };
 
@@ -178,6 +196,7 @@ export function jobHealthOf(input: {
   lastStatus: JobRunStatus | null;
   lastStartedAt: Date | null;
   pattern: string;
+  lateAfterMinutes?: number;
   now: Date;
 }): JobHealth {
   if (!input.lastStartedAt || !input.lastStatus) return 'NEVER';
@@ -191,7 +210,7 @@ export function jobHealthOf(input: {
 
   const ageMinutes = (input.now.getTime() - input.lastStartedAt.getTime()) / 60_000;
 
-  return ageMinutes > intervalMinutes * 2 ? 'LATE' : 'OK';
+  return ageMinutes > (input.lateAfterMinutes ?? intervalMinutes * 2) ? 'LATE' : 'OK';
 }
 
 /**

@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { errorContent, type ErrorArea } from '@/domain/platform/error-pages';
 import { AppLink } from '@/components/ui/app-link';
 import { Button, buttonClasses } from '@/components/ui/button';
+import { reportClientError } from '@/components/shell/report-client-error';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -47,6 +48,7 @@ export function AreaError({
 }) {
   useEffect(() => {
     console.error(`[area-error:${area}]`, error.digest ?? '', error.message);
+    reportClientError(error);
   }, [area, error]);
 
   const content = errorContent({ area, tenantSlug });
