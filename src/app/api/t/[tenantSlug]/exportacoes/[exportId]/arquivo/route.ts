@@ -1,4 +1,5 @@
 
+import { resolveOperationalTenant } from '@/lib/tenancy/operational-tenant';
 import { authorizeDataExport } from '@/lib/exports/export-access';
 import { readRequestMeta } from '@/lib/http/request-meta';
 import { buildDataExportFile, getDataExport } from '@/lib/exports/export-service';
@@ -50,11 +51,17 @@ export async function GET(
   }
 
   /** Primeiro achamos o PEDIDO: é ele que diz o tipo, e o tipo decide a permissão. */
-  const tenant = await resolveTenantId(tenantSlug);
+  const operational = await resolveOperationalTenant(tenantSlug);
 
-  if (!tenant) {
-    return tenantApiError(404, 'NOT_FOUND', 'Instituição não encontrada.');
+  if (!operational.ok) {
+    return tenantApiError(
+      operational.code === 'TENANT_SUSPENDED' ? 403 : 404,
+      operational.code,
+      operational.message,
+    );
   }
+
+  const tenant = operational.tenant.id;
 
   const record = await getDataExport({ tenantId: tenant, exportId });
 
@@ -112,17 +119,6 @@ export async function GET(
       'x-exportacao-linhas': String(file.rowCount),
     },
   });
-}
-
-async function resolveTenantId(tenantSlug: string): Promise<string | null> {
-  const { adminPrisma } = await import('@/lib/db/admin-client');
-
-  const tenant = await adminPrisma.tenant.findUnique({
-    where: { slug: tenantSlug },
-    select: { id: true },
-  });
-
-  return tenant?.id ?? null;
 }
 
 /** O `sponsorId` vive nos filtros gravados no PEDIDO — é de lá que a permissão sai. */

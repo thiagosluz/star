@@ -21,6 +21,7 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import { adminPrisma } from '@/lib/db/admin-client';
+import { resolveOperationalTenant } from '@/lib/tenancy/operational-tenant';
 import { getAuthenticatedUser, loadPrincipal } from '@/lib/auth/session';
 import { can, type Principal } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -43,14 +44,18 @@ export async function authorizeDataExport(input: {
     return { ok: false, status: 401, code: 'NOT_AUTHENTICATED', message: 'Sessão expirada. Entre novamente.' };
   }
 
-  const tenant = await adminPrisma.tenant.findUnique({
-    where: { slug: input.tenantSlug },
-    select: { id: true, name: true },
-  });
+  const operational = await resolveOperationalTenant(input.tenantSlug);
 
-  if (!tenant) {
-    return { ok: false, status: 404, code: 'NOT_FOUND', message: 'Instituição não encontrada.' };
+  if (!operational.ok) {
+    return {
+      ok: false,
+      status: operational.code === 'TENANT_SUSPENDED' ? 403 : 404,
+      code: operational.code,
+      message: operational.message,
+    };
   }
+
+  const { tenant } = operational;
 
   /**
    * DIRETÓRIO **e** PRESENÇAS (FASE 77 · fatia 2): os dois são dado pessoal com o

@@ -1047,7 +1047,8 @@ export type ClaimRefusalCode =
   | 'EXPIRED'
   | 'ALREADY_CLAIMED'
   | 'EMAIL_MISMATCH'
-  | 'NO_EMAIL';
+  | 'NO_EMAIL'
+  | 'EMAIL_NOT_VERIFIED';
 
 export type ClaimVerdict =
   | { ok: true; /** O e-mail do perfil deve ser atualizado para o da conta. */ updateEmailTo: string | null }
@@ -1064,6 +1065,8 @@ export interface ClaimInput {
   token: string | null;
   /** E-mail da conta autenticada. */
   userEmail: string;
+  /** A conta provou a posse do endereço? Só o caminho do painel depende disto. */
+  emailVerified: boolean;
   userId: string;
   now: Date;
 }
@@ -1139,6 +1142,38 @@ export function evaluateClaim(input: ClaimInput): ClaimVerdict {
       ok: false,
       code: 'EMAIL_MISMATCH',
       message: 'Este convite é de outro e-mail. Entre com a conta que recebeu o convite.',
+    };
+  }
+
+  /**
+   * ─── SEM TOKEN, A PROVA É A POSSE DO ENDEREÇO (dívida E30 · ADR-583) ───────────
+   *  O cadastro não exige confirmar o e-mail, então o endereço igual só prova que
+   *  alguém o DIGITOU: quem se cadastrasse antes do convidado assumiria o perfil.
+   *  O convite também precisa existir e estar no prazo — antes, um perfil criado à
+   *  mão (sem convite) e um convite vencido eram aceitos por este caminho.
+   */
+  if (!profile.inviteTokenHash) {
+    return {
+      ok: false,
+      code: 'INVALID_TOKEN',
+      message: 'Este perfil não tem convite ativo. Peça um novo convite à organização.',
+    };
+  }
+
+  if (isInviteExpired(profile.inviteExpiresAt, input.now)) {
+    return {
+      ok: false,
+      code: 'EXPIRED',
+      message: 'Este convite expirou. Peça um novo convite à organização.',
+    };
+  }
+
+  if (!input.emailVerified) {
+    return {
+      ok: false,
+      code: 'EMAIL_NOT_VERIFIED',
+      message:
+        'Confirme o e-mail da sua conta para assumir este perfil, ou use o código que a organização enviou.',
     };
   }
 

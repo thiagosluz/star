@@ -112,13 +112,11 @@ describe('FASE 160 — Store imperativo de Toast', () => {
 });
 
 describe('FASE 160 — Catracas estruturais de Streaming Skeletons e RootLayout', () => {
-  it('mantém os 5 loading.tsx ativos apenas em rotas-folha (preservando ADR-410 em layouts pais)', () => {
+  it('mantém os 3 loading.tsx ativos apenas em rotas-folha (preservando ADR-410 em layouts pais)', () => {
     const expectedLeafLoadingFiles = [
       'src/app/(public)/eventos/loading.tsx',
       'src/app/t/[tenantSlug]/(app)/dashboard/loading.tsx',
       'src/app/t/[tenantSlug]/(app)/panorama/loading.tsx',
-      'src/app/t/[tenantSlug]/(app)/minhas-inscricoes/loading.tsx',
-      'src/app/t/[tenantSlug]/(app)/minha-agenda/loading.tsx',
     ];
 
     for (const rel of expectedLeafLoadingFiles) {
@@ -130,7 +128,11 @@ describe('FASE 160 — Catracas estruturais de Streaming Skeletons e RootLayout'
 
     // Armadilha 107 / ADR-410: layouts pais não devem ter loading.tsx para não
     // mascarar HTTP 404 das rotas filhas como HTTP 200 em streaming.
+    // As duas últimas prometem funcionar SEM JavaScript (F65/F70): com `loading.tsx` o
+    // conteúdo chega escondido, à espera do script que o revela — e nunca aparece (F168).
     const forbiddenParentLoadingFiles = [
+      'src/app/t/[tenantSlug]/(app)/minhas-inscricoes/loading.tsx',
+      'src/app/t/[tenantSlug]/(app)/minha-agenda/loading.tsx',
       'src/app/t/[tenantSlug]/(app)/loading.tsx',
       'src/app/t/[tenantSlug]/(public)/loading.tsx',
       'src/app/t/[tenantSlug]/(app)/administracao/eventos/[eventId]/loading.tsx',

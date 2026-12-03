@@ -27,6 +27,7 @@ import { z } from 'zod';
 import { getAuthenticatedUser, loadPrincipal } from '@/lib/auth/session';
 import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
 import { adminPrisma } from '@/lib/db/admin-client';
+import { resolveOperationalTenant } from '@/lib/tenancy/operational-tenant';
 import { withTenant } from '@/lib/db/tenant-client';
 import { can, holdsPermission, type Principal } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -136,13 +137,6 @@ interface GuardOk {
   principal: Principal;
 }
 
-async function resolveTenant(tenantSlug: string): Promise<{ id: string; slug: string } | null> {
-  return adminPrisma.tenant.findUnique({
-    where: { slug: tenantSlug },
-    select: { id: true, slug: true },
-  });
-}
-
 /**
  * Guarda do palestrante.
  *
@@ -165,10 +159,15 @@ async function speakerGuard(input: {
     };
   }
 
-  const tenant = await resolveTenant(input.tenantSlug);
-  if (!tenant) {
-    return { ok: false, state: { ok: false, code: 'NOT_FOUND', message: 'Instituição não encontrada.' } };
+  const operational = await resolveOperationalTenant(input.tenantSlug);
+  if (!operational.ok) {
+    return {
+      ok: false,
+      state: { ok: false, code: operational.code, message: operational.message },
+    };
   }
+
+  const { tenant } = operational;
 
   const membership = await adminPrisma.userTenantProfile.findFirst({
     where: { tenantId: tenant.id, userId: user.id, deletedAt: null },
@@ -699,10 +698,17 @@ export async function claimSpeakerInviteAction(
     };
   }
 
-  const tenant = await resolveTenant(parsed.data.tenantSlug);
-  if (!tenant) {
-    return { ok: false, code: 'NOT_FOUND', message: 'Instituição não encontrada.', values: { token: tokenValue } };
+  const operational = await resolveOperationalTenant(parsed.data.tenantSlug);
+  if (!operational.ok) {
+    return {
+      ok: false,
+      code: operational.code,
+      message: operational.message,
+      values: { token: tokenValue },
+    };
   }
+
+  const { tenant } = operational;
 
   const result = await claimSpeakerProfile({
     tenantId: tenant.id,

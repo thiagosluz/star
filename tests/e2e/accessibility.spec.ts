@@ -126,6 +126,45 @@ interface ViolacaoResumo {
 }
 
 /**
+ * A MESMA tela, no modo escuro, só o contraste (FASE 168 · ADR-586).
+ *
+ * O portão media o claro e três telas escuras; foi por isso que `text-primary` a 1,3:1
+ * ficou no ar. Trocar a classe no cliente (em vez de recarregar com cookie) cobre TODAS
+ * as telas do arquivo sem dobrar a suíte. A página da instituição fica de fora: a paleta
+ * dela vem do servidor já no modo do visitante, e a troca no cliente mediria uma mistura
+ * que ninguém vê — o escuro dela é medido nos cenários com cookie.
+ */
+async function expectDarkContrast(page: Page, tela: string): Promise<void> {
+  const original = await page.evaluate(() => {
+    const root = document.documentElement;
+    const before = { dark: root.classList.contains('dark'), tema: root.dataset.tema ?? null };
+    root.classList.add('dark');
+    root.dataset.tema = 'escuro';
+    return before;
+  });
+
+  if (original.dark) return;
+
+  const resultado = await new AxeBuilder({ page })
+    .withRules(['color-contrast'])
+    .exclude('[data-theme-mode]:not(.ef-theme)')
+    .analyze();
+
+  await page.evaluate((before) => {
+    const root = document.documentElement;
+    root.classList.remove('dark');
+    if (before.tema === null) delete root.dataset.tema;
+    else root.dataset.tema = before.tema;
+  }, original);
+
+  const falhas = resultado.violations.flatMap((violacao) =>
+    violacao.nodes.map((node) => `${node.target.join(' ')} — ${node.any[0]?.message ?? ''}`),
+  );
+
+  expect(falhas, `contraste no modo ESCURO em "${tela}"`).toEqual([]);
+}
+
+/**
  * Varre a tela atual e reprova o que impediria alguém de usá-la.
  *
  * Devolve também quantos NÓS foram isentos, para o relatório do CI dizer o tamanho da
@@ -194,6 +233,8 @@ async function expectNoCriticalViolations(page: Page, tela: string): Promise<{ i
   const resultado = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
+
+  await expectDarkContrast(page, tela);
 
   const reprovadas: ViolacaoResumo[] = [];
   let isentos = 0;
@@ -2710,7 +2751,11 @@ test.describe('telas autenticadas', () => {
      *  `<select>` é o mesmo da tela, não um estado inventado pelo teste). O `BODY`
      *  vazio põe no DOM também a lista de erros do validador.
      */
-    await page.goto(`/t/${tenantSlug}/administracao/certificados/modelos?novo=classico-institucional`);
+    // Desde a FASE 148 o editor nasce da criação em 2 etapas, em rota própria.
+    await page.goto(`/t/${tenantSlug}/administracao/certificados/modelos/novo?preset=classico-institucional`);
+    await page.getByTestId('template-name').fill('Modelo Acessível');
+    await page.getByTestId('template-create-step-submit').click();
+    await page.waitForURL(/\/editar\?salvo=1$/);
 
     await expect(page.getByTestId('template-editor')).toBeVisible();
     await expect(page.getByTestId('template-preview')).toBeVisible();
@@ -2743,9 +2788,11 @@ test.describe('telas autenticadas', () => {
      *  Uma varredura só na tela da instituição deixaria esta de fora: é a forma do
      *  defeito da F66/F58 — a catraca não cobria o alvo.
      */
-    await page.goto(
-      `/t/${tenantSlug}/administracao/eventos/${eventId}/certificados/modelos?novo=classico-institucional`,
-    );
+    // Desde a FASE 148 o editor nasce da criação em 2 etapas, em rota própria.
+    await page.goto(`/t/${tenantSlug}/administracao/eventos/${eventId}/certificados/modelos/novo?preset=classico-institucional`);
+    await page.getByTestId('template-name').fill('Modelo Acessível do Evento');
+    await page.getByTestId('template-create-step-submit').click();
+    await page.waitForURL(/\/editar\?salvo=1$/);
 
     await expect(page.getByTestId('template-editor')).toBeVisible();
     await expect(page.getByTestId('template-event-fixed')).toBeVisible();

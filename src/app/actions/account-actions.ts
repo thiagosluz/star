@@ -36,6 +36,8 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import QRCode from 'qrcode';
 
+import { AUTH_LIMIT_MESSAGE } from '@/domain/identity/auth-limit-rules';
+import { consumeAuthLimit } from '@/lib/auth/auth-limit';
 import { auth } from '@/lib/auth/auth';
 import { recordIdentityEvent } from '@/lib/auth/identity-audit';
 import { maskEmail } from '@/domain/participants/participant-rules';
@@ -72,6 +74,17 @@ const NOT_AUTHENTICATED: AccountActionState = {
   code: 'NOT_AUTHENTICATED',
   message: 'Sessão expirada. Entre novamente.',
 };
+
+/** Limite de tentativas para o que confere senha ou código da PRÓPRIA conta (ADR-582). */
+async function limitSecretCheck(userId: string): Promise<AccountActionState | null> {
+  const allowed = await consumeAuthLimit({
+    operation: 'PASSWORD_CONFIRM',
+    account: userId,
+    headers: await headers(),
+  });
+
+  return allowed ? null : { ok: false, code: 'RATE_LIMITED', message: AUTH_LIMIT_MESSAGE };
+}
 
 /**
  * Mensagem de erro da biblioteca, em português.
@@ -247,6 +260,9 @@ export async function requestEmailChangeAction(
     };
   }
 
+  const limited = await limitSecretCheck(user.id);
+  if (limited) return limited;
+
   const requestHeaders = await headers();
 
   try {
@@ -326,6 +342,9 @@ export async function changeAccountPasswordAction(
       message: parsed.error.issues[0]?.message ?? 'Dados inválidos.',
     };
   }
+
+  const limited = await limitSecretCheck(user.id);
+  if (limited) return limited;
 
   try {
     /**
@@ -454,6 +473,9 @@ export async function startTwoFactorAction(
     };
   }
 
+  const limited = await limitSecretCheck(user.id);
+  if (limited) return limited;
+
   try {
     const result = await auth.api.enableTwoFactor({
       body: { password: parsed.data.password },
@@ -513,6 +535,9 @@ export async function confirmTwoFactorAction(
     };
   }
 
+  const limited = await limitSecretCheck(user.id);
+  if (limited) return limited;
+
   try {
     await auth.api.verifyTOTP({ body: { code }, headers: await headers() });
   } catch (error) {
@@ -545,6 +570,9 @@ export async function disableTwoFactorAction(
       message: parsed.error.issues[0]?.message ?? 'Confirme a sua senha.',
     };
   }
+
+  const limited = await limitSecretCheck(user.id);
+  if (limited) return limited;
 
   try {
     await auth.api.disableTwoFactor({
@@ -579,6 +607,9 @@ export async function regenerateBackupCodesAction(
       message: parsed.error.issues[0]?.message ?? 'Confirme a sua senha.',
     };
   }
+
+  const limited = await limitSecretCheck(user.id);
+  if (limited) return limited;
 
   try {
     const result = await auth.api.generateBackupCodes({
@@ -795,6 +826,10 @@ export async function deleteOwnAccountAction(
 
   const confirmationPhrase = String(formData.get('confirmationPhrase') ?? '');
   const currentPassword = String(formData.get('currentPassword') ?? '');
+
+  const limited = await limitSecretCheck(user.id);
+  if (limited) return limited;
+
   const requestHeaders = await headers();
 
   // Grava o evento antes da exclusão dos cookies e enquanto `headers()` está ativo;

@@ -22,6 +22,7 @@
  */
 import { getAuthenticatedUser, loadPrincipal } from '@/lib/auth/session';
 import { adminPrisma } from '@/lib/db/admin-client';
+import { resolveOperationalTenant } from '@/lib/tenancy/operational-tenant';
 import { can, type Principal } from '@/domain/rbac/authorization';
 import type { PERMISSIONS } from '@/domain/rbac/permissions';
 
@@ -56,6 +57,7 @@ export interface ActionGuardState {
 export type GuardFailureReason =
   | 'NOT_AUTHENTICATED'
   | 'TENANT_NOT_FOUND'
+  | 'TENANT_SUSPENDED'
   | 'NO_MEMBERSHIP'
   | 'FORBIDDEN';
 
@@ -106,12 +108,17 @@ export async function guardAction<TState extends ActionGuardState = ActionGuardS
     return fail('NOT_AUTHENTICATED', 'NOT_AUTHENTICATED', 'Sessão expirada. Entre novamente.');
   }
 
-  const tenant = await adminPrisma.tenant.findUnique({
-    where: { slug: input.tenantSlug },
-    select: { id: true },
-  });
+  const operational = await resolveOperationalTenant(input.tenantSlug);
 
-  if (!tenant) return fail('TENANT_NOT_FOUND', 'NOT_FOUND', 'Instituição não encontrada.');
+  if (!operational.ok) {
+    return fail(
+      operational.code === 'TENANT_SUSPENDED' ? 'TENANT_SUSPENDED' : 'TENANT_NOT_FOUND',
+      operational.code,
+      operational.message,
+    );
+  }
+
+  const { tenant } = operational;
 
   const membership = await adminPrisma.userTenantProfile.findFirst({
     where: { tenantId: tenant.id, userId: user.id, deletedAt: null },
@@ -178,7 +185,7 @@ export type SelfServiceGuard =
       /** Sem vínculo ativo: quem decide o resto é o serviço, sob RLS. */
       viaPublicLink: boolean;
     }
-  | { ok: false; reason: 'NOT_AUTHENTICATED' | 'TENANT_NOT_FOUND' | 'FORBIDDEN' };
+  | { ok: false; reason: 'NOT_AUTHENTICATED' | 'TENANT_NOT_FOUND' | 'TENANT_SUSPENDED' | 'FORBIDDEN' };
 
 /**
  * Autoriza quem chegou por uma PÁGINA PÚBLICA — com ou sem vínculo.
@@ -211,11 +218,15 @@ export async function guardSelfServiceAction(input: {
   const user = await getAuthenticatedUser();
   if (!user) return { ok: false, reason: 'NOT_AUTHENTICATED' };
 
-  const tenant = await adminPrisma.tenant.findUnique({
-    where: { slug: input.tenantSlug },
-    select: { id: true },
-  });
-  if (!tenant) return { ok: false, reason: 'TENANT_NOT_FOUND' };
+  const operational = await resolveOperationalTenant(input.tenantSlug);
+  if (!operational.ok) {
+    return {
+      ok: false,
+      reason: operational.code === 'TENANT_SUSPENDED' ? 'TENANT_SUSPENDED' : 'TENANT_NOT_FOUND',
+    };
+  }
+
+  const { tenant } = operational;
 
   /**
    * O vínculo é lido SEM filtrar `deletedAt`: quem foi removido precisa receber

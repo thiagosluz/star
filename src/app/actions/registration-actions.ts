@@ -28,6 +28,7 @@ import {
 } from '@/domain/events/registration-form-spec-rules';
 
 import { guardAction, guardSelfServiceAction, type ActionPermission } from '@/lib/auth/guard-action';
+import { TENANT_SUSPENDED_MESSAGE } from '@/lib/tenancy/operational-tenant';
 import {
   cancelRegistration,
   registerForActivity,
@@ -186,6 +187,11 @@ export async function registerForActivityAction(
 
   // Sem sessão: manda para o login preservando o destino exato.
   if (!context.ok) {
+    // Não é falta de sessão: mandar para o login faria a pessoa dar voltas sem saber por quê.
+    if (context.reason === 'TENANT_SUSPENDED') {
+      return { ok: false, code: context.reason, message: TENANT_SUSPENDED_MESSAGE };
+    }
+
     if (context.reason === 'FORBIDDEN') {
       return {
         ok: false,
@@ -324,6 +330,11 @@ export async function registerForEventAction(
   });
 
   if (!context.ok) {
+    // Não é falta de sessão: mandar para o login faria a pessoa dar voltas sem saber por quê.
+    if (context.reason === 'TENANT_SUSPENDED') {
+      return { ok: false, code: context.reason, message: TENANT_SUSPENDED_MESSAGE };
+    }
+
     if (context.reason === 'FORBIDDEN') {
       return {
         ok: false,
@@ -556,6 +567,11 @@ export async function completeEventRegistrationDataAction(
   });
 
   if (!context.ok) {
+    // Não é falta de sessão: mandar para o login faria a pessoa dar voltas sem saber por quê.
+    if (context.reason === 'TENANT_SUSPENDED') {
+      return { ok: false, code: context.reason, message: TENANT_SUSPENDED_MESSAGE };
+    }
+
     if (context.reason === 'FORBIDDEN') {
       return {
         ok: false,

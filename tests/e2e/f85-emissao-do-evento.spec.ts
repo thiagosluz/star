@@ -503,15 +503,14 @@ test.describe('a emissão em lote do evento', () => {
     );
 
     await page.getByTestId('preset-use-classico-institucional').click();
-    await expect(page.getByTestId('template-editor')).toBeVisible();
+    // Criação em duas etapas (FASE 148): nome e tipo, e o estúdio no endereço do modelo.
     await page.getByTestId('template-name').fill(`Modelo do evento ${RUN_ID}`);
+    await page.getByTestId('template-kind').selectOption('ATTENDANCE');
+    await page.getByTestId('template-create-step-submit').click();
+    await expect(page.getByTestId('template-editor')).toBeVisible({ timeout: 30_000 });
 
     // O alvo é a ROTA: o campo mostra o evento e não há `<select>` para trocar.
     await expect(page.getByTestId('template-event-fixed')).toContainText(event.title);
-
-    await page.getByTestId('template-kind').selectOption('ATTENDANCE');
-    await page.getByTestId('template-submit').click();
-    await expect(page.getByTestId('template-saved')).toBeVisible({ timeout: 30_000 });
 
     const eventTemplate = await e2eDb.certificateTemplate.findFirst({
       where: { tenantId: tenant.id, eventId: event.id, kind: 'ATTENDANCE' },

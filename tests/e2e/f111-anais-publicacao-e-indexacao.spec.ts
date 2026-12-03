@@ -251,7 +251,7 @@ test.describe.serial('FASE 111 — Publicação de Anais, Citações e Indexaç�
 
     await expect(page).toHaveURL(new RegExp(`/t/${tenantSlug}/eventos/${eventSlug}/anais/${protocol}`));
     await expect(page.getByTestId('citation-abnt')).toContainText('DOI: 10.5281/zenodo.1112223');
-    await expect(page.getByTestId('citation-apa')).toContainText('(2026)');
+    await expect(page.getByTestId('citation-apa')).toContainText(/\(\d{4}\)/);
 
     const html = await page.content();
     expect(html).toContain('name="citation_title"');

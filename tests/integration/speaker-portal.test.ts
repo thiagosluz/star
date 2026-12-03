@@ -946,7 +946,19 @@ describe('portal, vitrine pública e carga horária', () => {
       hasPendingSpeakerInvite({ tenantId, userEmail: emailFor('visitante') }),
     ).resolves.toBe(false);
 
-    // Aceite pelo painel (sem código): a identidade é o e-mail da conta.
+    // Endereço não confirmado: quem só se CADASTROU com o e-mail não assume (E30).
+    const semPosse = await claimSpeakerProfile({
+      tenantId,
+      userId,
+      userEmail: emailFor('porta'),
+      speakerProfileId: convidado.speakerProfileId,
+    });
+    expect(semPosse.ok).toBe(false);
+    if (!semPosse.ok) expect(semPosse.code).toBe('FORBIDDEN');
+
+    await adminPrisma.user.update({ where: { id: userId }, data: { emailVerified: true } });
+
+    // Aceite pelo painel (sem código): a identidade é o e-mail CONFIRMADO da conta.
     const aceite = await claimSpeakerProfile({
       tenantId,
       userId,
@@ -967,7 +979,7 @@ describe('portal, vitrine pública e carga horária', () => {
     ]);
   });
 
-  it('o prazo do CÓDIGO não fecha a porta: quem tem conta assume pelo e-mail', async () => {
+  it('convite VENCIDO é recusado também pelo painel, mesmo com e-mail confirmado (ADR-583)', async () => {
     const convidado = await saveSpeakerProfile({
       tenantId,
       actorId: organizerId,
@@ -998,22 +1010,17 @@ describe('portal, vitrine pública e carga horária', () => {
 
     const userId = randomUUID();
     await adminPrisma.user.create({
-      data: { id: userId, name: 'Vencido', email: emailFor('vencido') },
+      data: { id: userId, name: 'Vencido', email: emailFor('vencido'), emailVerified: true },
     });
 
-    /**
-     * O caminho do painel se identifica pelo E-MAIL e não usa o código — por isso o
-     * prazo vencido não impede o aceite (`evaluateClaim` sem token ignora a validade, e
-     * é correto: o link não está em jogo). O token vencido continua recusado no caminho
-     * do código, que é responsabilidade dos testes de domínio.
-     */
     const aceite = await claimSpeakerProfile({
       tenantId,
       userId,
       userEmail: emailFor('vencido'),
       speakerProfileId: convidado.speakerProfileId,
     });
-    expect(aceite.ok, aceite.ok ? 'ok' : aceite.message).toBe(true);
+    expect(aceite.ok).toBe(false);
+    if (!aceite.ok) expect(aceite.message).toContain('expirou');
   });
 
   it('a carga NÃO conta atividade que ainda não terminou (evento em andamento)', async () => {

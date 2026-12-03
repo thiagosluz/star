@@ -5,6 +5,7 @@ import { readRequestMeta } from '@/lib/http/request-meta';
 import { z } from 'zod';
 
 import { guardSelfServiceAction } from '@/lib/auth/guard-action';
+import { TENANT_SUSPENDED_MESSAGE } from '@/lib/tenancy/operational-tenant';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { PUBLIC_PROFILE_FIELDS, PROFILE_AUDIENCES } from '@/domain/profile/public-profile-rules';
@@ -102,7 +103,9 @@ export async function savePublicProfileAction(
       message:
         guard.reason === 'NOT_AUTHENTICATED'
           ? 'Entre para editar o seu perfil.'
-          : 'Você não tem acesso a esta instituição.',
+          : guard.reason === 'TENANT_SUSPENDED'
+            ? TENANT_SUSPENDED_MESSAGE
+            : 'Você não tem acesso a esta instituição.',
     };
   }
 

@@ -246,8 +246,8 @@ describe('FASE 119 — Catracas de E95 (senha de fixture/seed) e I8 (sincronia d
     const armadilhas = readText('docs/armadilhas.md');
 
     const phasesMatch = agents.match(/Fases concluídas\s+\.{3,}\s+1 a 17, 21 a 25, \*\*29 a (\d+)\*\*/);
-    const vitestMatch = agents.match(/Testes\s+\.{3,}\s+\*\*(\d+)\*\* \(Vitest: unit \+ integração, (\d+) arquivos\)/);
-    const e2eMatch = agents.match(/\*\*(\d+)\*\* \(Playwright E2E\)(?: \+ (\d+) skip)?/);
+    const vitestMatch = agents.match(/Testes\s+\.{3,}\s+\*\*(\d+)\/\d+\*\* aprovados\/total \(Vitest: unit \+ integração, (\d+) arquivos\)/);
+    const e2eMatch = agents.match(/\*\*(\d+)\/\d+\*\* \(Playwright E2E\)(?: \+ (\d+) skip)?/);
     const adrMatch = agents.match(/ADRs\s+\.{3,}\s+(\d+)/);
     const permMatch = agents.match(/Permissões\s+\.{3,}\s+(\d+)/);
     const rlsMatch = agents.match(/Tabelas de tenant\s+\.{3,}\s+(\d+) sob RLS/);
@@ -258,6 +258,9 @@ describe('FASE 119 — Catracas de E95 (senha de fixture/seed) e I8 (sincronia d
     expect(adrMatch).not.toBeNull();
     expect(permMatch).not.toBeNull();
     expect(rlsMatch).not.toBeNull();
+
+    // Um total maior que os aprovados é suíte vermelha declarada como pronta (F168).
+    expect(agents).toMatch(/\*\*(\d+)\/\1\*\* aprovados\/total/);
 
     const maxPhase = phasesMatch![1];
     const vitestCount = vitestMatch![1];

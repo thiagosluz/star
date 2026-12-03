@@ -289,10 +289,12 @@ describe('a política gravada vale na emissão', () => {
     };
 
     expect(breakdown.policy).toEqual({
+      mode: 'FREQUENCY',
       minRatio: 0.9,
       minMinutes: 30,
       requireCheckOut: true,
       aggregateBy: 'ACTIVITY',
+      defaultWorkloadMinutes: 60,
     });
     expect(breakdown.entries[0]).toMatchObject({ counted: true, countedMinutes: 60 });
   });
@@ -421,10 +423,12 @@ describe('gravar a política: validação, preservação e trilha', () => {
 
     // A chave gravada…
     expect(settings.certificatePolicy).toEqual({
+      mode: 'FREQUENCY',
       minRatio: 0.9,
       minMinutes: 60,
       requireCheckOut: true,
       aggregateBy: 'ACTIVITY',
+      defaultWorkloadMinutes: 60,
     });
     // …e as outras, intactas.
     expect(settings.registrationRequiresMembership).toBe(true);
@@ -479,7 +483,30 @@ describe('gravar a política: validação, preservação e trilha', () => {
     expect(after.settings).toEqual(before.settings);
   });
 
-  it('RECUSA requireCheckOut false (a política não desliga a prova da saída)', async () => {
+  /**
+   * A FASE 86 travava a saída em `true`; a FASE 149 (ADR-548) a tornou escolha do
+   * organizador. O que segue proibido é o valor que NÃO é booleano: ele não pode
+   * cair em silêncio para um lado que o organizador não escolheu.
+   */
+  it('ACEITA requireCheckOut false e RECUSA o que não é booleano (ADR-548)', async () => {
+    const invalid = await saveCertificatePolicy({
+      tenantId,
+      eventId: EVENT_PRESERVE.eventId,
+      actorId: userIds.gestor!,
+      policy: {
+        minRatio: 0.75,
+        minMinutes: 30,
+        requireCheckOut: 'nao' as unknown as boolean,
+        aggregateBy: 'ACTIVITY',
+      },
+    });
+
+    expect(invalid.ok).toBe(false);
+    if (!invalid.ok) {
+      expect(invalid.code).toBe('INVALID_POLICY');
+      expect(invalid.details?.[0]).toContain('requireCheckOut');
+    }
+
     const result = await saveCertificatePolicy({
       tenantId,
       eventId: EVENT_PRESERVE.eventId,
@@ -487,11 +514,16 @@ describe('gravar a política: validação, preservação e trilha', () => {
       policy: { minRatio: 0.75, minMinutes: 30, requireCheckOut: false, aggregateBy: 'ACTIVITY' },
     });
 
-    expect(result.ok).toBe(false);
-    if (result.ok) return;
+    expect(result.ok).toBe(true);
 
-    expect(result.code).toBe('INVALID_POLICY');
-    expect(result.details?.[0]).toContain('check-out');
+    const row = await withTenant(tenantId, (tx) =>
+      tx.event.findFirstOrThrow({
+        where: { id: EVENT_PRESERVE.eventId },
+        select: { settings: true },
+      }),
+    );
+    const stored = (row.settings as Record<string, unknown>).certificatePolicy;
+    expect(stored).toMatchObject({ requireCheckOut: false });
   });
 
   it('evento de outra instituição não é encontrado (o pertencimento é do where)', async () => {

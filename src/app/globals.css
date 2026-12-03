@@ -220,6 +220,11 @@
 
   /* Marca: `primary` é a cor de AÇÃO (contraste branco garantido) */
   --primary: var(--ef-primary-container);
+  /* A marca como TINTA e CONTORNO (FASE 168 · ADR-586). No claro é o MESMO valor do
+     preenchimento (nenhum pixel muda); no escuro não pode ser: o indigo do botão
+     (`#2b1fa8`) é escuro para o rótulo branco, e como texto media 1,3:1 sobre o
+     cartão. Um valor não serve aos dois papéis — a mesma lição do aviso (F52). */
+  --primary-text: var(--ef-primary-container);
   --primary-foreground: var(--ef-on-primary);
   --primary-hover: var(--ef-primary-hover);
   --primary-soft: color-mix(in oklab, var(--ef-primary-fixed) 70%, var(--ef-surface-lowest));
@@ -253,7 +258,7 @@
   --border: var(--ef-outline-variant);
   --border-strong: var(--ef-outline);
   --input: var(--ef-outline-variant);
-  --ring: var(--ef-primary-container);
+  --ring: var(--primary-text);
 
   /**
    * ─── A COR DE DESTAQUE DO EVENTO (FASE 51 · dívida E42) ─────────────────────
@@ -300,6 +305,16 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-primary: var(--primary);
+  /* Quem pinta TEXTO, CONTORNO, ANEL ou CONTROLE com `-primary` lê a tinta; só
+     `bg-primary` lê o preenchimento. O desvio mora no TEMA, e não em 400 classes:
+     uma classe nova escrita por hábito (`text-primary`) já nasce certa. */
+  --color-primary-text: var(--primary-text);
+  --text-color-primary: var(--primary-text);
+  --border-color-primary: var(--primary-text);
+  --ring-color-primary: var(--primary-text);
+  --outline-color-primary: var(--primary-text);
+  --text-decoration-color-primary: var(--primary-text);
+  --accent-color-primary: var(--primary-text);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-hover: var(--primary-hover);
   --color-primary-soft: var(--primary-soft);
@@ -681,6 +696,7 @@
      `:root` mistura com o branco do cartão — num sistema escuro isso produz um
      cinza sujo que não pertence a nenhum dos dois estados. Aqui a mistura usa o
      cartão escuro e o mesmo percentual, com o par medido em cada caso.         */
+  --primary-text: var(--ef-primary);
   --primary-soft: color-mix(in oklab, var(--ef-primary-container) 12%, var(--ef-surface-lowest));
   --success-soft: color-mix(in oklab, var(--ef-success) 12%, var(--ef-surface-lowest));
   --warning-soft: color-mix(in oklab, var(--ef-warning) 14%, var(--ef-surface-lowest));
@@ -803,6 +819,7 @@
     --ef-tier-mythic-mid: #f43f5e;
     --ef-tier-mythic-to: #fb7185;
 
+    --primary-text: var(--ef-primary);
     --primary-soft: color-mix(in oklab, var(--ef-primary-container) 12%, var(--ef-surface-lowest));
     --success-soft: color-mix(in oklab, var(--ef-success) 12%, var(--ef-surface-lowest));
     --warning-soft: color-mix(in oklab, var(--ef-warning) 14%, var(--ef-surface-lowest));

@@ -184,6 +184,12 @@
   color: oklch(0.99 0 0);
 }
 
+/* A etiqueta tem superfície PRÓPRIA (clara ou escura, do tema): herdar o branco do hero
+   media 1,11:1 sobre ela. Só no hero, para não vencer o `text-destructive` das outras. */
+.ef-hero-gradient .ef-badge {
+  color: var(--ef-text);
+}
+
 /* ─── Animações de entrada ──────────────────────────────────────────────────── */
 /* Respeitamos `prefers-reduced-motion`: acessibilidade não é opcional, e uma
    animação de entrada pode causar desconforto vestibular. */

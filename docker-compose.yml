@@ -337,6 +337,9 @@ services:
       HOSTNAME: "0.0.0.0"
       APP_URL: ${APP_URL:-http://localhost:3000}
       ROOT_DOMAIN: ${ROOT_DOMAIN:-lvh.me}
+      # Segredo de desenvolvimento só sobe com declaração EXPLÍCITA e endereço local
+      # (FASE 168). O padrão é `false`: sem `.env`, o container recusa a subida.
+      ALLOW_INSECURE_LOCAL: ${ALLOW_INSECURE_LOCAL:-false}
       NEXT_PUBLIC_ROOT_DOMAIN: ${NEXT_PUBLIC_ROOT_DOMAIN:-lvh.me}
 
       # Hostnames internos da rede do compose.
@@ -439,6 +442,10 @@ services:
         condition: service_completed_successfully
     environment:
       NODE_ENV: production
+      # A mesma conferência de segredos do web (FASE 168); sem o endereço, a exceção
+      # local é recusada.
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      ALLOW_INSECURE_LOCAL: ${ALLOW_INSECURE_LOCAL:-false}
       DB_HOST: postgres
       POSTGRES_PORT: "5432"
       POSTGRES_DB: ${POSTGRES_DB:-eventflow}

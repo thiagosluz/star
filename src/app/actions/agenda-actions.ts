@@ -62,7 +62,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 
 import { getAuthenticatedUser } from '@/lib/auth/session';
-import { adminPrisma } from '@/lib/db/admin-client';
+import { resolveOperationalTenant } from '@/lib/tenancy/operational-tenant';
 import { favoriteActivity, unfavoriteActivity } from '@/lib/events/agenda-service';
 import { tenantPath } from '@/domain/tenancy/resolution';
 
@@ -124,16 +124,15 @@ export async function toggleFavoriteAction(formData: FormData): Promise<void> {
     redirect(`/login?redirectTo=${encodeURIComponent(volta)}`);
   }
 
-  const tenant = await adminPrisma.tenant.findUnique({
-    where: { slug: tenantSlug },
-    select: { id: true, status: true },
-  });
+  const operational = await resolveOperationalTenant(tenantSlug);
 
-  if (!tenant || tenant.status !== 'ACTIVE') {
+  if (!operational.ok) {
     redirect(`${volta}${volta.includes('?') ? '&' : '?'}agenda-erro=${encodeURIComponent(
-      'Instituição não encontrada.',
+      operational.message,
     )}`);
   }
+
+  const { tenant } = operational;
 
   /**
    * A ESCRITA. `userId` é o da SESSÃO (nunca um id do formulário), e o serviço é

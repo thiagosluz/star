@@ -45,6 +45,7 @@
 import { NextResponse } from 'next/server';
 
 import { adminPrisma } from '@/lib/db/admin-client';
+import { resolveOperationalTenant } from '@/lib/tenancy/operational-tenant';
 import { getAuthenticatedUser, loadPrincipal } from '@/lib/auth/session';
 import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -146,14 +147,17 @@ export async function GET(
     return badRequest('Informe a instituição e um escopo de sorteio válido.');
   }
 
-  const tenant = await adminPrisma.tenant.findUnique({
-    where: { slug: tenantSlug },
-    select: { id: true },
-  });
+  const operational = await resolveOperationalTenant(tenantSlug);
 
-  if (!tenant) {
-    return tenantApiError(404, 'NOT_FOUND', 'Instituição não encontrada.');
+  if (!operational.ok) {
+    return tenantApiError(
+      operational.code === 'TENANT_SUSPENDED' ? 403 : 404,
+      operational.code,
+      operational.message,
+    );
   }
+
+  const { tenant } = operational;
 
   const membership = await adminPrisma.userTenantProfile.findFirst({
     where: { tenantId: tenant.id, userId: user.id, deletedAt: null },
@@ -253,6 +257,20 @@ export async function GET(
         if (closed) return;
 
         try {
+          /**
+           * A guarda da abertura não vê a suspensão que acontece DURANTE a transmissão:
+           * sem reconferir, um telão aberto ontem seguiria lendo a instituição suspensa.
+           */
+          const current = await resolveOperationalTenant(tenantSlug);
+
+          if (closed) return;
+
+          if (!current.ok) {
+            send(`event: error\ndata: ${JSON.stringify({ code: current.code, message: current.message })}\n\n`);
+            close();
+            return;
+          }
+
           const result = await getLiveEligibility({ tenantId: tenant.id, eventId, config });
 
           if (closed) return;
@@ -277,6 +295,9 @@ export async function GET(
 
       // Primeira amostra IMEDIATA: a tela não pode ficar em "contando…" por 3 s.
       await sample();
+
+      // Suspensa já na primeira amostra: nada a agendar num canal fechado.
+      if (closed) return;
 
       sampleTimer = setInterval(() => void sample(), SAMPLE_INTERVAL_MS);
       heartbeatTimer = setInterval(() => send(': keep-alive\n\n'), HEARTBEAT_INTERVAL_MS);

@@ -61,7 +61,8 @@ export function CommandPaletteTrigger({
     <button
       type="button"
       onClick={openCommandPalette}
-      aria-label="Abrir navegação rápida (Ctrl+K)"
+      // O nome é o texto visível: um rótulo diferente quebra o comando de voz (WCAG 2.5.3).
+      aria-keyshortcuts="Control+K Meta+K"
       data-testid="command-palette-trigger"
       className="flex w-full items-center justify-between gap-2 rounded-md border border-border bg-surface-low px-3 py-2 text-xs text-muted-foreground transition-colors hover:bg-surface-high hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >

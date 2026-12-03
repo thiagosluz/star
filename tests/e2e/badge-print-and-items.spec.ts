@@ -229,9 +229,9 @@ test.describe('checklist item por item e impressão de crachá', () => {
     await confirmation.getByLabel('Categoria da exigência 2').selectOption('ITEM');
     await confirmation.getByLabel('Descrição da exigência 2').fill(OPTIONAL_LABEL);
 
-    await expect(form.getByTestId('requirement-required-0')).toBeChecked();
-    await expect(form.getByTestId('requirement-required-1')).toBeChecked();
-    await form.getByTestId('requirement-required-1').uncheck();
+    await expect(form.getByLabel(/A exigência 1 é obrigatória/)).toBeChecked();
+    await expect(form.getByLabel(/A exigência 2 é obrigatória/)).toBeChecked();
+    await form.getByLabel(/A exigência 2 é obrigatória/).uncheck();
 
     await form.getByTestId('admin-submit').click();
 

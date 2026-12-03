@@ -5,7 +5,7 @@ import { Mic, ShieldCheck } from 'lucide-react';
 
 import { getTenantContext } from '@/lib/events/event-repository';
 import { getAuthenticatedUser } from '@/lib/auth/session';
-import { loadSpeakerPendingInvites } from '@/lib/speakers/speaker-portal-service';
+import { isAccountEmailVerified, loadSpeakerPendingInvites } from '@/lib/speakers/speaker-portal-service';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { PageHeader } from '@/components/ui';
 import { ClaimInviteForm } from '@/components/speakers/portal-forms';
@@ -121,6 +121,7 @@ export default async function SpeakerInvitePage({
 
           <ClaimInviteForm
             tenantSlug={tenantSlug}
+            emailVerified={await isAccountEmailVerified({ tenantId: tenant.tenantId, userId: user.id })}
             pendingInvites={pendingInvites.map((invite) => ({
               ...invite,
               inviteExpiresAt: invite.inviteExpiresAt?.toISOString() ?? null,

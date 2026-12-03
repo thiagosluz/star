@@ -395,6 +395,8 @@ export function buildTenantThemeScope(input: {
       '--brand': corDeTextoLegivel({ cor: marca, fundo }),
       '--brand-foreground': corSobre(marca, tinta),
       '--primary': marca,
+      // Tinta, não preenchimento: o mesmo tom legível de `--brand` (FASE 168).
+      '--primary-text': corDeTextoLegivel({ cor: marca, fundo }),
       '--primary-foreground': corSobre(marca, tinta),
       '--primary-hover': `color-mix(in oklab, ${marca} 88%, ${mode === 'dark' ? 'white' : 'black'})`,
       '--primary-soft': `color-mix(in oklab, ${marca} 14%, ${fundo})`,

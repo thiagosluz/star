@@ -39,6 +39,7 @@ import { Redis } from 'ioredis';
 import { Worker, type Job } from 'bullmq';
 
 import { logger } from '@/lib/observability/logger';
+import { enforceBootSecurity } from '@/lib/platform/boot-security';
 
 /**
  * Import de TIPO: apagado na compilação, portanto não arrasta o módulo da fila
@@ -46,6 +47,9 @@ import { logger } from '@/lib/observability/logger';
  */
 import type { CertificateJobData } from '@/lib/certificates/queue';
 import type { EmailJobData } from '@/lib/communication/email-queue';
+
+// Antes de qualquer conexão: processo inseguro não abre fila nem banco (ADR-585).
+enforceBootSecurity('worker');
 
 const redisUrl = process.env.REDIS_URL ?? 'redis://localhost:6379';
 const concurrency = Number(process.env.WORKER_CONCURRENCY ?? 4);

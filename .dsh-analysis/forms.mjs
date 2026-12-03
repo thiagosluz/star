@@ -53,7 +53,7 @@ function analyze(file) {
     const hidden = new Set();
     for (const nm of block.matchAll(/\bname="([^"]+)"/g)) names.add(nm[1]);
     let exprNames = 0;
-    for (const nm of block.matchAll(/\bname=\{[^}]+\}/g)) {
+    for (const _ of block.matchAll(/\bname=\{[^}]+\}/g)) {
       exprNames += 1;
       names.add('expr#' + exprNames);
     }

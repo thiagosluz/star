@@ -656,6 +656,7 @@ export function SpeakerNotesForm({
                   export function ClaimInviteForm({
                     tenantSlug,
                     pendingInvites,
+                    emailVerified,
                     action,
                     defaultToken = '',
                     redirectTo,
@@ -667,16 +668,13 @@ export function SpeakerNotesForm({
                   email: string | null;
                   institution: string | null;
                   activities: {activityId: string; title: string; eventTitle: string }[];
-                  /**
-                   * O prazo do CÓDIGO. Aqui ele é informativo, e não uma trava: o aceite por esta
-                   * lista se identifica pelo e-mail da conta (`evaluateClaim` sem token ignora a
-                   * validade, porque o link nem é usado), então um código vencido não impede a
-                   * pessoa de assumir o próprio perfil — e a tela diz isso.
-                   */
+                  /** O prazo do convite vale para os DOIS caminhos (ADR-583): vencido, pede-se outro. */
                   hasValidToken: boolean;
                   /** ISO, para não depender de `Date` atravessando a fronteira servidor → cliente. */
                   inviteExpiresAt: string | null;
   }[];
+                  /** Sem a posse do endereço confirmada, só o código assume o perfil (E30). */
+                  emailVerified: boolean;
                   action: SpeakerUploadAction;
                   /** Código que veio na URL do convite (quando a organização entregou o link). */
                   defaultToken?: string;
@@ -722,15 +720,22 @@ export function SpeakerNotesForm({
                                 ? invite.inviteExpiresAt
                                   ? `Código do convite válido até ${new Date(invite.inviteExpiresAt).toLocaleDateString('pt-BR')}.`
                                   : 'Convite válido.'
-                                : 'O prazo do código terminou, mas assumir o perfil por aqui continua valendo: esta lista é identificada pelo e-mail da sua conta.'}
+                                : 'Este convite expirou. Peça um novo convite à organização.'}
                             </p>
+
+                            {!emailVerified && invite.hasValidToken ? (
+                              <p className="text-sm" data-testid={`claim-needs-verification-${invite.speakerProfileId}`}>
+                                Confirme o e-mail da sua conta para assumir este perfil, ou use abaixo o código que
+                                a organização enviou.
+                              </p>
+                            ) : null}
 
                             <form action={formAction}>
                               <input type="hidden" name="tenantSlug" value={tenantSlug} />
                               <input type="hidden" name="speakerProfileId" value={invite.speakerProfileId} />
                               <Button
                                 type="submit"
-                                disabled={pending}
+                                disabled={pending || !invite.hasValidToken}
                                 data-testid={`claim-invite-${invite.speakerProfileId}`}
                               >
                                 {pending ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
