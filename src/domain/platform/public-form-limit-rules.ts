@@ -24,6 +24,7 @@ export const PUBLIC_FORM_LIMIT_RULES = {
   UNSUBSCRIBE: { ip: { window: 300, max: 60 }, target: { window: 300, max: 20 } },
   /** Sem alvo: um balde comum deixaria alguém impedir o registro da escolha dos outros. */
   COOKIE_CONSENT: { ip: { window: 60, max: 60 }, target: null },
+  CLIENT_ERROR: { ip: { window: 60, max: 20 }, target: { window: 60, max: 120 } },
 } as const satisfies Record<string, { ip: Rule; target: Rule | null }>;
 
 export type PublicFormOperation = keyof typeof PUBLIC_FORM_LIMIT_RULES;

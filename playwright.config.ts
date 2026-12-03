@@ -12,10 +12,16 @@ import { defineConfig, devices } from '@playwright/test';
  *  rodando em `E2E_BASE_URL`.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
+// Alguns casos invalidam o cache DESTE processo. O contêiner guarda o cache noutro Redis, e
+// invalidar o das filas deixaria a página antiga no ar (FASE 170).
+process.env.REDIS_CACHE_URL ??= 'redis://localhost:6380';
+
 const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:3000';
 
 export default defineConfig({
   testDir: './tests/e2e',
+  // A mesma limpeza da suíte Vitest: as contas que nascem na execução saem no fim dela.
+  globalSetup: './tests/global-setup.ts',
   outputDir: './test-results',
 
   fullyParallel: false,

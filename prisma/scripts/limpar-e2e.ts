@@ -88,7 +88,8 @@ const MARCA_DE_EXECUCAO_NO_SLUG = /-[0-9a-f]{8}$/;
 /** A mesma marca no endereço: um segmento inteiro de oito hexadecimais. */
 const MARCA_DE_EXECUCAO_NO_EMAIL = /(^|\.)[0-9a-f]{8}(\.|@)/;
 
-const DOMINIO_DA_SUITE = '@example.test';
+/** O segundo é o da suíte de INTEGRAÇÃO, que ficou fora daqui até a FASE 170. */
+const DOMINIOS_DA_SUITE = ['@example.test', '@exemplo.test'];
 
 /** Instituições de demonstração: preservadas por decisão, não por sorte de rótulo. */
 const TENANTS_PRESERVADOS = ['ufba-demo', 'fiocruz-demo'];
@@ -117,7 +118,7 @@ function ehTenantDaSuite(slug: string): boolean {
 function ehContaDaSuite(email: string): boolean {
   if (CONTAS_DO_SEED.includes(email)) return false;
 
-  return email.endsWith(DOMINIO_DA_SUITE) && MARCA_DE_EXECUCAO_NO_EMAIL.test(email);
+  return DOMINIOS_DA_SUITE.some((dominio) => email.endsWith(dominio)) && MARCA_DE_EXECUCAO_NO_EMAIL.test(email);
 }
 
 /**
@@ -172,7 +173,7 @@ async function main(): Promise<void> {
   console.log(
     `  modo: ${simulacao ? 'SIMULAÇÃO — nada é apagado (use --confirmar)' : 'APAGANDO DE VERDADE'}`,
   );
-  console.log(`  critério: instituição com slug \`-<8 hexadecimais>\` · conta @example.test com a mesma marca`);
+  console.log(`  critério: instituição com slug \`-<8 hexadecimais>\` · conta @example.test ou @exemplo.test com a mesma marca`);
 
   const tenants = await adminPrisma.tenant.findMany({
     select: { id: true, slug: true, name: true },
@@ -253,25 +254,6 @@ async function main(): Promise<void> {
   console.log(
     `\n  contas @eventflow.test (seed de desenvolvimento) preservadas: ${contasDeDemonstracao.length}`,
   );
-
-  /**
-   * ─────────────────────────────────────────────────────────────────────────────
-   *  A PILHA QUE NÃO É DESTA SUÍTE, DITA EM VOZ ALTA
-   * ─────────────────────────────────────────────────────────────────────────────
-   *  O banco de teste carrega OUTRA pilha de contas de exemplo — no domínio
-   *  `@exemplo.test` (em português), não `@example.test`. Elas nascem dos testes de
-   *  INTEGRAÇÃO do Vitest (`tests/integration/**`), que gravam direto no banco com a
-   *  fixture deles. NÃO são deste script: a instrução é apagar o que a suíte E2E
-   *  criou, e apagar a fixture de outro teste por semelhança seria o mesmo defeito
-   *  que esta fase está consertando. O número fica no relatório para que a sobra seja
-   *  uma decisão visível, e não uma surpresa.
-   */
-  const deIntegracao = contasPreservadas.filter((conta) => conta.email.endsWith('@exemplo.test'));
-
-  console.log(
-    `\n  FORA DO ESCOPO (não é desta suíte): ${deIntegracao.length} conta(s) @exemplo.test`,
-  );
-  console.log('     fixture dos testes de INTEGRAÇÃO do Vitest — este script não as toca.');
 
   /**
    * A trilha de identidade não tem FK de propósito (FASE 49): ela sobrevive às contas.

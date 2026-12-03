@@ -56,6 +56,11 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:report": "playwright show-report",
+    "backup:keygen": "node ops/backup/host.mjs keygen",
+    "backup:now": "node ops/backup/host.mjs now",
+    "backup:list": "node ops/backup/host.mjs list",
+    "backup:restore": "node ops/backup/host.mjs restore",
+    "backup:verify": "node ops/backup/host.mjs verify",
     "e2e:clean": "tsx prisma/scripts/limpar-e2e.ts"
   },
   "dependencies": {

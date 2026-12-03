@@ -2,6 +2,8 @@
 
 import { useEffect } from 'react';
 
+import { reportClientError } from '@/components/shell/report-client-error';
+
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
  *  Boundary global de erro
@@ -42,6 +44,7 @@ export default function GlobalError({
     // Em produção, este é o ponto de integração com observabilidade
     // (Sentry, OpenTelemetry). O `digest` correlaciona com o log do servidor.
     console.error('[global-error]', error.digest ?? '', error.message);
+    reportClientError(error);
   }, [error]);
 
   return (

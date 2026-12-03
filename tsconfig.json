@@ -42,6 +42,7 @@
     "src/**/*.ts",
     "src/**/*.tsx",
     "prisma/**/*.ts",
+    "ops/**/*.ts",
     "prisma.config.ts",
     "vitest.config.ts",
     ".next/types/**/*.ts",

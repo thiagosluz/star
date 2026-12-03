@@ -32,6 +32,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { resolveTenant, tenantPath, PATH_TENANT_PREFIX } from '@/domain/tenancy/resolution';
 import { incCounter, observeDuration } from '@/lib/observability/metrics';
+import { reportException } from '@/lib/observability/error-tracking';
 import { routeLabel } from '@/lib/observability/route-label';
 import {
   buildContentSecurityPolicy,
@@ -296,6 +297,8 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       method: request.method,
       status: '500',
     });
+    // O `onRequestError` do Next não recebe o que falha aqui.
+    reportException(error, { origin: 'web', route });
     throw error;
   }
 

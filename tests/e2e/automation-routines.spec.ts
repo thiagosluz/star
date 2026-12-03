@@ -44,6 +44,7 @@ const JOB_KEYS = [
   'demand-due',
   'file-scan',
   'audit-partitions',
+  'backup',
 ] as const;
 
 async function signUp(api: APIRequestContext, name: string, email: string): Promise<string> {
@@ -117,7 +118,7 @@ test.describe('rotinas automáticas', () => {
     await expect(page.getByTestId('platform-jobs')).toHaveCount(0);
   });
 
-  test('2. o operador vê as seis rotinas, com cadência, saúde e histórico', async ({ page }) => {
+  test('2. o operador vê as sete rotinas, com cadência, saúde e histórico', async ({ page }) => {
     await signInAs(page, operatorEmail);
 
     const response = await page.goto('/superadmin/rotinas');

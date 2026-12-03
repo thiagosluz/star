@@ -91,6 +91,7 @@ export default async function PlatformJobsPage() {
       lastStatus: lastRuns[job.key]?.status ?? null,
       lastStartedAt: lastRuns[job.key]?.startedAt ?? null,
       pattern: job.pattern,
+      lateAfterMinutes: job.lateAfterMinutes,
       now,
     }),
   );
@@ -119,7 +120,7 @@ export default async function PlatformJobsPage() {
         <StatCard
           label="Rotinas"
           value={jobs.length}
-          hint="Agendadas pelo worker"
+          hint="Agendadas pelo worker e pelo backup"
           icon={<ListChecks className="size-4" aria-hidden />}
           tone="primary"
           data-testid="jobs-total"
@@ -201,7 +202,7 @@ export default async function PlatformJobsPage() {
                     </p>
                   </div>
 
-                  <RunJobButton job={job.key} label={job.label} />
+                  {job.external ? null : <RunJobButton job={job.key} label={job.label} />}
                 </div>
 
                 <p className="text-sm text-muted-foreground">{job.description}</p>

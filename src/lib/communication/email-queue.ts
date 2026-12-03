@@ -27,6 +27,7 @@ import { incCounter } from '@/lib/observability/metrics';
 import { logger } from '@/lib/observability/logger';
 import { JOB_CATALOG } from '@/domain/platform/job-catalog';
 import { redisConnection } from '@/lib/certificates/queue';
+import { readyQueue } from '@/lib/redis/ready-queue';
 
 export const EMAIL_QUEUE_NAME = 'emails';
 
@@ -188,7 +189,7 @@ function getQueue(): Queue<EmailJobData> {
  */
 export async function enqueueEmailDelivery(data: EmailJobData): Promise<boolean> {
   try {
-    await getQueue().add('deliver', data, { jobId: `email-${data.emailMessageId}` });
+    await (await readyQueue(getQueue())).add('deliver', data, { jobId: `email-${data.emailMessageId}` });
 
     incCounter('email_jobs_enqueued_total');
     return true;
@@ -217,7 +218,7 @@ export async function scheduleAutomationJobs(): Promise<{ scheduled: string[]; f
 
   for (const job of SCHEDULED_JOBS) {
     try {
-      await getQueue().upsertJobScheduler(
+      await (await readyQueue(getQueue())).upsertJobScheduler(
         job.name,
         { pattern: job.pattern },
         { name: job.name, data: { emailMessageId: '', tenantId: null, trigger: 'SCHEDULE' } },
@@ -255,7 +256,7 @@ export async function enqueueJobRun(input: {
   actorId?: string | null;
 }): Promise<boolean> {
   try {
-    await getQueue().add(
+    await (await readyQueue(getQueue())).add(
       input.job,
       {
         emailMessageId: '',

@@ -34,7 +34,7 @@ import {
   type PublicCacheNamespace,
 } from '@/domain/cache/public-cache-rules';
 import { logger } from '@/lib/observability/logger';
-import { getRedisUrl } from '@/lib/redis/config';
+import { getRedisCacheUrl } from '@/lib/redis/config';
 
 export interface RedisCacheClientLike {
   get(key: string): Promise<string | null>;
@@ -66,7 +66,7 @@ function warnUnavailableOnce(error: unknown): void {
 
 function defaultClient(): Redis {
   if (!globalForCache.__eventflowPublicCacheClient) {
-    const client = new Redis(getRedisUrl(), {
+    const client = new Redis(getRedisCacheUrl(), {
       lazyConnect: true,
       enableOfflineQueue: false,
       maxRetriesPerRequest: 1,

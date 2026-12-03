@@ -117,7 +117,7 @@ describe('infraestrutura', () => {
   it('produção não tem segredo com valor padrão nem a exceção local', () => {
     expect(production).not.toMatch(/(PASSWORD|SECRET|KEY)\w*:-/);
     expect(production).not.toMatch(/ALLOW_INSECURE_LOCAL: "true"/);
-    expect(production.match(/ports: !reset \[\]/g)).toHaveLength(5);
+    expect(production.match(/ports: !reset \[\]/g)).toHaveLength(6);
     expect(production).toMatch(/REDIS_PASSWORD:\?/);
   });
 

@@ -277,6 +277,9 @@ export const PLATFORM_ONLY_TABLES = ['job_runs', 'institution_leads', 'cookie_co
  */
 export const IDENTITY_ONLY_TABLES = ['two_factor', 'identity_audit_logs'];
 
+/** Role do contêiner de backup: lê tudo, não escreve nada (FASE 170 · ADR-595). */
+export const BACKUP_ROLE = 'eventflow_backup';
+
 /** Role da conexão de plataforma (`adminPrisma`) em produção. */
 export const PLATFORM_ROLE = 'eventflow_platform';
 

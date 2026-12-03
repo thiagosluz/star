@@ -13,6 +13,8 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 
+import { BACKUP_STALE_AFTER_MINUTES } from '../platform/backup-rules';
+
 export type AlertSeverity = 'warning' | 'critical';
 
 export interface OperationalMetricsSnapshot {
@@ -22,6 +24,11 @@ export interface OperationalMetricsSnapshot {
   readonly failedJobs: number;
   readonly http5xxTotal: number;
   readonly scrapeDeniedTotal: number;
+  /**
+   * Idade do último backup bom, em minutos. `null` = nunca houve um; ausente = não foi
+   * possível consultar, e aí o alerta não opina (FASE 170).
+   */
+  readonly backupAgeMinutes?: number | null;
 }
 
 export interface OperationalAlert {
@@ -94,17 +101,40 @@ export function evaluateOperationalAlerts(
       thresholdDescription: `metrics_scrape_denied_total >= ${ALERT_SCRAPE_DENIED_THRESHOLD}`,
       observedValue: snapshot.scrapeDeniedTotal,
     },
+    ...backupAlert(snapshot.backupAgeMinutes),
+  ];
+}
+
+function backupAlert(age: number | null | undefined): OperationalAlert[] {
+  if (age === undefined) return [];
+  const firing = age === null || age > BACKUP_STALE_AFTER_MINUTES;
+
+  return [
+    {
+      name: 'BackupStale',
+      severity: 'critical',
+      firing,
+      summary:
+        age === null
+          ? 'Nenhum backup concluído: uma falha de disco perde tudo.'
+          : firing
+            ? `Último backup concluído há ${Math.floor(age / 60)} h: o que veio depois dele não tem cópia.`
+            : 'Backup em dia.',
+      thresholdDescription: `nunca concluído ou há mais de ${BACKUP_STALE_AFTER_MINUTES} min`,
+      observedValue: age ?? -1,
+    },
   ];
 }
 
 // ───────────────────────────────────────────────────────────────────────────────
 //  Apresentação operacional para o painel `/superadmin/metricas` (FASE 129)
 // ───────────────────────────────────────────────────────────────────────────────
-export type OperationalAlertCategory = 'queue' | 'web';
+export type OperationalAlertCategory = 'queue' | 'web' | 'backup';
 
 export const OPERATIONAL_ALERT_CATEGORY_LABELS: Record<OperationalAlertCategory, string> = {
   queue: 'Filas & Workers',
   web: 'Aplicação & Segurança',
+  backup: 'Cópia de segurança',
 };
 
 export interface OperationalAlertPresentation {
@@ -166,6 +196,15 @@ const ALERT_METADATA: Record<string, AlertMetadata> = {
     guidance: 'Revise os logs do worker para identificar falhas de PDF, storage ou assinatura.',
     formatObserved: (s) => (s.failedJobs === 0 ? '0 falhas' : `${s.failedJobs} falha(s)`),
   },
+  BackupStale: {
+    title: 'Cópia de segurança',
+    category: 'backup',
+    actionHref: '/superadmin/rotinas',
+    actionLabel: 'Ver rotina',
+    guidance: 'Confirme se o contêiner de backup está no ar e se o destino está configurado.',
+    formatObserved: (s) =>
+      s.backupAgeMinutes == null ? 'Nunca concluído' : `há ${Math.floor(s.backupAgeMinutes / 60)} h`,
+  },
   Http5xxSpike: {
     title: 'Erros HTTP 5xx (processo web)',
     category: 'web',
@@ -224,7 +263,7 @@ export function presentOperationalAlerts(
     .map((entry) => entry.item);
 }
 
-const CATEGORY_ORDER: readonly OperationalAlertCategory[] = ['queue', 'web'];
+const CATEGORY_ORDER: readonly OperationalAlertCategory[] = ['backup', 'queue', 'web'];
 
 export function groupOperationalAlerts(
   items: readonly OperationalAlertPresentation[],

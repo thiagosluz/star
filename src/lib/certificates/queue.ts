@@ -27,6 +27,8 @@ import { Queue, type ConnectionOptions } from 'bullmq';
 
 import { incCounter } from '@/lib/observability/metrics';
 import { logger } from '@/lib/observability/logger';
+import { getRedisUrl, parseRedisUrl } from '@/lib/redis/config';
+import { readyQueue } from '@/lib/redis/ready-queue';
 
 export const CERTIFICATE_QUEUE_NAME = 'certificates';
 
@@ -39,32 +41,11 @@ export interface CertificateJobData {
 
 /** Opções de conexão do BullMQ (exige `maxRetriesPerRequest: null`). */
 export function redisConnection(): ConnectionOptions {
-  const url = process.env.REDIS_URL ?? 'redis://localhost:6379';
-
   return {
-    // O BullMQ aceita uma URL e cria a conexão internamente, mas passar o objeto
-    // evita duplicar configuração entre queue e worker.
-    host: safeHost(url),
-    port: safePort(url),
+    ...parseRedisUrl(getRedisUrl()),
     maxRetriesPerRequest: null,
     enableOfflineQueue: false,
   };
-}
-
-function safeHost(url: string): string {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return 'localhost';
-  }
-}
-
-function safePort(url: string): number {
-  try {
-    return Number(new URL(url).port || 6379);
-  } catch {
-    return 6379;
-  }
 }
 
 let queue: Queue<CertificateJobData> | null = null;
@@ -114,7 +95,7 @@ export async function enqueueCertificate(
   options: { delayMs?: number } = {},
 ): Promise<boolean> {
   try {
-    await getQueue().add('generate', data, {
+    await (await readyQueue(getQueue())).add('generate', data, {
       jobId: `certificate-${data.certificateId}`,
       ...(options.delayMs ? { delay: options.delayMs } : {}),
     });
@@ -160,7 +141,7 @@ export async function certificateQueueStats(): Promise<{
   workers: number;
 } | null> {
   try {
-    const queue = getQueue();
+    const queue = await readyQueue(getQueue());
     const counts = await queue.getJobCounts('waiting', 'active', 'completed', 'failed');
     const workers = await queue.getWorkersCount();
 
@@ -205,7 +186,7 @@ export const CERTIFICATE_DURATION_SAMPLE_LIMIT = 200;
 
 export async function certificateDurationSample(): Promise<CertificateDurationSample | null> {
   try {
-    const jobs = await getQueue().getCompleted(0, CERTIFICATE_DURATION_SAMPLE_LIMIT - 1);
+    const jobs = await (await readyQueue(getQueue())).getCompleted(0, CERTIFICATE_DURATION_SAMPLE_LIMIT - 1);
     const durations: number[] = [];
 
     for (const job of jobs) {

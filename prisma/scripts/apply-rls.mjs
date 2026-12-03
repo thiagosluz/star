@@ -107,6 +107,7 @@ try {
   for (const [role, password] of [
     ['eventflow_app', process.env.APP_DB_PASSWORD],
     ['eventflow_platform', process.env.PLATFORM_DB_PASSWORD],
+    ['eventflow_backup', process.env.BACKUP_DB_PASSWORD],
   ]) {
     if (failed || !password) continue;
     await client.query(`ALTER ROLE ${role} WITH PASSWORD ${client.escapeLiteral(password)}`);
