@@ -82,6 +82,20 @@ describe('FASE 118 — Catraca de superfície de Server Actions e componentes ó
       set.add(symbol);
     };
 
+    // `import('…')` (next/dynamic) também é consumo: a FASE 161 passou o editor de mídia
+    // kit e a pesquisa para carregamento sob demanda, e só o import estático era visto.
+    const visitDynamicImports = (node: ts.Node): void => {
+      if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+        const [specifier] = node.arguments;
+        if (specifier && ts.isStringLiteral(specifier)) {
+          const target = resolveImportPath(file, specifier.text, knownFiles);
+          if (target) record(target, '*');
+        }
+      }
+      ts.forEachChild(node, visitDynamicImports);
+    };
+    visitDynamicImports(sf);
+
     for (const stmt of sf.statements) {
       if (ts.isImportDeclaration(stmt) && ts.isStringLiteral(stmt.moduleSpecifier)) {
         const target = resolveImportPath(file, stmt.moduleSpecifier.text, knownFiles);

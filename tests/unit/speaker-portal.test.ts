@@ -433,6 +433,7 @@ describe('convite — geração, expiração e reivindicação', () => {
       },
       token: overrides.token !== undefined ? overrides.token : 'ABCD2345EFGH6789ABCD2345EFGH6789',
       userEmail: overrides.userEmail ?? 'palestrante@exemplo.test',
+      emailVerified: overrides.emailVerified ?? true,
       userId: overrides.userId ?? 'u-speaker',
       now: overrides.now ?? now,
     };
@@ -486,6 +487,19 @@ describe('convite — geração, expiração e reivindicação', () => {
     if (!withoutEmail.ok) expect(withoutEmail.code).toBe('NO_EMAIL');
 
     expect(evaluateClaim(claimInput({ token: null })).ok).toBe(true);
+  });
+
+  it('no PAINEL, exige posse do e-mail, convite ativo e prazo (E30 · ADR-583)', () => {
+    const code = (input: Parameters<typeof evaluateClaim>[0]) => {
+      const verdict = evaluateClaim(input);
+      return verdict.ok ? 'OK' : verdict.code;
+    };
+
+    expect(code(claimInput({ token: null, emailVerified: false }))).toBe('EMAIL_NOT_VERIFIED');
+    expect(code(claimInput({ token: null, now: new Date('2027-12-31T00:00:00.000Z') }))).toBe('EXPIRED');
+    expect(code(claimInput({ token: null, profile: { inviteTokenHash: null } as never }))).toBe('INVALID_TOKEN');
+    // O token já prova a posse do endereço que o recebeu.
+    expect(code(claimInput({ emailVerified: false }))).toBe('OK');
   });
 });
 

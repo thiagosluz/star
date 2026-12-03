@@ -23,6 +23,8 @@ import {
   cloneEventBasicData,
   deleteEventSecurely,
 } from '@/lib/admin/event-lifecycle-service';
+import { AUTH_LIMIT_MESSAGE } from '@/domain/identity/auth-limit-rules';
+import { consumeAuthLimit } from '@/lib/auth/auth-limit';
 import { auth } from '@/lib/auth/auth';
 import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
 import { invalidatePublicEventCacheBySlug } from '@/lib/cache/public-read-cache';
@@ -229,6 +231,16 @@ export async function deleteEventAction(
   if (!guard.ok) return guard.state;
 
   const requestHeaders = await headers();
+
+  if (
+    !(await consumeAuthLimit({
+      operation: 'PASSWORD_CONFIRM',
+      account: guard.userId,
+      headers: requestHeaders,
+    }))
+  ) {
+    return { ok: false, code: 'RATE_LIMITED', message: AUTH_LIMIT_MESSAGE };
+  }
 
   const result = await deleteEventSecurely({
     tenantId: guard.tenantId,

@@ -83,6 +83,18 @@ vi.mock('next/navigation', () => ({
 /** `revalidatePath` só existe dentro de uma requisição do Next — e não é o assunto. */
 vi.mock('next/cache', () => ({ revalidatePath: () => undefined }));
 
+/** O contexto que a action grava junto do redirect (FASE 168): nome → valor. */
+const cookiesGravados = vi.hoisted(() => new Map<string, string>());
+
+vi.mock('next/headers', () => ({
+  cookies: async () => ({
+    get: () => undefined,
+    set: (nome: string, valor: string) => cookiesGravados.set(nome, valor),
+  }),
+  headers: async () => new Headers(),
+}));
+
+const { serializeActiveTenant } = await import('../../src/lib/auth/session');
 const { submitProposalAction } = await import('../../src/app/actions/call-actions');
 
 let tenantId: string;
@@ -249,6 +261,9 @@ describe('submitProposalAction() — a recusa que tem rascunho redireciona', () 
     expect(url).toBe(
       `NEXT_REDIRECT:/t/${TENANT_SLUG}/submissoes/${rascunho.id}?rascunho=1`,
     );
+
+    /** Sem o contexto junto, o painel mandava a pessoa para o seletor (FASE 168). */
+    expect(cookiesGravados.get('ef_tenant')).toBe(serializeActiveTenant(TENANT_SLUG));
   });
 });
 

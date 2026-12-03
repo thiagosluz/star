@@ -12,6 +12,8 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
+import { AUTH_LIMIT_MESSAGE } from '@/domain/identity/auth-limit-rules';
+import { consumeAuthLimit } from '@/lib/auth/auth-limit';
 import { auth } from '@/lib/auth/auth';
 import { adminPrisma } from '@/lib/db/admin-client';
 import { recordIdentityEvent } from '@/lib/auth/identity-audit';
@@ -141,6 +143,18 @@ export async function signUpAction(
     };
   }
 
+  const requestHeaders = await headers();
+
+  if (
+    !(await consumeAuthLimit({
+      operation: 'SIGN_UP',
+      account: parsed.data.email,
+      headers: requestHeaders,
+    }))
+  ) {
+    return { ok: false, message: AUTH_LIMIT_MESSAGE, values: { name: rawName, email: rawEmail } };
+  }
+
   let createdUserId: string | null = null;
 
   try {
@@ -150,7 +164,7 @@ export async function signUpAction(
         email: parsed.data.email,
         password: parsed.data.password,
       },
-      headers: await headers(),
+      headers: requestHeaders,
     });
 
     createdUserId = userIdFromAuthResult(created);
@@ -230,12 +244,28 @@ export async function signInAction(
   const redirectTo =
     typeof formData.get('redirectTo') === 'string' ? String(formData.get('redirectTo')) : null;
 
+  const requestHeaders = await headers();
+
+  /**
+   * Antes de conferir a senha, e não depois: contar só as erradas deixaria a resposta
+   * do limite dizer qual tentativa estava certa.
+   */
+  if (
+    !(await consumeAuthLimit({
+      operation: 'SIGN_IN',
+      account: parsed.data.email,
+      headers: requestHeaders,
+    }))
+  ) {
+    return { ok: false, message: AUTH_LIMIT_MESSAGE, values: { email: rawEmail } };
+  }
+
   let result: unknown;
 
   try {
     result = await auth.api.signInEmail({
       body: { email: parsed.data.email, password: parsed.data.password },
-      headers: await headers(),
+      headers: requestHeaders,
     });
   } catch (error) {
     return {
@@ -359,6 +389,23 @@ export async function verifyTwoFactorLoginAction(
     };
   }
 
+  /**
+   * Ainda não há sessão: quem identifica a tentativa é o cookie assinado do desafio.
+   * Pedir outro desafio exige a senha de novo, e essa porta tem o limite de login.
+   */
+  const challenge =
+    (await cookies()).getAll().find((cookie) => cookie.name.endsWith('two_factor'))?.value ?? null;
+
+  if (
+    !(await consumeAuthLimit({
+      operation: 'TWO_FACTOR',
+      account: challenge,
+      headers: await headers(),
+    }))
+  ) {
+    return { ok: false, message: AUTH_LIMIT_MESSAGE };
+  }
+
   let verifiedUserId: string | null = null;
 
   try {
@@ -461,6 +508,9 @@ export async function verifyTwoFactorLoginAction(
 // ───────────────────────────────────────────────────────────────────────────────
 //  Redefinição de senha
 // ─────────────────────────────────────────────────────────────────────────────
+const RESET_NEUTRAL_MESSAGE =
+  'Se este e-mail tiver conta aqui, o link para definir uma nova senha chega em instantes. Confira também a caixa de spam.';
+
 const requestResetSchema = z.object({
   email: z.email('Informe um e-mail válido.').max(255).toLowerCase(),
 });
@@ -495,10 +545,23 @@ export async function requestPasswordResetAction(
     };
   }
 
+  const requestHeaders = await headers();
+
+  /** A resposta ao estouro é a MESMA frase neutra do sucesso: nada foi enviado. */
+  if (
+    !(await consumeAuthLimit({
+      operation: 'PASSWORD_RESET_REQUEST',
+      account: parsed.data.email,
+      headers: requestHeaders,
+    }))
+  ) {
+    return { ok: true, message: RESET_NEUTRAL_MESSAGE };
+  }
+
   try {
     await auth.api.requestPasswordReset({
       body: { email: parsed.data.email, redirectTo: `${appUrl()}/redefinir-senha` },
-      headers: await headers(),
+      headers: requestHeaders,
     });
   } catch {
     /**
@@ -527,8 +590,7 @@ export async function requestPasswordResetAction(
 
   return {
     ok: true,
-    message:
-      'Se este e-mail tiver conta aqui, o link para definir uma nova senha chega em instantes. Confira também a caixa de spam.',
+    message: RESET_NEUTRAL_MESSAGE,
   };
 }
 
@@ -560,6 +622,18 @@ export async function resetPasswordAction(
     return { ok: false, message: parsed.error.issues[0]?.message ?? 'Dados inválidos.' };
   }
 
+  const requestHeaders = await headers();
+
+  if (
+    !(await consumeAuthLimit({
+      operation: 'PASSWORD_RESET',
+      account: parsed.data.token,
+      headers: requestHeaders,
+    }))
+  ) {
+    return { ok: false, code: 'RATE_LIMITED', message: AUTH_LIMIT_MESSAGE };
+  }
+
   /**
    * ─────────────────────────────────────────────────────────────────────────────
    *  QUEM É O ALVO, SE AINDA NÃO HÁ SESSÃO (FASE 49)
@@ -578,7 +652,7 @@ export async function resetPasswordAction(
   try {
     await auth.api.resetPassword({
       body: { newPassword: parsed.data.newPassword, token: parsed.data.token },
-      headers: await headers(),
+      headers: requestHeaders,
     });
   } catch (error) {
     const normalized = (authErrorMessage(error) ?? '').toLowerCase();

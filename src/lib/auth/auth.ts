@@ -30,6 +30,7 @@ import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { nextCookies } from 'better-auth/next-js';
 import { bearer, twoFactor } from 'better-auth/plugins';
+import { isAuthLimitEnabled } from '@/domain/identity/auth-limit-rules';
 import { adminPrisma } from '@/lib/db/admin-client';
 import { errorMessage } from '@/lib/db/prisma-errors';
 import { createRedisRateLimitStorage } from '@/lib/auth/rate-limit-storage';
@@ -224,9 +225,7 @@ export const auth = betterAuth({
    * ─────────────────────────────────────────────────────────────────────────────
    */
   rateLimit: {
-    enabled:
-      process.env.NODE_ENV === 'production' &&
-      process.env.RATE_LIMIT_ENABLED !== 'false',
+    enabled: isAuthLimitEnabled(process.env),
     window: 60,
     max: 100,
     customStorage: createRedisRateLimitStorage(),

@@ -147,6 +147,23 @@ function escuro(nome: string): string {
   return valor;
 }
 
+/**
+ * O token que `text-primary` e o anel REALMENTE resolvem, lido da cadeia do CSS.
+ *
+ * Até a FASE 168 os pares abaixo mediam `--ef-primary` — um tom que a classe nunca
+ * usou — e davam 8,88:1 para um link que na tela media 1,3:1. Teste que nomeia o token
+ * à mão mede a intenção; este segue o `var()`.
+ */
+function tokenDaTinta(bloco: string): string {
+  const achado = /--primary-text:\s*var\(--([a-z-]+)\)/.exec(bloco);
+
+  if (!achado?.[1]) throw new Error('--primary-text não é declarado como var() neste bloco');
+
+  return achado[1];
+}
+
+const TINTA_DA_MARCA = { claro: tokenDaTinta(RAIZ), escuro: tokenDaTinta(CLASSE_ESCURA) };
+
 // ─── A matemática do WCAG 2.x ─────────────────────────────────────────────────
 
 function luminancia(hex: string): number {
@@ -226,9 +243,9 @@ const PARES_ESCUROS: Par[] = [
   { onde: 'texto esmaecido sobre o realce (hover)', frente: escuro('ef-on-surface-variant'), fundo: escuro('ef-surface-high') },
   { onde: 'texto esmaecido sobre o separador forte', frente: escuro('ef-on-surface-variant'), fundo: escuro('ef-surface-highest') },
   { onde: 'texto esmaecido sobre a superfície flutuante', frente: escuro('ef-on-surface-variant'), fundo: escuro('ef-surface-popover') },
-  { onde: 'link e item ativo de navegação', frente: escuro('ef-primary'), fundo: escuro('ef-surface') },
-  { onde: 'link sobre o cartão', frente: escuro('ef-primary'), fundo: escuro('ef-surface-lowest') },
-  { onde: 'link sobre o fundo suave de marca', frente: escuro('ef-primary'), fundo: '#2b2a60' /* primary-soft 12% */ },
+  { onde: 'link e item ativo de navegação', frente: escuro(TINTA_DA_MARCA.escuro), fundo: escuro('ef-surface') },
+  { onde: 'link sobre o cartão', frente: escuro(TINTA_DA_MARCA.escuro), fundo: escuro('ef-surface-lowest') },
+  { onde: 'link sobre o fundo suave de marca', frente: escuro(TINTA_DA_MARCA.escuro), fundo: '#2b2a60' /* primary-soft 12% */ },
   { onde: 'rótulo do botão de ação', frente: escuro('ef-on-primary'), fundo: escuro('ef-primary-container') },
   { onde: 'rótulo do botão de ação no hover', frente: escuro('ef-on-primary'), fundo: escuro('ef-primary-hover') },
   { onde: 'rótulo sobre preenchimento suave de marca', frente: escuro('ef-on-primary-container'), fundo: escuro('ef-primary-fixed') },
@@ -268,8 +285,8 @@ const PARES_ESCUROS: Par[] = [
   { onde: 'contorno de ênfase sobre a superfície flutuante', frente: escuro('ef-outline'), fundo: escuro('ef-surface-popover'), minimo: MINIMO_INTERFACE },
   { onde: 'contorno de ênfase', frente: escuro('ef-outline'), fundo: escuro('ef-surface'), minimo: MINIMO_INTERFACE },
   { onde: 'contorno de ênfase sobre o cartão', frente: escuro('ef-outline'), fundo: escuro('ef-surface-lowest'), minimo: MINIMO_INTERFACE },
-  { onde: 'anel de foco sobre a página', frente: escuro('ef-primary'), fundo: escuro('ef-surface'), minimo: MINIMO_INTERFACE },
-  { onde: 'anel de foco sobre o cartão', frente: escuro('ef-primary'), fundo: escuro('ef-surface-lowest'), minimo: MINIMO_INTERFACE },
+  { onde: 'anel de foco sobre a página', frente: escuro(TINTA_DA_MARCA.escuro), fundo: escuro('ef-surface'), minimo: MINIMO_INTERFACE },
+  { onde: 'anel de foco sobre o cartão', frente: escuro(TINTA_DA_MARCA.escuro), fundo: escuro('ef-surface-lowest'), minimo: MINIMO_INTERFACE },
 ];
 
 /**
@@ -356,8 +373,8 @@ const PARES_CLAROS: Par[] = [
   { onde: 'texto esmaecido sobre agrupamento', frente: claro('ef-on-surface-variant'), fundo: claro('ef-surface-low') },
   { onde: 'texto esmaecido sobre o realce (hover)', frente: claro('ef-on-surface-variant'), fundo: claro('ef-surface-high') },
   { onde: 'texto esmaecido sobre o separador forte', frente: claro('ef-on-surface-variant'), fundo: claro('ef-surface-highest') },
-  { onde: 'link e item ativo de navegação', frente: claro('ef-primary'), fundo: claro('ef-surface') },
-  { onde: 'link sobre o cartão', frente: claro('ef-primary'), fundo: claro('ef-surface-lowest') },
+  { onde: 'link e item ativo de navegação', frente: claro(TINTA_DA_MARCA.claro), fundo: claro('ef-surface') },
+  { onde: 'link sobre o cartão', frente: claro(TINTA_DA_MARCA.claro), fundo: claro('ef-surface-lowest') },
   { onde: 'rótulo do botão de ação', frente: claro('ef-on-primary'), fundo: claro('ef-primary-container') },
   { onde: 'rótulo do botão de ação no hover', frente: claro('ef-on-primary'), fundo: claro('ef-primary-hover') },
   { onde: 'rótulo sobre preenchimento suave de marca', frente: claro('ef-on-primary-fixed'), fundo: claro('ef-primary-fixed') },
@@ -381,8 +398,8 @@ const PARES_CLAROS: Par[] = [
   { onde: 'borda sobre o cartão', frente: claro('ef-outline-variant'), fundo: claro('ef-surface-lowest'), minimo: MINIMO_INTERFACE },
   { onde: 'contorno de ênfase', frente: claro('ef-outline'), fundo: claro('ef-surface'), minimo: MINIMO_INTERFACE },
   { onde: 'contorno de ênfase sobre o cartão', frente: claro('ef-outline'), fundo: claro('ef-surface-lowest'), minimo: MINIMO_INTERFACE },
-  { onde: 'anel de foco sobre a página', frente: claro('ef-primary-container'), fundo: claro('ef-surface'), minimo: MINIMO_INTERFACE },
-  { onde: 'anel de foco sobre o cartão', frente: claro('ef-primary-container'), fundo: claro('ef-surface-lowest'), minimo: MINIMO_INTERFACE },
+  { onde: 'anel de foco sobre a página', frente: claro(TINTA_DA_MARCA.claro), fundo: claro('ef-surface'), minimo: MINIMO_INTERFACE },
+  { onde: 'anel de foco sobre o cartão', frente: claro(TINTA_DA_MARCA.claro), fundo: claro('ef-surface-lowest'), minimo: MINIMO_INTERFACE },
 ];
 
 const MEDIDOS_NO_CLARO: Record<string, number> = {
@@ -394,8 +411,8 @@ const MEDIDOS_NO_CLARO: Record<string, number> = {
   'texto esmaecido sobre agrupamento': 8.47,
   'texto esmaecido sobre o realce (hover)': 7.66,
   'texto esmaecido sobre o separador forte': 7.25,
-  'link e item ativo de navegação': 8.71,
-  'link sobre o cartão': 9.14,
+  'link e item ativo de navegação': 5.99,
+  'link sobre o cartão': 6.29,
   'rótulo do botão de ação': 6.29,
   'rótulo do botão de ação no hover': 7.9,
   'rótulo sobre preenchimento suave de marca': 13.26,

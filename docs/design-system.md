@@ -53,6 +53,7 @@ Os valores abaixo são os do `DESIGN.md` e estão em `:root` no `globals.css`. U
 | `bg-primary` | `#4f46e5` | **Ação** (contraste branco garantido) |
 | `bg-primary-hover` | `#4338ca` | Hover da ação |
 | `text-brand` | `#3525cd` | Marca em texto (links, item ativo) |
+| `text-primary`, `border-primary`, `ring-primary` | `#4f46e5` | A marca como tinta e contorno (`--primary-text`, FASE 168); só `bg-primary` lê o preenchimento |
 | `bg-primary-soft` | `#e2dfff` | Fundo suave de marca (item ativo, avatar) |
 | `text-secondary-strong` | `#00668a` | Telemetria, sessão ao vivo |
 | `text-tertiary-strong` | `#005338` | Confirmação institucional |
@@ -106,6 +107,7 @@ virar uma segunda interface que envelhece separada da primeira.
 | `text-primary-foreground` | `#ffffff` | `#ffffff` |
 | `bg-primary-hover` | `#4338ca` | `#4236c4` |
 | `text-brand` (link, item ativo) | `#3525cd` | `#a5b4fc` |
+| `text-primary` (`--primary-text`) | `#4f46e5` | `#a5b4fc` |
 | `bg-primary-soft` | `#e2dfff` | 12% do preenchimento sobre o cartão |
 | `text-secondary-strong` | `#00668a` | `#7dd3fc` |
 | `text-tertiary-strong` | `#005338` | `#5eead4` |

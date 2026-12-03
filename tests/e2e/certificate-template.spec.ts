@@ -306,39 +306,27 @@ test.describe('editor visual do certificado', () => {
 
     await page.getByTestId('preset-use-classico-institucional').click();
 
-    const editor = page.getByTestId('template-editor');
-    await expect(editor).toBeVisible();
-
-    // O modelo pronto chega preenchido: cada linha do formulário é um elemento dele.
-    await page.getByTestId('template-name').fill(`Modelo Clássico ${RUN_ID}`);
-
     /**
-     * O ALVO É TEXTO, NÃO `<select>`: a rota já decidiu o evento, e um seletor com
-     * "Todos os eventos" aqui reintroduziria a mistura de alvos que a F86 separou.
+     * CRIAÇÃO EM DUAS ETAPAS (FASE 148): a primeira pede só o nome e grava o modelo
+     * pronto; a segunda é o estúdio, no endereço do próprio modelo — com a arte de fundo
+     * já destravada, que é o que a primeira versão do editor não fazia.
      */
+    await expect(page.getByTestId('template-create-step')).toBeVisible();
+    await page.getByTestId('template-name').fill(`Modelo Clássico ${RUN_ID}`);
+    await page.getByTestId('template-create-step-submit').click();
+
+    await expect(page.getByTestId('template-editor')).toBeVisible({ timeout: 30_000 });
+
+    /** O ALVO É TEXTO, NÃO `<select>`: a rota já decidiu o evento (F86). */
     await expect(page.getByTestId('template-event-fixed')).toContainText(
       `Congresso do Modelo Visual ${RUN_ID}`,
     );
-
-    await page.getByTestId('template-submit').click();
-
-    await expect(page.getByTestId('template-saved')).toBeVisible({ timeout: 30_000 });
 
     const stored = await storedTemplate(`Modelo Clássico ${RUN_ID}`);
     expect(stored).not.toBeNull();
     expect(stored?.eventId).toBe(eventId);
 
-    /**
-     * ─── O MODELO NOVO CAI NO PRÓPRIO ENDEREÇO ────────────────────────────────────
-     *
-     *  Salvar um modelo NOVO deixava a página em `?novo=<modelo pronto>` — e é a URL
-     *  que monta o editor. O modelo passava a existir no banco enquanto a tela seguia
-     *  desenhando "modelo novo": a caixa de arte dizia "salve o modelo primeiro" DEPOIS
-     *  de salvar e não havia `templateId` para o upload. A navegação para `?modelo=<id>`
-     *  é o que reabre a tela completa, e é isso que este cenário prende — junto com o
-     *  aviso de sucesso, que agora viaja na URL.
-     */
-    await expect(page).toHaveURL(new RegExp(`modelo=${stored!.id}`));
+    await expect(page).toHaveURL(new RegExp(`/${stored!.id}/editar`));
     await expect(page.getByTestId('template-saved')).toBeVisible();
     await expect(page.getByTestId('background-file')).toBeVisible();
     await expect(page.getByTestId('background-needs-save')).toHaveCount(0);
@@ -381,6 +369,8 @@ test.describe('editor visual do certificado', () => {
     const box = page.getByTestId('stage-element-1');
     await expect(box).toBeVisible();
 
+    /** Os campos numéricos moram em "avançado" desde o estúdio visual. */
+    await page.getByTestId('elements-advanced-toggle').click();
     const xField = page.getByLabel('X do elemento 2');
     const before = Number(await xField.inputValue());
 
@@ -428,6 +418,7 @@ test.describe('editor visual do certificado', () => {
       await expect(page.getByTestId('element-remove')).toHaveCount(0);
       await expect(page.getByTestId('no-js-hint')).toBeVisible();
 
+      /** Sem o bundle não há "modo avançado" a abrir: a tabela nasce na página. */
       const form = page.getByTestId('template-form');
       const xFields = form.locator('input[name="elementX"]');
 
@@ -523,6 +514,8 @@ test.describe('editor visual do certificado', () => {
     const box = page.getByTestId('stage-element-1');
     await expect(box).toBeVisible();
 
+    /** Os campos numéricos moram em "avançado" desde o estúdio visual. */
+    await page.getByTestId('elements-advanced-toggle').click();
     const xField = page.getByLabel('X do elemento 2');
     const yField = page.getByLabel('Y do elemento 2');
 

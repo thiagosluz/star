@@ -317,10 +317,12 @@ describe('solicitação de certificado', () => {
     };
     expect(Array.isArray(breakdown.entries)).toBe(true);
     expect(breakdown.policy).toEqual({
+      mode: 'FREQUENCY',
       minRatio: 0.75,
       minMinutes: 30,
       requireCheckOut: true,
       aggregateBy: 'ACTIVITY',
+      defaultWorkloadMinutes: 60,
     });
   });
 

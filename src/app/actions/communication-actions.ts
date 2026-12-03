@@ -26,10 +26,14 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 
+import { headers } from 'next/headers';
+
+import { AUTH_LIMIT_MESSAGE } from '@/domain/identity/auth-limit-rules';
+import { consumeAuthLimit } from '@/lib/auth/auth-limit';
 import { auth } from '@/lib/auth/auth';
 import { getAuthenticatedUser } from '@/lib/auth/session';
 import { guardAction } from '@/lib/auth/guard-action';
-import { adminPrisma } from '@/lib/db/admin-client';
+import { resolveOperationalTenant } from '@/lib/tenancy/operational-tenant';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import {
@@ -264,14 +268,13 @@ export async function acceptInvitationAction(
     };
   }
 
-  const tenant = await adminPrisma.tenant.findUnique({
-    where: { slug: parsed.data.tenantSlug },
-    select: { id: true },
-  });
+  const operational = await resolveOperationalTenant(parsed.data.tenantSlug);
 
-  if (!tenant) {
-    return { ok: false, code: 'NOT_FOUND', message: 'Instituição não encontrada.' };
+  if (!operational.ok) {
+    return { ok: false, code: operational.code, message: operational.message };
   }
+
+  const { tenant } = operational;
 
   const result = await acceptInvitation({
     tenantId: tenant.id,
@@ -368,6 +371,16 @@ export async function resendVerificationEmailAction(
    */
   if (user.emailVerified) {
     return { ok: true, message: 'Este endereço já está confirmado.' };
+  }
+
+  if (
+    !(await consumeAuthLimit({
+      operation: 'EMAIL_VERIFICATION',
+      account: user.id,
+      headers: await headers(),
+    }))
+  ) {
+    return { ok: false, code: 'RATE_LIMITED', message: AUTH_LIMIT_MESSAGE };
   }
 
   try {

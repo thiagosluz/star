@@ -1,0 +1,109 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+#  Portão de integração (FASE 168 · ADR-587)
+#
+#  O projeto tinha milhares de testes e nenhum lugar que os rodasse sem alguém lembrar:
+#  nove estavam vermelhos havia fases, e os relatórios citavam só os que passavam.
+#
+#  Três portões, do mais barato ao mais caro:
+#    • qualidade  — lint, tipos, unitários e build. Sem infraestrutura. Todo push/PR.
+#    • integracao — Postgres, Redis e MinIO de verdade + os contratos do banco. Todo push/PR.
+#    • e2e        — a imagem de produção inteira. Toda noite e sob demanda: leva tempo
+#                   demais para segurar um PR.
+#
+#  Nenhum segredo do repositório é usado: os valores do `.env.example` são os de
+#  desenvolvimento, e o ambiente morre com o job.
+# ═══════════════════════════════════════════════════════════════════════════════
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * *' # 3h em Brasília
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+  # O fuso das instituições: teste que só passa em UTC esconde defeito de data.
+  TZ: America/Bahia
+
+jobs:
+  qualidade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: cp .env.example .env
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - run: npm run build
+
+  integracao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: cp .env.example .env
+      - run: npm ci
+      # Pelo compose, e não por `services:`: o MinIO é a NOSSA imagem (o healthcheck
+      # precisa do `mc`) e as roles do Postgres nascem dos scripts de inicialização.
+      - run: docker compose up -d --build --wait postgres redis minio
+      - run: docker compose run --rm minio-init
+      - run: npm run db:migrate:deploy
+      - run: npm run db:verify
+      - run: npm run db:verify:isolation
+      - run: npm run db:seed
+      - run: npm run test:integration
+      - if: failure()
+        run: docker compose logs --tail 200
+
+  e2e:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: [qualidade, integracao]
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: cp .env.example .env
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: docker compose up -d --build --wait postgres redis minio
+      - run: docker compose run --rm minio-init
+      - run: npm run db:migrate:deploy
+      - run: npm run db:seed
+      - run: npm run db:partitions
+      - run: docker compose --profile app up -d --build --wait web
+      - run: docker compose --profile app up -d worker
+      # A imagem de referência da regressão visual é do Windows de quem desenvolve: em
+      # outro sistema a fonte muda e TODA tela reprova por motivo que não é defeito.
+      - run: npx playwright test --grep-invert "f62-regressao-visual"
+      - if: failure()
+        run: docker compose --profile app logs --tail 300
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7

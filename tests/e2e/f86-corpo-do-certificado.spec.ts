@@ -141,9 +141,15 @@ async function createTemplateWithBody(
   return result.templateId;
 }
 
+/** Os campos por elemento moram em "avançado" desde o estúdio visual (FASE 131). */
+async function openAdvanced(page: import('@playwright/test').Page): Promise<void> {
+  await page.getByTestId('elements-advanced-toggle').click();
+}
+
 async function openTemplate(page: import('@playwright/test').Page, templateId: string): Promise<void> {
   await page.goto(`${templatesUrl()}?modelo=${templateId}`);
   await expect(page.getByTestId('template-editor')).toBeVisible();
+  await openAdvanced(page);
 }
 
 /**
@@ -256,9 +262,11 @@ test.describe('o corpo do certificado no editor', () => {
     await page.goto(templatesUrl());
 
     await page.getByTestId('preset-use-classico-institucional').click();
-    await expect(page.getByTestId('template-editor')).toBeVisible();
-
+    // Criação em duas etapas (FASE 148).
     await page.getByTestId('template-name').fill(TEMPLATE_NAME);
+    await page.getByTestId('template-create-step-submit').click();
+    await expect(page.getByTestId('template-editor')).toBeVisible({ timeout: 30_000 });
+    await openAdvanced(page);
 
     /**
      * Esta tela é a dos MODELOS PADRÃO da instituição (FASE 86 · fatia 4): não há
@@ -266,7 +274,7 @@ test.describe('o corpo do certificado no editor', () => {
      * prova é o campo do corpo, não o alvo.
      */
     await expect(page.getByTestId('template-event-fixed')).toContainText(
-      'Todos os eventos da instituição',
+      'Padrão de toda a instituição',
     );
 
     /**
@@ -283,7 +291,14 @@ test.describe('o corpo do certificado no editor', () => {
     await expect(page.getByTestId('body-counter-2')).toContainText('de 2.000 caracteres');
 
     await save(page);
-    await expect(page.getByTestId('template-saved')).toBeVisible({ timeout: 30_000 });
+    /** O aviso de salvo já estava na tela desde a etapa 1: quem prova é o banco. */
+    await expect
+      .poll(
+        async () =>
+          layoutOf(await storedTemplate(TEMPLATE_NAME)).elements.filter((e) => e.kind === 'BODY').length,
+        { timeout: 30_000 },
+      )
+      .toBe(1);
 
     const stored = await storedTemplate(TEMPLATE_NAME);
     expect(stored).not.toBeNull();
@@ -300,7 +315,7 @@ test.describe('o corpo do certificado no editor', () => {
     expect(layout.elements.some((element) => element.variable === 'corpo')).toBe(false);
 
     /** Reabrir prova que o servidor devolve o gabarito, com as quebras de linha. */
-    await page.goto(`${templatesUrl()}?modelo=${stored!.id}`);
+    await openTemplate(page, stored!.id);
     await expect(bodyField(page)).toHaveValue(GABARITO);
   });
 
@@ -476,6 +491,7 @@ test.describe('o corpo do certificado no editor', () => {
     expect(layoutOf(await storedTemplate(`${TEMPLATE_NAME} vazio`)).elements[2]?.text).toBe('{{atividade}}');
 
     await page.reload();
+    await openAdvanced(page);
     await expect(page.getByTestId('body-empty-worst-2')).toBeVisible();
   });
 
@@ -489,7 +505,8 @@ test.describe('o corpo do certificado no editor', () => {
 
     try {
       await signInAs(page, organizerEmail);
-      await openTemplate(page, templateId);
+      /** Sem script o "modo avançado" não existe: a tabela já está na página. */
+      await page.goto(`${templatesUrl()}?modelo=${templateId}`);
 
       const body = bodyField(page);
       await expect(body).toBeVisible();

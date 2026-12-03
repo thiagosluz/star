@@ -482,6 +482,40 @@ const ROTAS: readonly RotaEsperada[] = [
 ];
 
 /**
+ * As rotas da API MÓVEL (FASES 165 e 166): mesma regra, OUTRO envelope.
+ *
+ * Elas respondem `mobileJsonError` (contrato `v1`), e o `?evento=` é validado pelo
+ * parser de domínio `parseMobile…EventIdParam` (que chama `isUuid`). Por isso não
+ * cabem em `ROTAS`, que exige `tenantApiError` — mas a recusa antes da consulta é a
+ * mesma, e é presa aqui.
+ */
+const ROTAS_MOVEIS: readonly (RotaEsperada & { guarda: RegExp })[] = [
+  ...(
+    [
+      ['certificados', 'parseMobileEventIdParam'],
+      ['credenciamento/contexto', 'parseMobileRequiredEventIdParam'],
+      ['meu-cracha', 'parseMobileRequiredEventIdParam'],
+      ['minha-agenda', 'parseMobileRequiredEventIdParam'],
+      ['minhas-inscricoes', 'parseMobileEventIdParam'],
+    ] as const
+  ).map(([caminho, parser]) => ({
+    arquivo: `src/app/api/mobile/v1/t/[tenantSlug]/${caminho}/route.ts`,
+    paramsDoCaminho: [],
+    paramsDaQuery: ['evento'],
+    guarda: new RegExp(
+      String.raw`${parser}\(url\.searchParams\.get\('evento'\)\);(?:(?!\.findFirst|\.findMany|withTenant\()[\s\S])*?if \(!parsedEventId\.ok\) \{\s*return mobileJsonError\(`,
+    ),
+  })),
+  {
+    arquivo:
+      'src/app/api/mobile/v1/t/[tenantSlug]/minhas-mensagens/[messageId]/ler/route.ts',
+    paramsDoCaminho: ['messageId'],
+    paramsDaQuery: [],
+    guarda: /if \(!isUuid\(messageId\)\) \{\s*return mobileJsonError\(/,
+  },
+];
+
+/**
  * A rota com id na URL que fica FORA da regra, com o motivo.
  *
  * `ao-vivo` responde 404 pelo `catch` do serviço (o plano §3 mandou não tocá-la) e
@@ -743,7 +777,10 @@ const ROTAS_ENCONTRADAS = lerRotas();
 const CHAVES_DE_PAGINA_POSITIVAS = new Set(PAGINAS.map((pagina) => pagina.arquivo));
 const CHAVES_DE_PAGINA_FORA = new Set(PAGINAS_FORA_DA_REGRA.map((pagina) => pagina.arquivo));
 const CHAVES_DE_ROTA_POSITIVAS = new Set(ROTAS.map((rota) => rota.arquivo));
-const CHAVES_DE_ROTA_FORA = new Set(ROTAS_FORA_DA_REGRA.map((rota) => rota.arquivo));
+const CHAVES_DE_ROTA_FORA = new Set([
+  ...ROTAS_FORA_DA_REGRA.map((rota) => rota.arquivo),
+  ...ROTAS_MOVEIS.map((rota) => rota.arquivo),
+]);
 
 /**
  * A árvore só interessa quando tem segmento `[<x>Id]` (descontados os nomes
@@ -887,6 +924,17 @@ describe('FASE 76 · o catálogo das rotas de API com id', () => {
     expect(ROTAS.reduce((total, rota) => total + rota.paramsDoCaminho.length, 0)).toBe(6);
     expect(ROTAS.reduce((total, rota) => total + rota.paramsDaQuery.length, 0)).toBe(13);
     expect(ROTAS_FORA_DA_REGRA).toHaveLength(1);
+  });
+
+  it('cada rota móvel recusa o id malformado ANTES de consultar, no envelope móvel', () => {
+    for (const rota of ROTAS_MOVEIS) {
+      const encontrada = ROTAS_ENCONTRADAS.find((item) => item.arquivo === rota.arquivo);
+
+      expect(encontrada, `a rota ${rota.arquivo} sumiu da árvore`).toBeDefined();
+      expect([...encontrada!.paramsDaQuery].sort()).toEqual([...rota.paramsDaQuery].sort());
+      expect([...encontrada!.paramsDoCaminho].sort()).toEqual([...rota.paramsDoCaminho].sort());
+      expect(rota.guarda.test(encontrada!.fonte), `${rota.arquivo} não recusa o id`).toBe(true);
+    }
   });
 
   it('cada rota positiva importa `isUuid` + `tenantApiError` e recusa CADA param com o envelope', () => {

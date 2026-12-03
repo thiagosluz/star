@@ -331,6 +331,7 @@ test.describe('portal do palestrante', () => {
       await page.getByTestId('claim-by-token').click();
     } else {
       // Caminho do painel: o convite é identificado pelo e-mail da conta.
+      await e2eDb.user.update({ where: { email: speakerEmail }, data: { emailVerified: true } });
       await page.goto(portalUrl());
       await page.getByTestId(`claim-invite-${profileId}`).click();
     }
@@ -736,6 +737,13 @@ test.describe('portal do palestrante', () => {
     const inviteCard = page.getByTestId(`pending-invite-${profileId}`);
     await expect(inviteCard).toContainText(ACTIVITY_TITLE);
     await expect(inviteCard).toHaveAttribute('data-valid', 'true');
+
+    // ── Sem o e-mail confirmado, o painel NÃO entrega o perfil (E30 · FASE 168) ──
+    await expect(page.getByTestId(`claim-needs-verification-${profileId}`)).toBeVisible();
+
+    await e2eDb.user.update({ where: { id: invited.id }, data: { emailVerified: true } });
+    await page.reload();
+    await expect(page.getByTestId(`claim-needs-verification-${profileId}`)).toHaveCount(0);
 
     await page.getByTestId(`claim-invite-${profileId}`).click();
 

@@ -32,10 +32,13 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import { revalidatePath } from 'next/cache';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 
+import { ACTIVE_TENANT_COOKIE, serializeActiveTenant } from '@/lib/auth/session';
 import { guardAction, guardSelfServiceAction, type ActionGuardState } from '@/lib/auth/guard-action';
+import { TENANT_SUSPENDED_MESSAGE } from '@/lib/tenancy/operational-tenant';
 import { formNullableText as nullable } from '@/lib/http/form-data';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
@@ -593,6 +596,11 @@ export async function submitProposalAction(
   });
 
   if (!context.ok) {
+    // Não é falta de sessão: mandar para o login faria a pessoa dar voltas sem saber por quê.
+    if (context.reason === 'TENANT_SUSPENDED') {
+      return { ok: false, code: context.reason, message: TENANT_SUSPENDED_MESSAGE };
+    }
+
     if (context.reason === 'FORBIDDEN') {
       return {
         ok: false,
@@ -681,6 +689,23 @@ export async function submitProposalAction(
      *  exatamente o que esta mudança veio remover.
      */
     if (result.code === 'NOT_READY' && result.submissionId) {
+      /**
+       * ── O CONTEXTO VAI JUNTO COM A PESSOA (FASE 168) ─────────────────────────
+       *  O rascunho mora no PAINEL, que exige a instituição ativa igual à da URL — e
+       *  quem chega pela chamada pública pode ter acabado de ganhar o vínculo, ou estar
+       *  com OUTRA instituição ativa. Sem isto a pessoa caía no seletor, com a proposta
+       *  gravada e sem saber onde. O cookie é só preferência (revalidado contra os
+       *  vínculos a cada leitura), e gravá-lo invalida o cache do roteador do navegador,
+       *  que podia guardar o painel de ANTES do vínculo, buscado por prefetch.
+       */
+      const cookieStore = await cookies();
+      cookieStore.set(ACTIVE_TENANT_COOKIE, serializeActiveTenant(data.tenantSlug), {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        path: '/',
+        maxAge: 60 * 60 * 24 * 30,
+      });
       redirect(tenantPath(data.tenantSlug, `/submissoes/${result.submissionId}?rascunho=1`));
     }
 

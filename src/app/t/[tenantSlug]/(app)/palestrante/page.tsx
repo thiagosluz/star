@@ -14,7 +14,11 @@ import {
   SPEAKER_PORTAL_TABS,
   type SpeakerPortalTab,
 } from '@/domain/speakers/speaker-portal-rules';
-import { loadSpeakerPortal, hasPendingSpeakerInvite } from '@/lib/speakers/speaker-portal-service';
+import {
+  hasPendingSpeakerInvite,
+  isAccountEmailVerified,
+  loadSpeakerPortal,
+} from '@/lib/speakers/speaker-portal-service';
 import {
   claimSpeakerInviteAction,
   confirmSpeakerAvatarUploadAction,
@@ -94,6 +98,8 @@ export default async function SpeakerPortalPage({
   });
 
   const portal = await loadSpeakerPortal({ tenantId, userId, userEmail });
+  const emailVerified =
+    portal.pendingInvites.length > 0 && (await isAccountEmailVerified({ tenantId, userId }));
   const portalHref = tenantPath(tenantSlug, '/palestrante');
   const kpis = computeSpeakerPortalKpis({
     profiles: portal.profiles,
@@ -135,6 +141,7 @@ export default async function SpeakerPortalPage({
           </p>
           <ClaimInviteForm
             tenantSlug={tenantSlug}
+            emailVerified={emailVerified}
             pendingInvites={portal.pendingInvites.map((invite) => ({
               ...invite,
               inviteExpiresAt: invite.inviteExpiresAt?.toISOString() ?? null,

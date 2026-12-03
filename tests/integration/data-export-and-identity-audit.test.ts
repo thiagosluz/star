@@ -163,7 +163,8 @@ beforeAll(async () => {
         eventId,
         userId: bruno,
         consentedAt: new Date('2026-09-02T22:30:00Z'), // 19:30 em Salvador
-        expiresAt: new Date('2026-12-01T12:00:00Z'),
+        // Relativo de propósito: a data fixa venceu e o contato saiu da exportação (FASE 168).
+        expiresAt: new Date(Date.now() + 90 * 24 * 60 * 60 * 1_000),
         sharedName: 'Bruno Participante',
         sharedEmail: `bruno.${RUN}@exemplo.test`,
       },

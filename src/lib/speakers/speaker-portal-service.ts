@@ -212,6 +212,26 @@ export async function hasPendingSpeakerInvite(input: {
   });
 }
 
+/**
+ * O e-mail da conta está confirmado AGORA?
+ *
+ * A sessão não responde: ela é cacheada no cookie por 5 minutos, e quem acabou de
+ * confirmar o endereço continuaria lendo "confirme seu e-mail" logo depois de confirmar.
+ */
+export async function isAccountEmailVerified(input: {
+  tenantId: string;
+  userId: string;
+}): Promise<boolean> {
+  return withTenant(input.tenantId, async (tx) => {
+    const account = await tx.user.findUnique({
+      where: { id: input.userId },
+      select: { emailVerified: true },
+    });
+
+    return account?.emailVerified ?? false;
+  });
+}
+
 export interface SpeakerCertificateStatus {
   eventId: string;
   eventTitle: string;
@@ -879,6 +899,17 @@ export async function claimSpeakerProfile(
         };
       }
 
+      /**
+       * A verificação é lida do BANCO, e não da sessão: o cookie guarda até 5 min de
+       * cache, e quem decide posse de identidade não pode decidir sobre dado velho. O
+       * endereço entra no `where` para que uma troca de e-mail no meio não aproveite a
+       * confirmação do endereço anterior.
+       */
+      const account = await tx.user.findFirst({
+        where: { id: input.userId, email: { equals: input.userEmail, mode: 'insensitive' } },
+        select: { emailVerified: true },
+      });
+
       const verdict = evaluateClaim({
         profile: {
           email: profile.email,
@@ -888,6 +919,7 @@ export async function claimSpeakerProfile(
         },
         token,
         userEmail: input.userEmail,
+        emailVerified: account?.emailVerified ?? false,
         userId: input.userId,
         now,
       });
@@ -928,6 +960,7 @@ function claimErrorCode(code: ClaimRefusalCode): PortalErrorCode {
     case 'ALREADY_CLAIMED':
     case 'EMAIL_MISMATCH':
     case 'NO_EMAIL':
+    case 'EMAIL_NOT_VERIFIED':
       return 'FORBIDDEN';
     default:
       return 'INVALID_INPUT';

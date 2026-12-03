@@ -84,9 +84,10 @@
  *  O QUE FICA DE FORA, E POR QUÊ
  *  ─────────────────────────────────────────────────────────────────────────────
  *    • **Marca** (`--primary`, `--brand`, `--ring`): a ação do evento já tem token
- *      próprio (`--theme-primary`, FASE 51 · E42) e nenhum componente dentro do tema
- *      lê `text-primary`/`bg-primary` — publicá-los aqui inventaria uma segunda
- *      identidade além da que o organizador escolheu;
+ *      próprio (`--theme-primary`, FASE 51 · E42) — publicá-los aqui inventaria uma
+ *      segunda identidade além da que o organizador escolheu. A exceção é
+ *      `--primary-text` (FASE 168): é TINTA, muda com o modo, e herdada do visitante
+ *      pintaria lilás claro sobre a página clara de quem escolheu claro;
  *    • **Pares de PREENCHIMENTO e de ESTADO** (`--primary-foreground` sobre
  *      `--primary`, `--success-strong` sobre `--surface-high`, a barra do "acontecendo
  *      agora"): preenchimento e superfície saem da MESMA rampa, então o par mantém a
@@ -129,6 +130,7 @@ export const PAPEIS_DA_PLATAFORMA: Record<EventPageThemeMode, Record<string, str
     '--border-strong': '#777587',
     '--input': '#83808f',
     '--destructive': '#b91c1c',
+    '--primary-text': '#4f46e5',
   },
   dark: {
     '--background': '#17181e',
@@ -145,6 +147,7 @@ export const PAPEIS_DA_PLATAFORMA: Record<EventPageThemeMode, Record<string, str
     '--border-strong': '#8b90a1',
     '--input': '#7a7f8d',
     '--destructive': '#fca5a5',
+    '--primary-text': '#a5b4fc',
   },
 };
 

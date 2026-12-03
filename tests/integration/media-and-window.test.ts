@@ -432,9 +432,12 @@ describe('fuso do agendamento (E17)', () => {
      * a hora de parede). O que se prova aqui é que o instante gravado corresponde à
      * hora de parede no fuso do evento — 18:00 em America/Bahia = 21:00 UTC.
      */
-    const wall = '2026-12-01T18:00';
+    // O ano que vem, e não uma data fixa: entrada no passado é descartada pelo serviço
+    // e o teste deixaria de provar a conversão no dia em que a data vencesse (FASE 168).
+    const year = new Date().getUTCFullYear() + 1;
+    const wall = `${year}-12-01T18:00`;
     const instant = zonedWallTimeToInstant(wall, 'America/Bahia');
-    expect(instant?.toISOString()).toBe('2026-12-01T21:00:00.000Z');
+    expect(instant?.toISOString()).toBe(`${year}-12-01T21:00:00.000Z`);
 
     const saved = await savePageSettings({
       tenantId,
@@ -454,7 +457,7 @@ describe('fuso do agendamento (E17)', () => {
       }),
     );
 
-    expect(stored?.publishAt?.toISOString()).toBe('2026-12-01T21:00:00.000Z');
+    expect(stored?.publishAt?.toISOString()).toBe(`${year}-12-01T21:00:00.000Z`);
   });
 
   it('o editor devolve o fuso do evento para o formulário', async () => {

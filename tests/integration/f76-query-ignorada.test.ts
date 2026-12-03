@@ -71,6 +71,9 @@ vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND');
   },
+  redirect: (url: string) => {
+    throw new Error(`NEXT_REDIRECT:${url}`);
+  },
   useRouter: () => ({
     push: () => undefined,
     replace: () => undefined,
@@ -400,16 +403,16 @@ describe('modelos de certificado — `?modelo=` malformado é 200 com aviso', ()
     expect(html).not.toContain('data-testid="editor-model"');
   });
 
-  it('`?modelo=<uuid>` válido continua abrindo o editor (e sem aviso)', async () => {
-    const html = await renderizar(
-      CertificateTemplatesPage,
-      { tenantSlug: TENANT_SLUG },
-      { modelo: templateId },
+  it('`?modelo=<uuid>` válido leva à rota dedicada do editor (ADR-547)', async () => {
+    await expect(
+      renderizar(
+        CertificateTemplatesPage,
+        { tenantSlug: TENANT_SLUG },
+        { modelo: templateId },
+      ),
+    ).rejects.toThrow(
+      `NEXT_REDIRECT:/t/${TENANT_SLUG}/administracao/certificados/modelos/${templateId}/editar`,
     );
-
-    expect(html).toContain('data-testid="editor-model"');
-    expect(html).toContain(`editor:${templateId}:${NOME_MODELO}`);
-    expect(html).not.toContain('data-testid="template-filter-notice"');
   });
 });
 
