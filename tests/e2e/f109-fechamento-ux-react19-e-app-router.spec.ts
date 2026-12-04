@@ -126,7 +126,7 @@ test.describe('FASE 109 — Fechamento UX, React 19 & App Router', () => {
 
     // Edita uma 2ª vez após state.ok === true e tenta sair pela barra lateral
     await summaryInput.fill('Segunda alteração não salva F109');
-    await page.locator(`aside a[href="/t/${tenant.slug}/submissoes"]`).first().click();
+    await page.locator(`aside a[href="/t/${tenant.slug}/participantes"]`).first().click();
 
     const unsavedDialog = page.locator('[data-testid="unsaved-changes-dialog"]');
     await expect(unsavedDialog).toBeVisible();

@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import { getRequestContext } from '@/lib/auth/session';
@@ -11,11 +12,21 @@ import { readClaimableTasksCount } from '@/lib/gamification/xp-service';
 import { isValidSlug, tenantPath } from '@/domain/tenancy/resolution';
 import { can, holdsPermission } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
-import { buildMobileBottomNavItems } from '@/domain/navigation/mobile-bottom-nav-rules';
+import {
+  buildMobileBottomNavItems,
+  buildOrganizerBottomNavItems,
+} from '@/domain/navigation/mobile-bottom-nav-rules';
+import {
+  defaultNavView,
+  NAV_VIEW_COOKIE,
+  readNavViewChoice,
+  type NavViewSpec,
+} from '@/domain/navigation/nav-view-rules';
+import { COOKIE_CONSENT_COOKIE, parseCookieConsent } from '@/domain/privacy/privacy-consent-rules';
 import { AccountBlock } from '@/components/shell/account-block';
 import { AppShell } from '@/components/shell/app-shell';
 import { MobileBottomNav } from '@/components/shell/mobile-bottom-nav';
-import { buildTenantNav } from '@/components/shell/tenant-nav';
+import { buildTenantNav, splitTenantNav } from '@/components/shell/tenant-nav';
 import { VerificationNotice } from '@/components/communication/verification-notice';
 
 /**
@@ -161,6 +172,44 @@ export default async function TenantLayout({
     claimableRewardsCount,
   });
 
+  const navGroups = buildTenantNav({
+    tenantSlug,
+    principal,
+    hasPendingSpeakerInvite: pendingSpeakerInvite,
+    hasPendingSponsorInvite: pendingSponsorInvite,
+    hasSponsorAccess: sponsorAccess.length > 0,
+    claimableRewardsCount,
+  });
+
+  /** Modo organizador × participante (F172): a escolha só é lida de quem aceitou preferências. */
+  const views = splitTenantNav(navGroups);
+  const cookieStore = await cookies();
+  const consent = parseCookieConsent(cookieStore.get(COOKIE_CONSENT_COOKIE)?.value);
+  const choice = consent?.preferencesAllowed
+    ? readNavViewChoice(cookieStore.get(NAV_VIEW_COOKIE)?.value, tenantSlug)
+    : null;
+  const navSpec: NavViewSpec = {
+    switchable: views.switchable,
+    fallback: choice ?? defaultNavView(principal),
+    organizerPrefixes: views.organizerOnly,
+    /** A agenda não está no menu lateral, mas é da pessoa. */
+    targets: {
+      organizador:
+        views.organizerOnly.find((href) => href.endsWith('/administracao')) ??
+        views.organizerOnly[0] ??
+        tenantPath(tenantSlug, '/dashboard'),
+      participante: views.participantOnly[0] ?? tenantPath(tenantSlug, '/dashboard'),
+    },
+    participantPrefixes: [...views.participantOnly, tenantPath(tenantSlug, '/minha-agenda')],
+  };
+  const organizerItems = buildOrganizerBottomNavItems({
+    tenantSlug,
+    canCheckIn,
+    canManageEvents: can(principal, PERMISSIONS.EVENT_UPDATE, { scope: 'TENANT' }),
+    canReadParticipants: can(principal, PERMISSIONS.PARTICIPANT_READ, { scope: 'TENANT' }),
+    canReadSubmissions: can(principal, PERMISSIONS.SUBMISSION_READ_ANY, { scope: 'TENANT' }),
+  });
+
   return (
     <AppShell
       brand={{ label: 'Koveno', tagline: 'Gestão de eventos' }}
@@ -171,15 +220,16 @@ export default async function TenantLayout({
         href: '/selecionar-instituicao',
         testId: 'active-tenant',
       }}
-      navGroups={buildTenantNav({
+      navGroups={navGroups}
+      navViews={{
         tenantSlug,
-        principal,
-        hasPendingSpeakerInvite: pendingSpeakerInvite,
-        hasPendingSponsorInvite: pendingSponsorInvite,
-        hasSponsorAccess: sponsorAccess.length > 0,
-        claimableRewardsCount,
-      })}
-      mobileBottomNav={<MobileBottomNav items={mobileBottomNavItems} />}
+        spec: navSpec,
+        organizer: views.organizer,
+        participant: views.participant,
+      }}
+      mobileBottomNav={
+        <MobileBottomNav items={mobileBottomNavItems} organizerItems={organizerItems} spec={navSpec} />
+      }
       account={
         <AccountBlock
           user={{ name: context.user.name, email: context.user.email }}

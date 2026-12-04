@@ -5,8 +5,10 @@ import type { ReactNode } from 'react';
 import { CommandPalette, CommandPaletteTrigger } from '@/components/shell/command-palette';
 import { MobileNav } from '@/components/shell/mobile-nav';
 import { NavCollapseToggle } from '@/components/shell/nav-collapse-toggle';
+import { NavViewPick, NavViewSwitch } from '@/components/shell/nav-view';
 import { RouteProgress } from '@/components/shell/route-progress';
 import { flattenNavGroupsToCommands } from '@/domain/shell/command-palette-rules';
+import type { NavViewSpec } from '@/domain/navigation/nav-view-rules';
 import { KovenoMark, PLATFORM_BRAND_NAME } from '@/components/ui/brand-mark';
 import { MediaImage } from '@/components/ui/media-image';
 import { NavLink } from '@/components/ui/navigation';
@@ -204,11 +206,43 @@ function sigla(texto: string): string {
   return iniciais.slice(0, 2) || '?';
 }
 
+export interface ShellNavViews {
+  tenantSlug: string;
+  spec: NavViewSpec;
+  organizer: readonly ShellNavGroup[];
+  participant: readonly ShellNavGroup[];
+}
+
+/** O menu, com os dois modos quando a pessoa tem os dois (F172); senão, inteiro. */
+function ShellNavWithViews({
+  groups,
+  views,
+  collapsed = false,
+}: {
+  groups: readonly ShellNavGroup[];
+  views?: ShellNavViews;
+  collapsed?: boolean;
+}) {
+  if (!views?.spec.switchable) return <ShellNav groups={groups} collapsed={collapsed} />;
+
+  return (
+    <div className="space-y-5">
+      <NavViewSwitch tenantSlug={views.tenantSlug} spec={views.spec} collapsed={collapsed} />
+      <NavViewPick
+        spec={views.spec}
+        organizer={<ShellNav groups={views.organizer} collapsed={collapsed} />}
+        participant={<ShellNav groups={views.participant} collapsed={collapsed} />}
+      />
+    </div>
+  );
+}
+
 export async function AppShell({
   variant = 'tenant',
   brand,
   context,
   navGroups,
+  navViews,
   account,
   mobileBottomNav,
   children,
@@ -217,7 +251,9 @@ export async function AppShell({
   variant?: 'tenant' | 'platform';
   brand?: { label: string; tagline?: string; short?: string };
   context: ShellContext;
+  /** O menu inteiro: a busca (`Ctrl+K`) usa sempre este. */
   navGroups: readonly ShellNavGroup[];
+  navViews?: ShellNavViews;
   account: ReactNode;
   /** Barra inferior fixa para mobile/tablet (`lg:hidden`) no shell da instituição (FASE 146 · ADR-545). */
   mobileBottomNav?: ReactNode;
@@ -339,7 +375,7 @@ export async function AppShell({
         <div
           className={cn('min-h-0 flex-1 overflow-y-auto py-5', recolhida ? 'px-2' : 'px-3')}
         >
-          <ShellNav groups={navGroups} collapsed={recolhida} />
+          <ShellNavWithViews groups={navGroups} views={navViews} collapsed={recolhida} />
         </div>
 
         <div className={cn('border-t border-border py-4', recolhida ? 'px-2' : 'px-4')}>
@@ -359,7 +395,7 @@ export async function AppShell({
            * Playwright reprova em modo estrito (`resolved to 2 elements`) mesmo com
            * um dos elementos escondido por CSS. Foi assim que a suíte E2E pegou.
            */}
-          <MobileNav brandLabel={brandLabel} nav={<ShellNav groups={navGroups} />} account={account} />
+          <MobileNav brandLabel={brandLabel} nav={<ShellNavWithViews groups={navGroups} views={navViews} />} account={account} />
           <span className="min-w-0 flex-1 truncate font-display text-body-lg font-semibold text-foreground">
             {context.name}
           </span>

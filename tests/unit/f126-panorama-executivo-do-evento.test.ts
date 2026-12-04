@@ -10,7 +10,7 @@ import {
   formatOverviewMinutes,
   resolveEffectiveActivityCapacity,
 } from '../../src/domain/events/event-overview-rules';
-import { EventOverviewPanel } from '../../src/components/admin/event-overview-panel';
+import { EventOverviewCharts, EventOverviewKpis } from '../../src/components/admin/event-overview-panel';
 
 describe('FASE 126 · domínio do panorama executivo do evento', () => {
   it('devolve null (não zero) para lotação sem teto e comparecimento sem confirmados', () => {
@@ -177,11 +177,14 @@ describe('FASE 126 · renderização SSR do painel executivo do evento', () => {
     });
 
     const html = renderToStaticMarkup(
-      createElement(EventOverviewPanel, {
-        tenantSlug: 'ufba-demo',
-        eventId: '11111111-1111-4111-8111-111111111111',
-        summary,
-      }),
+      createElement('div', null, ...[EventOverviewKpis, EventOverviewCharts].map((part) =>
+        createElement(part, {
+          key: part.name,
+          tenantSlug: 'ufba-demo',
+          eventId: '11111111-1111-4111-8111-111111111111',
+          summary,
+        }),
+      )),
     );
 
     expect((html.match(/<section/g) ?? []).length).toBe(0);
@@ -221,16 +224,19 @@ describe('FASE 126 · renderização SSR do painel executivo do evento', () => {
     });
 
     const html = renderToStaticMarkup(
-      createElement(EventOverviewPanel, {
-        tenantSlug: 'ufba-demo',
-        eventId: '11111111-1111-4111-8111-111111111111',
-        summary,
-      }),
+      createElement('div', null, ...[EventOverviewKpis, EventOverviewCharts].map((part) =>
+        createElement(part, {
+          key: part.name,
+          tenantSlug: 'ufba-demo',
+          eventId: '11111111-1111-4111-8111-111111111111',
+          summary,
+        }),
+      )),
     );
 
     expect(html).toContain('data-testid="event-kpi-operations"');
     expect(html).not.toContain('data-testid="event-kpi-finance"');
     expect(html).toContain('Pulso operacional do evento');
-    expect(html).toContain('3 equipe(s) ativa(s)');
+    expect(html).toContain('3 equipes ativas');
   });
 });

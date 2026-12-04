@@ -13,6 +13,7 @@ import {
   formatOverviewMinutes,
   type EventOverviewSummary,
 } from '@/domain/events/event-overview-rules';
+import { pluralPt, pluralWordPt } from '@/domain/shared/text-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
 
 interface EventOverviewPanelProps {
@@ -21,9 +22,9 @@ interface EventOverviewPanelProps {
   summary: EventOverviewSummary;
 }
 
-const KPI_CARD_CLS = 'rounded-xl border border-border bg-card p-4 shadow-sm';
+const KPI_CARD_CLS = 'min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm';
 const KPI_HEADER_CLS =
-  'flex items-center justify-between text-xs uppercase tracking-wide text-muted-foreground';
+  'flex items-center justify-between gap-2 text-xs uppercase tracking-wide text-muted-foreground';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -35,7 +36,7 @@ const KPI_HEADER_CLS =
  *  `role="region"` e `<svg>` puro em Server Component (zero Client JS).
  * ═══════════════════════════════════════════════════════════════════════════════
  */
-export function EventOverviewPanel({
+export function EventOverviewKpis({
   tenantSlug,
   eventId,
   summary,
@@ -47,31 +48,20 @@ export function EventOverviewPanel({
     canViewFinance,
     financeKpi,
     operationsKpi,
-    participationFunnel,
-    topActivitiesOccupation,
-    financialAndOperationalPulse,
   } = summary;
 
   const baseEventHref = tenantPath(tenantSlug, `/administracao/eventos/${eventId}`);
-
-  const funnelTotal = participationFunnel.total;
-  const pctAttended = funnelTotal > 0 ? (participationFunnel.attendedCount / funnelTotal) * 100 : 0;
-  const pctAwaiting =
-    funnelTotal > 0 ? (participationFunnel.awaitingArrivalCount / funnelTotal) * 100 : 0;
-  const pctPending = funnelTotal > 0 ? (participationFunnel.pendingCount / funnelTotal) * 100 : 0;
-  const pctWaitlist =
-    funnelTotal > 0 ? Math.max(0, 100 - pctAttended - pctAwaiting - pctPending) : 0;
 
   return (
     <div
       role="region"
       aria-label="Panorama executivo do evento"
       data-testid="event-overview-panel"
-      className="space-y-4"
+      className="@container"
     >
       {/* ── Faixa 1: 4 Cartões Executivos (KPIs do Evento) ─────────────────── */}
       <div
-        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid gap-3 @md:grid-cols-2 @4xl:grid-cols-4"
         data-testid="event-overview-kpis"
       >
         <div className={KPI_CARD_CLS} data-testid="event-kpi-registrations">
@@ -79,7 +69,7 @@ export function EventOverviewPanel({
             <span>Inscrições & Lotação</span>
             <Users className="size-4 text-primary" aria-hidden />
           </div>
-          <div className="mt-2 flex items-baseline justify-between gap-2">
+          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
             <p className="text-2xl font-semibold tracking-tight text-foreground">
               {registrationKpi.confirmedCount}
               {registrationKpi.capacity !== null ? (
@@ -96,8 +86,9 @@ export function EventOverviewPanel({
             </span>
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            {registrationKpi.pendingConfirmations} retida(s) · {registrationKpi.waitlistedCount} em
-            fila · {registrationKpi.activitiesCount} atividade(s)
+            {pluralPt(registrationKpi.pendingConfirmations, 'retida', 'retidas')} ·{' '}
+            {registrationKpi.waitlistedCount} em fila ·{' '}
+            {pluralPt(registrationKpi.activitiesCount, 'atividade', 'atividades')}
           </p>
         </div>
 
@@ -106,20 +97,20 @@ export function EventOverviewPanel({
             <span>Comparecimento</span>
             <CheckCircle2 className="size-4 text-success-strong" aria-hidden />
           </div>
-          <div className="mt-2 flex items-baseline justify-between gap-2">
+          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
             <p className="text-2xl font-semibold tracking-tight text-foreground">
               {attendanceKpi.attendanceRatePercent !== null
                 ? `${attendanceKpi.attendanceRatePercent}%`
                 : '—'}
             </p>
             <span className="text-xs font-medium text-muted-foreground">
-              {attendanceKpi.attendedCount} presente(s)
+              {pluralPt(attendanceKpi.attendedCount, 'presente', 'presentes')}
             </span>
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            {attendanceKpi.activeCredentialsCount} crachá(s) ·{' '}
-            {formatOverviewMinutes(attendanceKpi.totalMinutes)} em {attendanceKpi.totalVisits}{' '}
-            registro(s)
+            {pluralPt(attendanceKpi.activeCredentialsCount, 'crachá', 'crachás')} ·{' '}
+            {formatOverviewMinutes(attendanceKpi.totalMinutes)} em{' '}
+            {pluralPt(attendanceKpi.totalVisits, 'registro', 'registros')}
           </p>
         </div>
 
@@ -128,20 +119,21 @@ export function EventOverviewPanel({
             <span>Produção & Certificados</span>
             <Award className="size-4 text-primary" aria-hidden />
           </div>
-          <div className="mt-2 flex items-baseline justify-between gap-2">
+          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
             <p className="text-2xl font-semibold tracking-tight text-foreground">
               {academicKpi.submissionsCount}{' '}
               <span className="text-sm font-normal text-muted-foreground">
-                trabalho(s)
+                {pluralWordPt(academicKpi.submissionsCount, 'trabalho', 'trabalhos')}
               </span>
             </p>
             <span className="text-xs font-medium text-success-strong">
-              {academicKpi.certificatesCount} certificado(s)
+              {pluralPt(academicKpi.certificatesCount, 'certificado', 'certificados')}
             </span>
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            {academicKpi.callsCount} chamada(s) · {academicKpi.proceedingsCount} nos anais ·{' '}
-            {academicKpi.speakersCount} palestrante(s)
+            {pluralPt(academicKpi.callsCount, 'chamada', 'chamadas')} ·{' '}
+            {academicKpi.proceedingsCount} nos anais ·{' '}
+            {pluralPt(academicKpi.speakersCount, 'palestrante', 'palestrantes')}
           </p>
         </div>
 
@@ -151,7 +143,7 @@ export function EventOverviewPanel({
               <span>Caixa & Fomento</span>
               <Landmark className="size-4 text-primary" aria-hidden />
             </div>
-            <div className="mt-2 flex items-baseline justify-between gap-2">
+            <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
               <p
                 className={`text-2xl font-semibold tracking-tight ${
                   financeKpi.netBalanceCents < 0 ? 'text-destructive' : 'text-foreground'
@@ -170,7 +162,7 @@ export function EventOverviewPanel({
             <p className="mt-1 text-xs text-muted-foreground">
               Entradas: {formatOverviewCurrencyBrl(financeKpi.settledIncomeCents)} · Saídas:{' '}
               {formatOverviewCurrencyBrl(financeKpi.settledExpenseCents)} ·{' '}
-              {financeKpi.sponsorsCount} patrocínio(s)
+              {pluralPt(financeKpi.sponsorsCount, 'patrocínio', 'patrocínios')}
             </p>
           </div>
         ) : (
@@ -179,32 +171,55 @@ export function EventOverviewPanel({
               <span>Operação & Equipes</span>
               <ClipboardCheck className="size-4 text-primary" aria-hidden />
             </div>
-            <div className="mt-2 flex items-baseline justify-between gap-2">
+            <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
               <p className="text-2xl font-semibold tracking-tight text-foreground">
                 {operationsKpi.completedDemandsCount}{' '}
                 <span className="text-sm font-normal text-muted-foreground">
-                  / {operationsKpi.completedDemandsCount + operationsKpi.openDemandsCount} demanda(s)
+                  /{' '}
+                  {pluralPt(
+                    operationsKpi.completedDemandsCount + operationsKpi.openDemandsCount,
+                    'demanda',
+                    'demandas',
+                  )}
                 </span>
               </p>
               <span className="text-xs font-medium text-muted-foreground">
-                {operationsKpi.openDemandsCount} aberta(s)
+                {pluralPt(operationsKpi.openDemandsCount, 'aberta', 'abertas')}
               </span>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
-              {operationsKpi.teamsCount} equipe(s) ativa(s) · {operationsKpi.roomsCount} sala(s)
+              {pluralPt(operationsKpi.teamsCount, 'equipe ativa', 'equipes ativas')} ·{' '}
+              {pluralPt(operationsKpi.roomsCount, 'sala', 'salas')}
             </p>
           </div>
         )}
       </div>
+    </div>
+  );
+}
 
+/** Os gráficos, no fim da página: informam, e quem precisa agir já foi atendido acima (F172). */
+export function EventOverviewCharts({ tenantSlug, eventId, summary }: EventOverviewPanelProps) {
+  const { participationFunnel, topActivitiesOccupation, financialAndOperationalPulse } = summary;
+  const baseEventHref = tenantPath(tenantSlug, `/administracao/eventos/${eventId}`);
+  const funnelTotal = participationFunnel.total;
+  const pctAttended = funnelTotal > 0 ? (participationFunnel.attendedCount / funnelTotal) * 100 : 0;
+  const pctAwaiting =
+    funnelTotal > 0 ? (participationFunnel.awaitingArrivalCount / funnelTotal) * 100 : 0;
+  const pctPending = funnelTotal > 0 ? (participationFunnel.pendingCount / funnelTotal) * 100 : 0;
+  const pctWaitlist =
+    funnelTotal > 0 ? Math.max(0, 100 - pctAttended - pctAwaiting - pctPending) : 0;
+
+  return (
+    <div className="@container">
       {/* ── Faixa 2: 3 Painéis Gráficos SSR ─────────────────────────────────── */}
       <div
-        className="grid gap-4 lg:grid-cols-3"
+        className="grid gap-4 @xl:grid-cols-2 @4xl:grid-cols-3"
         data-testid="event-overview-charts"
       >
         {/* Gráfico 1: Funil de Participação e Presença */}
         <div
-          className="space-y-3 rounded-xl border border-border bg-card p-4 shadow-sm"
+          className="space-y-3 min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm"
           data-testid="event-chart-funnel"
         >
           <div className="flex items-start justify-between gap-2">
@@ -328,7 +343,7 @@ export function EventOverviewPanel({
 
         {/* Gráfico 2: Ocupação da Programação */}
         <div
-          className="space-y-3 rounded-xl border border-border bg-card p-4 shadow-sm"
+          className="space-y-3 min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm"
           data-testid="event-chart-activities"
         >
           <div className="flex items-start justify-between gap-2">
@@ -368,7 +383,7 @@ export function EventOverviewPanel({
                         {activity.effectiveCapacity !== null
                           ? `${activity.confirmedCount}/${activity.effectiveCapacity} (${activity.occupationPercent}%)`
                           : activity.requiresRegistration
-                            ? `${activity.confirmedCount} inscrito(s)`
+                            ? pluralPt(activity.confirmedCount, 'inscrito', 'inscritos')
                             : 'Aberta ao evento'}
                       </span>
                     </div>
@@ -413,7 +428,7 @@ export function EventOverviewPanel({
 
         {/* Gráfico 3: Execução Financeira & Pulso Operacional */}
         <div
-          className="space-y-3 rounded-xl border border-border bg-card p-4 shadow-sm"
+          className="space-y-3 min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm"
           data-testid="event-chart-pulse"
         >
           <div className="flex items-start justify-between gap-2">
@@ -530,7 +545,7 @@ export function EventOverviewPanel({
             </span>
             <span className="rounded-md bg-surface-low px-2.5 py-1 font-medium text-foreground">
               Demandas: {financialAndOperationalPulse.completedDemandsCount} concl. ·{' '}
-              {financialAndOperationalPulse.openDemandsCount} aberta(s)
+              {pluralPt(financialAndOperationalPulse.openDemandsCount, 'aberta', 'abertas')}
             </span>
           </div>
         </div>

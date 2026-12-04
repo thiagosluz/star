@@ -20,7 +20,9 @@ export type MobileBottomNavIconKey =
   | 'badge'
   | 'ticket'
   | 'scan'
-  | 'trophy';
+  | 'trophy'
+  | 'committee'
+  | 'people';
 
 export interface MobileBottomNavItem {
   key: string;
@@ -81,6 +83,35 @@ export function buildMobileBottomNavItems(input: {
       badge: achievementsBadge,
     },
   ];
+}
+
+/** A barra do modo organizador (FASE 172): só o que esta pessoa pode abrir. */
+export function buildOrganizerBottomNavItems(input: {
+  tenantSlug: string;
+  canCheckIn: boolean;
+  canManageEvents: boolean;
+  canReadParticipants: boolean;
+  canReadSubmissions: boolean;
+}): MobileBottomNavItem[] {
+  const href = (path: string) => tenantPath(input.tenantSlug, path);
+  const items: (MobileBottomNavItem | false)[] = [
+    { key: 'dashboard', label: 'Painel', href: href('/dashboard'), icon: 'home', exact: true },
+    input.canManageEvents && {
+      key: 'manage-events',
+      label: 'Eventos',
+      href: href('/administracao/eventos'),
+      icon: 'calendar',
+    },
+    input.canCheckIn && { key: 'checkin', label: 'Balcão', href: href('/credenciamento'), icon: 'scan' },
+    input.canReadSubmissions && { key: 'committee', label: 'Comitê', href: href('/comite'), icon: 'committee' },
+    input.canReadParticipants && {
+      key: 'participants',
+      label: 'Pessoas',
+      href: href('/participantes'),
+      icon: 'people',
+    },
+  ];
+  return items.filter((item): item is MobileBottomNavItem => item !== false);
 }
 
 export function isMobileBottomNavItemActive(

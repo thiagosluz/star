@@ -168,9 +168,9 @@ test.describe('FASE 108 — Polimento Final de UX, React 19 & App Router', () =>
 
     await openBtn.click();
     await expect(drawer).toHaveAttribute('aria-modal', 'true');
-    await drawer.locator(`a[href="/t/${tenant.slug}/minhas-mensagens"]`).click();
+    await drawer.locator(`a[href="/t/${tenant.slug}/participantes"]`).click();
 
-    await expect(page).toHaveURL(new RegExp(`/t/${tenant.slug}/minhas-mensagens$`));
+    await expect(page).toHaveURL(new RegExp(`/t/${tenant.slug}/participantes$`));
     await expect(openBtn).toHaveAttribute('aria-expanded', 'false');
 
     // 2b. TenantMenu no desktop (Escape, clique externo e navegação App Router)

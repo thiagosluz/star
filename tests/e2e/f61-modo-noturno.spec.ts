@@ -265,9 +265,9 @@ test('1. a escolha do tema atravessa telas, o recarregamento e o casco', async (
 
   await page
     .locator('aside[data-nav]')
-    .getByRole('link', { name: 'Minhas inscrições', exact: true })
+    .getByRole('link', { name: 'Participantes', exact: true })
     .click();
-  await page.waitForURL(`**/t/${tenantSlug}/minhas-inscricoes`);
+  await page.waitForURL(`**/t/${tenantSlug}/participantes`);
 
   await expect(page.locator('html')).toHaveAttribute('data-tema', 'escuro');
   await expect.poll(() => classeEscura(page)).toBe(true);

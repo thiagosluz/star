@@ -89,7 +89,7 @@ describe('FASE 110 — Inventário versionado e consentimento real de cookies', 
     expect(essential.map((c) => c.name)).toContain('ef_consentimento');
     expect(essential.every((c) => c.optional === false)).toBe(true);
 
-    expect(preference.map((c) => c.name)).toEqual(['ef_tema', 'ef_nav']);
+    expect(preference.map((c) => c.name)).toEqual(['ef_tema', 'ef_nav', 'ef_modo']);
     expect(preference.every((c) => c.optional === true)).toBe(true);
     expect(DATA_PROCESSING_INVENTORY.length).toBeGreaterThanOrEqual(4);
   });

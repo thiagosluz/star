@@ -54,10 +54,17 @@ import {
   computeEventOverviewSummary,
   EMPTY_EVENT_OVERVIEW_DB_METRICS,
 } from '@/domain/events/event-overview-rules';
-import { EventOverviewPanel } from '@/components/admin/event-overview-panel';
+import { EventOverviewCharts, EventOverviewKpis } from '@/components/admin/event-overview-panel';
+import {
+  eventMoment,
+  MOMENT_HEADING,
+  MOMENT_SHORTCUTS,
+  orderGroupsForMoment,
+  showsLaunchPath,
+} from '@/domain/events/event-moment-rules';
 import { eventReadiness } from '@/domain/events/event-readiness';
 import { canExportEventData } from '@/domain/exports/export-rules';
-import { getDataExport, listRecentDataExports, RECENT_EXPORTS_LIMIT, type ExportRecordView } from '@/lib/exports/export-service';
+import { getDataExport, listRecentDataExports, type ExportRecordView } from '@/lib/exports/export-service';
 import { EventExportPanel } from '@/components/exports/event-export-panel';
 import { isUuid } from '@/domain/validation/id-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
@@ -68,6 +75,9 @@ import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 
 export const metadata = { title: 'Gerenciar evento' };
 export const dynamic = 'force-dynamic';
+
+/** A raiz mostra só as últimas: o histórico inteiro está em Participantes (F172). */
+const RECENT_ON_EVENT_HOME = 2;
 
 
 
@@ -163,7 +173,30 @@ export default async function AdminEventDetailPage({
    */
   const usaChamada = event.usesCall || event.calls.published > 0;
 
+  /**
+   * O SELO DE CADA CARTÃO (FASE 54). As contagens vêm de uma leitura só; a fila de
+   * confirmações entra do número que ESTA tela já calculou, para não haver duas
+   * verdades sobre o mesmo fato. Se a leitura falhar, os cartões saem sem selo.
+   */
+  const contagensLidas = await getEventAreaCounts({ tenantId, eventId: event.id });
+  const contagens = {
+    ...(contagensLidas.ok ? contagensLidas.counts : EMPTY_EVENT_AREA_COUNTS),
+    pendingConfirmations,
+  };
+
+  const moment = eventMoment({
+    status: event.status,
+    startsAt: event.startsAt,
+    endsAt: event.endsAt,
+    timezone: event.timezone,
+    now: new Date(),
+  });
+
   const pendencias = eventReadiness({
+    moment,
+    activitiesOutsidePeriod: event.activitiesOutsidePeriod,
+    attendedCount: contagensLidas.ok ? contagensLidas.overview.attendedUsersCount : 0,
+    certificateCount: contagens.certificates,
     status: event.status,
     activityCount: event.activityCount,
     registrationCount: event.registrationCount,
@@ -176,17 +209,6 @@ export default async function AdminEventDetailPage({
     callWithoutDeadline: event.calls.withoutDeadline > 0,
     registrationHasDeadline: event.registrationClosesAt !== null,
   });
-
-  /**
-   * O SELO DE CADA CARTÃO (FASE 54). As contagens vêm de uma leitura só; a fila de
-   * confirmações entra do número que ESTA tela já calculou, para não haver duas
-   * verdades sobre o mesmo fato. Se a leitura falhar, os cartões saem sem selo.
-   */
-  const contagensLidas = await getEventAreaCounts({ tenantId, eventId: event.id });
-  const contagens = {
-    ...(contagensLidas.ok ? contagensLidas.counts : EMPTY_EVENT_AREA_COUNTS),
-    pendingConfirmations,
-  };
 
   /**
    * ═══════════════════════════════════════════════════════════════════════════
@@ -213,7 +235,7 @@ export default async function AdminEventDetailPage({
 
   const overviewSummary = computeEventOverviewSummary({
     eventCapacity: event.capacity,
-    eventConfirmedCount: event.confirmedCount,
+    eventConfirmedCount: event.registrationCount,
     activities: event.activities,
     areaCounts: contagens,
     overviewMetrics,
@@ -269,7 +291,7 @@ export default async function AdminEventDetailPage({
     exportacoesRecentes = [...recentesParticipantes, ...recentesPresencas]
       .filter((registro) => registro.eventId === event.id)
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-      .slice(0, RECENT_EXPORTS_LIMIT);
+      .slice(0, RECENT_ON_EVENT_HOME);
   }
 
   const painelDeExportacao = (
@@ -294,7 +316,8 @@ export default async function AdminEventDetailPage({
   );
   const disabledModulesCount = countDisabledEventModules(event.modules);
   const hiddenAreasCount = areasPermitidas.length - areasAtivas.length;
-  const gruposDeAreas = groupEventAreas(areasAtivas);
+  const gruposDeAreas = orderGroupsForMoment(groupEventAreas(areasAtivas), moment);
+  const atalhos = MOMENT_SHORTCUTS[moment].flatMap((id) => areasAtivas.filter((area) => area.id === id));
 
   /** O ícone de cada área: o domínio não conhece React, então o mapa vive aqui. */
   const AREA_ICONS: Record<string, LucideIcon> = {
@@ -340,7 +363,7 @@ export default async function AdminEventDetailPage({
         <section key={grupo.group} className="space-y-4" aria-labelledby={`areas-${grupo.group}`}>
           <SectionHeading title={grupo.label} description={grupo.hint} />
 
-          <ul className="grid gap-4 sm:grid-cols-2" data-testid={`event-areas-${grupo.group}`}>
+          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-testid={`event-areas-${grupo.group}`}>
             {grupo.areas.map((area) => {
               const Icone = AREA_ICONS[area.id] ?? Settings2;
               const selo = eventAreaMetric(area.id, contagens);
@@ -432,12 +455,6 @@ export default async function AdminEventDetailPage({
         }
       />
 
-      <EventOverviewPanel
-        tenantSlug={tenantSlug}
-        eventId={event.id}
-        summary={overviewSummary}
-      />
-
       {/**
        * ═══════════════════════════════════════════════════════════════════════
        *  O QUE FALTA PARA ESTE EVENTO FICAR PRONTO (FASE 53)
@@ -452,9 +469,23 @@ export default async function AdminEventDetailPage({
        */}
       <section className="space-y-4" aria-labelledby="prontidao" data-testid="event-readiness">
         <SectionHeading
-          title="O que falta para este evento ficar pronto"
-          description="Pendências que atrapalham o fluxo, com o caminho para resolver cada uma."
+          title={MOMENT_HEADING[moment].title}
+          description={MOMENT_HEADING[moment].description}
         />
+
+        {atalhos.length > 0 ? (
+          <div className="flex flex-wrap gap-2" data-testid="event-moment-shortcuts">
+            {atalhos.map((area) => (
+              <Link
+                key={area.id}
+                href={area.href(areaContext)}
+                className="rounded-md border border-border bg-card px-3 py-2 text-sm font-medium text-foreground hover:bg-surface-high"
+              >
+                {area.label}
+              </Link>
+            ))}
+          </div>
+        ) : null}
 
         {/**
          * ───────────────────────────────────────────────────────────────────────
@@ -469,6 +500,7 @@ export default async function AdminEventDetailPage({
          *  leitor de tela anuncia a sequência sem depender de contador de CSS, e a
          *  tela funciona sem JavaScript (são links do servidor).
          */}
+        {showsLaunchPath(moment, caminhoDePartida) ? (
         <Card
           elevated={false}
           className="space-y-2 px-4 py-3"
@@ -532,6 +564,7 @@ export default async function AdminEventDetailPage({
             })}
           </ol>
         </Card>
+        ) : null}
 
         {pendencias.length === 0 ? (
           <p
@@ -585,6 +618,9 @@ export default async function AdminEventDetailPage({
         )}
       </section>
 
+      {/* Pendência primeiro, número depois: o gráfico informa, a pendência pede ação (F172). */}
+      <EventOverviewKpis tenantSlug={tenantSlug} eventId={event.id} summary={overviewSummary} />
+
       {/**
        * ═══════════════════════════════════════════════════════════════════════
        *  AS ÁREAS DE GESTÃO, NOS QUATRO GRUPOS DO TRABALHO (FASE 53)
@@ -599,36 +635,14 @@ export default async function AdminEventDetailPage({
        *  navegam por eles, e mudar aparência não é motivo para quebrar contrato.
        */}
       {/**
-       * O grupo Configurar vem PRIMEIRO e sozinho: as seções que se editam nesta tela
-       * entram logo abaixo dele (dentro do mesmo grupo), e os outros três grupos fecham
-       * a página — antes as seções apareciam soltas no fim, sem pertencer a grupo nenhum.
+       * A ordem dos grupos é do MOMENTO (F172); o painel de exportação fecha "Operar", depois dos
+       * cartões, para o mapa não se mover.
        */}
-      {gruposDeAreas.filter((grupo) => grupo.group === 'CONFIGURAR').map((grupo) => grupoDeAreas(grupo))}
+      {gruposDeAreas.map((grupo) =>
+        grupoDeAreas(grupo, grupo.group === 'OPERAR' ? painelDeExportacao : undefined),
+      )}
 
-
-
-
-      {/* ── Trilhas ──────────────────────────────────────────────────────── */}
-
-      {/**
-       * Os outros três grupos fecham a página: eles são só navegação (cada cartão leva a
-       * uma tela), enquanto o que se edita AQUI está no grupo Configurar, acima.
-       *
-       * O painel de exportação entra no fim de "Operar" — DEPOIS dos quatro cartões do
-       * grupo, para o mapa de 17 cartões não se mover: os cartões continuam na mesma
-       * ordem e nas mesmas posições, e o bloco novo fica onde a tarefa acontece (a
-       * exportação é trabalho do dia do evento, não configuração e nem resultado).
-       */}
-      {gruposDeAreas
-        .filter((grupo) => grupo.group !== 'CONFIGURAR')
-        .map((grupo) => grupoDeAreas(grupo, grupo.group === 'OPERAR' ? painelDeExportacao : undefined))}
-
-      {/**
-       * O RECONHECIMENTO DO COMITÊ FICA NO RESULTADO, e não em Configurar: ele não
-       * configura nada — ele PREMIA. É o ranking de quem mais revisou e a concessão da
-       * carta, ou seja, o que fica DEPOIS do trabalho do comitê, junto dos certificados.
-       * (O humano apontou isso ao ver a seção no fim do grupo Configurar.)
-       */}
+      <EventOverviewCharts tenantSlug={tenantSlug} eventId={event.id} summary={overviewSummary} />
 
       {disabledModulesCount > 0 ? (
         <div

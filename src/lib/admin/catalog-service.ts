@@ -23,6 +23,13 @@
 import { randomUUID } from 'node:crypto';
 
 import { readTenant } from '@/lib/db/read-batch';
+import {
+  activitiesLeftOutside,
+  eventRegistrationTotal,
+  fitsPeriod,
+  periodConflictMessage,
+  SEAT_HOLDING_STATUSES,
+} from '@/domain/events/event-moment-rules';
 import { withTenant, type TxClient } from '@/lib/db/tenant-client';
 import { canDeleteActivity, defaultRequiresRegistration } from '@/domain/events/activity-rules';
 import {
@@ -190,6 +197,14 @@ export interface EventInput {
 }
 
 /**
+ * Mudar o período e criar atividade disputam a MESMA linha do evento: sem a trava, cada um
+ * conferia o estado anterior do outro. `NO KEY` não segura a chave estrangeira da inscrição.
+ */
+async function lockEventPeriod(tx: TxClient, eventId: string): Promise<void> {
+  await tx.$queryRaw`SELECT id FROM events WHERE id = ${eventId}::uuid FOR NO KEY UPDATE`;
+}
+
+/**
  * Cria ou atualiza um evento.
  *
  * O tema passa por `resolveTheme` — o MESMO validador da landing page. Aplicar a
@@ -262,6 +277,7 @@ export async function saveEvent(input: EventInput): Promise<AdminResult<{ eventI
       };
 
       if (input.eventId) {
+        await lockEventPeriod(tx, input.eventId);
         const before = await tx.event.findFirst({
           where: { id: input.eventId, deletedAt: null },
           select: {
@@ -278,6 +294,25 @@ export async function saveEvent(input: EventInput): Promise<AdminResult<{ eventI
 
         if (!before) {
           return { ok: false as const, code: 'NOT_FOUND' as const, message: 'Evento não encontrado.' };
+        }
+
+        /**
+         * Criar atividade fora do período já era recusado; mudar o período não conferia as que
+         * existem, e o evento podia começar depois de toda a sua programação (ADR-605).
+         */
+        const activities = await tx.activity.findMany({
+          where: { eventId: before.id, deletedAt: null, status: { not: 'CANCELED' } },
+          orderBy: { startsAt: 'asc' },
+          select: { title: true, startsAt: true, endsAt: true },
+        });
+        const left = activitiesLeftOutside(activities, before, input);
+
+        if (left.length > 0) {
+          return {
+            ok: false as const,
+            code: 'INVALID_INPUT' as const,
+            message: periodConflictMessage(left.map((activity) => activity.title)),
+          };
         }
 
         /**
@@ -406,6 +441,19 @@ export async function saveEvent(input: EventInput): Promise<AdminResult<{ eventI
   }
 }
 
+/**
+ * O que conta em cada evento (FASE 172 · ADR-604): a inscrição é a do EVENTO (`activityId` nulo) e
+ * ocupa lugar. Sem o recorte, cada atividade escolhida e cada cancelamento somavam mais um.
+ */
+const EVENT_COUNT_SELECT = {
+  activities: { where: { deletedAt: null } },
+  tracks: true,
+  rooms: true,
+  registrations: {
+    where: { activityId: null, deletedAt: null, status: { in: [...SEAT_HOLDING_STATUSES] } },
+  },
+};
+
 export interface AdminEventRow {
   id: string;
   slug: string;
@@ -441,7 +489,7 @@ export async function listAdminEvents(
         endsAt: true,
         capacity: true,
         confirmedCount: true,
-        _count: { select: { activities: true, tracks: true, rooms: true, registrations: true } },
+        _count: { select: EVENT_COUNT_SELECT },
       },
     });
 
@@ -460,11 +508,16 @@ export async function listAdminEvents(
     activityCount: row._count.activities,
     trackCount: row._count.tracks,
     roomCount: row._count.rooms,
-    registrationCount: row._count.registrations,
+    registrationCount: eventRegistrationTotal({
+      confirmedCount: row.confirmedCount,
+      seatRows: row._count.registrations,
+    }),
   }));
 }
 
 export interface AdminEventDetail extends AdminEventRow {
+  /** Atividades vivas fora do período do evento (dado anterior à F172). */
+  activitiesOutsidePeriod: number;
   subtitle: string | null;
   summary: string | null;
   description: string | null;
@@ -688,7 +741,7 @@ export async function getAdminEvent(
             _count: { select: { submissions: true } },
           },
         },
-        _count: { select: { activities: true, tracks: true, rooms: true, registrations: true } },
+        _count: { select: EVENT_COUNT_SELECT },
       },
     });
 
@@ -771,7 +824,13 @@ export async function getAdminEvent(
     activityCount: event._count.activities,
     trackCount: event._count.tracks,
     roomCount: event._count.rooms,
-    registrationCount: event._count.registrations,
+    registrationCount: eventRegistrationTotal({
+      confirmedCount: event.confirmedCount,
+      seatRows: event._count.registrations,
+    }),
+    activitiesOutsidePeriod: event.activities.filter(
+      (activity) => activity.status !== 'CANCELED' && !fitsPeriod(activity, event),
+    ).length,
     rooms: event.rooms,
     activities: event.activities.map((activity) => ({
       id: activity.id,
@@ -1144,6 +1203,7 @@ export async function saveActivity(input: ActivityInput): Promise<
     }
 
     const saved = await withTenant(input.tenantId, async (tx) => {
+      await lockEventPeriod(tx, input.eventId);
       const event = await tx.event.findFirst({
         where: { id: input.eventId, deletedAt: null },
         select: { id: true, startsAt: true, endsAt: true },
@@ -1158,7 +1218,7 @@ export async function saveActivity(input: ActivityInput): Promise<
        * para depois do encerramento apareceria na agenda pública em um dia em que
        * não há evento — e o participante não teria como saber qual está certo.
        */
-      if (input.startsAt.getTime() < event.startsAt.getTime() || input.endsAt.getTime() > event.endsAt.getTime()) {
+      if (!fitsPeriod(input, event)) {
         return {
           ok: false as const,
           code: 'INVALID_INPUT' as const,
