@@ -371,6 +371,24 @@ describe('cópia de patrocinador (E11)', () => {
     if (!again.ok) expect(again.message).toContain('já está cadastrado');
   });
 
+  it('com a origem e a cópia de mesmo nome, o candidato é a ORIGEM — qualquer que seja a ordem física', async () => {
+    /**
+     * FASE 174 — o E2E noturno escolheu a origem e a lista oferecia o id da CÓPIA: a
+     * consulta ordenava só por nome, e o desempate ficava com a ordem física das linhas.
+     * Um UPDATE na origem grava uma versão nova da linha DEPOIS da cópia, que é
+     * exatamente o embaralhamento que o CI encontrou.
+     */
+    await withTenant(tenantId, (tx) =>
+      tx.sponsor.update({ where: { id: sourceSponsorId }, data: { description: `tocada ${RUN}` } }),
+    );
+
+    const candidates = await listSponsorCandidates(tenantId, secondEventId);
+    const candidate = candidates.find((entry) => entry.name === 'Instituto de Tecnologia Aberta');
+
+    expect(candidate?.sponsorId).toBe(sourceSponsorId);
+    expect(candidate?.alreadyInEvent).toBe(true);
+  });
+
   it('avisa quando a cota de origem não existe no destino', async () => {
     /**
      * A cota de Bronze existe no SEGUNDO evento (origem) e não no primeiro

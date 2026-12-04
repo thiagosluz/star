@@ -17,7 +17,7 @@ gamificação (XP, cartas, missões) e certificação com validação pública p
 
 ```text
 Fases concluídas ........ 1 a 17, 21 a 25, **29 a 174** (**F56 a F174 entregues**)
-Testes ................. **5567/5567** aprovados/total (Vitest: unit + integração, 380 arquivos) + **616/617** (Playwright E2E) + 1 skip
+Testes ................. **5568/5568** aprovados/total (Vitest: unit + integração, 380 arquivos) + **616/617** (Playwright E2E) + 1 skip
 ADRs ................... 613 (numeração GLOBAL e sequencial — a próxima é ADR-614)
 Permissões ............. 66 (11 papéis, 4 escopos)
 Tabelas de tenant ...... 69 sob RLS + FORCE (+ as partições mensais de audit_logs)
@@ -113,7 +113,7 @@ registro completo do que foi condensado segue no `docs/fase-NN-*.md` e no `READM
 ```bash
 npm run lint          # esperado: 0 erros, 0 warnings
 npm run typecheck     # esperado: 0 erros
-npm test              # esperado: 5567/5567 (380 arquivos). A suíte INTEIRA, toda fase:
+npm test              # esperado: 5568/5568 (380 arquivos). A suíte INTEIRA, toda fase:
                       # reporte aprovados/TOTAL — recorte por arquivo não é evidência (F168)
 npm run build         # esperado: "Compiled successfully" e a rota nova listada
 npm run db:verify     # esperado: "Contrato íntegro." (inclui: nenhuma tabela de plataforma
@@ -735,7 +735,7 @@ tests/{unit,integration,e2e}
 | 171 | **Desempenho sob acesso simultâneo** — `npm run perf`; vários processos do web com pool dividido e métricas somadas (`ADR-599`); leituras da página na mesma transação (`readTenant`, só leitura, `ADR-600`); formatador de data reaproveitado (`ADR-601`); SSE com uma amostra para todas as telas (`ADR-602`); tamanhos menores de imagem pelo nome do objeto (`ADR-603`). Vitest **5487/5487** (374 arquivos); E2E **602 + 1 skip**; **35 dívidas abertas**. ADR-599 … 603 | ✅ |
 | 172 | **Painel do evento e navegação** — um só número de inscrições (`ADR-604`); período que deixaria atividades de fora é recusado, com trava `FOR NO KEY UPDATE` (`ADR-605`); pendências primeiro e grupos pelo momento do evento (`ADR-606`); menu organizador × participante, só apresentação, cookie `ef_modo` com consentimento (`ADR-607`). Vitest **5516/5516** (376 arquivos); E2E **612 + 1 skip**; **35 dívidas abertas**. ADR-604 … 607 | ✅ |
 | 173 | **Linguagem, contraste do tema e aviso de cookies** — ~200 textos concordam com o número (`concordarPt`) e papel/plano saem pelo nome, com catraca contra "(s)" novo (`ADR-608`); rótulo do botão e do topo medido ao desenhar e texto × fundo ilegível recusado ao salvar, com a razão (`ADR-609`); aviso de cookies numa faixa no topo, no fluxo, sem nome técnico e sem cobrir nada (`ADR-610`). Vitest **5540** (377 arquivos); E2E **616 + 1 skip**; **35 dívidas abertas**. ADR-608 … 610 | ✅ |
-| 174 | **Antes do piloto: storage, worker e índices** — `storage:reconcile` só apaga objeto de dono conhecido sem referência e relata o desconhecido, com catraca dos gravadores (`ADR-611`); worker empacotado por esbuild, imagem 1,58 GB → 303 MB (`ADR-612`); `npm run db:indexes` e 3 índices redundantes removidos por migração (`ADR-613`); limpezas de contas e storage simuladas, à espera de confirmação. Vitest **5567/5567** (380 arquivos); E2E **616 + 1 skip**; **35 dívidas abertas**. ADR-611 … 613 | ✅ |
+| 174 | **Antes do piloto: storage, worker e índices** — `storage:reconcile` só apaga objeto de dono conhecido sem referência e relata o desconhecido, com catraca dos gravadores (`ADR-611`); worker empacotado por esbuild, imagem 1,58 GB → 303 MB (`ADR-612`); `npm run db:indexes` e 3 índices redundantes removidos por migração (`ADR-613`); limpezas de contas (9.930) e storage executadas com confirmação; candidatos a cópia de patrocinador com desempate por idade (E2E noturno). Vitest **5568/5568** (380 arquivos); E2E **616 + 1 skip**; **35 dívidas abertas**. ADR-611 … 613 | ✅ |
 > **Numeração de tema, não de ordem.** O número identifica o TEMA, e o humano o escolhe
 > pelo nome: por isso a F16, a F17, a F23, a F24 e a F25 vieram antes da F15, e a F21 foi
 > entregue depois de todas. A tabela segue a ordem cronológica.
