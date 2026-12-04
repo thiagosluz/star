@@ -33,6 +33,8 @@ import {
 import { getOrSetVersionedPublicCache } from '@/lib/cache/public-read-cache';
 import { listPublicDirectory } from '@/lib/platform/directory-service';
 import { searchPublicEvents } from '@/lib/platform/global-repository';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
+import { MediaImage } from '@/components/ui/media-image';
 
 export const metadata: Metadata = {
   title: 'Explorar Eventos e Instituições · Koveno',
@@ -56,12 +58,12 @@ interface EventosPageProps {
 const ROOT_DOMAIN = process.env.ROOT_DOMAIN ?? 'lvh.me';
 
 function formatEventDate(startsAt: Date, endsAt: Date): string {
-  const dateFormatter = new Intl.DateTimeFormat('pt-BR', {
+  const dateFormatter = dateTimeFormat('pt-BR', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
   });
-  const timeFormatter = new Intl.DateTimeFormat('pt-BR', {
+  const timeFormatter = dateTimeFormat('pt-BR', {
     hour: '2-digit',
     minute: '2-digit',
   });
@@ -403,10 +405,10 @@ export default async function PublicEventsDirectoryPage({ searchParams }: Evento
                       {/* Capa do Evento */}
                       <Link href={eventUrl} className="relative aspect-video w-full overflow-hidden bg-muted">
                         {event.coverImageUrl ? (
-                          /* eslint-disable-next-line @next/next/no-img-element */
-                          <img
+                          <MediaImage
                             src={event.coverImageUrl}
                             alt=""
+                            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                             className="size-full object-cover transition duration-300 group-hover:scale-105"
                           />
                         ) : (
@@ -592,10 +594,10 @@ export default async function PublicEventsDirectoryPage({ searchParams }: Evento
                       {/* Capa da Instituição */}
                       <div className="relative h-28 w-full overflow-hidden bg-muted">
                         {tenant.coverImageUrl ? (
-                          /* eslint-disable-next-line @next/next/no-img-element */
-                          <img
+                          <MediaImage
                             src={tenant.coverImageUrl}
                             alt=""
+                            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                             className="size-full object-cover transition duration-300 group-hover:scale-105"
                           />
                         ) : (

@@ -15,6 +15,12 @@ export async function register(): Promise<void> {
 
   const { reportLoggedErrors } = await import('@/lib/observability/error-sink');
   reportLoggedErrors('web');
+
+  const { startMetricsBridge } = await import('@/lib/observability/process-metrics');
+  startMetricsBridge();
+
+  const { warnAboutDatabaseCeiling } = await import('@/lib/platform/pool-check');
+  void warnAboutDatabaseCeiling();
 }
 
 /**

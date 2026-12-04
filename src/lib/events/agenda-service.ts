@@ -59,6 +59,7 @@
  *  virar código.)
  * ═══════════════════════════════════════════════════════════════════════════════
  */
+import { readTenant } from '@/lib/db/read-batch';
 import { withTenant } from '@/lib/db/tenant-client';
 import { errorMessage } from '@/lib/db/prisma-errors';
 import { isPubliclyVisible } from '@/domain/events/event-rules';
@@ -307,7 +308,7 @@ export async function getMyAgenda(input: {
   const eventId = input.eventId?.trim();
   if (!eventId) return null;
 
-  return withTenant(input.tenantId, async (tx) => {
+  return readTenant(input.tenantId, async (tx) => {
     const event = await tx.event.findFirst({
       where: { id: eventId, deletedAt: null },
       select: { id: true, slug: true, title: true, timezone: true, onlineUrl: true },

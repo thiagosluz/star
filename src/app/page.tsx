@@ -42,6 +42,7 @@ import {
   getEventCategoryLabel,
 } from '@/domain/events/event-category-rules';
 import { eventModalityLabel } from '@/domain/events/event-modality-rules';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 const HOME_JOURNEY_ICONS: Record<HomeJourneyIconKey, typeof CalendarDays> = {
   calendar: CalendarDays,
@@ -59,7 +60,7 @@ export const metadata: Metadata = {
 const ROOT_DOMAIN = process.env.ROOT_DOMAIN ?? 'lvh.me';
 
 function formatEventDate(startsAt: Date, endsAt: Date): string {
-  const dateFormatter = new Intl.DateTimeFormat('pt-BR', {
+  const dateFormatter = dateTimeFormat('pt-BR', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',

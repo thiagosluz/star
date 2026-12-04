@@ -33,6 +33,7 @@ import type {
 } from '@/lib/tenancy/tenant-public-page-view';
 import { Badge } from '@/components/ui/badge';
 import { buttonClasses } from '@/components/ui/button';
+import { MediaImage } from '@/components/ui/media-image';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -297,8 +298,7 @@ function CartaoDeEvento({
         {event.coverImageUrl ? (
           // A capa do evento é DECORAÇÃO aqui: o título vem logo abaixo, e um texto
           // alternativo repetido faria o leitor de tela ouvir o nome duas vezes.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={event.coverImageUrl} alt="" className="h-36 w-full object-cover" />
+          <MediaImage src={event.coverImageUrl} alt="" sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="h-36 w-full" />
         ) : (
           <div className="h-2 w-full bg-primary-soft" aria-hidden />
         )}
@@ -720,11 +720,11 @@ function CabecalhoDaInstituicao({ page }: { page: PublicTenantPageView }) {
          * cor é escolhida no olho). Aqui a capa é mostrada como ela é e a identidade
          * vem logo abaixo, sobre a superfície do sistema — legível nos dois modos.
          */
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <MediaImage
           src={page.coverImageUrl}
           alt=""
-          className="h-48 w-full object-cover sm:h-64"
+          priority
+          className="h-48 w-full sm:h-64"
           data-testid="tenant-page-cover"
         />
       ) : null}

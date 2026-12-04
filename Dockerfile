@@ -142,6 +142,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 # `prisma migrate deploy` dentro do container quando desejado.
 COPY --from=builder --chown=nextjs:nodejs /app/src/generated ./src/generated
 COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
+COPY --from=builder --chown=nextjs:nodejs /app/ops/web ./ops/web
+COPY --from=builder --chown=nextjs:nodejs /app/src/domain/platform/web-process-rules.ts ./src/domain/platform/web-process-rules.ts
 
 USER nextjs
 
@@ -150,7 +152,8 @@ EXPOSE 3000
 # O healthcheck é definido no docker-compose (que pode passar variáveis de
 # ambiente); aqui deixamos o container apenas pronto para receber tráfego.
 
-CMD ["node", "server.js"]
+# `WEB_PROCESSES` processos na mesma porta; com 1, é o `server.js` de sempre (FASE 171).
+CMD ["node", "--disable-warning=ExperimentalWarning", "ops/web/cluster.ts"]
 
 # ───────────────────────────────────────────────────────────────────────────────
 #  Estágio 4 — worker de background (BullMQ)

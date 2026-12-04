@@ -13,6 +13,7 @@
 import { cache } from 'react';
 
 import { adminPrisma } from '@/lib/db/admin-client';
+import { readTenant } from '@/lib/db/read-batch';
 import { withTenant } from '@/lib/db/tenant-client';
 import {
   PUBLIC_EVENT_CACHE_TTL_SECONDS,
@@ -580,7 +581,7 @@ async function loadEventDetail(
 ): Promise<PublicEventDetail | null> {
   const now = options.now ?? new Date();
 
-  const event = await withTenant(tenantId, (tx) =>
+  const event = await readTenant(tenantId, (tx) =>
     tx.event.findFirst({
       where,
       select: {
@@ -1212,7 +1213,7 @@ export async function getViewerEventRegistrationStatus(input: {
   eventId: string;
   userId: string;
 }): Promise<'CONFIRMED' | 'PENDING' | 'WAITLISTED' | 'ATTENDED' | null> {
-  const row = await withTenant(input.tenantId, (tx) =>
+  const row = await readTenant(input.tenantId, (tx) =>
     tx.registration.findFirst({
       where: {
         tenantId: input.tenantId,

@@ -35,6 +35,7 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import { instantToZonedWallTime, zonedWallTimeToInstant } from './scheduling-rules';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 // ───────────────────────────────────────────────────────────────────────────────
 //  Prioridade
@@ -391,7 +392,7 @@ export function daysLate(input: DemandSituationInput, now: Date, timeZone: strin
 export function dueDayLabel(dueAt: Date | null, timeZone: string): string | null {
   if (!dueAt) return null;
 
-  return new Intl.DateTimeFormat('pt-BR', {
+  return dateTimeFormat('pt-BR', {
     dateStyle: 'short',
     timeZone,
   }).format(dueAt);

@@ -23,6 +23,8 @@ import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { adminPrisma } from '../../src/lib/db/admin-client';
+import { deleteMediaAsset } from '../../src/lib/admin/media-asset-service';
+import { ownedKeys } from '../../src/domain/media/responsive-image-rules';
 import { withTenant } from '../../src/lib/db/tenant-client';
 import { confirmAssetUpload, requestAssetUpload } from '../../src/lib/admin/asset-service';
 import { listMediaLibrary, sumMediaBytes } from '../../src/lib/admin/media-asset-service';
@@ -190,7 +192,8 @@ describe('envio de imagem guarda WebP (FASE 46)', () => {
 
     expect(row).toBeDefined();
     expect(row?.mimeType).toBe('image/webp');
-    expect(row?.sizeBytes).toBe(confirmed.sizeBytes);
+    // O acervo guarda o que OCUPA (com os tamanhos menores, FASE 171), e não só a principal.
+    expect(row?.sizeBytes).toBeGreaterThanOrEqual(confirmed.sizeBytes);
     // O nome do arquivo é o que a pessoa escolheu; o TIPO é o que ficou guardado.
     expect(row?.fileName).toBe('acervo-f46.png');
 
@@ -231,7 +234,8 @@ describe('envio de imagem guarda WebP (FASE 46)', () => {
       }),
     );
 
-    expect(JSON.stringify(trail?.changes ?? {})).toContain('.webp');
+    // A trilha corta valores em 200 caracteres: o que identifica o objeto vem antes.
+    expect(JSON.stringify(trail?.changes ?? {})).toContain(confirmed.url.slice(0, 180));
   }, 60_000);
 
   it('arquivo que NÃO é imagem é recusado na CONFIRMAÇÃO — mesmo assinado como image/png', async () => {
@@ -282,6 +286,63 @@ describe('envio de imagem guarda WebP (FASE 46)', () => {
       ticket.objectKey.replace(/\.png$/, '.webp'),
     );
     expect(wouldBeWebp.exists).toBe(false);
+  }, 60_000);
+
+  it('a capa grande ganha tamanhos menores, que contam na quota e somem com ela (FASE 171)', async () => {
+    const { ticket, confirmed } = await uploadAsset({
+      target: 'GALLERY',
+      fileName: 'larga-f171.png',
+      body: await realPng(1500, 850),
+      declaredMime: 'image/png',
+    });
+    expect(confirmed.ok).toBe(true);
+    if (!confirmed.ok) return;
+
+    const keys = ownedKeys(confirmed.objectKey);
+    expect(confirmed.objectKey).toMatch(/@1500x850\.webp$/);
+    expect(keys).toHaveLength(3);
+
+    const objects = await Promise.all(keys.map((key) => inspectObject(ticket.bucket, key)));
+    expect(objects.every((object) => object.exists && object.contentType === 'image/webp')).toBe(true);
+    expect(objects[1]!.sizeBytes).toBeLessThan(objects[0]!.sizeBytes);
+
+    const row = await withTenant(tenantId, (tx) =>
+      tx.mediaAsset.findFirstOrThrow({ where: { tenantId, objectKey: confirmed.objectKey } }),
+    );
+    expect(row.sizeBytes).toBe(objects.reduce((sum, object) => sum + object.sizeBytes, 0));
+
+    // Reenviar o mesmo arquivo reaproveita o registro e não deixa variante solta.
+    const again = await uploadAsset({
+      target: 'GALLERY',
+      fileName: 'larga-de-novo.png',
+      body: await realPng(1500, 850),
+      declaredMime: 'image/png',
+    });
+    expect(again.confirmed.ok && again.confirmed.url).toBe(confirmed.url);
+    if (again.confirmed.ok) {
+      const leftovers = await Promise.all(
+        ownedKeys(again.confirmed.objectKey).map((key) => inspectObject(ticket.bucket, key)),
+      );
+      expect(leftovers.some((object) => object.exists)).toBe(false);
+    }
+
+    const removed = await deleteMediaAsset({ tenantId, actorId, assetId: row.id });
+    expect(removed.ok).toBe(true);
+    const after = await Promise.all(keys.map((key) => inspectObject(ticket.bucket, key)));
+    expect(after.some((object) => object.exists)).toBe(false);
+  }, 60_000);
+
+  it('logotipo enviado já em WebP continua no bucket depois da confirmação (FASE 171)', async () => {
+    const webp = await sharp(await realPng(300, 200)).webp().toBuffer();
+    const { ticket, confirmed } = await uploadAsset({
+      target: 'LOGO',
+      fileName: 'marca-f171.webp',
+      body: webp,
+      declaredMime: 'image/webp',
+    });
+    expect(confirmed.ok).toBe(true);
+    if (!confirmed.ok) return;
+    expect((await inspectObject(ticket.bucket, confirmed.objectKey)).exists).toBe(true);
   }, 60_000);
 
   it('a conversão é determinística: o mesmo arquivo devolve o mesmo objeto', async () => {

@@ -8,6 +8,8 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 
+import { baseKeyOfVariant } from '@/domain/media/responsive-image-rules';
+
 export const DEFAULT_ORPHAN_GRACE_HOURS = 24;
 
 export type StorageSourceKind =
@@ -74,6 +76,10 @@ export function reconcileStorageInventory(input: {
     bucketSet.add(id);
 
     if (dbSet.has(id)) continue;
+
+    // O tamanho menor pertence à imagem: enquanto ela estiver referenciada, não é órfão.
+    const baseKey = baseKeyOfVariant(obj.key);
+    if (baseKey && dbSet.has(compositeKey(obj.bucket, baseKey))) continue;
 
     const ageMs = nowMs - obj.lastModified.getTime();
     if (ageMs < graceMs) {

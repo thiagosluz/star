@@ -22,6 +22,7 @@
  */
 import { randomUUID } from 'node:crypto';
 
+import { readTenant } from '@/lib/db/read-batch';
 import { withTenant, type TxClient } from '@/lib/db/tenant-client';
 import { canDeleteActivity, defaultRequiresRegistration } from '@/domain/events/activity-rules';
 import {
@@ -836,7 +837,7 @@ export async function getAdminEvent(
   };
   };
 
-  return tx ? run(tx) : withTenant(tenantId, run);
+  return tx ? run(tx) : readTenant(tenantId, run);
 }
 
 // ───────────────────────────────────────────────────────────────────────────────
@@ -1766,7 +1767,7 @@ export interface AdminOverview {
 }
 
 export async function getAdminOverview(tenantId: string): Promise<AdminOverview> {
-  return withTenant(tenantId, async (tx) => {
+  return readTenant(tenantId, async (tx) => {
     const [
       events,
       publishedEvents,

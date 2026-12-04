@@ -6,6 +6,7 @@ import { eventModalityLabel } from '@/domain/events/event-modality-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import type { PublicEventSummary, PublicEventsPage } from '@/lib/events/event-repository';
 import { PageHeader } from '@/components/ui';
+import { MediaImage } from '@/components/ui/media-image';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -89,8 +90,7 @@ function PublicEventCard({
         className="group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card transition hover:border-primary/50"
       >
         {event.coverImageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={event.coverImageUrl} alt="" className="h-40 w-full object-cover" />
+          <MediaImage src={event.coverImageUrl} alt="" sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="h-40 w-full" />
         ) : (
           <div
             className="h-40 w-full"

@@ -34,7 +34,7 @@ import { cookies } from 'next/headers';
 import { auth } from '@/lib/auth/auth';
 import { pickActiveMembership } from '@/lib/auth/active-membership';
 import { adminPrisma } from '@/lib/db/admin-client';
-import { withTenant } from '@/lib/db/tenant-client';
+import { readTenant } from '@/lib/db/read-batch';
 import type { MembershipKind } from '@/domain/tenancy/membership-rules';
 import type { PlatformPrincipal, Principal, RoleAssignment } from '@/domain/rbac/authorization';
 
@@ -238,7 +238,7 @@ export async function loadPrincipal(
   tenantId: string,
   membershipStatus: Principal['membershipStatus'],
 ): Promise<Principal> {
-  const assignments = await withTenant(tenantId, async (tx) =>
+  const assignments = await readTenant(tenantId, async (tx) =>
     tx.roleAssignment.findMany({
       where: {
         userId,
@@ -272,6 +272,9 @@ export async function loadPrincipal(
     assignments: mapped,
   };
 }
+
+/** O mesmo principal, lido uma vez por renderização: três leitores da página do evento o pedem. */
+export const readPrincipal = cache(loadPrincipal);
 
 // ───────────────────────────────────────────────────────────────────────────────
 //  Principal de PLATAFORMA (FASE 9)

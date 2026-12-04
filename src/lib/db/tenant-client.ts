@@ -122,9 +122,8 @@ function createRuntimeClient(): PrismaClient {
 const basePrisma: PrismaClient =
   globalForRuntime.__eventflowRuntimePrisma ?? createRuntimeClient();
 
-if (process.env.NODE_ENV !== 'production') {
-  globalForRuntime.__eventflowRuntimePrisma = basePrisma;
-}
+// Também em produção: o Next duplica módulos entre bundles, e cada cópia abriria outro pool.
+globalForRuntime.__eventflowRuntimePrisma = basePrisma;
 
 // ───────────────────────────────────────────────────────────────────────────────
 //  Propagação do contexto

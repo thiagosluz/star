@@ -18,7 +18,7 @@
  *  O argumento continua verdadeiro — o que mudou é o custo do outro lado. Com N telas
  *  abertas no mesmo evento (palco, balcão, coordenação), o polling é N×12 requisições
  *  por minuto, cada uma refazendo a consulta de elegibilidade; a conexão aberta é UMA
- *  por tela e a consulta passa a ser do servidor, que pode até compartilhá-la.
+ *  por tela e a consulta passa a ser do servidor, que a compartilha entre as telas (FASE 171).
  *
  *  Como a decisão da FASE 16 está documentada e um cliente antigo pode existir, a
  *  rota NEGOCIA: quem manda `Accept: text/event-stream` recebe o fluxo; qualquer
@@ -53,7 +53,7 @@ import { RAFFLE_SCOPES, type RaffleScope } from '@/domain/raffles/raffle-rules';
 import { getLiveEligibility, type LiveEligibility } from '@/lib/raffles/raffle-read-service';
 import { tenantApiError } from '@/lib/api/tenant-api-error';
 import { isUuid } from '@/domain/validation/id-rules';
-import { logger } from '@/lib/observability/logger';
+import { liveStreamResponse } from '@/lib/realtime/live-channel';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -66,8 +66,6 @@ export const runtime = 'nodejs';
  * por evento enquanto houver tela aberta — contra 5 s × N telas do polling.
  */
 const SAMPLE_INTERVAL_MS = 3_000;
-/** Comentário periódico para proxy que fecha conexão ociosa. */
-const HEARTBEAT_INTERVAL_MS = 20_000;
 
 function badRequest(message: string): NextResponse {
   return tenantApiError(400, 'INVALID_INPUT', message);
@@ -211,115 +209,47 @@ export async function GET(
     return NextResponse.json(livePayload(result), { headers: { 'cache-control': 'no-store' } });
   }
 
-  const encoder = new TextEncoder();
-  let sampleTimer: ReturnType<typeof setInterval> | null = null;
-  let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
+  /**
+   * A chave usa o TEXTO dos parâmetros: data inválida e infinito viram `null` em JSON e cairiam
+   * no canal de quem não filtrou nada, levando a falha deles para as telas certas.
+   */
+  const channelKey = `previa:${JSON.stringify([
+    tenant.id,
+    eventId,
+    scope,
+    activityId,
+    referenceDateParam,
+    url.searchParams.get('minAttendanceMinutes'),
+    config.allowPriorEventWinners,
+  ])}`;
 
-  const stream = new ReadableStream<Uint8Array>({
-    async start(controller) {
-      let closed = false;
-      let lastSignature = '';
+  return liveStreamResponse(request, channelKey, async () => {
+    /**
+     * A guarda da abertura não vê a suspensão que acontece DURANTE a transmissão:
+     * sem reconferir, um telão aberto ontem seguiria lendo a instituição suspensa.
+     */
+    const current = await resolveOperationalTenant(tenantSlug);
 
-      const send = (chunk: string) => {
-        if (closed) return;
-
-        try {
-          controller.enqueue(encoder.encode(chunk));
-        } catch {
-          // Cliente desconectou entre o `enqueue` anterior e este: encerra em silêncio.
-          closed = true;
-        }
+    if (!current.ok) {
+      return {
+        live: null,
+        error: { code: current.code, message: current.message },
+        nextInMs: null,
+        end: true,
       };
+    }
 
-      const close = () => {
-        if (closed) return;
-        closed = true;
+    const result = await getLiveEligibility({ tenantId: tenant.id, eventId, config });
 
-        if (sampleTimer) clearInterval(sampleTimer);
-        if (heartbeatTimer) clearInterval(heartbeatTimer);
-
-        try {
-          controller.close();
-        } catch {
-          // Já fechado pelo próprio runtime.
-        }
+    if (!result.ok) {
+      return {
+        live: null,
+        error: { code: result.code, message: result.message },
+        nextInMs: SAMPLE_INTERVAL_MS,
       };
+    }
 
-      /**
-       * A cada amostra, o resultado vai para o cliente SÓ quando muda. O organizador
-       * não precisa receber o mesmo número 20 vezes por minuto, e a ausência de
-       * eventos é justamente o que diz "nada mudou desde a última vez".
-       */
-      const sample = async () => {
-        if (closed) return;
-
-        try {
-          /**
-           * A guarda da abertura não vê a suspensão que acontece DURANTE a transmissão:
-           * sem reconferir, um telão aberto ontem seguiria lendo a instituição suspensa.
-           */
-          const current = await resolveOperationalTenant(tenantSlug);
-
-          if (closed) return;
-
-          if (!current.ok) {
-            send(`event: error\ndata: ${JSON.stringify({ code: current.code, message: current.message })}\n\n`);
-            close();
-            return;
-          }
-
-          const result = await getLiveEligibility({ tenantId: tenant.id, eventId, config });
-
-          if (closed) return;
-
-          if (!result.ok) {
-            send(`event: error\ndata: ${JSON.stringify({ code: result.code, message: result.message })}\n\n`);
-            return;
-          }
-
-          const payload = livePayload(result);
-          const signature = signatureOf(payload);
-
-          if (signature === lastSignature) return;
-
-          lastSignature = signature;
-          send(`event: live\ndata: ${JSON.stringify(payload)}\n\n`);
-        } catch (error) {
-          logger.error(`[raffles] falha na prévia ao vivo: ${error instanceof Error ? error.message : error}`);
-          send(`event: error\ndata: ${JSON.stringify({ code: 'INTERNAL' })}\n\n`);
-        }
-      };
-
-      // Primeira amostra IMEDIATA: a tela não pode ficar em "contando…" por 3 s.
-      await sample();
-
-      // Suspensa já na primeira amostra: nada a agendar num canal fechado.
-      if (closed) return;
-
-      sampleTimer = setInterval(() => void sample(), SAMPLE_INTERVAL_MS);
-      heartbeatTimer = setInterval(() => send(': keep-alive\n\n'), HEARTBEAT_INTERVAL_MS);
-
-      /**
-       * O encerramento vem do PRÓPRIO runtime (`request.signal`): a tela fechou, a
-       * pessoa navegou, o proxy caiu. Sem isto, o intervalo continuaria consultando o
-       * banco para um cliente que não existe — o vazamento clássico de SSE.
-       */
-      request.signal.addEventListener('abort', close, { once: true });
-    },
-    cancel() {
-      if (sampleTimer) clearInterval(sampleTimer);
-      if (heartbeatTimer) clearInterval(heartbeatTimer);
-    },
-  });
-
-  return new Response(stream, {
-    headers: {
-      'content-type': 'text/event-stream; charset=utf-8',
-      // `no-transform` impede proxy de "melhorar" o fluxo bufferizando (e matando a
-      // sensação de tempo real); `x-accel-buffering` faz o mesmo no nginx.
-      'cache-control': 'no-store, no-transform',
-      connection: 'keep-alive',
-      'x-accel-buffering': 'no',
-    },
+    const payload = livePayload(result);
+    return { live: { signature: signatureOf(payload), payload }, nextInMs: SAMPLE_INTERVAL_MS };
   });
 }

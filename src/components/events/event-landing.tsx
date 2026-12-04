@@ -28,6 +28,7 @@ import {
   resolveEventHeroCta,
   type ViewerEventRegistrationStatus,
 } from '@/domain/events/journey-cta-rules';
+import { MediaImage } from '@/components/ui/media-image';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -293,15 +294,21 @@ export function EventLanding({
             theme.heroStyle === 'gradient'
               ? 'ef-hero-gradient mt-4'
               : theme.heroStyle === 'image' && event.coverImageUrl
-                ? 'mt-4 bg-cover bg-center'
+                ? 'relative isolate mt-4 overflow-hidden'
                 : 'mt-4'
           }
-          style={
-            theme.heroStyle === 'image' && event.coverImageUrl
-              ? { backgroundImage: `url(${event.coverImageUrl})` }
-              : undefined
-          }
         >
+          {/* Como imagem, e não como fundo em CSS: o navegador descobre a capa antes do estilo e
+              escolhe o tamanho da tela. */}
+          {theme.heroStyle === 'image' && event.coverImageUrl ? (
+            <MediaImage
+              src={event.coverImageUrl}
+              alt=""
+              priority
+              className="absolute inset-0 -z-10 size-full"
+              data-testid="event-hero-cover"
+            />
+          ) : null}
           <div className="px-6 py-[calc(3.5rem*var(--ef-spacing-scale,1))]">
             <div className="mx-auto w-full max-w-5xl space-y-4">
               <div className="flex flex-wrap items-center gap-2">

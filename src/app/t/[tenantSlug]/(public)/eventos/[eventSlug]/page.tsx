@@ -6,7 +6,7 @@ import { buildEventMetadata } from '@/domain/events/landing-page';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { listPublicRaffleResults } from '@/lib/raffles/raffle-public-view-service';
 import { listPublicCalls } from '@/lib/proposals/call-service';
-import { getAuthenticatedUser, loadPrincipal } from '@/lib/auth/session';
+import { getAuthenticatedUser, readPrincipal } from '@/lib/auth/session';
 import { getMyAgenda } from '@/lib/events/agenda-service';
 import { buildEventAgendaView } from '@/lib/events/agenda-view';
 import { EventLanding, type EventTab } from '@/components/events/event-landing';
@@ -43,7 +43,7 @@ async function canOperateCheckIn(input: {
   tenantId: string;
   eventId: string;
 }): Promise<boolean> {
-  const principal = await loadPrincipal(input.userId, input.tenantId, 'ACTIVE');
+  const principal = await readPrincipal(input.userId, input.tenantId, 'ACTIVE');
 
   return (
     can(principal, PERMISSIONS.REGISTRATION_CHECKIN, { scope: 'TENANT' }) ||

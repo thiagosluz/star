@@ -21,6 +21,7 @@ import {
 } from '@/app/actions/demand-actions';
 import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 export const metadata = { title: 'Demanda' };
 export const dynamic = 'force-dynamic';
@@ -69,7 +70,7 @@ export default async function DemandDetailPage({
 
   const { detail } = result;
   const basePath = `/administracao/eventos/${eventId}/demandas`;
-  const formatter = new Intl.DateTimeFormat('pt-BR', {
+  const formatter = dateTimeFormat('pt-BR', {
     dateStyle: 'short',
     timeStyle: 'short',
     timeZone: detail.timeZone,

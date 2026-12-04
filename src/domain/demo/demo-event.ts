@@ -31,6 +31,7 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import type { EventModalityValue } from '@/domain/events/event-modality-rules';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 // ───────────────────────────────────────────────────────────────────────────────
 //  Tipos — espelham a FORMA que as telas reais mostram, sem importar o ORM
@@ -260,14 +261,14 @@ export const DEMO_EVENT = {
  * e a data não muda porque a máquina de quem renderiza está em outro lugar. É a
  * mesma razão pela qual o produto guarda `timezone` no evento.
  */
-const DATE_FORMATTER = new Intl.DateTimeFormat('pt-BR', {
+const DATE_FORMATTER = dateTimeFormat('pt-BR', {
   timeZone: DEMO_EVENT.timezone,
   day: '2-digit',
   month: 'long',
   year: 'numeric',
 });
 
-const TIME_FORMATTER = new Intl.DateTimeFormat('pt-BR', {
+const TIME_FORMATTER = dateTimeFormat('pt-BR', {
   timeZone: DEMO_EVENT.timezone,
   hour: '2-digit',
   minute: '2-digit',

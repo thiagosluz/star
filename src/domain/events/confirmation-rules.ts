@@ -35,6 +35,7 @@ import {
   zonedWallTimeToInstant,
 } from '@/domain/events/scheduling-rules';
 import type { RegistrationStatus } from '@/domain/events/registration-rules';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 // ───────────────────────────────────────────────────────────────────────────────
 //  Política de confirmação
@@ -552,7 +553,7 @@ export function canConfirmRegistration(input: CanConfirmInput): ConfirmationChec
 // ───────────────────────────────────────────────────────────────────────────────
 /** "até 25/09/2026, 23:59" — no fuso do evento, que é o que a pessoa lê. */
 export function confirmationDeadlineLabel(dueAt: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat('pt-BR', {
+  return dateTimeFormat('pt-BR', {
     dateStyle: 'short',
     timeStyle: 'short',
     timeZone,

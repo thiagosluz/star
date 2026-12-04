@@ -21,6 +21,7 @@ import { tenantPath } from '@/domain/tenancy/resolution';
 import { EventRegistrationForm } from '@/components/events/event-registration-form';
 import { EventRegistrationDataForm } from '@/components/events/event-registration-data-form';
 import { Section, ThemeScope } from '@/components/events/theme-scope';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Inscrição no evento' };
@@ -183,12 +184,12 @@ export default async function EventRegistrationPage({
                   <div>
                     <span className="ef-muted block text-xs">Período</span>
                     <span className="block" data-testid="event-registration-period">
-                      {new Intl.DateTimeFormat('pt-BR', {
+                      {dateTimeFormat('pt-BR', {
                         dateStyle: 'long',
                         timeZone: event.timezone,
                       }).format(event.startsAt)}
                       {' – '}
-                      {new Intl.DateTimeFormat('pt-BR', {
+                      {dateTimeFormat('pt-BR', {
                         dateStyle: 'long',
                         timeZone: event.timezone,
                       }).format(event.endsAt)}

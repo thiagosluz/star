@@ -9,6 +9,7 @@
  */
 import { cache } from 'react';
 
+import { readTenant } from '@/lib/db/read-batch';
 import { withTenant } from '@/lib/db/tenant-client';
 import { errorMessage } from '@/lib/db/prisma-errors';
 import {
@@ -57,7 +58,7 @@ export async function getXpProfile(
   userId: string,
 ): Promise<XpResult<{ profile: XpProfileView }>> {
   try {
-    const data = await withTenant(tenantId, async (tx) => {
+    const data = await readTenant(tenantId, async (tx) => {
       const profile = await tx.userXpProfile.findUnique({
         where: { tenantId_userId: { tenantId, userId } },
         select: {
@@ -132,7 +133,7 @@ export async function getXpProfile(
 export const readClaimableTasksCount = cache(
   async (tenantId: string, userId: string): Promise<number> => {
     try {
-      return await withTenant(tenantId, (tx) =>
+      return await readTenant(tenantId, (tx) =>
         tx.userTaskProgress.count({
           where: { tenantId, userId, status: 'COMPLETED' },
         }),

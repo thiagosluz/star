@@ -3,6 +3,7 @@ import { ArrowRight, ExternalLink, MapPin } from 'lucide-react';
 import { Section, SectionHeading } from '@/components/events/theme-scope';
 import { BLOCK_LABELS } from '@/domain/events/landing-page';
 import type { PublicEventDetail } from '@/lib/events/event-repository';
+import { MediaImage } from '@/components/ui/media-image';
 
 export function readBlockString(content: unknown, key: string): string | null {
   if (typeof content !== 'object' || content === null) return null;
@@ -76,8 +77,12 @@ export function GalleryBlock({ content }: { content: unknown }) {
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {images.map((image) => (
           <li key={image.url} className="overflow-hidden" style={{ borderRadius: 'var(--ef-radius)' }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={image.url} alt={image.caption ?? ''} className="h-40 w-full object-cover" loading="lazy" />
+            <MediaImage
+              src={image.url}
+              alt={image.caption ?? ''}
+              sizes="(min-width: 640px) 33vw, 50vw"
+              className="h-40 w-full"
+            />
           </li>
         ))}
       </ul>

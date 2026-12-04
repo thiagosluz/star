@@ -10,6 +10,7 @@ import { deleteDraftSubmissionAction } from '@/app/actions/review-actions';
 import { DeleteDraftButton } from '@/components/review/delete-draft-button';
 import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 export const metadata = { title: 'Minhas submissões' };
 export const dynamic = 'force-dynamic';
@@ -219,7 +220,7 @@ export default async function MySubmissionsPage({
                   {call.closesAt ? (
                     <p className="text-xs text-muted-foreground">
                       Prazo até{' '}
-                      {new Intl.DateTimeFormat('pt-BR', {
+                      {dateTimeFormat('pt-BR', {
                         dateStyle: 'short',
                         timeStyle: 'short',
                       }).format(call.closesAt)}
@@ -283,7 +284,7 @@ export default async function MySubmissionsPage({
                       {call.closesAt ? (
                         <p className="text-xs text-muted-foreground">
                           Prazo até{' '}
-                          {new Intl.DateTimeFormat('pt-BR', {
+                          {dateTimeFormat('pt-BR', {
                             dateStyle: 'short',
                             timeStyle: 'short',
                           }).format(call.closesAt)}

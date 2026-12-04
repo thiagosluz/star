@@ -61,6 +61,7 @@
     "backup:list": "node ops/backup/host.mjs list",
     "backup:restore": "node ops/backup/host.mjs restore",
     "backup:verify": "node ops/backup/host.mjs verify",
+    "perf": "node ops/perf/bench.mjs",
     "e2e:clean": "tsx prisma/scripts/limpar-e2e.ts"
   },
   "dependencies": {

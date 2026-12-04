@@ -16,6 +16,7 @@ import { AcceptPromotionButton } from '@/components/events/accept-promotion-butt
 import { EraseFormResponsesButton } from '@/components/events/erase-form-responses-button';
 import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 export const metadata = { title: 'Minhas inscrições' };
 export const dynamic = 'force-dynamic';
@@ -245,7 +246,7 @@ export default async function MyRegistrationsPage({
                 ) : (
                   <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <CalendarDays className="size-3.5" aria-hidden />
-                    {new Intl.DateTimeFormat('pt-BR', {
+                    {dateTimeFormat('pt-BR', {
                       day: '2-digit',
                       month: 'short',
                       hour: '2-digit',
@@ -253,7 +254,7 @@ export default async function MyRegistrationsPage({
                     }).format(registration.activityStartsAt)}
                     <span className="ml-2 opacity-70">
                       · inscrito em{' '}
-                      {new Intl.DateTimeFormat('pt-BR', {
+                      {dateTimeFormat('pt-BR', {
                         day: '2-digit',
                         month: '2-digit',
                         year: 'numeric',
@@ -316,7 +317,7 @@ export default async function MyRegistrationsPage({
                       <p className="font-medium text-secondary-strong">
                         Vaga confirmada pela organização
                         {registration.confirmation.confirmedAt
-                          ? ` em ${new Intl.DateTimeFormat('pt-BR', {
+                          ? ` em ${dateTimeFormat('pt-BR', {
                               day: '2-digit',
                               month: '2-digit',
                               year: 'numeric',

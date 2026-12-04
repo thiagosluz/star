@@ -18,6 +18,7 @@
  *  A extração foi MECÂNICA: o corpo das funções veio sem reescrita — inclusive os
  *  comentários que explicam as decisões de mascaramento.
  */
+import { readTenant } from '@/lib/db/read-batch';
 import { withTenant } from '@/lib/db/tenant-client';
 import { errorMessage } from '@/lib/db/prisma-errors';
 import { PUBLIC_EVENT_CACHE_TTL_SECONDS } from '@/domain/cache/public-cache-rules';
@@ -221,7 +222,7 @@ export async function listPublicRaffleResults(
       suffix: `raffles:${eventId}`,
       ttlSeconds: PUBLIC_EVENT_CACHE_TTL_SECONDS,
       loader: async () => {
-        const rows = await withTenant(tenantId, (tx) =>
+        const rows = await readTenant(tenantId, (tx) =>
           tx.raffle.findMany({
             where: {
               tenantId,

@@ -1,11 +1,12 @@
 import { withTenant } from '@/lib/db/tenant-client';
 import { collectUsages } from '@/lib/admin/media-asset-service';
 import { encodeAssetAsWebp } from '@/lib/storage/image-converter';
-import { deleteObject, getObjectBuffer, putObjectBuffer } from '@/lib/storage/s3-client';
+import { storeImage } from '@/lib/storage/stored-image';
+import { deleteObject, getObjectBuffer } from '@/lib/storage/s3-client';
+import { RESPONSIVE_TARGETS } from '@/domain/media/responsive-image-rules';
 import {
   STORED_IMAGE_MIME,
   WEBP_POLICY,
-  webpKeyFor,
   type ImageTarget,
 } from '@/domain/events/image-rules';
 
@@ -89,7 +90,16 @@ export async function reprocessMediaAssets(
         where: {
           tenantId,
           deletedAt: null,
-          mimeType: { not: STORED_IMAGE_MIME },
+          OR: [
+            { mimeType: { not: STORED_IMAGE_MIME } },
+            // WebP de antes da FASE 171: falta gerar os tamanhos menores.
+            {
+              target: { in: [...RESPONSIVE_TARGETS] },
+              // Só a chave que aceita a marca: a outra seria reprocessada para sempre.
+              objectKey: { startsWith: `tenants/${tenantId}/` },
+              NOT: { objectKey: { contains: '@' } },
+            },
+          ],
         },
         select: {
           id: true,
@@ -141,15 +151,19 @@ export async function reprocessMediaAssets(
           continue;
         }
 
-        const finalObjectKey = webpKeyFor(asset.objectKey);
-
-        const stored = await putObjectBuffer({
+        const stored = await storeImage({
           bucket: asset.bucket,
-          objectKey: finalObjectKey,
-          body: conversion.bytes,
-          contentType: STORED_IMAGE_MIME,
+          uploadedKey: asset.objectKey,
+          original,
+          target: asset.target,
+          // Já é WebP: comprimir de novo perderia qualidade sem ganhar nada.
+          encoded:
+            asset.mimeType === STORED_IMAGE_MIME && !conversion.resized
+              ? { ...conversion, bytes: original }
+              : conversion,
           metadata: { reprocessedFrom: asset.objectKey, originalMime: asset.mimeType },
         });
+        const finalObjectKey = stored.objectKey;
 
         await withTenant(tenantId, (tx) =>
           tx.mediaAsset.update({
@@ -158,22 +172,24 @@ export async function reprocessMediaAssets(
               objectKey: finalObjectKey,
               url: asset.url.replace(asset.objectKey, finalObjectKey),
               mimeType: STORED_IMAGE_MIME,
-              sizeBytes: stored.sizeBytes,
+              sizeBytes: stored.totalBytes,
               checksum: stored.checksum,
             },
           }),
         );
 
-        await deleteObject(asset.bucket, asset.objectKey).catch((error: unknown) => {
-          options.onProgress?.(
-            `! convertido, mas o original ${asset.objectKey} ficou no bucket: ${
-              error instanceof Error ? error.message : String(error)
-            }`,
-          );
-        });
+        if (finalObjectKey !== asset.objectKey) {
+          await deleteObject(asset.bucket, asset.objectKey).catch((error: unknown) => {
+            options.onProgress?.(
+              `! convertido, mas o original ${asset.objectKey} ficou no bucket: ${
+                error instanceof Error ? error.message : String(error)
+              }`,
+            );
+          });
+        }
 
         summary.converted += 1;
-        summary.bytesAfter += stored.sizeBytes;
+        summary.bytesAfter += stored.totalBytes;
 
         if (summary.converted % 25 === 0) {
           options.onProgress?.(`… ${summary.converted} convertidas`);

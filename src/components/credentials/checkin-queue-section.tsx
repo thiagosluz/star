@@ -10,16 +10,17 @@ import {
 } from '@/domain/events/checkin-console-rules';
 import { resolveCheckinInitialQueueLimit } from '@/domain/cache/public-cache-rules';
 import { Alert } from '@/components/ui';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 function formatTimeInEventZone(date: Date, timeZone: string): string {
   try {
-    return new Intl.DateTimeFormat('pt-BR', {
+    return dateTimeFormat('pt-BR', {
       hour: '2-digit',
       minute: '2-digit',
       timeZone,
     }).format(date);
   } catch {
-    return new Intl.DateTimeFormat('pt-BR', {
+    return dateTimeFormat('pt-BR', {
       hour: '2-digit',
       minute: '2-digit',
       timeZone: 'America/Sao_Paulo',

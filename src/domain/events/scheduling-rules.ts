@@ -27,6 +27,8 @@
  *  a hora de parede e o resultado é de poucas horas).
  * ═══════════════════════════════════════════════════════════════════════════════
  */
+import { dateTimeFormat } from '@/domain/shared/intl-format';
+
 
 /** Formato aceito: o que `<input type="datetime-local">` envia (segundos opcionais). */
 const WALL_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/;
@@ -51,7 +53,7 @@ export function isValidTimeZone(timeZone: string): boolean {
   if (!timeZone || timeZone.length > 64) return false;
 
   try {
-    new Intl.DateTimeFormat('en-US', { timeZone });
+    dateTimeFormat('en-US', { timeZone });
     return true;
   } catch {
     return false;
@@ -63,7 +65,7 @@ function zonedParts(
   instant: Date,
   timeZone: string,
 ): { year: number; month: number; day: number; hour: number; minute: number; second: number } {
-  const formatter = new Intl.DateTimeFormat('en-US', {
+  const formatter = dateTimeFormat('en-US', {
     timeZone,
     hourCycle: 'h23',
     year: 'numeric',
@@ -162,7 +164,7 @@ export function instantToZonedWallTime(instant: Date, timeZone: string): string 
 export function formatZonedDateTime(instant: Date, timeZone: string): string {
   const zone = isValidTimeZone(timeZone) ? timeZone : 'UTC';
 
-  return new Intl.DateTimeFormat('pt-BR', {
+  return dateTimeFormat('pt-BR', {
     dateStyle: 'short',
     timeStyle: 'short',
     timeZone: zone,

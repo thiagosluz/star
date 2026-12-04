@@ -44,6 +44,7 @@ import { withTenant } from '@/lib/db/tenant-client';
 import { errorMessage } from '@/lib/db/prisma-errors';
 import { isSha256Hex, verifyStoredObject } from '@/domain/review/submission-rules';
 import { encodeAssetAsWebp } from '@/lib/storage/image-converter';
+import { storeImage } from '@/lib/storage/stored-image';
 import { ensureStorageRoom } from '@/lib/storage/storage-quota';
 import { registerAsset } from '@/lib/admin/media-asset-service';
 import { publicObjectUrl } from '@/lib/admin/asset-service';
@@ -53,7 +54,6 @@ import {
   deleteObject,
   getObjectBuffer,
   inspectObject,
-  putObjectBuffer,
   sanitizeFileName,
   UPLOAD_URL_TTL_SECONDS,
 } from '@/lib/storage/s3-client';
@@ -63,7 +63,6 @@ import {
   parseImageMime as asImageMime,
   STORED_IMAGE_MIME,
   validateImageUpload,
-  webpKeyFor,
   type ImageMimeType,
 } from '@/domain/events/image-rules';
 import { logger } from '@/lib/observability/logger';
@@ -304,8 +303,9 @@ export async function confirmTenantPageAssetUpload(
       };
     }
 
+    const original = await getObjectBuffer(input.bucket, input.objectKey);
     const conversion = await encodeAssetAsWebp({
-      bytes: await getObjectBuffer(input.bucket, input.objectKey),
+      bytes: original,
       target: input.target,
       sourceMime: realMime,
     });
@@ -315,15 +315,15 @@ export async function confirmTenantPageAssetUpload(
       return { ok: false, code: 'INVALID_INPUT', message: conversion.message };
     }
 
-    const finalObjectKey = webpKeyFor(input.objectKey);
-
-    const written = await putObjectBuffer({
+    const written = await storeImage({
       bucket: input.bucket,
-      objectKey: finalObjectKey,
-      body: conversion.bytes,
-      contentType: STORED_IMAGE_MIME,
+      uploadedKey: input.objectKey,
+      original,
+      target: input.target,
+      encoded: conversion,
       metadata: { 'original-mime': realMime, 'original-size': String(stored.sizeBytes) },
     });
+    const finalObjectKey = written.objectKey;
 
     /**
      * O ORIGINAL É APAGADO (F46). É best-effort de propósito: manter os dois
@@ -331,11 +331,15 @@ export async function confirmTenantPageAssetUpload(
      * pode desfazer a confirmação — o pior caso é um objeto órfão, e o log diz isso
      * em vez de esconder.
      */
-    await deleteObject(input.bucket, input.objectKey).catch((error: unknown) => {
-      logger.error(`[f64] imagem original da página não removida (${input.objectKey}): ${
-          error instanceof Error ? error.message : 'falha desconhecida'
-        }`);
-    });
+    // Quem envia `.webp` já tem a chave final quando não há marca de medida: apagar o enviado
+    // apagaria a imagem recém-gravada.
+    if (finalObjectKey !== input.objectKey) {
+      await deleteObject(input.bucket, input.objectKey).catch((error: unknown) => {
+        logger.error(`[f64] imagem original da página não removida (${input.objectKey}): ${
+            error instanceof Error ? error.message : 'falha desconhecida'
+          }`);
+      });
+    }
 
     const url = publicObjectUrl(input.bucket, finalObjectKey);
 
@@ -355,7 +359,7 @@ export async function confirmTenantPageAssetUpload(
         url,
         fileName: input.fileName,
         mimeType: STORED_IMAGE_MIME,
-        sizeBytes: written.sizeBytes,
+        sizeBytes: written.totalBytes,
         checksum: written.checksum,
       }),
     );

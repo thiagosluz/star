@@ -11,6 +11,7 @@ import { formatDuration } from '@/domain/events/event-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { Section, ThemeScope } from '@/components/events/theme-scope';
 import { SpeakerAvatar, SpeakerSocialLinks } from '@/components/events/speaker-gallery';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -148,7 +149,7 @@ export default async function PublicSpeakerPage({
                         <CalendarDays className="size-3.5 shrink-0" aria-hidden />
                         <dt className="sr-only">Data</dt>
                         <dd>
-                          {new Intl.DateTimeFormat('pt-BR', {
+                          {dateTimeFormat('pt-BR', {
                             day: '2-digit',
                             month: 'long',
                             hour: '2-digit',

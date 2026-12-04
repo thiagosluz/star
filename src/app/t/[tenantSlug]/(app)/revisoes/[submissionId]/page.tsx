@@ -12,6 +12,7 @@ import { submitReviewAction } from '@/app/actions/review-actions';
 import { ReviewForm } from '@/components/review/review-form';
 import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 export const dynamic = 'force-dynamic';
 
@@ -167,7 +168,7 @@ export default async function ReviewSubmissionPage({
             {submission.event.title}
             {submission.track?.name ? ` · ${submission.track.name}` : ''}
             {assignment.dueAt
-              ? ` · prazo ${new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long' }).format(assignment.dueAt)}`
+              ? ` · prazo ${dateTimeFormat('pt-BR', { dateStyle: 'long' }).format(assignment.dueAt)}`
               : ''}
           </>
         }

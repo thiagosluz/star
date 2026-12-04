@@ -9,6 +9,7 @@ import { saveReviewerProfileAction } from '@/app/actions/review-actions';
 import { ReviewerProfileCard } from '@/components/review/reviewer-profile-card';
 import { EmptyState, PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 export const metadata = { title: 'Revisões' };
 export const dynamic = 'force-dynamic';
@@ -217,7 +218,7 @@ function TaskCard({
           <span className="font-semibold text-foreground/80">{task.eventTitle}</span>
           {task.trackName ? ` · Trilha: ${task.trackName}` : ''}
           {task.dueAt
-            ? ` · Prazo: ${new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' }).format(task.dueAt)}`
+            ? ` · Prazo: ${dateTimeFormat('pt-BR', { dateStyle: 'short' }).format(task.dueAt)}`
             : ''}
         </p>
 
