@@ -297,16 +297,19 @@ test.describe('central do participante', () => {
     await page.getByTestId(`inbox-mark-${message.id}`).click();
     await expect(page.getByTestId(`inbox-read-${message.id}`)).toBeVisible({ timeout: 20_000 });
 
-    const after = await e2eDb.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT set_config('app.tenant_id', ${tenantId}, true)`;
+    /** Desde a F177 o "lida" aparece ANTES da resposta (ADR-621): o banco é conferido até gravar. */
+    const lidaNoBanco = () =>
+      e2eDb.$transaction(async (tx) => {
+        await tx.$executeRaw`SELECT set_config('app.tenant_id', ${tenantId}, true)`;
 
-      return tx.participantMessage.findUniqueOrThrow({
-        where: { id: message.id },
-        select: { readAt: true },
+        const row = await tx.participantMessage.findUniqueOrThrow({
+          where: { id: message.id },
+          select: { readAt: true },
+        });
+        return row.readAt !== null;
       });
-    });
 
-    expect(after.readAt).not.toBeNull();
+    await expect.poll(lidaNoBanco, { timeout: 15_000 }).toBe(true);
   });
 
   test('o panorama mostra os números do período e a série por evento', async ({ page }) => {
