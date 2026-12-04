@@ -594,9 +594,15 @@ describe('duplo clique na fila de espera (FASE 159 · ADR-565)', () => {
    * FASE 175: a F159 provava esta regra procurando `throw new RegistrationError(\n 'DUPLICATE'`
    * no texto do serviço — e a busca quebrou só porque o Git entregou o arquivo com CRLF.
    * Aqui a corrida acontece: a mesma pessoa clica várias vezes ao mesmo tempo num evento
-   * lotado. Uma entra na fila; as outras recebem DUPLICATE, e nenhuma vira erro INTERNO.
+   * lotado. Nasce UMA linha na fila e nenhum clique vira erro INTERNO.
+   *
+   * Quantos cliques recebem "sucesso" depende do encontro das transações, e não é regra:
+   * quem colide na POSIÇÃO da fila relê e recebe a linha que a outra acabou de criar
+   * (idempotência da FASE 70); quem colide no índice da pessoa recebe DUPLICATE. Na
+   * máquina local saiu 1 sucesso; no CI, 4 — o teste que exigia exatamente 1 reprovou
+   * por isso. O que é regra: todo sucesso aponta para a MESMA inscrição.
    */
-  it('a mesma pessoa, vários cliques ao mesmo tempo no evento lotado: uma vaga na fila, o resto DUPLICATE', async () => {
+  it('a mesma pessoa, vários cliques ao mesmo tempo no evento lotado: uma linha na fila, nenhum erro interno', async () => {
     const lotadoId = randomUUID();
     const lotadoSlug = `evento-lotado-${RUN}`;
     await withTenant(tenantId, (tx) =>
@@ -631,8 +637,12 @@ describe('duplo clique na fila de espera (FASE 159 · ADR-565)', () => {
       Array.from({ length: 8 }, () => registerForEvent({ tenantId, eventSlug: lotadoSlug, userId, consentData: true })),
     );
 
-    expect(cliques.filter((r) => r.ok)).toHaveLength(1);
-    expect(cliques.filter((r) => !r.ok).map((r) => (r.ok ? null : r.code))).toEqual(Array(7).fill('DUPLICATE'));
+    const sucessos = cliques.filter((r) => r.ok);
+    const recusas = cliques.filter((r) => !r.ok).map((r) => (r.ok ? null : r.code));
+    expect(sucessos.length).toBeGreaterThanOrEqual(1);
+    expect(recusas).toEqual(Array(recusas.length).fill('DUPLICATE'));
+    expect(new Set(sucessos.map((r) => (r.ok ? r.registrationId : null))).size).toBe(1);
+    expect(sucessos.every((r) => r.ok && r.waitlisted)).toBe(true);
     const naFila = await withTenant(tenantId, (tx) =>
       tx.registration.count({ where: { eventId: lotadoId, userId, activityId: null, deletedAt: null } }),
     );
