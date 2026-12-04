@@ -98,6 +98,7 @@ entrar na lista.
 | `docker compose up --build` falhou e o web antigo continuou no ar | `next build` faz typecheck de `prisma/scripts`; o desestruturamento `[{ stats_reset }]` não aceita lista vazia | `banco?.stats_reset`; a falha foi lida na saída do build (armadilha da §4 do AGENTS) |
 | `npm run lint` com 202 erros | o ESLint lia o bundle gerado em `dist/` e os rascunhos em `.tmp-f174/` | `dist/**` nos ignorados; rascunhos apagados |
 | 137 índices sem leitura mesmo depois de `perf` + E2E completo | tabelas de teste pequenas: o planejador prefere varredura sequencial, e o índice não é lido mesmo quando a busca existe | nenhum índice removido por isso; a decisão fica para o relatório do piloto |
+| `e2e:clean -- --confirmar` falhou sem apagar nenhuma conta | ~10 mil contas num `DELETE` só, com a cascata, estouraram o `statement_timeout`; o comando cancelado desfez tudo | exclusão em lotes de 200 (`LOTE_DE_CONTAS`): 9.930 contas apagadas em 97 s |
 | `prisma migrate dev --create-only` aplicou a migração escrita à mão e criou uma vazia | o comando aplica as pendentes antes de comparar o schema | a vazia foi apagada; `migrate diff` confirmou schema = banco |
 
 ---
@@ -167,7 +168,7 @@ npx vitest run tests/unit/f174-storage-donos.test.ts tests/unit/f174-worker-e-in
 
 ## 8. Dívidas Técnicas e Pontos de Atenção
 
-- **Aguardam confirmação humana (apagam sem volta):** `npm run e2e:clean -- --confirmar` (9.930 contas) e `npm run storage:reconcile -- --confirmar` (17.888 objetos, 160 MB). A fase não executou nenhuma das duas.
+- **Limpezas executadas com a confirmação do humano (04/12):** 9.930 contas de teste apagadas; o storage perdeu 18.005 objetos órfãos às 10:04 por uma execução de `storage:reconcile -- --confirmar` **cuja origem não foi identificada** (o conjunto é exatamente o da regra: nada referenciado, de dono vivo ou desconhecido), e mais 135 pela execução da sessão. **Os buckets têm versionamento:** o espaço só é liberado quando as versões antigas expiram; até lá, tudo é recuperável.
 - **Trocar o arquivo de um rascunho deixa o anterior no bucket.** A reconciliação o recolhe depois da carência; apagar na troca seria mais limpo.
 - **Índices sem leitura:** 137 (12,51 MB) depois de `perf` + E2E. Com tabelas pequenas o PostgreSQL prefere varrer a tabela a usar o índice, então "sem leitura" aqui diz pouco sobre produção. Só saem com relatório de produção ou do piloto.
 - **Lixo fora do inventário** (2.996 objetos de prefixos de teste) fica até alguém decidir.
