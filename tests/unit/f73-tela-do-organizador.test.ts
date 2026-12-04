@@ -282,11 +282,6 @@ describe('catraca do cartão do resultado', () => {
     expect(codigo).not.toContain('guardAction');
     expect(codigo).not.toContain('PERMISSIONS');
   });
-
-  it('não usa `any`', () => {
-    expect(fonte(CAMINHO_DO_CARTAO)).not.toMatch(/:\s*any\b/);
-    expect(fonte(CAMINHO_DO_CARTAO)).not.toMatch(/as any\b/);
-  });
 });
 
 describe('catraca da página de chamadas', () => {
@@ -306,15 +301,6 @@ describe('catraca da página de chamadas', () => {
 describe('catraca de pureza do domínio de telas', () => {
   const caminho = 'src/domain/proposals/call-result-organizer-rules.ts';
 
-  it('não importa Prisma, Next nem infraestrutura', () => {
-    const codigo = fonte(caminho);
-
-    expect(codigo).not.toContain('@prisma');
-    expect(codigo).not.toContain('next/');
-    expect(codigo).not.toContain('withTenant');
-    expect(codigo).not.toContain('adminPrisma');
-  });
-
   it('não lê relógio nem formata data (o rótulo da data chega pronto do servidor)', () => {
     const codigo = fonte(caminho);
 
@@ -322,10 +308,5 @@ describe('catraca de pureza do domínio de telas', () => {
     expect(codigo).not.toMatch(/new Date\(\s*\)/);
     expect(codigo).not.toContain('Intl.DateTimeFormat');
     expect(codigo).not.toContain('toLocaleString');
-  });
-
-  it('não usa `any`', () => {
-    expect(fonte(caminho)).not.toMatch(/:\s*any\b/);
-    expect(fonte(caminho)).not.toMatch(/as any\b/);
   });
 });

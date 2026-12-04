@@ -60,6 +60,20 @@ export default defineConfig(({ mode }) => ({
         },
       },
       {
+        // FASE 175: componentes RENDERIZADOS e usados como a pessoa usa (Testing
+        // Library + jsdom). É aqui que mora o teste de comportamento de tela — e não
+        // na leitura do texto do `.tsx`, que reprova em refatoração inofensiva e
+        // aprova componente quebrado.
+        extends: true,
+        test: {
+          name: 'componentes',
+          include: ['tests/componentes/**/*.test.tsx'],
+          environment: 'jsdom',
+          setupFiles: ['tests/componentes/setup.ts'],
+          fileParallelism: true,
+        },
+      },
+      {
         extends: true,
         test: {
           name: 'integration',

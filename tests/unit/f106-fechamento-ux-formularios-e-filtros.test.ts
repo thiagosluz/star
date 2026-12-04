@@ -1,5 +1,3 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { JSDOM } from 'jsdom';
@@ -20,15 +18,6 @@ vi.mock('next/navigation', () => ({
 describe('FASE 106 · Preservação de Formulários Acadêmicos, Paridade de Filtros e Acessibilidade', () => {
   describe('ADR-437 · Preservação de Estado e Guardião de Rascunho (ReviewForm, DecisionForm, CreateSubmissionForm)', () => {
     it('ReviewForm controla recommendation, feedbackToAuthor e confidentialComments com useUnsavedChanges', () => {
-      const source = readFileSync(
-        join(process.cwd(), 'src/components/review/review-form.tsx'),
-        'utf-8',
-      );
-      expect(source).toContain('useUnsavedChanges(isDirty && !state?.ok && !alreadySubmitted)');
-      expect(source).toContain('value={recommendation}');
-      expect(source).toContain('value={feedbackToAuthor}');
-      expect(source).toContain('value={confidentialComments}');
-
       const html = renderToStaticMarkup(
         createElement(ReviewForm, {
           tenantSlug: 'demo',
@@ -45,15 +34,6 @@ describe('FASE 106 · Preservação de Formulários Acadêmicos, Paridade de Fil
     });
 
     it('DecisionForm controla decision, notes e overrideQuorum com useUnsavedChanges', () => {
-      const source = readFileSync(
-        join(process.cwd(), 'src/components/review/decision-form.tsx'),
-        'utf-8',
-      );
-      expect(source).toContain('useUnsavedChanges(isDirty && !state?.ok)');
-      expect(source).toContain('value={decision}');
-      expect(source).toContain('value={notes}');
-      expect(source).toContain('checked={overrideQuorum}');
-
       const html = renderToStaticMarkup(
         createElement(DecisionForm, {
           tenantSlug: 'demo',
@@ -76,16 +56,6 @@ describe('FASE 106 · Preservação de Formulários Acadêmicos, Paridade de Fil
       expect(dom.querySelector('select[name="decision"]')).not.toBeNull();
       expect(dom.querySelector('textarea[name="notes"]')).not.toBeNull();
       expect(dom.querySelector('input[name="overrideQuorum"]')).not.toBeNull();
-    });
-
-    it('CreateSubmissionForm rastreia keywords e aplica useUnsavedChanges', () => {
-      const source = readFileSync(
-        join(process.cwd(), 'src/components/review/create-submission-form.tsx'),
-        'utf-8',
-      );
-      expect(source).toContain('useUnsavedChanges(isDirty && !state?.ok)');
-      expect(source).toContain('value={fields.keywords}');
-      expect(source).toContain('onValueChange={(keywords) => update({ keywords })}');
     });
   });
 
@@ -112,13 +82,6 @@ describe('FASE 106 · Preservação de Formulários Acadêmicos, Paridade de Fil
       const clearBtn = filledDom.querySelector('[data-testid="checkin-search-clear"]');
       expect(clearBtn).not.toBeNull();
       expect(clearBtn?.getAttribute('aria-label')).toBe('Limpar busca');
-
-      const source = readFileSync(
-        join(process.cwd(), 'src/components/credentials/checkin-filter-bar.tsx'),
-        'utf-8',
-      );
-      expect(source).toContain('Boolean(targetEl?.isContentEditable)');
-      expect(source).toContain('clearTimeout(debounceTimerRef.current)');
     });
 
     it('CheckinQueue renderiza link acionável "Limpar busca" quando lista está vazia e há busca ativa', () => {
@@ -160,37 +123,8 @@ describe('FASE 106 · Preservação de Formulários Acadêmicos, Paridade de Fil
       expect(clearBtn?.getAttribute('aria-label')).toBe('Limpar busca');
     });
 
-    it('nenhum arquivo em src/ chama window.confirm/alert/prompt e UnsavedChangesDialog está montado no RootLayout', () => {
-      const arquivos = (readdirSync(join(process.cwd(), 'src'), { recursive: true }) as string[])
-        .filter((f) => f.endsWith('.ts') || f.endsWith('.tsx'));
-
-      const violacoes: string[] = [];
-      for (const rel of arquivos) {
-        const conteudo = readFileSync(join(process.cwd(), 'src', rel), 'utf-8');
-        if (/\bwindow\.(confirm|alert|prompt)\s*\(/.test(conteudo)) {
-          violacoes.push(rel);
-        }
-      }
-      expect(violacoes).toEqual([]);
-
-      const hookSource = readFileSync(
-        join(process.cwd(), 'src/hooks/use-unsaved-changes.ts'),
-        'utf-8',
-      );
-      expect(hookSource).toContain('koveno:unsaved-leave-request');
-      expect(hookSource).toContain('koveno:navigation-cancel');
-
-      const dialogSource = readFileSync(
-        join(process.cwd(), 'src/components/ui/unsaved-changes-dialog.tsx'),
-        'utf-8',
-      );
-      expect(dialogSource).toContain('ConfirmDialog');
-      expect(dialogSource).toContain('testId="unsaved-changes-dialog"');
-      expect(dialogSource).toContain('tone="danger"');
-
-      const layoutSource = readFileSync(join(process.cwd(), 'src/app/layout.tsx'), 'utf-8');
-      expect(layoutSource).toContain('<UnsavedChangesDialog />');
-    });
+    // FASE 175: a varredura de window.confirm/alert/prompt mudou para
+    // tests/unit/catracas-de-codigo.test.ts; o diálogo montado é provado pelo E2E desta fase.
   });
 });
 

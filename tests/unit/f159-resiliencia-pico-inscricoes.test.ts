@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
@@ -44,16 +42,7 @@ describe('FASE 159 — Resiliência sob pico de abertura de inscrições (ADR-56
     expect(classifyUniqueConflict(prismaUniqueErr)).toBe('already-in-event');
   });
 
-  it('enqueueEventRegistration converte already-in-event em RegistrationError DUPLICATE (não INTERNAL)', () => {
-    const src = readFileSync(
-      join(process.cwd(), 'src/lib/events/registration-service.ts'),
-      'utf8',
-    );
-    const start = src.indexOf('async function enqueueEventRegistration');
-    const end = src.indexOf('export async function registerForEvent', start);
-    const fnBody = src.slice(start, end);
-
-    expect(fnBody).toContain("if (conflict === 'already-in-event')");
-    expect(fnBody).toContain("throw new RegistrationError(\n          'DUPLICATE'");
-  });
+  // FASE 175: a conversão de already-in-event em DUPLICATE era provada pela busca do
+  // `throw` no texto do serviço (que quebrou com CRLF). A corrida de verdade está em
+  // tests/integration/event-registration.test.ts ("duplo clique na fila de espera").
 });

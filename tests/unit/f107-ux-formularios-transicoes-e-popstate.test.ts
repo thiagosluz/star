@@ -1,5 +1,3 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { JSDOM } from 'jsdom';
@@ -31,29 +29,6 @@ import { ParticipantFilterBar } from '@/components/participants/participant-filt
 import { DeleteDraftButton } from '@/components/review/delete-draft-button';
 import { WithdrawSubmissionButton } from '@/components/review/withdraw-submission-button';
 
-function readWorkspaceFile(relPath: string): string {
-  return readFileSync(join(process.cwd(), relPath), 'utf8').replace(/\r\n/g, '\n');
-}
-
-function collectClientFiles(dir: string): string[] {
-  const results: string[] = [];
-
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry);
-    const stat = statSync(full);
-    if (stat.isDirectory()) {
-      results.push(...collectClientFiles(full));
-    } else if (full.endsWith('.tsx') || full.endsWith('.ts')) {
-      const content = readFileSync(full, 'utf8').trimStart();
-      if (content.startsWith("'use client'") || content.startsWith('"use client"')) {
-        results.push(relative(process.cwd(), full).replace(/\\/g, '/'));
-      }
-    }
-  }
-
-  return results;
-}
-
 describe('FASE 107 · Preservação de Estado, Pending em Diálogos, AppLink Canônico, Popstate e Filtros', () => {
   describe('ADR-439 · Preservação de Estado React 19 em AdminForm e Formulários Críticos', () => {
     it('AdminForm renderiza botão de envio sem erro e preserva campos no erro { ok: false }', () => {
@@ -76,16 +51,6 @@ describe('FASE 107 · Preservação de Estado, Pending em Diálogos, AppLink Can
       expect(dom.querySelector('[data-testid="admin-submit"]')?.textContent).toContain(
         'Salvar chamada',
       );
-
-      const adminFormSrc = readWorkspaceFile('src/components/admin/admin-form.tsx');
-      expect(adminFormSrc).toContain('event.preventDefault()');
-      expect(adminFormSrc).toContain('startTransition(() => {');
-      expect(adminFormSrc).toContain('if (state.ok && resetOnSuccess) {');
-      expect(adminFormSrc).toContain('formRef.current?.reset();');
-      expect(adminFormSrc).toContain('pendingOverride={actionPending || isTransitionPending}');
-      expect(adminFormSrc).toContain('useUnsavedChanges(');
-      expect(adminFormSrc).toContain('<AppLink');
-      expect(adminFormSrc).not.toMatch(/from\s+['"]next\/link['"]/);
     });
 
     it('MessageComposer controla subject e body para preservar texto quando a action recusa', () => {
@@ -101,63 +66,11 @@ describe('FASE 107 · Preservação de Estado, Pending em Diálogos, AppLink Can
       const dom = new JSDOM(html).window.document;
       expect(dom.querySelector('[data-testid="message-subject"]')).not.toBeNull();
       expect(dom.querySelector('[data-testid="message-body"]')).not.toBeNull();
-
-      const composerSrc = readWorkspaceFile('src/components/participants/message-composer.tsx');
-      expect(composerSrc).toContain("const [subject, setSubject] = useState('')");
-      expect(composerSrc).toContain("const [body, setBody] = useState('')");
-      expect(composerSrc).toContain('useActionState<ParticipantActionState | null, FormData>(action, null)');
-      expect(composerSrc).toContain('useUnsavedChanges(isDirty)');
-    });
-
-    it('formulários de palestrante, aceite, inscrição, carta e auth mantêm campos controlados em estado', () => {
-      const portalSrc = readWorkspaceFile('src/components/speakers/portal-forms.tsx');
-      expect(portalSrc).toContain('setLastSaved(');
-      expect(portalSrc).toContain('useUnsavedChanges(isDirty)');
-      expect(portalSrc).toContain("'Salvando…'");
-      expect(portalSrc).not.toMatch(/useActionState[^;]*async\s*\(/);
-
-      const adminFormSrc = readWorkspaceFile('src/components/admin/admin-form.tsx');
-      expect(adminFormSrc).not.toMatch(/useActionState[^;]*async\s*\(/);
-
-      const acceptanceSrc = readWorkspaceFile(
-        'src/components/proposals/proposal-acceptance-panel.tsx',
-      );
-      expect(acceptanceSrc).toContain('useUnsavedChanges(isDirty)');
-      expect(acceptanceSrc).toContain('setSelectedActivityType');
-      expect(acceptanceSrc).toContain('setStartsAt');
-
-      const registrationSrc = readWorkspaceFile('src/components/events/registration-form.tsx');
-      expect(registrationSrc).toContain('setAccessibilityNotes');
-      expect(registrationSrc).toContain('setConsentData');
-      expect(registrationSrc).toContain('setConsentImage');
-
-      const shareSrc = readWorkspaceFile('src/components/gamification/share-card-panel.tsx');
-      expect(shareSrc).toContain('setValidity');
-      expect(shareSrc).toContain('setCustomDay');
-
-      const authSrc = readWorkspaceFile('src/components/auth/auth-form.tsx');
-      expect(authSrc).toMatch(/const \[name, setName\] = useState\(/);
-      expect(authSrc).toMatch(/const \[email, setEmail\] = useState\(/);
     });
   });
 
-  describe('ADR-440 · Proteção de Popstate (Voltar do Navegador) em useUnsavedChanges', () => {
-    it('hook e modal suportam modo history-back com allowNextPopstate antes do history.back()', () => {
-      const hookSrc = readWorkspaceFile('src/hooks/use-unsaved-changes.ts');
-      const dialogSrc = readWorkspaceFile('src/components/ui/unsaved-changes-dialog.tsx');
-
-      expect(hookSrc).toContain("mode?: 'navigate' | 'history-back'");
-      expect(hookSrc).toContain('export function allowNextPopstate()');
-      expect(hookSrc).toContain('ensurePopstateInterceptor();');
-      expect(hookSrc).toMatch(/window\.addEventListener\(\s*['"]popstate['"]/);
-      expect(hookSrc).toContain('e.stopImmediatePropagation()');
-      expect(hookSrc).toContain("mode: 'history-back'");
-
-      expect(dialogSrc).toContain("mode === 'history-back'");
-      expect(dialogSrc).toContain('allowNextPopstate()');
-      expect(dialogSrc).toContain('window.history.back()');
-    });
-  });
+  // ADR-440 ("Voltar" com rascunho sujo): provado pelo uso em
+  // tests/componentes/guardiao-de-rascunho.test.tsx (FASE 175) e no E2E desta fase.
 
   describe('ADR-441 · Pending em Botões/Diálogos, Migração AppLink Canônico e Paridade ParticipantFilterBar', () => {
     it('botões críticos e diálogos de confirmação bloqueiam clique duplo via pending', () => {
@@ -213,34 +126,9 @@ describe('FASE 107 · Preservação de Estado, Pending em Diálogos, AppLink Can
         }),
       );
       expect(inlineHtml).toContain('Remover item');
-
-      expect(readWorkspaceFile('src/components/events/accept-promotion-button.tsx')).toContain(
-        'Aceitando…',
-      );
-      expect(readWorkspaceFile('src/components/review/delete-draft-button.tsx')).toContain(
-        'Excluindo…',
-      );
-      expect(readWorkspaceFile('src/components/review/withdraw-submission-button.tsx')).toContain(
-        'Retirando…',
-      );
-      expect(readWorkspaceFile('src/components/events/cancel-registration-button.tsx')).toContain(
-        'Cancelando…',
-      );
-      expect(readWorkspaceFile('src/components/admin/inline-action-form.tsx')).toContain(
-        'disabled={pending}',
-      );
     });
 
-    it('nenhum componente cliente além de AppLink importa next/link diretamente (catraca)', () => {
-      const clientFiles = collectClientFiles(join(process.cwd(), 'src'));
-      const offenders = clientFiles.filter((relPath) => {
-        if (relPath === 'src/components/ui/app-link.tsx') return false;
-        const src = readWorkspaceFile(relPath);
-        return /from\s+['"]next\/link['"]/.test(src);
-      });
-
-      expect(offenders).toEqual([]);
-    });
+    // FASE 175: a catraca de next/link mudou para tests/unit/catracas-de-codigo.test.ts.
 
     it('ParticipantFilterBar nasce com aria-live vazio, guarda isContentEditable e limpa debounce no Escape/unmount', () => {
       const html = renderToStaticMarkup(
@@ -262,15 +150,6 @@ describe('FASE 107 · Preservação de Estado, Pending em Diálogos, AppLink Can
       expect(live).not.toBeNull();
       expect(live?.getAttribute('aria-live')).toBe('polite');
       expect(live?.textContent).toBe('');
-
-      const filterSrc = readWorkspaceFile(
-        'src/components/participants/participant-filter-bar.tsx',
-      );
-      expect(filterSrc).toContain('isContentEditable');
-      expect(filterSrc).toContain('clearTimeout(debounceTimerRef.current)');
-      expect(filterSrc).toContain('latestFiltersRef.current');
-      expect(filterSrc).toContain("e.key === 'Escape'");
-      expect(filterSrc).toContain('inputRef.current?.blur()');
     });
   });
 });

@@ -57,6 +57,11 @@ import { createColumnAction } from '../../src/app/actions/demand-actions';
 import { claimSpeakerInviteAction } from '../../src/app/actions/speaker-actions';
 import { acceptSponsorInviteAction, scanSponsorQrAction } from '../../src/app/actions/sponsor-portal-actions';
 import { toggleFavoriteAction } from '../../src/app/actions/agenda-actions';
+import {
+  completeEventRegistrationDataAction,
+  registerForActivityAction,
+  registerForEventAction,
+} from '../../src/app/actions/registration-actions';
 import * as exportRoute from '../../src/app/api/t/[tenantSlug]/exportacoes/[exportId]/arquivo/route';
 import * as raffleLive from '../../src/app/api/events/[eventId]/raffle-live/route';
 
@@ -199,11 +204,19 @@ describe('matriz de portas', () => {
     expect(await getTenantContext(SLUG)).toBeNull();
   });
 
-  it('a inscrição pública recebe a recusa, e não uma volta pelo login', async () => {
-    const source = await import('node:fs').then((fs) =>
-      fs.readFileSync('src/app/actions/registration-actions.ts', 'utf8'),
-    );
-    expect(source.match(/context\.reason === 'TENANT_SUSPENDED'/g)).toHaveLength(3);
+  // FASE 175: antes, contava `context.reason === 'TENANT_SUSPENDED'` no texto do arquivo.
+  // Agora chama as três ações de inscrição e lê a resposta que a pessoa recebe.
+  it.each([
+    ['inscrição no evento', registerForEventAction],
+    ['inscrição na atividade', registerForActivityAction],
+    ['dados da inscrição', completeEventRegistrationDataAction],
+  ])('%s recebe a recusa da suspensão, e não uma volta pelo login', async (_porta, acao) => {
+    await setStatus('SUSPENDED');
+    const campos = { eventSlug: 'evento', activitySlug: 'atividade', consentData: 'on' };
+
+    const resposta = await acao(null, form(campos));
+
+    expect(resposta).toMatchObject({ ok: false, code: 'TENANT_SUSPENDED' });
   });
 });
 

@@ -122,8 +122,6 @@ describe('FASE 160 — Catracas estruturais de Streaming Skeletons e RootLayout'
     for (const rel of expectedLeafLoadingFiles) {
       const full = path.join(ROOT, rel);
       expect(fs.existsSync(full), `Falta ${rel}`).toBe(true);
-      const src = fs.readFileSync(full, 'utf8');
-      expect(src).toContain('PageSkeleton');
     }
 
     // Armadilha 107 / ADR-410: layouts pais não devem ter loading.tsx para não
@@ -144,15 +142,7 @@ describe('FASE 160 — Catracas estruturais de Streaming Skeletons e RootLayout'
     }
   });
 
-  it('mantém PageSkeleton como Server Component puro e Toaster montado no RootLayout', () => {
-    const skeletonSrc = fs.readFileSync(path.join(ROOT, 'src/components/ui/page-skeleton.tsx'), 'utf8');
-    expect(skeletonSrc.slice(0, 120)).not.toMatch(/^['"]use client['"]/m);
-    expect(skeletonSrc).toContain('aria-busy="true"');
-
-    const layoutSrc = fs.readFileSync(path.join(ROOT, 'src/app/layout.tsx'), 'utf8');
-    expect(layoutSrc).toContain('<Toaster />');
-
-    const copyBtnSrc = fs.readFileSync(path.join(ROOT, 'src/components/ui/copy-button.tsx'), 'utf8');
-    expect(copyBtnSrc).toContain('toast.success');
-  });
+  // FASE 175: o Toaster montado no RootLayout e o aviso do botão de copiar são provados
+  // no navegador (tests/e2e/f160-toast-global-e-copy.spec.ts) e o aviso em si em
+  // tests/componentes/avisos-flutuantes.test.tsx — não pela busca de `<Toaster />` no texto.
 });

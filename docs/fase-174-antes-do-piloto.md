@@ -172,7 +172,7 @@ npx vitest run tests/unit/f174-storage-donos.test.ts tests/unit/f174-worker-e-in
 
 ## 8. Dívidas Técnicas e Pontos de Atenção
 
-- **Limpezas executadas com a confirmação do humano (04/12):** 9.930 contas de teste apagadas; o storage perdeu 18.005 objetos órfãos às 10:04 por uma execução de `storage:reconcile -- --confirmar` **cuja origem não foi identificada** (o conjunto é exatamente o da regra: nada referenciado, de dono vivo ou desconhecido), e mais 135 pela execução da sessão. **Os buckets têm versionamento:** o espaço só é liberado quando as versões antigas expiram; até lá, tudo é recuperável.
+- **Limpezas executadas com a confirmação do humano (04/12):** 9.930 contas de teste apagadas; o storage perdeu 18.005 objetos órfãos às 10:04 pela execução de `npm run storage:reconcile -- --confirmar` feita pelo humano, no terminal dele (o conjunto é exatamente o da regra: nada referenciado, de dono vivo ou desconhecido; a origem foi confirmada na FASE 175), e mais 135 pela execução da sessão. **Os buckets têm versionamento:** o espaço só é liberado quando as versões antigas expiram; até lá, tudo é recuperável.
 - **Trocar o arquivo de um rascunho deixa o anterior no bucket.** A reconciliação o recolhe depois da carência; apagar na troca seria mais limpo.
 - **Índices sem leitura:** 137 (12,51 MB) depois de `perf` + E2E. Com tabelas pequenas o PostgreSQL prefere varrer a tabela a usar o índice, então "sem leitura" aqui diz pouco sobre produção. Só saem com relatório de produção ou do piloto.
 - **Lixo fora do inventário** (2.996 objetos de prefixos de teste) fica até alguém decidir.
