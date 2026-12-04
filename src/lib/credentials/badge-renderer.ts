@@ -50,6 +50,7 @@ import {
   pdfRgb,
   resolveCredentialCategory,
 } from '@/domain/events/credential-categories';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /** A4 retrato em pontos: 595 × 842. */
 const PAGE_WIDTH = 595;
@@ -346,7 +347,7 @@ export function renderBadgeSheetPdf(document: BadgeSheetDocument): Buffer {
   objects.push(
     `<< /Title (${escapePdfText(`Crachás · ${document.eventTitle}`)}) /Author (${escapePdfText(
       document.tenantName,
-    )}) /Subject (${escapePdfText(`${badges.length} crachá(s)`)}) /Creator (Koveno) /Producer (Koveno) /CreationDate (D:${issued}) /ModDate (D:${issued}) >>`,
+    )}) /Subject (${escapePdfText(concordarPt(`${badges.length} crachá(s)`))}) /Creator (Koveno) /Producer (Koveno) /CreationDate (D:${issued}) /ModDate (D:${issued}) >>`,
   );
 
   // O objeto de informação é o ÚLTIMO: a numeração calculada acima depende disso.
@@ -444,7 +445,7 @@ export function renderBadgeLabelSheetPdf(document: BadgeLabelSheetDocument): Buf
     `<< /Title (${escapePdfText(`Etiquetas · ${document.eventTitle}`)}) /Author (${escapePdfText(
       document.tenantName,
     )}) /Subject (${escapePdfText(
-      `${badges.length} crachá(s) · grade ${document.layout.columns}x${document.layout.rows} de ${document.layout.labelWidthMm}x${document.layout.labelHeightMm} mm`,
+      concordarPt(`${badges.length} crachá(s) · grade ${document.layout.columns}x${document.layout.rows} de ${document.layout.labelWidthMm}x${document.layout.labelHeightMm} mm`),
     )}) /Creator (Koveno) /Producer (Koveno) /CreationDate (D:${issued}) /ModDate (D:${issued}) >>`,
   );
 

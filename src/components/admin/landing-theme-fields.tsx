@@ -3,10 +3,13 @@
 import { useState } from 'react';
 
 import {
+  EVENT_THEME_PALETTE,
+  resolveEventThemeMode,
   THEME_COLOR_PRESETS,
   toColorPickerHex,
   type ThemeColorFieldKey,
 } from '@/domain/events/landing-page';
+import { checkThemeLegibility } from '@/domain/events/theme-contrast-rules';
 import { Input, Label, Select } from '@/components/ui';
 
 /**
@@ -73,6 +76,13 @@ export function LandingThemeFields({ theme }: { theme: ThemeValues }) {
   function set(name: keyof ThemeValues, value: string) {
     setValues((current) => ({ ...current, [name]: value }));
   }
+
+  /** O mesmo aviso que recusa ao salvar, enquanto a pessoa escolhe (FASE 173). */
+  const palette = EVENT_THEME_PALETTE[resolveEventThemeMode(values.colorMode === 'dark' ? 'dark' : 'light')];
+  const legibility = checkThemeLegibility({
+    text: values.textColor.trim() || palette.text,
+    background: values.backgroundColor.trim() || palette.background,
+  });
 
   return (
     <fieldset className="space-y-4 rounded-lg border border-border p-4">
@@ -161,6 +171,12 @@ export function LandingThemeFields({ theme }: { theme: ThemeValues }) {
           );
         })}
       </div>
+
+      {legibility ? (
+        <p role="status" className="text-xs text-warning-strong" data-testid="theme-legibility-warning">
+          {legibility.message}
+        </p>
+      ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <div className="space-y-1.5">

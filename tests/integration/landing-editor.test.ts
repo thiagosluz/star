@@ -189,7 +189,7 @@ describe('blocos', () => {
     const blocks = landing?.page?.blocks ?? [];
     expect(blocks[0]?.summary).toContain('caractere');
     // A linha em branco foi descartada na normalização: sobra UMA pergunta.
-    expect(blocks[1]?.summary).toBe('1 pergunta(s)');
+    expect(blocks[1]?.summary).toBe('1 pergunta');
   });
 
   it('RECUSA conteúdo inválido e não grava nada', async () => {
@@ -444,6 +444,26 @@ describe('publicação, tema e auditoria', () => {
 
     const publicEvent = await getPublicEvent(tenantId, EVENT_SLUG);
     expect(publicEvent?.theme.primaryColor).toBe('#1d4ed8');
+  });
+
+  it('RECUSA texto ilegível sobre o fundo, com a razão medida (F173 · ADR-609)', async () => {
+    const rejected = await savePageSettings({
+      tenantId,
+      eventId,
+      actorId,
+      title: 'Título',
+      isPublished: true,
+      theme: { primaryColor: '#1d4ed8', textColor: '#dddddd', backgroundColor: '#ffffff' },
+    });
+
+    expect(rejected.ok).toBe(false);
+    if (!rejected.ok) {
+      expect(rejected.code).toBe('INVALID_INPUT');
+      expect(rejected.message).toMatch(/contraste de 1,4:1, e o mínimo é 4,5:1/);
+    }
+
+    const publicEvent = await getPublicEvent(tenantId, EVENT_SLUG);
+    expect(publicEvent?.theme.textColor).not.toBe('#dddddd');
   });
 
   it('despublicar devolve o evento à composição padrão', async () => {

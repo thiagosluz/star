@@ -16,6 +16,7 @@ import {
 import type { SurveyAnalyticsReport } from '@/domain/surveys/survey-analytics-rules';
 import { NPS_ZONE_META, type NpsSegment } from '@/domain/surveys/survey-rules';
 import { Badge, Input } from '@/components/ui';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 type SegmentFilter = 'ALL' | NpsSegment;
 
@@ -182,7 +183,7 @@ export function SurveyAnalyticsPanel({
             {report.ratingDistribution.map((row) => (
               <div key={row.stars} className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-foreground">{row.stars} estrela(s)</span>
+                  <span className="font-medium text-foreground">{concordarPt(`${row.stars} estrela(s)`)}</span>
                   <span className="text-muted-foreground tabular-nums">
                     {row.count} ({row.percent}%)
                   </span>

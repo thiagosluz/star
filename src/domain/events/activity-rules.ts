@@ -1,3 +1,5 @@
+
+import { concordarPt } from '@/domain/shared/text-rules';
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
  *  CAMADA DE DOMÍNIO — Atividades: rótulos, abertura de inscrição e exclusão
@@ -184,7 +186,7 @@ export function canDeleteActivity(input: ActivityDeletionInput): ActivityDeletio
     return {
       allowed: false,
       reason: 'HAS_ATTENDANCE',
-      message: `“${input.title}” já tem ${input.attendances} presença(s) registrada(s) no credenciamento. Cancele a atividade para preservar o histórico.`,
+      message: concordarPt(`“${input.title}” já tem ${input.attendances} presença(s) registrada(s) no credenciamento. Cancele a atividade para preservar o histórico.`),
     };
   }
 
@@ -192,7 +194,7 @@ export function canDeleteActivity(input: ActivityDeletionInput): ActivityDeletio
     return {
       allowed: false,
       reason: 'HAS_REGISTRATIONS',
-      message: `“${input.title}” tem ${input.liveRegistrations} inscrição(ões) ativa(s). Cancele a atividade — assim quem se inscreveu é avisado e o histórico fica preservado.`,
+      message: concordarPt(`“${input.title}” tem ${input.liveRegistrations} inscrição(ões) ativa(s). Cancele a atividade — assim quem se inscreveu é avisado e o histórico fica preservado.`),
     };
   }
 

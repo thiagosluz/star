@@ -36,6 +36,7 @@ import {
   replyToParticipantMessage,
   sendParticipantMessage,
 } from '@/lib/participants/message-service';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export type ParticipantActionState = ActionGuardState;
 
@@ -109,10 +110,10 @@ export async function sendParticipantMessageAction(
    * pode ter falhado para alguns. Esconder isso faria a instituição acreditar que
    * falou com 200 pessoas quando falou com 190.
    */
-  const parts = [`${result.sent} recado(s) enviado(s)`];
+  const parts = [concordarPt(`${result.sent} recado(s) enviado(s)`)];
 
-  if (result.queued > 0) parts.push(`${result.queued} e-mail(s) na fila`);
-  if (result.failed > 0) parts.push(`${result.failed} e-mail(s) recusado(s) — o recado está na plataforma`);
+  if (result.queued > 0) parts.push(concordarPt(`${result.queued} e-mail(s) na fila`));
+  if (result.failed > 0) parts.push(concordarPt(`${result.failed} e-mail(s) recusado(s) — o recado está na plataforma`));
   if (result.skipped > 0) parts.push(`${result.skipped} ficaram fora do lote`);
 
   return {

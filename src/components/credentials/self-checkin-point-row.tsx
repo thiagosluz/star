@@ -21,6 +21,7 @@ import { tenantPath } from '@/domain/tenancy/resolution';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import type { SelfCheckinActivityRow, SelfCheckinPointSummary } from '@/lib/events/self-checkin-service';
 import { dateTimeFormat } from '@/domain/shared/intl-format';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 type ActionFn = (
   prev: SelfCheckinActionState | null,
@@ -137,7 +138,7 @@ export function SelfCheckinPointRow({
             {activity
               ? `${activity.roomName ? `${activity.roomName} · ` : ''}${formattedStart ?? ''}`
               : 'Registra a chegada do participante ao local'}{' '}
-            · {selfDeclaredCount} registro(s) via autocheck-in
+            {concordarPt(`· ${selfDeclaredCount} registro(s) via autocheck-in`)}
           </p>
         </div>
 

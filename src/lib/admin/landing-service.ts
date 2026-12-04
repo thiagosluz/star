@@ -36,6 +36,7 @@ import {
   planPublication,
   resolvePublicationState,
   resolveTheme,
+  themeLegibilityIssue,
   summarizeBlockContent,
   validateBlockContent,
   type PageBlockType,
@@ -45,6 +46,7 @@ import { PAGE_VERSION_REASONS } from '@/domain/events/page-version-rules';
 import { asRecord } from '@/domain/shared/json-record';
 import { appendVersion } from '@/lib/admin/page-version-service';
 import { logger } from '@/lib/observability/logger';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export type LandingErrorCode =
   | 'NOT_FOUND'
@@ -365,6 +367,12 @@ export async function savePageSettings(
       };
     }
 
+    /** Texto e fundo são escolha do organizador: ilegível é recusado, com a medida (ADR-609). */
+    const legibility = themeCheck ? themeLegibilityIssue(themeCheck.theme) : null;
+    if (legibility) {
+      return { ok: false as const, code: 'INVALID_INPUT' as const, message: legibility.message };
+    }
+
     /**
      * O fuso vem do EVENTO (item E17): é nele que o organizador digita a data e é
      * ele que a página pública anuncia. A leitura é uma consulta a mais, feita
@@ -521,7 +529,7 @@ function reasonForPublication(
 function summarizeTheme(theme: unknown): string {
   const source = asRecord(theme);
   const keys = Object.keys(source).filter((key) => key !== 'colorMode');
-  return keys.length > 0 ? `tema com ${keys.length} propriedade(s)` : 'tema padrão';
+  return keys.length > 0 ? concordarPt(`tema com ${keys.length} propriedade(s)`) : 'tema padrão';
 }
 
 // ───────────────────────────────────────────────────────────────────────────────

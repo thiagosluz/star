@@ -7,6 +7,7 @@ import { blockContentToValues, type BlockContentValues } from '@/components/admi
 import type { PageBlockType } from '@/domain/events/landing-page';
 import { TENANT_BLOCK_DESCRIPTIONS, type TenantPageBlockType } from '@/domain/tenancy/tenant-public-page';
 import { tenantBlockTypeNotice } from '@/domain/tenancy/tenant-page-editor';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -197,7 +198,7 @@ export function TenantBlockFields({
             >
               {LIMITES_DE_HISTORICO.map((limite) => (
                 <option key={limite} value={limite}>
-                  {limite} evento(s)
+                  {concordarPt(`${limite} evento(s)`)}
                 </option>
               ))}
             </select>

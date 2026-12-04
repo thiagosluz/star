@@ -471,9 +471,9 @@ describe('FASE 64 · o estado da publicação em uma frase', () => {
 // ═══════════════════════════════════════════════════════════════════════════════
 describe('FASE 64 · o resumo de cada bloco', () => {
   it('os tipos compartilhados usam a régua do EVENTO, por referência', () => {
-    expect(tenantBlockSummary('RICH_TEXT', { body: 'Doze letras.' })).toContain('caractere(s)');
+    expect(tenantBlockSummary('RICH_TEXT', { body: 'Doze letras.' })).toContain('12 caracteres');
     expect(tenantBlockSummary('FAQ', { items: [{ question: 'a', answer: 'b' }] })).toBe(
-      '1 pergunta(s)',
+      '1 pergunta',
     );
     expect(tenantBlockSummary('CUSTOM_HTML', { html: '<p>x</p>' })).toContain('exibido como texto');
     expect(tenantBlockSummary('HERO', {})).toContain('não é desenhado');
@@ -492,7 +492,7 @@ describe('FASE 64 · o resumo de cada bloco', () => {
     expect(historico).toContain('lidos do sistema');
 
     expect(tenantBlockSummary('CONTACT', { email: 'casa@exemplo.test', phone: '71 0000' })).toBe(
-      '2 forma(s) de contato',
+      '2 formas de contato',
     );
     expect(tenantBlockSummary('CONTACT', {})).toContain('vazio');
   });

@@ -1,6 +1,7 @@
 'use client';
 
 import { CheckCircle2, TriangleAlert, UserCheck, XCircle } from 'lucide-react';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export type MonitorFeedback = {
   ok: boolean;
@@ -57,7 +58,7 @@ export function MonitorFeedbackCard({
 
       {outcomeMinutes !== null ? (
         <p className="text-sm text-muted-foreground">
-          {outcomeMinutes} minuto(s) nesta sessão · total fechado no contexto:{' '}
+          {concordarPt(`${outcomeMinutes} minuto(s) nesta sessão · total fechado no contexto:${' '}`)}
           {String(feedback.data?.closedMinutes ?? 0)} min
         </p>
       ) : null}

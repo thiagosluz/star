@@ -7,6 +7,7 @@ import {
   type SpeakerPortalKpis,
 } from '@/domain/speakers/speaker-portal-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 interface SpeakerPortalKpiCardsProps {
   tenantSlug: string;
@@ -29,9 +30,9 @@ export function SpeakerPortalKpiCards({
     certificatesSummary.totalEvents === 0
       ? 'Sem eventos'
       : certificatesSummary.issuedCount > 0
-        ? `${certificatesSummary.issuedCount} emitido(s)`
+        ? concordarPt(`${certificatesSummary.issuedCount} emitido(s)`)
         : certificatesSummary.eligibleToEmitCount > 0
-          ? `${certificatesSummary.eligibleToEmitCount} pronto(s)`
+          ? concordarPt(`${certificatesSummary.eligibleToEmitCount} pronto(s)`)
           : 'Aguardando';
 
   return (
@@ -99,7 +100,7 @@ export function SpeakerPortalKpiCards({
         </div>
         <p className="mt-1 text-xs text-muted-foreground">
           {activitiesSummary.withSyllabusCount} com ementa ·{' '}
-          {activitiesSummary.completedActivities} concluída(s)
+          {concordarPt(`${activitiesSummary.completedActivities} concluída(s)`)}
         </p>
       </div>
 
@@ -114,12 +115,12 @@ export function SpeakerPortalKpiCards({
           </p>
           <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
             <FileText className="size-3" aria-hidden />
-            {materialsSummary.filesCount} arquivo(s) · {materialsSummary.linksCount} link(s)
+            {concordarPt(`${materialsSummary.filesCount} arquivo(s) · ${materialsSummary.linksCount} link(s)`)}
           </span>
         </div>
         <p className="mt-1 text-xs text-muted-foreground">
-          {materialsSummary.publicCount} público(s) · {materialsSummary.attendeesOnlyCount} inscritos ·{' '}
-          {materialsSummary.privateCount} privado(s)
+          {concordarPt(`${materialsSummary.publicCount} público(s) · ${materialsSummary.attendeesOnlyCount} inscritos ·${' '}`)}
+          {concordarPt(`${materialsSummary.privateCount} privado(s)`)}
         </p>
       </div>
 
@@ -138,7 +139,7 @@ export function SpeakerPortalKpiCards({
           </Link>
         </div>
         <p className="mt-1 text-xs text-muted-foreground">
-          {certificatesSummary.totalEvents} evento(s) · Carga apurada:{' '}
+          {concordarPt(`${certificatesSummary.totalEvents} evento(s) · Carga apurada:${' '}`)}
           {formatDuration(certificatesSummary.totalCountedMinutes)}
         </p>
       </div>

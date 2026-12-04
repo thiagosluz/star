@@ -279,8 +279,8 @@ test.describe('conferência de certificados em lote', () => {
       await expect(terceira).toContainText('formato inválido');
 
       // O resumo conta as duas pontas.
-      await expect(page.getByTestId('batch-summary')).toContainText('3 código(s) conferido(s)');
-      await expect(page.getByTestId('batch-summary')).toContainText('1 válido(s)');
+      await expect(page.getByTestId('batch-summary')).toContainText('3 códigos conferidos');
+      await expect(page.getByTestId('batch-summary')).toContainText('1 válido');
       await expect(page.getByTestId('batch-summary')).toContainText('2 com problema');
 
       // O que a conferência NÃO prova está escrito na tela.
@@ -323,7 +323,7 @@ test.describe('conferência de certificados em lote', () => {
     await expect(page.getByTestId('batch-row-0')).toHaveAttribute('data-valid', 'true');
 
     await expect(page.getByTestId('batch-duplicates')).toContainText(validCode);
-    await expect(page.getByTestId('batch-ignored')).toContainText('2 item(ns)');
+    await expect(page.getByTestId('batch-ignored')).toContainText('2 itens');
   });
 
   test('4. lista vazia pede o código, sem resultado inventado', async ({ page }) => {
@@ -371,6 +371,6 @@ test.describe('conferência de certificados em lote', () => {
     await expect(linha).toHaveAttribute('data-valid', 'false');
     await expect(page.getByTestId('batch-verdict-0')).toContainText('inválido');
     await expect(linha).toContainText('Presença não comprovada');
-    await expect(page.getByTestId('batch-summary')).toContainText('0 válido(s)');
+    await expect(page.getByTestId('batch-summary')).toContainText('0 válidos');
   });
 });

@@ -23,6 +23,7 @@ import type { CardAnimation, CardArt, CardParticle } from '@/domain/gamification
 import { RARITY_LABELS } from '@/domain/gamification/card-rules';
 import { round2 } from '@/domain/shared/number-rules';
 import { dateTimeFormat } from '@/domain/shared/intl-format';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /**
  * Teto e piso do giro, em graus.
@@ -216,7 +217,7 @@ export function cardBackContent(input: CardBackInput): CardBackContent {
    * mostra.
    */
   if (input.quantity > 1) {
-    lines.push({ key: 'copies', label: 'Cópias', value: `${input.quantity} (${input.quantity - 1} duplicata(s))` });
+    lines.push({ key: 'copies', label: 'Cópias', value: concordarPt(`${input.quantity} (${input.quantity - 1} duplicata(s))`) });
   }
 
   if (input.description) {

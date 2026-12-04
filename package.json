@@ -17,6 +17,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "cross-env NODE_ENV=production next build",
+    "build:worker": "node ops/worker/build.mjs",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
@@ -34,6 +35,7 @@
     "db:partitions": "tsx prisma/scripts/ensure-audit-partitions.ts",
     "db:partitions:prune": "tsx prisma/scripts/prune-audit-partitions.ts",
     "storage:reconcile": "tsx prisma/scripts/reconcile-storage.ts",
+    "db:indexes": "tsx prisma/scripts/index-report.ts",
     "db:studio": "prisma studio",
     "db:seed": "tsx prisma/seed.ts",
     "db:seed:dev": "tsx prisma/seed-dev-users.ts",

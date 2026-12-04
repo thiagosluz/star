@@ -30,6 +30,7 @@ import {
   deleteMediaAssetAction,
   requestAssetUploadAction,
 } from '@/app/actions/landing-actions';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export const metadata = { title: 'Biblioteca de mídia' };
 export const dynamic = 'force-dynamic';
@@ -151,7 +152,7 @@ export default async function EventMediaLibraryPage({
         descriptionTestId="media-summary"
         description={
           <>
-            {library.library.count} imagem(ns) no acervo da instituição · {library.library.inUse} em
+            {concordarPt(`${library.library.count} imagem(ns)`)} no acervo da instituição · {library.library.inUse} em
             uso · {library.library.megabytes} MB ocupados
             <span className="mt-1 block">
               O acervo é da instituição inteira: uma imagem enviada em outra edição pode ser
@@ -310,7 +311,7 @@ export default async function EventMediaLibraryPage({
         <p className="text-xs text-muted-foreground" data-testid="media-result-count">
           {library.truncated
             ? `Mostrando ${library.assets.length} de ${library.matchedCount} imagens (página ${library.page} de ${library.totalPages}) — refine os filtros ou avance de página para chegar no resto.`
-            : `${library.matchedCount} imagem(ns) ${hasFilter ? 'no resultado' : 'no acervo'}.`}
+            : concordarPt(`${library.matchedCount} imagem(ns) ${hasFilter ? 'no resultado' : 'no acervo'}.`)}
         </p>
 
         {library.totalPages > 1 ? (
@@ -444,8 +445,8 @@ export default async function EventMediaLibraryPage({
            * acervo tinha se perdido.
            */
           <p className="text-sm text-muted-foreground" data-testid="empty-media-filtered">
-            Nenhuma imagem corresponde aos filtros. O acervo tem {library.library.count}{' '}
-            imagem(ns) —{' '}
+            Nenhuma imagem corresponde aos filtros. O acervo tem{' '}
+            {concordarPt(`${library.library.count} imagem(ns)`)} —{' '}
             <Link href={mediaPath} className="underline underline-offset-4">
               limpar os filtros
             </Link>{' '}

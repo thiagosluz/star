@@ -61,6 +61,7 @@ import { issueCertificate } from '@/lib/certificates/certificate-service';
 import { confirmAssetUpload, requestAssetUpload } from '@/lib/admin/asset-service';
 import { isUniqueViolation } from '@/lib/db/prisma-errors';
 import { logger } from '@/lib/observability/logger';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export interface SpeakerActionState extends ActionGuardState {
   values?: {
@@ -774,7 +775,7 @@ export async function claimSpeakerInviteAction(
 
   return {
     ok: true,
-    message: `Convite aceito! Você agora responde por ${result.attachedActivities} atividade(s) como palestrante.`,
+    message: concordarPt(`Convite aceito! Você agora responde por ${result.attachedActivities} atividade(s) como palestrante.`),
     data: { speakerProfileId: result.speakerProfileId, activities: result.attachedActivities },
   };
 }

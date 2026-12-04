@@ -1127,7 +1127,7 @@ describe('17 · certificate-actions.guard — certificate:issue (TENANT)', () =>
 
     expect(resposta).toEqual({
       ok: true,
-      message: '0 certificado(s) solicitado(s) — 0 gerado(s) agora, o restante na fila.',
+      message: '0 certificados solicitados — 0 gerados agora, o restante na fila.',
       data: { requested: 0, skipped: 0, generated: 0 },
     });
   });

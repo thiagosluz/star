@@ -25,6 +25,7 @@ import { submitProposalAction } from '@/app/actions/call-actions';
 import { ProposalForm } from '@/components/proposals/proposal-form';
 import { CallResultPublicView } from '@/components/proposals/call-result-public-view';
 import { Section, ThemeScope } from '@/components/events/theme-scope';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export const dynamic = 'force-dynamic';
 
@@ -397,7 +398,7 @@ export default async function PublicCallPage({
                     ? 'A avaliação é cega: quem julga não vê a autoria.'
                     : 'A avaliação é aberta: quem julga vê a autoria.'}
                   {call.maxSubmissionsPerAuthor > 0
-                    ? ` Limite de ${call.maxSubmissionsPerAuthor} proposta(s) por pessoa nesta chamada.`
+                    ? concordarPt(` Limite de ${call.maxSubmissionsPerAuthor} proposta(s) por pessoa nesta chamada.`)
                     : ' Sem limite de propostas por pessoa.'}
                 </p>
               </div>

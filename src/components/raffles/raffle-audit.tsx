@@ -9,6 +9,7 @@ import {
 } from '@/domain/raffles/draw-selection';
 import { prepareWebRandomInt } from '@/domain/raffles/web-seeded-random';
 import { sha256Hex } from '@/lib/client/file-crypto';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -246,9 +247,9 @@ export function RaffleAuditPanel({ model }: { model: RaffleAuditModel }) {
               data-testid={testId('audit-server-verdict')}
               data-confirmed={model.serverReproduction.confirmed ? 'true' : 'false'}
             >
-              No servidor: {model.serverReproduction.matched} posição(ões) conferida(s)
+              {concordarPt(`No servidor: ${model.serverReproduction.matched} posição(ões) conferida(s)`)}
               {model.serverReproduction.diverged > 0
-                ? `, ${model.serverReproduction.diverged} divergente(s)`
+                ? concordarPt(`, ${model.serverReproduction.diverged} divergente(s)`)
                 : ' e nenhuma divergência'}
               .
             </p>
@@ -262,7 +263,7 @@ export function RaffleAuditPanel({ model }: { model: RaffleAuditModel }) {
                 Neste navegador:{' '}
                 {localConfirmed
                   ? `as ${local.length} posições saem exatamente iguais.`
-                  : `divergência em ${local.filter((entry) => entry.reason !== 'CONFIRMED').length} posição(ões).`}
+                  : concordarPt(`divergência em ${local.filter((entry) => entry.reason !== 'CONFIRMED').length} posição(ões).`)}
               </p>
             ) : null}
 

@@ -27,6 +27,7 @@
 import { safeUrlSchema } from '@/domain/events/landing-page';
 import { formatBytes } from '@/domain/events/image-rules';
 import { normalizePageSize } from '@/domain/platform/pagination-rules';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 // ───────────────────────────────────────────────────────────────────────────────
 //  Status e planos
@@ -443,7 +444,7 @@ export function evaluateEventQuota(input: {
       allowed: false,
       remaining: 0,
       message:
-        `O plano desta instituição permite ${input.maxEvents} evento(s) e todos já foram criados. ` +
+        concordarPt(`O plano desta instituição permite ${input.maxEvents} evento(s) e todos já foram criados. `) +
         'Solicite à plataforma o aumento da quota ou arquive um evento antigo.',
     };
   }
@@ -481,7 +482,7 @@ export function evaluateMemberQuota(input: {
       allowed: false,
       remaining: 0,
       message:
-        `O plano desta instituição permite ${input.maxMembers} membro(s) e todos os vínculos já foram usados. ` +
+        concordarPt(`O plano desta instituição permite ${input.maxMembers} membro(s) e todos os vínculos já foram usados. `) +
         'Solicite à plataforma o aumento da quota (ou a mudança de plano) antes de vincular mais alguém.',
     };
   }
@@ -682,13 +683,13 @@ export function quotaWarnings(input: {
 
   if (input.quotas.maxEvents !== null && input.eventCount > input.quotas.maxEvents) {
     warnings.push(
-      `A instituição já tem ${input.eventCount} evento(s) e a nova quota é de ${input.quotas.maxEvents}: nenhum evento novo poderá ser criado até arquivarem os excedentes.`,
+      concordarPt(`A instituição já tem ${input.eventCount} evento(s) e a nova quota é de ${input.quotas.maxEvents}: nenhum evento novo poderá ser criado até arquivarem os excedentes.`),
     );
   }
 
   if (input.quotas.maxMembers !== null && input.memberCount > input.quotas.maxMembers) {
     warnings.push(
-      `A instituição já tem ${input.memberCount} membro(s) e a nova quota é de ${input.quotas.maxMembers}: novos vínculos de equipe ficam bloqueados até alguém ser removido.`,
+      concordarPt(`A instituição já tem ${input.memberCount} membro(s) e a nova quota é de ${input.quotas.maxMembers}: novos vínculos de equipe ficam bloqueados até alguém ser removido.`),
     );
   }
 

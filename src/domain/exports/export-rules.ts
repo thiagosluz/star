@@ -35,6 +35,7 @@ import { csvCell, type CsvValue } from '@/domain/participants/participant-rules'
 import { can, type Principal } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { dateTimeFormat } from '@/domain/shared/intl-format';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export const EXPORT_KINDS = ['PARTICIPANTS_CSV', 'SPONSOR_CONTACTS_CSV', 'ATTENDANCES_CSV'] as const;
 export type ExportKind = (typeof EXPORT_KINDS)[number];
@@ -145,7 +146,7 @@ export function exportDownloadersLabel(input: {
 
   const hidden = input.downloadCount - input.downloaders.length;
 
-  return `baixado por ${names}${hidden > 0 ? ` · +${hidden} download(s)` : ''}`;
+  return `baixado por ${names}${hidden > 0 ? concordarPt(` · +${hidden} download(s)`) : ''}`;
 }
 
 export const EXPORT_FILTER_LABELS: Readonly<Record<string, string>> = {

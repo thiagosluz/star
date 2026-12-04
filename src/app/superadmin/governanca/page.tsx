@@ -6,6 +6,7 @@ import { RevokeSuperAdminButton, SuperAdminGrantForm } from '@/components/platfo
 import { requirePlatformPermission } from '@/lib/platform/guard';
 import { listSuperAdmins } from '@/lib/platform/tenant-service';
 import { listPlatformAudit } from '@/lib/platform/global-repository';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -39,7 +40,7 @@ export default async function PlatformGovernancePage() {
         title="Governança"
         description={
           <>
-            {superAdmins.length} pessoa(s) com governança de plataforma. Você está operando como{' '}
+            {concordarPt(`${superAdmins.length} pessoa(s) com governança de plataforma. Você está operando como${' '}`)}
             <span className="font-medium text-foreground">{operator.email}</span>.
           </>
         }

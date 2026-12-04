@@ -235,7 +235,7 @@ test.describe('credenciamento e frequência por crachá', () => {
     await page.getByTestId('badge-emit').click();
 
     const feedback = page.getByTestId('badge-emit-feedback');
-    await expect(feedback).toContainText(/crachá\(s\) emitido/i, { timeout: 20_000 });
+    await expect(feedback).toContainText(/crachás? emitidos?/i, { timeout: 20_000 });
 
     /** O código é do formato novo e fica visível na linha da pessoa. */
     const codeCell = page.getByTestId(`badge-code-${participantId.value}`);

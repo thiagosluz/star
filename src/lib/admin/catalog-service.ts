@@ -75,6 +75,7 @@ import { assertRubricShapeFree } from '@/lib/review/rubric-guard';
 import { parseOnlineRoomUrl } from '@/domain/events/online-room-rules';
 import { isEventCategory, type EventCategoryKey } from '@/domain/events/event-category-rules';
 import { logger } from '@/lib/observability/logger';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export type AdminErrorCode =
   | 'NOT_FOUND'
@@ -1405,7 +1406,7 @@ export async function saveActivity(input: ActivityInput): Promise<
             return {
               ok: false as const,
               code: 'INVALID_PENDING_CONFIRMATIONS' as const,
-              message: `Há ${pending} inscrição(ões) aguardando confirmação nesta atividade. Confirme ou cancele antes de desligar a confirmação de vaga.`,
+              message: concordarPt(`Há ${pending} inscrição(ões) aguardando confirmação nesta atividade. Confirme ou cancele antes de desligar a confirmação de vaga.`),
             };
           }
         }
@@ -1427,7 +1428,7 @@ export async function saveActivity(input: ActivityInput): Promise<
           return {
             ok: false as const,
             code: 'INVALID_INPUT' as const,
-            message: `A lotação não pode ficar abaixo das ${confirmed} inscrição(ões) já ativas nesta atividade.`,
+            message: concordarPt(`A lotação não pode ficar abaixo de ${confirmed} inscrição(ões) já ativa(s) nesta atividade.`),
           };
         }
 

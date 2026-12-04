@@ -6,6 +6,7 @@ import type { DemandCard, DemandColumnView } from '@/lib/events/demand-service';
 import { moveDemandAction, moveDemandFormAction } from '@/app/actions/demand-actions';
 import { DemandBoardDnd } from '@/components/admin/demand-board-dnd';
 import { demandSituationTone } from '@/components/admin/demand-situation-tone';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 interface DemandCardItemProps {
   card: DemandCard;
@@ -60,7 +61,7 @@ function DemandCardItem({
           </span>
         ) : null}
         <span data-testid={`demand-card-situation-${card.id}`}>{card.situationLabel}</span>
-        {card.commentCount > 0 ? <span>{card.commentCount} comentário(s)</span> : null}
+        {card.commentCount > 0 ? <span>{concordarPt(`${card.commentCount} comentário(s)`)}</span> : null}
       </p>
 
       <p className="flex flex-wrap items-center gap-1 text-xs" data-testid={`demand-card-people-${card.id}`}>

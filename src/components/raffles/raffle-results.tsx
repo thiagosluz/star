@@ -4,6 +4,7 @@ import { Trophy } from 'lucide-react';
 import { Section } from '@/components/events/theme-scope';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import type { PublicRaffleResult } from '@/lib/raffles/raffle-public-view-service';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -120,7 +121,7 @@ export function RaffleResults({
                     {round.alternates.length > 0 ? (
                       <details className="text-xs opacity-80">
                         <summary className="cursor-pointer">
-                          {round.alternates.length} suplente(s) — entregam em caso de ausência
+                          {concordarPt(`${round.alternates.length} suplente(s) — entregam em caso de ausência`)}
                         </summary>
                         <ol
                           className="mt-2 space-y-1"

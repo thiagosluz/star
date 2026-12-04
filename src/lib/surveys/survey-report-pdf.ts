@@ -19,6 +19,7 @@ import {
 } from '@/lib/documents/pdf-text';
 import { NPS_ZONE_META } from '@/domain/surveys/survey-rules';
 import type { SurveyAnalyticsReport } from '@/domain/surveys/survey-analytics-rules';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export interface RenderSurveyReportPdfInput {
   tenantName: string;
@@ -144,7 +145,7 @@ export function renderSurveyReportPdf(input: RenderSurveyReportPdfInput): Buffer
       : '-';
 
   const kpis = [
-    { label: 'Respostas', value: String(report.metrics.totalResponses), sub: `${report.metrics.eligibleCount} inscrito(s)` },
+    { label: 'Respostas', value: String(report.metrics.totalResponses), sub: concordarPt(`${report.metrics.eligibleCount} inscrito(s)`) },
     { label: 'Taxa de adesão', value: rateText, sub: 'sobre inscritos' },
     { label: 'NPS do evento', value: npsText, sub: zoneText },
     { label: 'Média geral', value: avgText, sub: 'escala 1 a 5 estrelas' },

@@ -367,7 +367,7 @@ describe('a FORMA da rubrica congela a partir do primeiro parecer', () => {
 
     expect(result.code).toBe('RUBRIC_FROZEN');
     expect(result.message).toContain('1 parecer');
-    expect(result.message).toContain('critério(s) novo(s)');
+    expect(result.message).toContain('critério novo');
     expect(result.message).toContain('crie outra trilha');
   });
 
@@ -378,7 +378,7 @@ describe('a FORMA da rubrica congela a partir do primeiro parecer', () => {
     expect(removed.ok).toBe(false);
     if (!removed.ok) {
       expect(removed.code).toBe('RUBRIC_FROZEN');
-      expect(removed.message).toContain('critério(s) removido(s)');
+      expect(removed.message).toContain('critério removido');
     }
 
     const reweighted = await saveTrackRubric(

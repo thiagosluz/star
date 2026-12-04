@@ -109,7 +109,7 @@ describe('consentimento (LGPD)', () => {
 
     expect(text).toContain('Instituto Parceiro');
     expect(text).toContain('Congresso 2026');
-    expect(text).toContain('30 dia(s)');
+    expect(text).toContain('30 dias');
     expect(text).toContain('revogar');
   });
 

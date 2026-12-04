@@ -61,6 +61,7 @@ import {
   type RubricCriterion,
 } from '@/domain/review/review-rules';
 import { logger } from '@/lib/observability/logger';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export type RubricFreezeFailure = { ok: false; code: 'RUBRIC_FROZEN'; message: string };
 
@@ -160,7 +161,7 @@ export async function assertRubricShapeFree(
     ok: false,
     code: 'RUBRIC_FROZEN',
     message:
-      `Esta ${where} já tem ${reviews} parecer(es) enviado(s): o número de critérios, as chaves, ` +
+      concordarPt(`Esta ${where} já tem ${reviews} parecer(es) enviado(s): o número de critérios, as chaves, `) +
       `os pesos e as notas máximas não podem mais mudar — a nota de quem já avaliou deixaria de ` +
       `ser calculável. Rótulo, descrição e ordem continuam livres. ` +
       `Mudanças recusadas: ${rubricShapeDiffLabel(diff)}. ` +

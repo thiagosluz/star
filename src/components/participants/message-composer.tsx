@@ -10,6 +10,7 @@ import {
   MESSAGE_SUBJECT_MAX,
 } from '@/domain/participants/participant-rules';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -107,7 +108,7 @@ export function MessageComposer({
         <SubmitButton label={label} />
 
         <span className="text-xs text-muted-foreground">
-          {userIds.length} destinatário(s) · o recado fica na plataforma mesmo se o e-mail falhar
+          {concordarPt(`${userIds.length} destinatário(s) · o recado fica na plataforma mesmo se o e-mail falhar`)}
         </span>
       </div>
 

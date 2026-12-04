@@ -23,6 +23,7 @@
 import { z } from 'zod';
 
 import { colorSchema, safeUrlSchema } from '@/domain/events/landing-page';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 // ───────────────────────────────────────────────────────────────────────────────
 //  Cotas
@@ -340,7 +341,7 @@ export function evaluateTierCapacity(input: {
     return {
       allowed: false,
       remaining: 0,
-      message: `Esta cota comporta ${input.maxSponsors} patrocinador(es) e já está completa.`,
+      message: concordarPt(`Esta cota comporta ${input.maxSponsors} patrocinador(es) e já está completa.`),
     };
   }
 

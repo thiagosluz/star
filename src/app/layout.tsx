@@ -102,9 +102,9 @@ export default async function RootLayout({
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
         <NavigationProgressBar />
         <UnsavedChangesDialog />
+        <CookieConsentBanner />
         {children}
         <Toaster />
-        <CookieConsentBanner />
       </body>
     </html>
   );

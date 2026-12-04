@@ -1,6 +1,7 @@
 'use client';
 
 import { RefreshCw, ScanLine, Wifi, WifiOff } from 'lucide-react';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /** Cabeçalho de status online/offline e sincronização da fila IndexedDB do monitor. */
 export function MonitorOfflineBanner({
@@ -45,7 +46,7 @@ export function MonitorOfflineBanner({
               data-testid="monitor-pending-count"
               className="rounded-full bg-warning/20 px-2 py-0.5 text-xs font-semibold text-warning-strong"
             >
-              {pendingCount} pendente(s)
+              {concordarPt(`${pendingCount} pendente(s)`)}
             </span>
           ) : null}
 

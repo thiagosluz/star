@@ -50,6 +50,7 @@ import {
   updateDemand,
   updateDemandColumn,
 } from '@/lib/events/demand-service';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export type DemandActionState = ActionGuardState;
 
@@ -440,7 +441,7 @@ export async function assignDemandAction(
 
   return {
     ok: true,
-    message: `Responsáveis salvos${result.notices.length > 0 ? ` · ${result.notices.filter((n) => n.ok).length} aviso(s) enviado(s)` : ''}.`,
+    message: `Responsáveis salvos${result.notices.length > 0 ? concordarPt(` · ${result.notices.filter((n) => n.ok).length} aviso(s) enviado(s)`) : ''}.`,
   };
 }
 
@@ -495,7 +496,7 @@ export async function commentDemandAction(
     ok: true,
     message:
       notified > 0
-        ? `Comentário registrado · ${notified} pessoa(s) avisada(s).`
+        ? concordarPt(`Comentário registrado · ${notified} pessoa(s) avisada(s).`)
         : 'Comentário registrado.',
   };
 }

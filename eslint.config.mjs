@@ -21,6 +21,8 @@ const config = [
       'coverage/**',
       'playwright-report/**',
       'test-results/**',
+      // O bundle do worker (`npm run build:worker`, FASE 174) é código gerado.
+      'dist/**',
     ],
   },
 

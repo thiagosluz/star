@@ -43,7 +43,7 @@ describe('FASE 129 — apresentação operacional e UX de alertas em /superadmin
       severityLabel: 'Crítico',
       actionHref: '/superadmin/rotinas',
     });
-    expect(byName.get('BullMQNoWorkers')?.observedLabel).toBe('2 worker(s) · 3 na fila');
+    expect(byName.get('BullMQNoWorkers')?.observedLabel).toBe('2 workers · 3 na fila');
     expect(byName.get('BullMQFailedJobsBacklog')?.observedLabel).toBe('0 falhas');
     expect(byName.get('Http5xxSpike')?.observedLabel).toBe('0 / 20');
     expect(byName.get('MetricsScrapeDeniedSpike')?.observedLabel).toBe('0 / 10');
@@ -109,7 +109,7 @@ describe('FASE 129 — apresentação operacional e UX de alertas em /superadmin
     );
 
     expect(html).toContain('data-firing="1"');
-    expect(html).toContain('1 alerta(s) ativo(s)');
+    expect(html).toContain('1 alerta ativo');
     expect(html).toContain('Indisponível');
     expect(html).toContain('bg-destructive-soft/40');
   });

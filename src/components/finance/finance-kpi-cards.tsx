@@ -16,6 +16,7 @@ import {
   type EventFinanceSummary,
 } from '@/domain/finance/event-finance-rules';
 import type { FinanceLedgerFilters } from '@/lib/finance/event-finance-service';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 interface FinanceKpiCardsProps {
   tenantSlug: string;
@@ -60,19 +61,19 @@ function ComplianceChecklistSection({
       key: 'GLOSA',
       count: glosaEntriesCount,
       okLabel: 'Rubricas 100% compatíveis com os editais',
-      warnLabel: `${glosaEntriesCount} despesa(s) fora das rubricas do edital`,
+      warnLabel: concordarPt(`${glosaEntriesCount} despesa(s) fora das rubricas do edital`),
     },
     {
       key: 'MISSING_DOCUMENT',
       count: missingDocumentSettledCount,
       okLabel: 'Todos os itens pagos/recebidos possuem Nº NF/OB',
-      warnLabel: `${missingDocumentSettledCount} item(ns) pago(s)/recebido(s) sem Nº NF/OB`,
+      warnLabel: concordarPt(`${missingDocumentSettledCount} item(ns) pago(s)/recebido(s) sem Nº NF/OB`),
     },
     {
       key: 'UNASSIGNED_SOURCE',
       count: unassignedExpenseEntriesCount,
       okLabel: 'Todas as saídas têm fonte pagadora vinculada',
-      warnLabel: `${unassignedExpenseEntriesCount} saída(s) sem fonte pagadora vinculada`,
+      warnLabel: concordarPt(`${unassignedExpenseEntriesCount} saída(s) sem fonte pagadora vinculada`),
     },
   ] as const;
 

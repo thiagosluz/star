@@ -284,9 +284,9 @@ test.describe('a emissão em lote do evento', () => {
     await page.getByTestId('issue-batch').click();
 
     const feedback = page.getByTestId('issue-feedback');
-    await expect(feedback).toContainText(/2 certificado\(s\) solicitado\(s\)/, { timeout: 60_000 });
-    await expect(feedback).toContainText(/2 tentativa\(s\) descartada\(s\)/);
-    await expect(feedback).not.toContainText('0 certificado(s) solicitado(s)');
+    await expect(feedback).toContainText(/2 certificados solicitados/, { timeout: 60_000 });
+    await expect(feedback).toContainText(/2 tentativas descartadas/);
+    await expect(feedback).not.toContainText('0 certificados solicitados');
 
     const certificados = await lerCertificados(tenant.id, event.id);
     expect(certificados).toHaveLength(2);
@@ -358,7 +358,7 @@ test.describe('a emissão em lote do evento', () => {
      * nenhum. A tela diz isso e o banco continua vazio — "0" não pode ser a
      * mensagem de um lote que emitiu.
      */
-    await expect(page.getByTestId('issue-feedback')).toContainText('0 certificado(s) solicitado(s)', {
+    await expect(page.getByTestId('issue-feedback')).toContainText('0 certificados solicitados', {
       timeout: 60_000,
     });
 
@@ -530,7 +530,7 @@ test.describe('a emissão em lote do evento', () => {
 
     await page.getByTestId('issue-batch').click();
     await expect(page.getByTestId('issue-feedback')).toContainText(
-      /certificado\(s\) solicitado\(s\)/,
+      /certificados? solicitados?/,
       { timeout: 60_000 },
     );
 

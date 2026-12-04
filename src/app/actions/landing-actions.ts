@@ -45,6 +45,7 @@ import { confirmAssetUpload, requestAssetUpload } from '@/lib/admin/asset-servic
 import { restorePageVersion } from '@/lib/admin/page-version-service';
 import { deleteMediaAsset } from '@/lib/admin/media-asset-service';
 import { isValidTimeZone, zonedWallTimeToInstant } from '@/domain/events/scheduling-rules';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export type LandingActionState = ActionGuardState;
 
@@ -361,7 +362,7 @@ export async function seedRecommendedBlocksAction(
 
   return {
     ok: true,
-    message: `${result.created} bloco(s) criados na ordem recomendada. Preencha o que fizer sentido e remova o resto.`,
+    message: concordarPt(`${result.created} bloco(s) criado(s) na ordem recomendada. Preencha o que fizer sentido e remova o resto.`),
   };
 }
 
@@ -600,7 +601,7 @@ export async function restorePageVersionAction(
 
   return {
     ok: true,
-    message: `Versão restaurada (${result.blockCount} bloco(s)). O estado de publicação não mudou.`,
+    message: concordarPt(`Versão restaurada (${result.blockCount} bloco(s)). O estado de publicação não mudou.`),
     data: { pageId: result.pageId, blockCount: result.blockCount },
   };
 }

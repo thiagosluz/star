@@ -1,3 +1,5 @@
+
+import { concordarPt, pluralWordPt } from '@/domain/shared/text-rules';
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
  *  CAMADA DE DOMÍNIO — Regras de avaliação por pares (peer review)
@@ -175,8 +177,8 @@ export function rubricShapeChanged(
 export function rubricShapeDiffLabel(diff: { added: string[]; removed: string[]; changed: string[] }): string {
   const parts: string[] = [];
 
-  if (diff.added.length > 0) parts.push(`critério(s) novo(s): ${diff.added.join(', ')}`);
-  if (diff.removed.length > 0) parts.push(`critério(s) removido(s): ${diff.removed.join(', ')}`);
+  if (diff.added.length > 0) parts.push(`${pluralWordPt(diff.added.length, 'critério novo', 'critérios novos')}: ${diff.added.join(', ')}`);
+  if (diff.removed.length > 0) parts.push(`${pluralWordPt(diff.removed.length, 'critério removido', 'critérios removidos')}: ${diff.removed.join(', ')}`);
   if (diff.changed.length > 0) parts.push(`peso ou nota máxima alterados em: ${diff.changed.join(', ')}`);
 
   return parts.join(' · ');
@@ -956,6 +958,6 @@ export function rankReviewers(
         ? null
         : ranked.length === 0
           ? 'Nenhum parecer concluído neste evento ainda.'
-          : `Ninguém atingiu o mínimo de ${minReviews} parecer(es) concluído(s) (o maior tem ${ranked[0]!.completedReviews}).`,
+          : concordarPt(`Ninguém atingiu o mínimo de ${minReviews} parecer(es) concluído(s) (o maior tem ${ranked[0]!.completedReviews}).`),
   };
 }

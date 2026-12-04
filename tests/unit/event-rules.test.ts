@@ -567,7 +567,7 @@ describe('sala: as guardas de editar e excluir', () => {
     });
 
     expect(result.allowed).toBe(false);
-    if (!result.allowed) expect(result.message).toContain('9 inscrito(s)');
+    if (!result.allowed) expect(result.message).toContain('9 inscritos');
   });
 
   it('reduzir para um número que ainda cabe é permitido', () => {
@@ -597,7 +597,7 @@ describe('sala: as guardas de editar e excluir', () => {
     expect(result.allowed).toBe(false);
     if (!result.allowed) {
       expect(result.code).toBe('ROOM_IN_USE');
-      expect(result.message).toContain('2 atividade(s)');
+      expect(result.message).toContain('2 atividades');
       expect(result.message).toContain('Minicurso de Rust');
       expect(result.message).toMatch(/sem sala/i);
     }

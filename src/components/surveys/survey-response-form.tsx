@@ -16,6 +16,7 @@ import type { SurveyActionState } from '@/app/actions/survey-actions';
 import type { SurveyQuestion } from '@/domain/surveys/survey-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { AppLink, Badge, Button, Field, Textarea } from '@/components/ui';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /**
  * Formulário de resposta da Pesquisa de Satisfação Pós-Evento (FASE 153).
@@ -171,7 +172,7 @@ export function SurveyResponseForm({
                 key={star}
                 type="button"
                 data-testid={`survey-overall-${star}`}
-                aria-label={`${star} estrela(s)`}
+                aria-label={concordarPt(`${star} estrela(s)`)}
                 aria-pressed={overallRating === star}
                 onClick={() => setOverallRating(star)}
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-sm font-medium transition ${

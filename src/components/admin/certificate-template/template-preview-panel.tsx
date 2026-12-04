@@ -7,6 +7,7 @@ import {
   type CertificatePreviewVariant,
 } from '@/domain/certificates/certificate-layout-rules';
 import type { EditorElement } from '@/components/admin/certificate-template/types';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /** Prévia do documento gerada no servidor com sobreposição visual de estouro do corpo. */
 export function TemplatePreviewPanel({
@@ -53,7 +54,7 @@ export function TemplatePreviewPanel({
               }}
             >
               <span className="absolute -top-5 left-0 rounded-sm bg-destructive px-1 text-xs whitespace-nowrap text-destructive-foreground">
-                Não cabe: {warning.overflowLines} linha(s)
+                {concordarPt(`Não cabe: ${warning.overflowLines} linha(s)`)}
               </span>
             </div>
           ) : null}
@@ -67,7 +68,7 @@ export function TemplatePreviewPanel({
 
       {fit ? (
         <p className="text-xs text-muted-foreground">
-          {fit.lineCount} linha(s) no corpo · cabem {fit.maxLines}
+          {concordarPt(`${fit.lineCount} linha(s) no corpo · cabem ${fit.maxLines}`)}
         </p>
       ) : null}
     </figure>

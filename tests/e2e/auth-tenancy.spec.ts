@@ -189,7 +189,7 @@ test.describe('troca de contexto sem perder a sessão', () => {
     await page.goto(`/t/${tenantA.slug}/dashboard`);
     const activeTenant = page.getByTestId('active-tenant');
     await expect(activeTenant).toContainText(tenantA.name);
-    await expect(activeTenant).toContainText('ADMIN');
+    await expect(activeTenant).toContainText('Administrador(a)');
 
     // ── Troca para a instituição B pelo menu do cabeçalho ────────────────────
     await page.locator('summary').first().click();
@@ -197,9 +197,9 @@ test.describe('troca de contexto sem perder a sessão', () => {
     await menuItemB.getByRole('button').click();
 
     await expect(page).toHaveURL(new RegExp(`/t/${tenantB.slug}/dashboard`));
-    // O papel mudou: agora é CHAIR, não mais ADMIN.
+    // O papel mudou: agora é a coordenação científica (CHAIR), não mais a administração.
     await expect(activeTenant).toContainText(tenantB.name);
-    await expect(activeTenant).toContainText('CHAIR');
+    await expect(activeTenant).toContainText('Coordenação científica');
 
     // ── A SESSÃO CONTINUA A MESMA ────────────────────────────────────────────
     // Este é o requisito central: trocar de contexto não é um novo login.

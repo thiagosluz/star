@@ -60,6 +60,7 @@ import {
 import { PUBLIC_FORM_LIMIT_MESSAGE } from '@/domain/platform/public-form-limit-rules';
 import { consumePublicFormLimit } from '@/lib/http/public-form-limit';
 import { logger } from '@/lib/observability/logger';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export interface PlatformActionState extends ActionGuardState {
   /** Valores submetidos retornados em erro para evitar o reset de formulário do React 19. */
@@ -360,7 +361,7 @@ export async function updateTenantPlanAction(
    */
   return {
     ok: true,
-    message: `Plano atualizado para ${result.plan}: ${result.quotas.maxEvents ?? 'ilimitados'} evento(s) e ${result.quotas.maxMembers ?? 'ilimitados'} membro(s).`,
+    message: concordarPt(`Plano atualizado para ${result.plan}: ${result.quotas.maxEvents ?? 'ilimitados'} evento(s) e ${result.quotas.maxMembers ?? 'ilimitados'} membro(s).`),
     details: result.warnings.length > 0 ? result.warnings : undefined,
     data: { slug: result.slug, plan: result.plan },
   };
@@ -406,7 +407,7 @@ export async function addTenantMemberAction(
 
   return {
     ok: true,
-    message: `${result.name} agora é ${result.role} nesta instituição (${result.memberCount} de ${result.maxMembers ?? 'ilimitados'} membro(s)).`,
+    message: concordarPt(`${result.name} agora é ${result.role} nesta instituição (${result.memberCount} de ${result.maxMembers ?? 'ilimitados'} membro(s)).`),
     data: { userId: result.userId, role: result.role },
   };
 }

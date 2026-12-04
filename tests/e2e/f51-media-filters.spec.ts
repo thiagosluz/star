@@ -325,10 +325,10 @@ test.describe('filtros do acervo de mídia', () => {
       await page.goto(mediaUrl());
 
       // ── Sem filtro: o acervo inteiro ────────────────────────────────────────
-      await expect(page.getByTestId('media-summary')).toContainText('4 imagem(ns)');
+      await expect(page.getByTestId('media-summary')).toContainText('4 imagens');
       await expect(page.getByTestId('media-summary')).toContainText('2 em uso');
       await expect(assetRows(page)).toHaveCount(4);
-      await expect(page.getByTestId('media-result-count')).toContainText('4 imagem(ns) no acervo.');
+      await expect(page.getByTestId('media-result-count')).toContainText('4 imagens no acervo.');
 
       // ── Busca por nome de arquivo ───────────────────────────────────────────
       await page.getByTestId('media-filter-search').fill('logo');
@@ -388,9 +388,9 @@ test.describe('filtros do acervo de mídia', () => {
       await expect(page).toHaveURL(/uso=livre/);
 
       // ── O cabeçalho NÃO encolhe com o filtro ────────────────────────────────
-      await expect(page.getByTestId('media-summary')).toContainText('4 imagem(ns)');
+      await expect(page.getByTestId('media-summary')).toContainText('4 imagens');
       await expect(page.getByTestId('media-result-count')).toContainText(
-        '1 imagem(ns) no resultado.',
+        '1 imagem no resultado.',
       );
     } finally {
       await context.close();
@@ -410,8 +410,8 @@ test.describe('filtros do acervo de mídia', () => {
     await expect(page.getByTestId('media-list')).toHaveCount(0);
     await expect(page.getByTestId('empty-media')).toHaveCount(0);
     await expect(page.getByTestId('empty-media-filtered')).toBeVisible();
-    await expect(page.getByTestId('empty-media-filtered')).toContainText('4 imagem(ns)');
-    await expect(page.getByTestId('media-result-count')).toContainText('0 imagem(ns)');
+    await expect(page.getByTestId('empty-media-filtered')).toContainText('4 imagens');
+    await expect(page.getByTestId('media-result-count')).toContainText('0 imagens');
 
     // E o caminho de volta funciona.
     await page.getByTestId('empty-media-filtered').getByRole('link').click();
@@ -460,7 +460,7 @@ test.describe('filtros do acervo de mídia', () => {
       await expect(assetRows(page)).toHaveCount(200);
 
       // O acervo inteiro segue contado no cabeçalho — o teto é da JANELA, não do acervo.
-      await expect(page.getByTestId('media-summary')).toContainText('205 imagem(ns)');
+      await expect(page.getByTestId('media-summary')).toContainText('205 imagens');
     } finally {
       await context.close();
     }

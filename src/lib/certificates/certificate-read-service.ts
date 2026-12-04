@@ -32,6 +32,7 @@ import { readStoredLayout } from '@/lib/certificates/certificate-template-servic
 import { verifySignature } from '@/lib/certificates/signer';
 import { publicBaseUrl } from '@/lib/public-url';
 import { logger } from '@/lib/observability/logger';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export type CertificateErrorCode =
   | 'NOT_FOUND'
@@ -216,7 +217,7 @@ export async function planEventCertificateZip(input: {
         code: 'NOT_STORED',
         message:
           plan.pending > 0
-            ? `Os ${plan.pending} certificado(s) deste evento ainda estão sendo gerados. Tente de novo em alguns minutos.`
+            ? concordarPt(`Ainda há ${plan.pending} certificado(s) deste evento em geração. Tente de novo em alguns minutos.`)
             : 'Este evento ainda não tem certificados emitidos.',
       };
     }

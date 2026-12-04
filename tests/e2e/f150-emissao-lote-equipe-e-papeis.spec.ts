@@ -222,7 +222,7 @@ test('FASE 150: emissão em lote para equipe e papéis acadêmicos sem check-in 
   await page.getByTestId('role-cert-hours-organizer').fill('24');
   await page.getByTestId('role-cert-submit-organizer').click();
   await expect(page.getByTestId('role-cert-feedback-organizer')).toContainText(
-    '1 novo(s) certificado(s) emitido(s) com carga de 24h',
+    '1 novo certificado emitido com carga de 24h',
     { timeout: 30_000 },
   );
 
@@ -246,7 +246,7 @@ test('FASE 150: emissão em lote para equipe e papéis acadêmicos sem check-in 
   await page.getByTestId('role-cert-hours-reviewer').fill('10');
   await page.getByTestId('role-cert-submit-reviewer').click();
   await expect(page.getByTestId('role-cert-feedback-reviewer')).toContainText(
-    '1 novo(s) certificado(s) emitido(s) com carga de 10h',
+    '1 novo certificado emitido com carga de 10h',
     { timeout: 30_000 },
   );
 

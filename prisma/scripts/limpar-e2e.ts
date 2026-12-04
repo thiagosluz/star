@@ -166,6 +166,9 @@ async function contasPresasPorTrabalho(
   return presas;
 }
 
+/** Contas por `DELETE`: pequeno o bastante para a cascata caber no `statement_timeout`. */
+const LOTE_DE_CONTAS = 200;
+
 async function main(): Promise<void> {
   console.log(`\n${line}`);
   console.log('  LIMPEZA DO DADO DE TESTE DO E2E (FASE 62 · dívida I3)');
@@ -295,12 +298,19 @@ async function main(): Promise<void> {
     console.log('  instituições apagadas  0');
   }
 
-  if (contaIds.length > 0) {
-    const removidas = await adminPrisma.user.deleteMany({ where: { id: { in: contaIds } } });
-    console.log(`  contas apagadas ....... ${removidas.count}`);
-  } else {
-    console.log('  contas apagadas ....... 0');
+  /**
+   * EM LOTES (FASE 174): cada conta leva em cascata sessões, vínculos, XP e trilhas.
+   * Quase 10 mil de uma vez estouraram o `statement_timeout` do banco — e um comando
+   * cancelado desfaz tudo, então a limpeza não avançava nada. Lote a lote, cada um
+   * termina dentro do prazo e o que já foi apagado fica apagado.
+   */
+  let contasApagadas = 0;
+  for (let i = 0; i < contaIds.length; i += LOTE_DE_CONTAS) {
+    const lote = contaIds.slice(i, i + LOTE_DE_CONTAS);
+    const removidas = await adminPrisma.user.deleteMany({ where: { id: { in: lote } } });
+    contasApagadas += removidas.count;
   }
+  console.log(`  contas apagadas ....... ${contasApagadas}`);
 
   console.log(`\n${line}`);
   console.log(`  concluído em ${((Date.now() - inicio) / 1000).toFixed(1)} s`);

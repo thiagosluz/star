@@ -7,6 +7,7 @@ import { PLATFORM_NAV_GROUP } from '@/components/shell/tenant-nav';
 import { verifyCertificateBatch } from '@/lib/certificates/certificate-batch-service';
 import { CERTIFICATE_BATCH_LIMIT } from '@/domain/certificates/certificate-batch-rules';
 import { CERTIFICATE_KIND_LABELS } from '@/domain/certificates/certificate-rules';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export const metadata = { title: 'Conferência de certificados em lote' };
 export const dynamic = 'force-dynamic';
@@ -161,22 +162,24 @@ export default async function CertificateBatchPage({
             data-invalid={outcome.batch.invalidCount}
           >
             <p className="text-sm font-medium">
-              {outcome.batch.rows.length} código(s) conferido(s) · {outcome.batch.validCount}{' '}
-              válido(s) · {outcome.batch.invalidCount} com problema
+              {concordarPt(`${outcome.batch.rows.length} código(s) conferido(s)`)} ·{' '}
+              {concordarPt(`${outcome.batch.validCount} válido(s)`)} · {outcome.batch.invalidCount} com
+              problema
             </p>
 
             {outcome.batch.duplicates.length > 0 ? (
               <p className="text-xs text-muted-foreground" data-testid="batch-duplicates">
-                {outcome.batch.duplicates.length} código(s) apareceram mais de uma vez e foram
-                conferidos uma vez só:{' '}
+                {concordarPt(
+                  `${outcome.batch.duplicates.length} código(s) repetido(s), conferido(s) uma vez só:`,
+                )}{' '}
                 <span className="code-data">{outcome.batch.duplicates.join(', ')}</span>
               </p>
             ) : null}
 
             {outcome.batch.ignored > 0 ? (
               <p className="text-xs text-muted-foreground" data-testid="batch-ignored">
-                {outcome.batch.ignored} item(ns) sem nenhum caractere de código foram ignorados
-                (pontuação solta, prefixo sem o código). Linha em branco não conta: ela nem
+                {concordarPt(`${outcome.batch.ignored} item(ns) ignorado(s)`)}: sem nenhum caractere de
+                código (pontuação solta, prefixo sem o código). Linha em branco não conta: ela nem
                 chega a virar item.
               </p>
             ) : null}

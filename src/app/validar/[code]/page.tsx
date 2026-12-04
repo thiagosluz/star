@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/ui';
 import { PLATFORM_NAV_GROUP } from '@/components/shell/tenant-nav';
 import { getPublicCertificate } from '@/lib/certificates/certificate-service';
 import { CERTIFICATE_KIND_LABELS } from '@/domain/certificates/certificate-rules';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export const metadata = { title: 'Validação de certificado' };
 export const dynamic = 'force-dynamic';
@@ -223,7 +224,7 @@ export default async function ValidateCertificatePage({
             </p>
 
             <p className="text-xs text-muted-foreground">
-              Validado {certificate.validationCount} vez(es). Cada consulta é registrada.
+              {concordarPt(`Validado ${certificate.validationCount} vez(es). Cada consulta é registrada.`)}
             </p>
           </section>
 

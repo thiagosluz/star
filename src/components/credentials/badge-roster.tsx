@@ -7,6 +7,7 @@ import { BadgeCheck, Ban, Loader2, Printer, Tags, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import type { CredentialActionState } from '@/app/actions/credential-actions';
 import type { CredentialCategoryActionState } from '@/app/actions/credential-category-actions';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -429,7 +430,7 @@ export function BadgeRoster({
           <EmitButton
             label={
               selected.size > 0
-                ? `Emitir crachá para ${selected.size} selecionado(s)`
+                ? concordarPt(`Emitir crachá para ${selected.size} selecionado(s)`)
                 : `Emitir crachás que faltam (${missingCount})`
             }
             testId="badge-emit"
@@ -445,7 +446,7 @@ export function BadgeRoster({
             <Printer className="size-3.5" aria-hidden />
             {printableCount === null
               ? 'Imprimir a folha (todos com crachá)'
-              : `Imprimir a folha (${printableCount} selecionado(s))`}
+              : concordarPt(`Imprimir a folha (${printableCount} selecionado(s))`)}
           </a>
           <span className="text-muted-foreground">
             Folha A4 com 8 crachás por página: QR Code, código, nome e a faixa da categoria.
@@ -518,7 +519,7 @@ export function BadgeRoster({
                 <span className="block text-xs text-muted-foreground">
                   {entry.arrivedLabel ? `Chegou às ${entry.arrivedLabel}` : 'Ainda não credenciado'}
                   {entry.attendedActivities > 0
-                    ? ` · ${entry.attendedActivities} atividade(s) · ${entry.minutesAttended} min`
+                    ? concordarPt(` · ${entry.attendedActivities} atividade(s) · ${entry.minutesAttended} min`)
                     : ''}
                 </span>
               </span>

@@ -68,6 +68,7 @@ import {
   requestEventCertificates,
   revokeCertificate,
 } from '@/lib/certificates/certificate-service';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export interface CertificateActionState extends ActionGuardState {
   values?: {
@@ -229,11 +230,11 @@ export async function issueEventCertificatesAction(
 
   return {
     ok: true,
-    message: `${result.requested} certificado(s) solicitado(s) — ${generated} gerado(s) agora, o restante na fila.${
+    message: concordarPt(`${result.requested} certificado(s) solicitado(s) — ${generated} gerado(s) agora, o restante na fila.${
       result.discarded.length > 0
         ? ` ${result.discarded.length} tentativa(s) descartada(s) por falta de fato — a lista com o motivo está na simulação acima.`
         : ''
-    }`,
+    }`),
     data: { requested: result.requested, skipped: result.skipped, generated },
   };
 }
@@ -308,7 +309,7 @@ export async function issueEventRoleCertificatesAction(
 
   return {
     ok: true,
-    message: `${meta.title}: ${result.requested} novo(s) certificado(s) emitido(s) com carga de ${workloadLabel}${existingNote}.`,
+    message: concordarPt(`${meta.title}: ${result.requested} novo(s) certificado(s) emitido(s) com carga de ${workloadLabel}${existingNote}.`),
     data: {
       kind: result.kind,
       totalCandidates: result.totalCandidates,

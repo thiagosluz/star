@@ -26,6 +26,7 @@ import { createHash } from '#node-crypto';
 
 import { policyDefaults, policyPercent, readCertificatePolicy, type CertificatePolicy } from './certificate-policy-rules';
 import { dateTimeFormat } from '@/domain/shared/intl-format';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 // ───────────────────────────────────────────────────────────────────────────────
 //  Tipos (espelham os enums do schema — o domínio não importa o ORM)
@@ -599,7 +600,7 @@ export function evaluateEligibility(
 
       return {
         eligible: true,
-        reason: `Palestrante em ${speakerWorkload.countedActivities} atividade(s) do evento.`,
+        reason: concordarPt(`Palestrante em ${speakerWorkload.countedActivities} atividade(s) do evento.`),
         workload: speakerWorkload,
       };
     }
@@ -611,7 +612,7 @@ export function evaluateEligibility(
 
       return {
         eligible: true,
-        reason: `${facts.completedReviews} parecer(es) concluído(s).`,
+        reason: concordarPt(`${facts.completedReviews} parecer(es) concluído(s).`),
         workload: all,
       };
     }
@@ -623,7 +624,7 @@ export function evaluateEligibility(
 
       return {
         eligible: true,
-        reason: `${facts.acceptedSubmissions} trabalho(s) aceito(s).`,
+        reason: concordarPt(`${facts.acceptedSubmissions} trabalho(s) aceito(s).`),
         workload: all,
       };
     }

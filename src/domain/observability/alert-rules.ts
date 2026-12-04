@@ -14,6 +14,7 @@
  */
 
 import { BACKUP_STALE_AFTER_MINUTES } from '../platform/backup-rules';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export type AlertSeverity = 'warning' | 'critical';
 
@@ -63,7 +64,7 @@ export function evaluateOperationalAlerts(
       firing: snapshot.queueUp && snapshot.queueWorkers === 0 && snapshot.waitingJobs > 0,
       summary:
         snapshot.queueUp && snapshot.queueWorkers === 0 && snapshot.waitingJobs > 0
-          ? `${snapshot.waitingJobs} job(s) aguardando sem nenhum worker conectado.`
+          ? concordarPt(`${snapshot.waitingJobs} job(s) aguardando sem nenhum worker conectado.`)
           : 'Workers ativos ou fila sem acúmulo pendente.',
       thresholdDescription: 'queue_up == 1 && workers == 0 && waiting > 0',
       observedValue: snapshot.queueWorkers,
@@ -74,7 +75,7 @@ export function evaluateOperationalAlerts(
       firing: snapshot.failedJobs > 0,
       summary:
         snapshot.failedJobs > 0
-          ? `${snapshot.failedJobs} job(s) com falha acumulada na fila de certificados.`
+          ? concordarPt(`${snapshot.failedJobs} job(s) com falha acumulada na fila de certificados.`)
           : 'Nenhum job falhado na fila de certificados.',
       thresholdDescription: 'bullmq_queue_jobs{state="failed"} > 0',
       observedValue: snapshot.failedJobs,
@@ -186,7 +187,7 @@ const ALERT_METADATA: Record<string, AlertMetadata> = {
     actionLabel: 'Painel do worker',
     guidance: 'Confirme se o processo/container worker está em execução para drenar jobs pendentes.',
     formatObserved: (s) =>
-      `${s.queueWorkers} worker(s) · ${s.waitingJobs} na fila`,
+      concordarPt(`${s.queueWorkers} worker(s) · ${s.waitingJobs} na fila`),
   },
   BullMQFailedJobsBacklog: {
     title: 'Jobs com falha na fila de certificados',
@@ -194,7 +195,7 @@ const ALERT_METADATA: Record<string, AlertMetadata> = {
     actionHref: '/superadmin/rotinas',
     actionLabel: 'Inspecionar jobs',
     guidance: 'Revise os logs do worker para identificar falhas de PDF, storage ou assinatura.',
-    formatObserved: (s) => (s.failedJobs === 0 ? '0 falhas' : `${s.failedJobs} falha(s)`),
+    formatObserved: (s) => (s.failedJobs === 0 ? '0 falhas' : concordarPt(`${s.failedJobs} falha(s)`)),
   },
   BackupStale: {
     title: 'Cópia de segurança',

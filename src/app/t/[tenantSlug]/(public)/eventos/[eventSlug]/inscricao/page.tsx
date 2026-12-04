@@ -22,6 +22,7 @@ import { EventRegistrationForm } from '@/components/events/event-registration-fo
 import { EventRegistrationDataForm } from '@/components/events/event-registration-data-form';
 import { Section, ThemeScope } from '@/components/events/theme-scope';
 import { dateTimeFormat } from '@/domain/shared/intl-format';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Inscrição no evento' };
@@ -253,7 +254,7 @@ export default async function EventRegistrationPage({
                         <span className="ef-muted text-xs">
                           {activity.remainingSeats === null
                             ? 'vagas ilimitadas'
-                            : `${activity.remainingSeats} vaga(s)`}
+                            : concordarPt(`${activity.remainingSeats} vaga(s)`)}
                         </span>
                       </li>
                     ))}

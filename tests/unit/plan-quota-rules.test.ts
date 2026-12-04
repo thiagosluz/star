@@ -84,7 +84,7 @@ describe('quota de membros', () => {
     expect(atLimit.allowed).toBe(false);
     expect(atLimit.remaining).toBe(0);
     expect(exceeded.allowed).toBe(false);
-    expect(exceeded.message).toContain('2 membro(s)');
+    expect(exceeded.message).toContain('2 membros');
     expect(exceeded.message).toContain('plataforma');
   });
 });
@@ -205,8 +205,8 @@ describe('avisos de redução de quota', () => {
     });
 
     expect(warnings).toHaveLength(2);
-    expect(warnings[0]).toContain('12 evento(s)');
-    expect(warnings[1]).toContain('40 membro(s)');
+    expect(warnings[0]).toContain('12 eventos');
+    expect(warnings[1]).toContain('40 membros');
   });
 
   it('não avisa nada quando a quota comporta o uso', () => {

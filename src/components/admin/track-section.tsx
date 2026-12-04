@@ -27,6 +27,7 @@ import { saveTrackAction } from '@/app/actions/admin-actions';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
 import { AdminForm, CheckboxField, Field } from '@/components/admin/admin-form';
 import { RubricEditor } from '@/components/admin/rubric-editor';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export interface TrackSectionProps {
   tenantSlug: string;
@@ -56,11 +57,11 @@ export function TrackSection({ tenantSlug, eventId, tracks, reviewCounts }: Trac
     <li key={track.id} className="space-y-2 p-3 text-sm">
     <p className="font-medium">{track.name}</p>
     <p className="text-xs text-muted-foreground">
-    {track.requiredReviews} parecer(es) · aceite ≥ {track.acceptanceThreshold} · rejeição &lt;{' '}
-    {track.rejectThreshold} · {track.submissionCount} submissão(ões) ·{' '}
+    {concordarPt(`${track.requiredReviews} parecer(es) · aceite ≥ ${track.acceptanceThreshold} · rejeição <${' '}`)}
+    {concordarPt(`${track.rejectThreshold} · ${track.submissionCount} submissão(ões) ·${' '}`)}
     {track.isActive ? 'ativa' : 'inativa'} ·{' '}
     {track.reviewRubric.length > 0
-    ? `rubrica própria com ${track.reviewRubric.length} critério(s)`
+    ? concordarPt(`rubrica própria com ${track.reviewRubric.length} critério(s)`)
     : 'usa a rubrica padrão'}
     </p>
 

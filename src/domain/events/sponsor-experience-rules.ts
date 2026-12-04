@@ -35,6 +35,7 @@
 import { z } from 'zod';
 
 import { hashInviteToken, isInviteExpired } from '@/domain/tenancy/invite-token-rules';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 // ───────────────────────────────────────────────────────────────────────────────
 //  O código público do QR
@@ -141,7 +142,7 @@ export function sponsorConsentText(input: {
 
   return (
     `Autorizo ${input.sponsorName}${where} a receber o meu nome e o meu e-mail ` +
-    `como contato desta visita, por ${days} dia(s). Posso revogar esta autorização ` +
+    concordarPt(`como contato desta visita, por ${days} dia(s). Posso revogar esta autorização `) +
     `a qualquer momento na minha área, e o patrocinador deixa de ver os meus dados.`
   );
 }

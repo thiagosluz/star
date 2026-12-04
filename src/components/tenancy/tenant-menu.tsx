@@ -11,6 +11,7 @@ import {
 } from "@/app/actions/context-actions";
 import { AppLink } from "@/components/ui/app-link";
 import { cn } from "@/lib/utils/cn";
+import { rolesLabel } from "@/domain/tenancy/membership-label-rules";
 
 export interface MembershipSummary {
   tenantId: string;
@@ -42,7 +43,7 @@ function SwitchTenantOptionButton({
         <span className="block truncate text-xs text-muted-foreground">
           {pending
             ? "Entrando na instituição…"
-            : `${membership.roles.join(" · ") || "Sem papel"}${isInvite ? " · convite pendente" : ""}`}
+            : `${rolesLabel(membership.roles)}${isInvite ? " · convite pendente" : ""}`}
         </span>
       </span>
       {pending ? (

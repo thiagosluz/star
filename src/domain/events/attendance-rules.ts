@@ -1,3 +1,5 @@
+
+import { concordarPt } from '@/domain/shared/text-rules';
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
  *  DOMÍNIO — Regras de presença em atividades
@@ -264,7 +266,7 @@ export function evaluateFullAttendance(input: {
       coveredCount,
       missingTitles: missing.map((activity) => activity.title),
       pendingCount: pending.length,
-      reason: `Ainda há ${pending.length} atividade(s) por acontecer.`,
+      reason: concordarPt(`Ainda há ${pending.length} atividade(s) por acontecer.`),
     };
   }
 
@@ -275,7 +277,7 @@ export function evaluateFullAttendance(input: {
       coveredCount,
       missingTitles: missing.map((activity) => activity.title),
       pendingCount: 0,
-      reason: `Faltou presença em ${missing.length} atividade(s).`,
+      reason: concordarPt(`Faltou presença em ${missing.length} atividade(s).`),
     };
   }
 

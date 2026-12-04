@@ -11,6 +11,7 @@ import {
 import { resolveCheckinInitialQueueLimit } from '@/domain/cache/public-cache-rules';
 import { Alert } from '@/components/ui';
 import { dateTimeFormat } from '@/domain/shared/intl-format';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 function formatTimeInEventZone(date: Date, timeZone: string): string {
   try {
@@ -109,7 +110,7 @@ export async function CheckinQueueSection({
   return (
     <div className="space-y-3">
       <p className="text-xs text-muted-foreground" data-testid="queue-total">
-        {queue.total} inscrição(ões) confirmada(s)
+        {concordarPt(`${queue.total} inscrição(ões) confirmada(s)`)}
         {query ? ` para "${query}"` : ''}
       </p>
 

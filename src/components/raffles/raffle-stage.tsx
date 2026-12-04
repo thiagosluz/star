@@ -17,6 +17,7 @@ import type {
 import { useRaffleLiveStream } from '@/components/raffles/use-raffle-live-stream';
 import { useRaffleRoulette } from '@/components/raffles/use-raffle-roulette';
 import { AppLink } from '@/components/ui';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export type { StageModel, StageRoundModel, StageWinner };
 
@@ -121,8 +122,8 @@ export function RaffleStage({ model, liveUrl }: { model: StageModel; liveUrl: st
             onReplay={replayRoulette}
             metaSlot={
               <p className="text-sm text-muted-foreground" suppressHydrationWarning>
-                {round.winners.length} titular(es)
-                {round.alternates.length > 0 ? ` · ${round.alternates.length} suplente(s)` : ''}
+                {concordarPt(`${round.winners.length} titular(es)`)}
+                {round.alternates.length > 0 ? concordarPt(` · ${round.alternates.length} suplente(s)`) : ''}
                 {drawnAtLabel ? ` · apurado em ${drawnAtLabel}` : ''}
               </p>
             }

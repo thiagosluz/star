@@ -31,7 +31,7 @@ async function loginAs(page: Page, email: string) {
   await page.goto('/login');
   await page.fill('#email', email);
   await page.fill('#password', PASSWORD);
-  await page.click('button[type="submit"]');
+  await page.click('form:has(#password) button[type="submit"]');
   await page.waitForURL((url) => !url.pathname.includes('/login'));
 }
 

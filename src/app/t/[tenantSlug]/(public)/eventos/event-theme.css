@@ -82,7 +82,8 @@
   padding: 0.625rem 1.25rem;
   border-radius: var(--ef-radius);
   background-color: var(--ef-primary);
-  color: oklch(0.99 0 0);
+  /* O rótulo é medido (FASE 173): branco fixo sumia sobre uma cor principal clara. */
+  color: var(--ef-on-primary);
   font-size: 0.875rem;
   font-weight: 500;
   transition: opacity 150ms ease;
@@ -181,7 +182,7 @@
     var(--ef-primary) 0%,
     color-mix(in oklab, var(--ef-primary) 55%, var(--ef-accent)) 100%
   );
-  color: oklch(0.99 0 0);
+  color: var(--ef-on-hero);
 }
 
 /* A etiqueta tem superfície PRÓPRIA (clara ou escura, do tema): herdar o branco do hero

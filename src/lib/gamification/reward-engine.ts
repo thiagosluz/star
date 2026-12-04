@@ -66,6 +66,7 @@ import {
 } from '@/domain/gamification/task-rules';
 import { secureRandom } from '@/lib/gamification/random';
 import { logger } from '@/lib/observability/logger';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /** Teto de segurança para um único lançamento (pega erro de unidade). */
 export const MAX_XP_PER_EVENT = 100_000;
@@ -451,7 +452,7 @@ function buildReason(
   const parts: string[] = [input.reason?.trim() || `Crédito por ${input.source}`];
 
   if (amount !== 0) parts.push(`${amount} XP`);
-  if (bonus > 0) parts.push(`+${bonus} XP de ofensiva (${streak} dia(s))`);
+  if (bonus > 0) parts.push(concordarPt(`+${bonus} XP de ofensiva (${streak} dia(s))`));
 
   return parts.join(' · ').slice(0, 300);
 }

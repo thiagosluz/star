@@ -14,6 +14,7 @@ import {
   type JobHealth,
 } from '@/domain/platform/job-catalog';
 import { formatUtcMoment as formatMoment } from '@/domain/shared/date-format';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -76,7 +77,7 @@ function formatAge(from: Date, now: Date): string {
 
   const days = Math.floor(hours / 24);
 
-  return `há ${days} dia(s)`;
+  return concordarPt(`há ${days} dia(s)`);
 }
 
 export default async function PlatformJobsPage() {

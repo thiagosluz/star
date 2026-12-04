@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Cookie, ShieldCheck } from 'lucide-react';
+import { Cookie } from 'lucide-react';
 
 import { saveCookieConsentAction } from '@/app/actions/privacy-actions';
 import { buttonClasses } from '@/components/ui/button';
@@ -29,41 +29,32 @@ export async function CookieConsentBanner() {
 
   return (
     <aside
-      aria-label="Preferências de cookies e privacidade"
+      aria-label="Preferências de cookies"
       data-testid="cookie-consent-banner"
-      // ─── FASE 146: `bottom-20 lg:bottom-4` mantém o banner acima da barra
-      // inferior mobile (`MobileBottomNav`, ~56px) para nunca interceptar
-      // toques na navegação principal no primeiro acesso em telas < lg.
-      className="sticky bottom-20 z-40 mx-auto my-4 w-[calc(100%-2rem)] max-w-4xl rounded-xl border border-border bg-card p-4 text-card-foreground shadow-lg sm:p-5 lg:bottom-4"
+      // ─── FASE 173: uma faixa de uma linha NO FLUXO, no topo da página — não um
+      // cartão flutuante. O cartão anterior ocupava ~1/3 da tela do celular e citava
+      // nomes técnicos (`ef_tema`, `ef_nav`); o inventário continua em /privacidade.
+      // Fixa no rodapé, a faixa cobria PARTE de links pequenos (o axe acusou
+      // `target-size` na landing e no login) e disputava espaço com a barra inferior
+      // do celular (FASE 146). No fluxo ela não cobre nada, em nenhuma largura.
+      className="border-b border-border bg-card px-3 py-2 text-card-foreground"
     >
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-1.5 text-sm">
-          <p className="flex items-center gap-2 font-semibold text-foreground">
-            <Cookie className="size-4 text-primary" aria-hidden />
-            Escolha como os cookies funcionam aqui
-          </p>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            <strong className="font-medium text-foreground">Essenciais</strong> (sessão autenticada,
-            contexto da instituição e 2FA) ficam sempre ativos para o sistema funcionar com
-            segurança.{' '}
-            <strong className="font-medium text-foreground">Preferências</strong> (tema visual{' '}
-            <code>ef_tema</code> e barra lateral <code>ef_nav</code>) são opcionais — você decide
-            de verdade.{' '}
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+        <p className="flex min-w-0 basis-full items-center gap-2 text-muted-foreground sm:basis-0 sm:flex-1">
+          <Cookie className="size-4 shrink-0 text-primary" aria-hidden />
+          <span>
+            Usamos cookies essenciais e, se você quiser, para lembrar suas preferências.{' '}
             <Link
               href="/privacidade#cookies"
-              className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-4 hover:text-primary"
+              className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
               data-testid="cookie-banner-privacy-link"
             >
-              <ShieldCheck className="size-3.5" aria-hidden />
-              Inventário em /privacidade
+              Detalhes
             </Link>
-          </p>
-        </div>
+          </span>
+        </p>
 
-        <form
-          action={saveCookieConsentAction}
-          className="flex shrink-0 flex-wrap items-center gap-2"
-        >
+        <form action={saveCookieConsentAction} className="ml-auto flex shrink-0 items-center gap-2">
           <input type="hidden" name="source" value="banner" />
           <FormStatusButton
             name="choice"
@@ -73,7 +64,7 @@ export async function CookieConsentBanner() {
             className={buttonClasses({ variant: 'outline', size: 'sm' })}
             data-testid="cookie-consent-essential"
           >
-            Apenas essenciais
+            Só essenciais
           </FormStatusButton>
           <FormStatusButton
             name="choice"

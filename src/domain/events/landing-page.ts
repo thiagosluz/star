@@ -22,6 +22,8 @@ import { z } from 'zod';
 
 import { formatZonedDateTime, isValidTimeZone } from '@/domain/events/scheduling-rules';
 import { dateTimeFormat } from '@/domain/shared/intl-format';
+import { concordarPt } from '@/domain/shared/text-rules';
+import { checkThemeLegibility, fimDoDegrade, rotuloSobre } from '@/domain/events/theme-contrast-rules';
 
 // ───────────────────────────────────────────────────────────────────────────────
 //  Cores
@@ -344,7 +346,32 @@ export function themeToCssVariables(input: ResolvedEventTheme): Record<string, s
     '--ef-accent': theme.accentColor ?? palette.accent,
     '--ef-background': theme.backgroundColor ?? palette.background,
     '--ef-text': theme.textColor ?? palette.text,
+    ...themeLabelVariables({
+      primary: theme.primaryColor ?? palette.primary,
+      accent: theme.accentColor ?? palette.accent,
+      text: theme.textColor ?? palette.text,
+    }),
   };
+}
+
+/**
+ * O rótulo do botão e do topo (FASE 173 · ADR-609). Era branco fixo: sobre uma cor principal
+ * clara, ilegível. Quem publica outra cor principal (a página da instituição) chama de novo.
+ */
+export function themeLabelVariables(input: { primary: string; accent: string; text: string }) {
+  return {
+    '--ef-on-primary': rotuloSobre([input.primary], input.text),
+    '--ef-on-hero': rotuloSobre([input.primary, fimDoDegrade(input.primary, input.accent)], input.text),
+  };
+}
+
+/** O par texto × fundo do tema, com o padrão do modo no papel que não foi escolhido. */
+export function themeLegibilityIssue(theme: ResolvedEventTheme) {
+  const palette = EVENT_THEME_PALETTE[resolveEventThemeMode(theme.colorMode)];
+  return checkThemeLegibility({
+    text: theme.textColor ?? palette.text,
+    background: theme.backgroundColor ?? palette.background,
+  });
 }
 
 /** Serializa as variáveis para o atributo `style` de um elemento. */
@@ -787,15 +814,15 @@ export function summarizeBlockContent(type: PageBlockType, content: unknown): st
   switch (type) {
     case 'RICH_TEXT': {
       const body = typeof source.body === 'string' ? source.body.trim() : '';
-      return body.length > 0 ? `${body.length} caractere(s) de texto` : 'vazio — não aparece na página';
+      return body.length > 0 ? concordarPt(`${body.length} caractere(s) de texto`) : 'vazio — não aparece na página';
     }
     case 'FAQ': {
       const count = Array.isArray(source.items) ? source.items.length : 0;
-      return count > 0 ? `${count} pergunta(s)` : 'nenhuma pergunta ainda';
+      return count > 0 ? concordarPt(`${count} pergunta(s)`) : 'nenhuma pergunta ainda';
     }
     case 'GALLERY': {
       const count = Array.isArray(source.images) ? source.images.length : 0;
-      return count > 0 ? `${count} imagem(ns)` : 'nenhuma imagem ainda';
+      return count > 0 ? concordarPt(`${count} imagem(ns)`) : 'nenhuma imagem ainda';
     }
     case 'CUSTOM_HTML': {
       const html = typeof source.html === 'string' ? source.html.trim() : '';

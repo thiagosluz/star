@@ -53,6 +53,7 @@ import {
 } from '@/domain/communication/message-thread-rules';
 import type { ParticipantResult } from '@/lib/participants/participant-service';
 import { logger } from '@/lib/observability/logger';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /** A união que define quem é participante da instituição (mesma do diretório). */
 const RECIPIENT_UNION_SQL = `
@@ -189,7 +190,7 @@ export async function sendParticipantMessage(input: {
           entityType: 'participant_message',
           entityId: batchId,
           changes: {
-            lote: { from: null, to: `${rows.length} recado(s)` },
+            lote: { from: null, to: concordarPt(`${rows.length} recado(s)`) },
             assunto: { from: null, to: draft.subject },
             ...(event ? { evento: { from: null, to: event.title } } : {}),
           },

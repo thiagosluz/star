@@ -10,6 +10,7 @@ import { getObjectBuffer } from '@/lib/storage/s3-client';
 import { zipFileName, zipWebStream, type ZipEntry } from '@/lib/documents/zip-writer';
 import { recordAudit } from '@/lib/admin/audit';
 import { logger } from '@/lib/observability/logger';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -130,7 +131,7 @@ export async function GET(
     entityId: eventId,
     changes: {
       evento: { from: null, to: lote.eventTitle },
-      certificados: { from: null, to: `${lote.entries.length} arquivo(s)` },
+      certificados: { from: null, to: concordarPt(`${lote.entries.length} arquivo(s)`) },
       fora_do_lote: { from: null, to: `${lote.pending} sem PDF` },
     },
     ipAddress,

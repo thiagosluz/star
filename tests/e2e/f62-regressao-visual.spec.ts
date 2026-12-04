@@ -1877,7 +1877,7 @@ async function abrirDiretorio(page: Page): Promise<void> {
     PESSOAS_NA_INSTITUICAO,
   );
   await expect(page.getByTestId('participant-summary')).toContainText(
-    `${PESSOAS_NA_INSTITUICAO} pessoa(s) na instituição`,
+    `${PESSOAS_NA_INSTITUICAO} pessoas na instituição`,
   );
 
   await estabilizar(page);
