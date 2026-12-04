@@ -492,6 +492,51 @@ export function buildTenantNav(input: {
     .filter((group) => group.items.length > 0);
 }
 
+/**
+ * O menu dividido nos dois modos (FASE 172 · ADR-607). "Minhas revisões" é trabalho da pessoa E do
+ * comitê: aparece nos dois. Quem não tem os dois lados vê o menu inteiro, sem alternador.
+ */
+export function splitTenantNav(groups: readonly ShellNavGroup[]): {
+  organizer: ShellNavGroup[];
+  participant: ShellNavGroup[];
+  organizerOnly: string[];
+  participantOnly: string[];
+  switchable: boolean;
+} {
+  const isReviews = (href: string) => href.endsWith('/revisoes');
+  const pick = (title: string) => groups.filter((group) => group.title === title);
+  const reviews = pick(TENANT_NAV_GROUPS.comite)
+    .map((group) => ({ ...group, items: group.items.filter((item) => isReviews(item.href)) }))
+    .filter((group) => group.items.length > 0);
+
+  const organizer = [
+    ...pick(TENANT_NAV_GROUPS.geral),
+    ...pick(TENANT_NAV_GROUPS.operacao),
+    ...pick(TENANT_NAV_GROUPS.comite),
+  ];
+  const participant = [
+    ...pick(TENANT_NAV_GROUPS.geral),
+    ...pick(TENANT_NAV_GROUPS.participacao),
+    ...reviews,
+  ];
+
+  const hrefs = (titles: readonly string[]) =>
+    groups
+      .filter((group) => titles.includes(group.title))
+      .flatMap((group) => group.items.map((item) => item.href))
+      .filter((href) => !isReviews(href));
+  const organizerOnly = hrefs([TENANT_NAV_GROUPS.operacao, TENANT_NAV_GROUPS.comite]);
+  const participantOnly = hrefs([TENANT_NAV_GROUPS.participacao]);
+
+  return {
+    organizer,
+    participant,
+    organizerOnly,
+    participantOnly,
+    switchable: organizerOnly.length > 0 && participantOnly.length > 0,
+  };
+}
+
 /** Navegação pública da instituição (fora do shell autenticado). */
 export const PUBLIC_TENANT_LINKS = [
   { path: '/eventos', label: 'Programação', icon: <CalendarDays className="size-4" aria-hidden /> },

@@ -37,6 +37,8 @@
  */
 
 /** Quão cedo isso precisa de atenção. `BLOCKING` = atrapalha quem já está no fluxo. */
+import type { EventMoment } from '@/domain/events/event-moment-rules';
+
 export type ReadinessSeverity = 'BLOCKING' | 'ATTENTION';
 
 export interface ReadinessItem {
@@ -81,6 +83,13 @@ export interface EventReadinessFacts {
   callWithoutDeadline: boolean;
   /** Data de encerramento das inscrições (`null` = sem prazo). */
   registrationHasDeadline: boolean;
+  /** Atividades vivas fora do período do evento (FASE 172). */
+  activitiesOutsidePeriod?: number;
+  /** Em que ponto o evento está; sem isso, as pendências de quem ainda prepara (FASE 172). */
+  moment?: EventMoment;
+  /** Pessoas com presença e certificados emitidos: o que se deve depois do evento. */
+  attendedCount?: number;
+  certificateCount?: number | null;
 }
 
 /** O evento está no ar (deixou de ser rascunho)? */
@@ -109,6 +118,40 @@ export function eventReadiness(facts: EventReadinessFacts): readonly ReadinessIt
       severity: 'BLOCKING',
       targetTestId: 'confirmations-link',
     });
+  }
+
+  const moment = facts.moment ?? 'BEFORE';
+  const outside = facts.activitiesOutsidePeriod ?? 0;
+
+  /** Evento cancelado só deve resposta a quem espera vaga. */
+  if (moment === 'CANCELED') return itens;
+
+  if (outside > 0) {
+    itens.push({
+      id: 'atividades-fora-do-periodo',
+      title:
+        outside === 1
+          ? '1 atividade está fora do período do evento'
+          : `${outside} atividades estão fora do período do evento`,
+      detail: 'A página pública mostra um dia em que não há evento: ajuste o horário delas ou o período.',
+      severity: 'BLOCKING',
+      targetTestId: 'event-area-programacao',
+    });
+  }
+
+  /** Depois do evento, sala, prazo e chamada não têm mais o que resolver. */
+  if (moment === 'AFTER') {
+    /** `null` é "não contei": acusar sem saber ensina a ignorar o painel. */
+    if ((facts.attendedCount ?? 0) > 0 && facts.certificateCount === 0) {
+      itens.push({
+        id: 'certificados-a-emitir',
+        title: 'Nenhum certificado foi emitido',
+        detail: 'Há presença registrada, e o certificado é o que o participante espera depois do evento.',
+        severity: 'ATTENTION',
+        targetTestId: 'event-area-certificados',
+      });
+    }
+    return itens;
   }
 
   if (facts.roomCount > 0 && facts.roomsWithoutCapacity > 0) {

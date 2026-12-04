@@ -76,7 +76,7 @@ export async function getEventAreaCounts(input: {
       ] = await Promise.all([
           tx.callForProposals.count({ where: { ...escopo, deletedAt: null } }),
           tx.room.count({ where: escopo }),
-          tx.activity.count({ where: escopo }),
+          tx.activity.count({ where: { ...escopo, deletedAt: null } }),
           tx.eventTeam.count({ where: { ...escopo, isActive: true } }),
           tx.sponsor.count({ where: { ...escopo, isActive: true } }),
           tx.eventCredential.count({ where: { ...escopo, status: 'ACTIVE' } }),

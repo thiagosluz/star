@@ -1689,7 +1689,7 @@ async function preparar(
   await page.context().addCookies([
     { name: 'ef_tema', value: opcoes.tema, url: BASE },
     { name: 'ef_nav', value: opcoes.nav ?? 'full', url: BASE },
-    { name: 'ef_consentimento', value: '2026.11-v1|ALL|f62-fixture', url: BASE },
+    { name: 'ef_consentimento', value: '2026.12-v1|ALL|f62-fixture', url: BASE },
   ]);
 }
 
@@ -1902,7 +1902,7 @@ async function abrirDiretorio(page: Page): Promise<void> {
 async function abrirRaizPublica(page: Page, tema: 'claro' | 'escuro'): Promise<void> {
   await page.context().addCookies([
     { name: 'ef_tema', value: tema, url: BASE },
-    { name: 'ef_consentimento', value: '2026.11-v1|ALL|f62-fixture', url: BASE },
+    { name: 'ef_consentimento', value: '2026.12-v1|ALL|f62-fixture', url: BASE },
   ]);
 
   await page.goto('/');
@@ -2187,7 +2187,7 @@ test.describe('rodapé público da plataforma', () => {
 async function abrirPaginaDaInstituicao(page: Page, tema: 'claro' | 'escuro'): Promise<void> {
   await page.context().addCookies([
     { name: 'ef_tema', value: tema, url: BASE },
-    { name: 'ef_consentimento', value: '2026.11-v1|ALL|f62-fixture', url: BASE },
+    { name: 'ef_consentimento', value: '2026.12-v1|ALL|f62-fixture', url: BASE },
   ]);
 
   await page.goto(`/t/${tenantSlug}`);
@@ -2755,7 +2755,7 @@ test.describe('página de inscrição do evento com os campos declarados', () =>
     await signInAs(page, emailDaInscricao);
     await page.context().addCookies([
       { name: 'ef_tema', value: 'claro', url: BASE },
-      { name: 'ef_consentimento', value: '2026.11-v1|ALL|f62-fixture', url: BASE },
+      { name: 'ef_consentimento', value: '2026.12-v1|ALL|f62-fixture', url: BASE },
     ]);
 
     await abrirInscricaoComCampos(page);

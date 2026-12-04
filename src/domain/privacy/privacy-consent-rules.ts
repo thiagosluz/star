@@ -20,7 +20,7 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 
-export const PRIVACY_INVENTORY_VERSION = '2026.11-v1';
+export const PRIVACY_INVENTORY_VERSION = '2026.12-v1';
 export const PRIVACY_INVENTORY_EFFECTIVE_DATE = '2026-11-14';
 export const TERMS_VERSION = '2026.11-v1';
 export const ACCESSIBILITY_STATEMENT_VERSION = '2026.11-v1';
@@ -96,6 +96,14 @@ export const COOKIE_INVENTORY: readonly CookieInventoryEntry[] = [
     title: 'Estado da barra lateral',
     purpose: 'Lembra se a navegação lateral está expandida ou recolhida entre páginas do painel.',
     retention: '12 meses (apagado se preferências forem recusadas)',
+    optional: true,
+  },
+  {
+    name: 'ef_modo',
+    category: 'PREFERENCE',
+    title: 'Modo do menu (organizador / participante)',
+    purpose: 'Lembra, em cada instituição, qual lado do menu mostrar nas telas comuns.',
+    retention: '12 meses (gravado só com preferências aceitas; apagado se forem recusadas)',
     optional: true,
   },
 ];

@@ -155,11 +155,11 @@ test('1. a barra nasce inteira, recolhe, PERSISTE na navegação e volta', async
    * ─────────────────────────────────────────────────────────────────────────────
    *  "Eventos" leva à página PÚBLICA da instituição (`/t/<slug>/eventos`), que tem
    *  outro layout e **não tem barra lateral** — a asserção do `aside` falhava ali, e
-   *  não porque o estado se perdeu. "Minhas inscrições" fica DENTRO do painel, que é
+   *  não porque o estado se perdeu. "Participantes" fica DENTRO do painel, que é
    *  onde a barra existe e onde a persistência pode ser medida.
    */
-  await barra.getByRole('link', { name: 'Minhas inscrições', exact: true }).click();
-  await page.waitForURL(`**/t/${tenantSlug}/minhas-inscricoes`);
+  await barra.getByRole('link', { name: 'Participantes', exact: true }).click();
+  await page.waitForURL(`**/t/${tenantSlug}/participantes`);
 
   await expect(page.locator('aside[data-nav]')).toHaveAttribute('data-nav', 'rail');
   await expect(page.getByTestId('nav-collapse-toggle')).toHaveAccessibleName('Expandir menu');

@@ -310,7 +310,7 @@ describe('o caminho de partida na raiz do evento', () => {
     expect(html).toContain('data-testid="event-readiness-sem-inscricao"');
   });
 
-  it('com a página publicada: 3 de 3 — e o painel ainda tem o que dizer', async () => {
+  it('com a página publicada: 3 de 3 — o guia sai e o painel ainda tem o que dizer', async () => {
     await withTenant(tenantId, (tx) =>
       tx.eventPage.create({
         data: {
@@ -325,23 +325,12 @@ describe('o caminho de partida na raiz do evento', () => {
     );
 
     const html = await renderizar(eventId);
-    const faixa = faixaDePartida(html);
+    /** F172: guia completo sai da tela — a lista é de quem ainda está partindo. */
+    expect(html).not.toContain('data-testid="event-launch-path"');
 
-    expect(faixa).toContain('Os três passos de partida foram dados.');
-    for (const step of ['dados-e-prazos', 'programacao', 'pagina-no-ar']) {
-      expect(passoDaFaixa(faixa, step)).toContain('concluído');
-    }
-
-    /**
-     * O caminho está completo e o evento AINDA tem pendência (ninguém se inscreveu).
-     * O guia não engole o painel: 3/3 fala dos três passos, não do evento inteiro.
-     */
+    /** E o evento AINDA tem pendência: 3/3 fala dos três passos, não do evento inteiro. */
     expect(html).toContain('data-testid="event-readiness-sem-inscricao"');
     expect(html).toContain('data-testid="event-readiness-list"');
-
-    /** Nem no caso 3/3 o guia diz a palavra proibida. */
-    expect(faixa).not.toMatch(/pront[oa]s?/i);
-    expect(faixa).toContain('Os três passos de partida foram dados.');
   });
 
   it('rascunho: o painel diz "Tudo em ordem" e a faixa continua mostrando o caminho', async () => {

@@ -94,7 +94,7 @@ test.describe('FASE 110 — Privacidade, cookies reais, consentimento versionado
     await page.context().clearCookies();
     await page.goto('/privacidade');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Privacidade');
-    await expect(page.getByTestId('privacy-inventory-version')).toContainText('2026.11-v1');
+    await expect(page.getByTestId('privacy-inventory-version')).toContainText('2026.12-v1');
     await expect(page.getByTestId('inventory-preference-cookies')).toContainText('ef_tema');
 
     await page.getByRole('link', { name: 'Termos de uso' }).first().click();
@@ -152,7 +152,7 @@ test.describe('FASE 110 — Privacidade, cookies reais, consentimento versionado
 
     await page.context().clearCookies();
     await page.context().addCookies([
-      { name: 'ef_consentimento', value: '2026.11-v1|ALL|e2e-consent', url: ORIGEM },
+      { name: 'ef_consentimento', value: '2026.12-v1|ALL|e2e-consent', url: ORIGEM },
     ]);
     await entrarComo(page, participantEmail);
 
@@ -175,7 +175,7 @@ test.describe('FASE 110 — Privacidade, cookies reais, consentimento versionado
   }) => {
     await page.context().clearCookies();
     await page.context().addCookies([
-      { name: 'ef_consentimento', value: '2026.11-v1|ALL|e2e-metrics', url: ORIGEM },
+      { name: 'ef_consentimento', value: '2026.12-v1|ALL|e2e-metrics', url: ORIGEM },
     ]);
     await entrarComo(page, superAdminEmail);
 
@@ -207,7 +207,7 @@ test.describe('FASE 110 — Privacidade, cookies reais, consentimento versionado
 
     await page.context().clearCookies();
     await page.context().addCookies([
-      { name: 'ef_consentimento', value: '2026.11-v1|ALL|e2e-delete', url: ORIGEM },
+      { name: 'ef_consentimento', value: '2026.12-v1|ALL|e2e-delete', url: ORIGEM },
     ]);
     await entrarComo(page, victimEmail);
 

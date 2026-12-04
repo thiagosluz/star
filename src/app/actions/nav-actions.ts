@@ -21,12 +21,21 @@
  */
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 
 import {
   COOKIE_CONSENT_COOKIE,
   isPreferenceRejected,
   parseCookieConsent,
 } from '@/domain/privacy/privacy-consent-rules';
+import {
+  isNavViewTarget,
+  NAV_VIEW_COOKIE,
+  NAV_VIEW_MAX_AGE_SECONDS,
+  navViewFromValue,
+  writeNavViewChoice,
+} from '@/domain/navigation/nav-view-rules';
+import { isValidSlug, tenantPath } from '@/domain/tenancy/resolution';
 import {
   NAV_MODE_COOKIE,
   NAV_MODE_MAX_AGE_SECONDS,
@@ -68,4 +77,39 @@ export async function toggleNavModeAction(): Promise<void> {
    * recarregamento completo. É a mesma linha que a troca de contexto usa.
    */
   revalidatePath('/', 'layout');
+}
+
+/**
+ * Troca o modo do menu (FASE 172). Não concede nada: cada tela continua conferindo a permissão.
+ *
+ * Leva a uma tela DO modo escolhido, e não de volta ao painel: sem preferência aceita nada é
+ * gravado, e o painel mostraria o modo de antes — o clique pareceria não funcionar.
+ */
+export async function setNavViewAction(formData: FormData): Promise<void> {
+  const tenantSlug = String(formData.get('tenantSlug') ?? '');
+  const view = navViewFromValue(formData.get('view'));
+  const target = String(formData.get('target') ?? '');
+  if (!isValidSlug(tenantSlug) || !view) return;
+
+  const cookieStore = await cookies();
+  const consent = parseCookieConsent(cookieStore.get(COOKIE_CONSENT_COOKIE)?.value);
+
+  if (consent?.preferencesAllowed) {
+    cookieStore.set(
+      NAV_VIEW_COOKIE,
+      writeNavViewChoice(cookieStore.get(NAV_VIEW_COOKIE)?.value, tenantSlug, view),
+      {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        path: '/',
+        maxAge: NAV_VIEW_MAX_AGE_SECONDS,
+      },
+    );
+  } else {
+    cookieStore.delete(NAV_VIEW_COOKIE);
+  }
+
+  revalidatePath('/', 'layout');
+  redirect(isNavViewTarget(target, tenantSlug) ? target : tenantPath(tenantSlug, '/dashboard'));
 }

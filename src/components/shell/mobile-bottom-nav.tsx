@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { CalendarDays, Home, IdCard, ScanLine, Ticket, Trophy } from 'lucide-react';
+import { BookOpenCheck, CalendarDays, Contact, Home, IdCard, ScanLine, Ticket, Trophy } from 'lucide-react';
 
 import { AppLink } from '@/components/ui/app-link';
 import {
@@ -9,6 +9,7 @@ import {
   type MobileBottomNavIconKey,
   type MobileBottomNavItem,
 } from '@/domain/navigation/mobile-bottom-nav-rules';
+import { resolveNavView, type NavViewSpec } from '@/domain/navigation/nav-view-rules';
 import { cn } from '@/lib/utils/cn';
 
 const ICONS: Record<MobileBottomNavIconKey, typeof Home> = {
@@ -18,6 +19,8 @@ const ICONS: Record<MobileBottomNavIconKey, typeof Home> = {
   ticket: Ticket,
   scan: ScanLine,
   trophy: Trophy,
+  committee: BookOpenCheck,
+  people: Contact,
 };
 
 /**
@@ -26,8 +29,21 @@ const ICONS: Record<MobileBottomNavIconKey, typeof Home> = {
  *
  * Mantém alvos de toque confortáveis (56 px de altura) e respeita `safe-area-inset-bottom`.
  */
-export function MobileBottomNav({ items }: { items: readonly MobileBottomNavItem[] }) {
+export function MobileBottomNav({
+  items: participantItems,
+  organizerItems = [],
+  spec,
+}: {
+  items: readonly MobileBottomNavItem[];
+  /** Os atalhos do modo organizador (F172); vazio para quem só participa. */
+  organizerItems?: readonly MobileBottomNavItem[];
+  spec?: NavViewSpec;
+}) {
   const pathname = usePathname() ?? '';
+  const items =
+    spec?.switchable && organizerItems.length > 0 && resolveNavView(pathname, spec) === 'organizador'
+      ? organizerItems
+      : participantItems;
 
   if (items.length === 0) return null;
 
@@ -37,7 +53,7 @@ export function MobileBottomNav({ items }: { items: readonly MobileBottomNavItem
       data-testid="mobile-bottom-nav"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
     >
-      <ul className="mx-auto grid max-w-lg grid-cols-5">
+      <ul className="mx-auto grid max-w-lg auto-cols-fr grid-flow-col">
         {items.map((item) => {
           const Icon = ICONS[item.icon];
           const active = isMobileBottomNavItemActive(pathname, item);

@@ -226,7 +226,7 @@ test.describe('FASE 126 · Panorama Executivo e Painel Gráfico na Raiz do Event
     await expect(page.getByTestId('event-kpi-registrations')).toContainText('2');
     await expect(page.getByTestId('event-kpi-registrations')).toContainText('4% ocupado');
     await expect(page.getByTestId('event-kpi-attendance')).toContainText('50%');
-    await expect(page.getByTestId('event-kpi-attendance')).toContainText('1 presente(s)');
+    await expect(page.getByTestId('event-kpi-attendance')).toContainText('1 presente');
     await expect(page.getByTestId('event-kpi-academic')).toBeVisible();
     await expect(page.getByTestId('event-kpi-finance')).toContainText('3.500,00');
 
