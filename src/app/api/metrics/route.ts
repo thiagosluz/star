@@ -21,7 +21,8 @@ import { NextResponse } from 'next/server';
 import { certificateQueueStats } from '@/lib/certificates/queue';
 import { evaluateAndPublishOperationalAlerts } from '@/lib/observability/alerts';
 import { readBackupAgeMinutes } from '@/lib/platform/backup-status';
-import { incCounter, renderMetrics, setGauge } from '@/lib/observability/metrics';
+import { exportMetrics, incCounter, renderMetrics, setGauge } from '@/lib/observability/metrics';
+import { collectMetrics } from '@/lib/observability/process-metrics';
 
 export const dynamic = 'force-dynamic';
 // O runtime do worker de fila precisa de Node (ioredis/BullMQ, não Edge).
@@ -94,10 +95,11 @@ export async function GET(request: Request): Promise<Response> {
   const backupAgeMinutes = await readBackupAgeMinutes();
   if (typeof backupAgeMinutes === 'number') setGauge('backup_age_minutes', backupAgeMinutes);
 
-  evaluateAndPublishOperationalAlerts(stats, { backupAgeMinutes });
   incCounter('metrics_scrapes_total');
+  const metrics = await collectMetrics();
+  evaluateAndPublishOperationalAlerts(stats, { backupAgeMinutes, metrics });
 
-  return new NextResponse(renderMetrics(), {
+  return new NextResponse(renderMetrics({ ...metrics, gauges: exportMetrics().gauges }), {
     status: 200,
     headers: {
       'content-type': 'text/plain; version=0.0.4; charset=utf-8',

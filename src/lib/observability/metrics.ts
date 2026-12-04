@@ -41,11 +41,27 @@ interface GaugeEntry {
   value: number;
 }
 
+interface DurationEntry {
+  labels: MetricLabels;
+  buckets: number[];
+  counts: number[];
+  sum: number;
+  count: number;
+}
+
+/** O registro em forma serializável: é assim que ele atravessa de um processo para outro. */
+export interface MetricsSnapshot {
+  uptimeSeconds: number;
+  counters: [string, CounterEntry][];
+  gauges: [string, GaugeEntry][];
+  durations: [string, DurationEntry][];
+}
+
 const globalForMetrics = globalThis as unknown as {
   __eventflowMetrics?: {
     counters: Map<string, CounterEntry>;
     gauges: Map<string, GaugeEntry>;
-    durations: Map<string, { labels: MetricLabels; buckets: number[]; counts: number[]; sum: number; count: number }>;
+    durations: Map<string, DurationEntry>;
   };
 };
 
@@ -127,10 +143,11 @@ function formatLabels(labels: MetricLabels, extra: MetricLabels = {}): string {
 export function sumCounterValues(
   name: string,
   predicate?: (labels: MetricLabels) => boolean,
+  snapshot: MetricsSnapshot = exportMetrics(),
 ): number {
   let total = 0;
 
-  for (const entry of state.counters.values()) {
+  for (const [, entry] of snapshot.counters) {
     if (entry.name !== name) continue;
     if (predicate && !predicate(entry.labels)) continue;
     total += entry.value;
@@ -139,15 +156,55 @@ export function sumCounterValues(
   return total;
 }
 
+export function exportMetrics(): MetricsSnapshot {
+  return {
+    uptimeSeconds: Math.floor(process.uptime()),
+    counters: [...state.counters],
+    gauges: [...state.gauges],
+    durations: [...state.durations],
+  };
+}
+
+/**
+ * Soma o que é contagem. Medida instantânea (`gauge`) fica só a local: ela é refeita a cada
+ * leitura, e a dos outros processos é de uma leitura anterior.
+ */
+export function mergeMetrics(local: MetricsSnapshot, others: readonly MetricsSnapshot[]): MetricsSnapshot {
+  const counters = new Map(local.counters.map(([key, entry]) => [key, { ...entry }]));
+  const durations = new Map(
+    local.durations.map(([key, entry]) => [key, { ...entry, counts: [...entry.counts] }]),
+  );
+
+  for (const other of others) {
+    for (const [key, entry] of other.counters) {
+      const current = counters.get(key);
+      if (current) current.value += entry.value;
+      else counters.set(key, { ...entry });
+    }
+    for (const [key, entry] of other.durations) {
+      const current = durations.get(key);
+      if (!current) {
+        durations.set(key, { ...entry, counts: [...entry.counts] });
+        continue;
+      }
+      current.counts = current.counts.map((count, index) => count + (entry.counts[index] ?? 0));
+      current.sum += entry.sum;
+      current.count += entry.count;
+    }
+  }
+
+  return { ...local, counters: [...counters], durations: [...durations] };
+}
+
 /** Exposição no formato do Prometheus (text/plain; version=0.0.4). */
-export function renderMetrics(): string {
+export function renderMetrics(snapshot: MetricsSnapshot = exportMetrics()): string {
   const lines: string[] = [];
 
   lines.push('# HELP eventflow_uptime_seconds Tempo desde a subida do processo.');
   lines.push('# TYPE eventflow_uptime_seconds gauge');
-  lines.push(`eventflow_uptime_seconds ${Math.floor(process.uptime())}`);
+  lines.push(`eventflow_uptime_seconds ${snapshot.uptimeSeconds}`);
 
-  const counters = [...state.counters.values()].sort((a, b) => a.name.localeCompare(b.name));
+  const counters = snapshot.counters.map(([, entry]) => entry).sort((a, b) => a.name.localeCompare(b.name));
   const byName = new Map<string, CounterEntry[]>();
 
   for (const counter of counters) {
@@ -161,7 +218,7 @@ export function renderMetrics(): string {
     }
   }
 
-  const gauges = [...state.gauges.values()].sort((a, b) => a.name.localeCompare(b.name));
+  const gauges = snapshot.gauges.map(([, entry]) => entry).sort((a, b) => a.name.localeCompare(b.name));
   const gaugesByName = new Map<string, GaugeEntry[]>();
 
   for (const gauge of gauges) {
@@ -179,7 +236,7 @@ export function renderMetrics(): string {
   //  cada conjunto de rótulos deixa o arquivo inválido para coletores estritos.
   const declaredFamilies = new Set<string>();
 
-  for (const [key, duration] of state.durations) {
+  for (const [key, duration] of snapshot.durations) {
     const name = key.split('{')[0]!;
 
     if (!declaredFamilies.has(name)) {

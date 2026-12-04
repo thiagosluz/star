@@ -34,6 +34,7 @@
 import { csvCell, type CsvValue } from '@/domain/participants/participant-rules';
 import { can, type Principal } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 export const EXPORT_KINDS = ['PARTICIPANTS_CSV', 'SPONSOR_CONTACTS_CSV', 'ATTENDANCES_CSV'] as const;
 export type ExportKind = (typeof EXPORT_KINDS)[number];
@@ -202,7 +203,7 @@ export function formatExportMoment(date: Date, timezone: string): string {
 
 function zonedParts(date: Date, timezone: string): { date: string; time: string } {
   try {
-    const formatter = new Intl.DateTimeFormat('pt-BR', {
+    const formatter = dateTimeFormat('pt-BR', {
       timeZone: timezone,
       day: '2-digit',
       month: '2-digit',

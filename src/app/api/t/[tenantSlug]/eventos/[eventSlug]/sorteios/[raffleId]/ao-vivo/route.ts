@@ -48,7 +48,7 @@ import {
   type RaffleLiveState,
 } from '@/lib/raffles/raffle-public-view-service';
 import type { RaffleConfig } from '@/domain/raffles/raffle-rules';
-import { logger } from '@/lib/observability/logger';
+import { liveStreamResponse } from '@/lib/realtime/live-channel';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -63,8 +63,6 @@ const SAMPLE_INTERVAL_MS = 3_000;
  *  primária a cada 10 s é barata, e é o preço de o telão perceber a rodada seguinte.
  */
 const IDLE_SAMPLE_INTERVAL_MS = 10_000;
-/** Comentário periódico para proxy que fecha conexão ociosa. */
-const HEARTBEAT_INTERVAL_MS = 20_000;
 
 interface StageStatePayload {
   raffleId: string;
@@ -206,137 +204,31 @@ export async function GET(
     });
   }
 
-  const encoder = new TextEncoder();
-  let sampleTimer: ReturnType<typeof setTimeout> | null = null;
-  let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
+  const channelKey = `palco:${tenant.tenantId}:${event.id}:${raffleId}`;
 
-  const stream = new ReadableStream<Uint8Array>({
-    async start(controller) {
-      let closed = false;
-      let lastSignature = '';
+  return liveStreamResponse(request, channelKey, async () => {
+    /**
+     * A contagem só é consultada enquanto há RODADA PENDENTE — é ela que muda com o
+     * credenciamento. A condição é a RODADA, não o status: um sorteio com a rodada 2
+     * preparada continua `DRAWN` (a 1 já foi apurada), e a parede precisa seguir
+     * amostrando para perceber a apuração seguinte (FASE 30).
+     */
+    const current = await loadState();
 
-      const send = (chunk: string) => {
-        if (closed) return;
+    // Sorteio apagado no meio do evento: mantém o último estado na tela em vez de
+    // derrubar o telão no meio da apresentação.
+    if (!current) return { live: null, nextInMs: null };
 
-        try {
-          controller.enqueue(encoder.encode(chunk));
-        } catch {
-          closed = true;
-        }
-      };
+    const eligibility = current.pendingRound ? await loadEligibility(current.config) : null;
+    const payload = payloadOf(statePayloadOf(current), eligibility);
 
-      const stopSampling = () => {
-        if (sampleTimer) {
-          clearTimeout(sampleTimer);
-          sampleTimer = null;
-        }
-      };
+    /**
+     * Só o CANCELAMENTO encerra a amostragem — sorteio cancelado não tem rodada futura,
+     * e a parede pode ficar com o aviso.
+     */
+    let nextInMs: number | null = current.pendingRound ? SAMPLE_INTERVAL_MS : IDLE_SAMPLE_INTERVAL_MS;
+    if (current.status === 'CANCELED') nextInMs = null;
 
-      /**
-       * Agenda a próxima amostra. É `setTimeout` (e não `setInterval`) porque a cadência
-       * MUDA de uma amostra para a outra: 3 s com rodada pendente, 10 s sem ela.
-       */
-      const scheduleNext = (delay: number) => {
-        if (closed) return;
-
-        stopSampling();
-        sampleTimer = setTimeout(() => void sample(), delay);
-      };
-
-      const close = () => {
-        if (closed) return;
-        closed = true;
-
-        stopSampling();
-        if (heartbeatTimer) clearInterval(heartbeatTimer);
-
-        try {
-          controller.close();
-        } catch {
-          // Já fechado pelo runtime.
-        }
-      };
-
-      const sample = async () => {
-        if (closed) return;
-
-        try {
-          /**
-           * O estado do SORTEIO é relido a cada amostra (a rota não pode congelar o
-           * status da abertura) e a contagem só é consultada enquanto há RODADA
-           * PENDENTE — é ela que muda com o credenciamento.
-           *
-           * Desde a FASE 30 a condição é a RODADA, não o status: um sorteio com a
-           * rodada 2 preparada continua `DRAWN` (a 1 já foi apurada) e a parede precisa
-           * continuar amostrando para perceber a apuração seguinte.
-           */
-          const current = await loadState();
-
-          if (closed) return;
-
-          // Sorteio apagado no meio do evento: mantém o último estado na tela em vez
-          // de derrubar o telão no meio da apresentação.
-          if (!current) return;
-
-          const eligibility = current.pendingRound ? await loadEligibility(current.config) : null;
-
-          if (closed) return;
-
-          const payload = payloadOf(statePayloadOf(current), eligibility);
-
-          const signature = signatureOf(payload);
-          if (signature !== lastSignature) {
-            lastSignature = signature;
-            send(`event: live\ndata: ${JSON.stringify(payload)}\n\n`);
-          }
-
-          /**
-           * ───────────────────────────────────────────────────────────────────────────
-           *  A PRÓXIMA AMOSTRA É AGENDADA AQUI, E A CADÊNCIA DEPENDE DO MOMENTO
-           * ───────────────────────────────────────────────────────────────────────────
-           *  Com rodada pendente, 3 s (a contagem de elegíveis muda a cada credenciamento).
-           *  Sem rodada pendente, 10 s: a parede está exibindo o resultado e a única
-           *  mudança possível é uma rodada NOVA — que o operador prepara no meio do
-           *  evento. Parar de amostrar aqui (como a versão anterior fazia) deixava o
-           *  telão preso no resultado da rodada 1 enquanto a 2 esperava: o E2E da FASE 30
-           *  pegou exatamente isso.
-           *
-           *  Só o CANCELAMENTO encerra a amostragem — sorteio cancelado não tem rodada
-           *  futura, e a parede pode ficar com o aviso.
-           */
-          if (current.status === 'CANCELED') {
-            stopSampling();
-            return;
-          }
-
-          scheduleNext(current.pendingRound ? SAMPLE_INTERVAL_MS : IDLE_SAMPLE_INTERVAL_MS);
-        } catch (error) {
-          logger.error(`[raffles] falha no ao vivo do palco: ${error instanceof Error ? error.message : error}`);
-          send(`event: error\ndata: ${JSON.stringify({ code: 'INTERNAL' })}\n\n`);
-          // Falha de leitura não encerra o fluxo: o telão continua vivo e tenta de novo.
-          scheduleNext(SAMPLE_INTERVAL_MS);
-        }
-      };
-
-      // Primeira amostra IMEDIATA: o telão não pode abrir em branco.
-      await sample();
-
-      heartbeatTimer = setInterval(() => send(': keep-alive\n\n'), HEARTBEAT_INTERVAL_MS);
-
-      request.signal.addEventListener('abort', close, { once: true });
-    },
-    cancel() {
-      if (sampleTimer) clearTimeout(sampleTimer);
-      if (heartbeatTimer) clearInterval(heartbeatTimer);
-    },
-  });
-
-  return new Response(stream, {
-    headers: {
-      'content-type': 'text/event-stream; charset=utf-8',
-      'cache-control': 'no-store, no-transform',
-      connection: 'keep-alive',
-      'x-accel-buffering': 'no',
-    },
+    return { live: { signature: signatureOf(payload), payload }, nextInMs };
   });
 }

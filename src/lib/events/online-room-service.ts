@@ -15,7 +15,7 @@
  *  A FORMA VEM DE DOIS PADRÕES QUE JÁ EXISTIAM
  *  ─────────────────────────────────────────────────────────────────────────────
  *  • **Equipe do evento** — `canOperateCheckIn`
- *    (`.../(public)/eventos/[eventSlug]/page.tsx:40-54`): `loadPrincipal` e `can(...)`
+ *    (`.../(public)/eventos/[eventSlug]/page.tsx:40-54`): `readPrincipal` e `can(...)`
  *    com os DOIS escopos (`TENANT` **ou** `EVENT`), porque a permissão chega nos dois
  *    formatos reais. A permissão aqui é `EVENT_UPDATE` **ou** `EVENT_MANAGE`
  *    (justificativa no bloco abaixo).
@@ -45,8 +45,8 @@
  *  `Ctrl+U` nem ao payload de um Client Component.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
-import { withTenant } from '@/lib/db/tenant-client';
-import { loadPrincipal } from '@/lib/auth/session';
+import { readTenant } from '@/lib/db/read-batch';
+import { readPrincipal } from '@/lib/auth/session';
 import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import type { RegistrationStatus } from '@/domain/events/registration-rules';
@@ -83,7 +83,7 @@ export async function resolveOnlineRoomViewer(input: {
 
   const [isEventTeam, registrations] = await Promise.all([
     isEventTeamMember({ tenantId: input.tenantId, eventId: input.eventId, userId }),
-    withTenant(input.tenantId, (tx) =>
+    readTenant(input.tenantId, (tx) =>
       tx.registration.findMany({
         where: {
           tenantId: input.tenantId,
@@ -149,7 +149,7 @@ async function isEventTeamMember(input: {
   eventId: string;
   userId: string;
 }): Promise<boolean> {
-  const principal = await loadPrincipal(input.userId, input.tenantId, 'ACTIVE');
+  const principal = await readPrincipal(input.userId, input.tenantId, 'ACTIVE');
 
   const scopes = [
     { scope: 'TENANT' as const },

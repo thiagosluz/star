@@ -28,6 +28,7 @@
  *  inscrição: ela não decide nada, e é justamente por isso que pode sair do serviço
  *  de escrita sem mover efeito nenhum.
  */
+import { readTenant } from '@/lib/db/read-batch';
 import { withTenant } from '@/lib/db/tenant-client';
 import {
   canAcceptPromotion,
@@ -148,7 +149,7 @@ export async function listMyRegistrations(
   tenantId: string,
   userId: string,
 ): Promise<MyRegistration[]> {
-  const rows = await withTenant(tenantId, (tx) =>
+  const rows = await readTenant(tenantId, (tx) =>
     tx.registration.findMany({
       where: { userId, deletedAt: null, status: { not: 'CANCELED' } },
       orderBy: { createdAt: 'desc' },

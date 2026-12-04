@@ -20,6 +20,7 @@
 //  Tabela de XP por origem
 // ───────────────────────────────────────────────────────────────────────────────
 import type { XpSourceKind } from '@/domain/gamification/types';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 /**
  * XP creditado por cada origem de evento.
@@ -273,7 +274,7 @@ export function levelTitle(level: number, prestigeLevel = 0): string {
  */
 export function dayKey(date: Date, timeZone: string): string {
   // 'en-CA' produz ISO (YYYY-MM-DD) e aceita `timeZone`, sem dependência externa.
-  return new Intl.DateTimeFormat('en-CA', {
+  return dateTimeFormat('en-CA', {
     timeZone,
     year: 'numeric',
     month: '2-digit',
@@ -283,7 +284,7 @@ export function dayKey(date: Date, timeZone: string): string {
 
 /** Chave do trimestre no fuso da instituição: `2026-Q3`. */
 export function seasonKey(date: Date, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat('en-CA', {
+  const parts = dateTimeFormat('en-CA', {
     timeZone,
     year: 'numeric',
     month: '2-digit',

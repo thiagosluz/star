@@ -32,7 +32,8 @@ import { randomUUID } from 'node:crypto';
 import { withTenant, type TxClient } from '@/lib/db/tenant-client';
 import { errorMessage } from '@/lib/db/prisma-errors';
 import { recordAudit } from '@/lib/admin/audit';
-import { BUCKETS, deleteObject } from '@/lib/storage/s3-client';
+import { BUCKETS } from '@/lib/storage/s3-client';
+import { deleteStoredImage } from '@/lib/storage/stored-image';
 import { ASSET_TARGET_LABELS, imageFormatLabel, type AssetTarget } from '@/domain/events/image-rules';
 import {
   MEDIA_LIBRARY_LIMIT,
@@ -98,7 +99,7 @@ export async function registerAsset(
      * remover não pode desfazer a confirmação: o pior caso é um objeto órfão no
      * bucket, não um vínculo quebrado na página.
      */
-    await deleteObject(input.bucket, input.objectKey).catch(() => undefined);
+    await deleteStoredImage(input.bucket, input.objectKey).catch(() => undefined);
 
     return { assetId: existing.id, url: existing.url, deduplicated: true };
   }
@@ -572,7 +573,7 @@ export async function deleteMediaAsset(input: {
        * lista; o objeto sai do bucket, que é o que custa dinheiro. A ordem importa:
        * se o bucket falhar, a transação volta e o registro continua válido.
        */
-      await deleteObject(asset.bucket || BUCKETS.assets(), asset.objectKey);
+      await deleteStoredImage(asset.bucket || BUCKETS.assets(), asset.objectKey);
 
       await tx.mediaAsset.update({
         where: { id: asset.id },

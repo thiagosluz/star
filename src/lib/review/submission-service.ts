@@ -24,6 +24,7 @@
  */
 import { randomBytes } from 'node:crypto';
 
+import { readTenant } from '@/lib/db/read-batch';
 import { withTenant, type TxClient } from '@/lib/db/tenant-client';
 import { paginationWindow } from '@/domain/platform/pagination-rules';
 import { diffFields, recordAudit } from '@/lib/admin/audit';
@@ -1909,7 +1910,7 @@ export async function listMySubmissions(
     return { rows, window };
   };
 
-  const result = client ? await query(client) : await withTenant(tenantId, query);
+  const result = client ? await query(client) : await readTenant(tenantId, query);
 
   return {
     submissions: result.rows.map((row) => ({

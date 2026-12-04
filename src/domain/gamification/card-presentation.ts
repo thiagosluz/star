@@ -22,6 +22,7 @@ import { CARD_TRIGGER_LABELS } from '@/domain/gamification/types';
 import type { CardAnimation, CardArt, CardParticle } from '@/domain/gamification/card-rules';
 import { RARITY_LABELS } from '@/domain/gamification/card-rules';
 import { round2 } from '@/domain/shared/number-rules';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 /**
  * Teto e piso do giro, em graus.
@@ -244,7 +245,7 @@ export function formatCardDate(date: Date | null, timezone: string): string {
   if (!date || Number.isNaN(date.getTime())) return '—';
 
   try {
-    return new Intl.DateTimeFormat('pt-BR', {
+    return dateTimeFormat('pt-BR', {
       timeZone: timezone,
       day: '2-digit',
       month: '2-digit',
@@ -256,7 +257,7 @@ export function formatCardDate(date: Date | null, timezone: string): string {
      * data em UTC — que pode estar um dia fora, e é por isso que ele é a exceção,
      * não o caminho.
      */
-    return new Intl.DateTimeFormat('pt-BR', {
+    return dateTimeFormat('pt-BR', {
       timeZone: 'UTC',
       day: '2-digit',
       month: '2-digit',

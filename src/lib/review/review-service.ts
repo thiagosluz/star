@@ -19,6 +19,7 @@
  *  que um revisor em conflito poderia ser atribuído.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
+import { readTenant } from '@/lib/db/read-batch';
 import { withTenant, type TxClient } from '@/lib/db/tenant-client';
 import { notifyReviewAssigned } from '@/lib/communication/notification-service';
 import { resolveRequiresBlindReview, type ProposalKind } from '@/domain/proposals/call-rules';
@@ -950,7 +951,7 @@ export async function listReviewerTasks(
   tenantId: string,
   reviewerId: string,
 ): Promise<ReviewerTask[]> {
-  const { assignments, submitted } = await withTenant(tenantId, async (tx) => {
+  const { assignments, submitted } = await readTenant(tenantId, async (tx) => {
     const assignmentsRows = await tx.reviewAssignment.findMany({
       where: {
         reviewerId,
@@ -1366,7 +1367,7 @@ export async function listSubmissionsForChair(
       },
     });
 
-  const rows = client ? await query(client) : await withTenant(tenantId, query);
+  const rows = client ? await query(client) : await readTenant(tenantId, query);
 
   return rows.map((row) => {
     const scores = row.reviews

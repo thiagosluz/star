@@ -52,6 +52,7 @@
  */
 import { PUBLICLY_VISIBLE_EVENT_STATUSES, type EventStatus } from '@/domain/events/event-rules';
 import { formatZonedDateTime } from '@/domain/events/scheduling-rules';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 export type TenantEventGroup = 'UPCOMING' | 'ONGOING' | 'PAST';
 
@@ -385,14 +386,14 @@ export function formatTenantEventPeriod(
 }
 
 function formatZonedDay(instant: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat('pt-BR', {
+  return dateTimeFormat('pt-BR', {
     dateStyle: 'short',
     timeZone: safeZone(timeZone),
   }).format(instant);
 }
 
 function formatZonedTime(instant: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat('pt-BR', {
+  return dateTimeFormat('pt-BR', {
     timeStyle: 'short',
     timeZone: safeZone(timeZone),
   }).format(instant);
@@ -406,7 +407,7 @@ function formatZonedTime(instant: Date, timeZone: string): string {
  */
 function safeZone(timeZone: string): string {
   try {
-    new Intl.DateTimeFormat('en-US', { timeZone });
+    dateTimeFormat('en-US', { timeZone });
     return timeZone;
   } catch {
     return 'UTC';

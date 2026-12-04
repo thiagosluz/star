@@ -33,6 +33,7 @@ import {
   pdfDate,
   wrapText,
 } from '@/lib/documents/pdf-text';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 export interface CertificateDocument {
   /** Título do documento (ex.: "Certificado de conclusão de minicurso"). */
@@ -248,7 +249,7 @@ export function renderCertificatePdf(document: CertificateDocument): Buffer {
 
 /** Data legível para exibição. */
 export function formatIssuedAt(date: Date): string {
-  return new Intl.DateTimeFormat('pt-BR', {
+  return dateTimeFormat('pt-BR', {
     timeZone: 'UTC',
     day: '2-digit',
     month: '2-digit',

@@ -91,6 +91,7 @@ export interface AttendanceSample {
  * quem já importava daqui.
  */
 import type { EligibleParticipant } from '@/domain/raffles/draw-selection';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 export {
   participantWeight,
@@ -175,7 +176,7 @@ export interface EligibilityResult {
  * exatamente quem estava lá.
  */
 export function dayKey(date: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat('en-CA', {
+  return dateTimeFormat('en-CA', {
     timeZone,
     year: 'numeric',
     month: '2-digit',

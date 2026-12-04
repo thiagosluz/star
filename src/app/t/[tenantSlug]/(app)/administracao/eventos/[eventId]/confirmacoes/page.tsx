@@ -17,6 +17,7 @@ import { ConfirmationItemsChecklist } from '@/components/admin/confirmation-item
 import { GetSearchForm, PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import { pluralPt } from '@/domain/shared/text-rules';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 export const metadata = { title: 'Confirmações de vaga' };
 export const dynamic = 'force-dynamic';
@@ -82,7 +83,7 @@ export default async function EventConfirmationsPage({
    * fila é informação de contexto, não um prazo que alguém vá perder por fuso.
    */
   const waitlist = await listEventWaitlist({ tenantId, eventId });
-  const waitingFormatter = new Intl.DateTimeFormat('pt-BR', {
+  const waitingFormatter = dateTimeFormat('pt-BR', {
     dateStyle: 'short',
     ...(queue?.eventTimeZone ? { timeZone: queue.eventTimeZone } : {}),
   });
@@ -147,7 +148,7 @@ export default async function EventConfirmationsPage({
                     >
                       <p className="font-medium">{activity.title}</p>
                       <p className="text-xs text-muted-foreground">
-                        {new Intl.DateTimeFormat('pt-BR', {
+                        {dateTimeFormat('pt-BR', {
                           dateStyle: 'short',
                           timeStyle: 'short',
                           timeZone: queue.eventTimeZone,
@@ -178,7 +179,7 @@ export default async function EventConfirmationsPage({
                       {activity.earliestDueAt ? (
                         <p className="mt-0.5 text-xs text-secondary-strong">
                           próximo vencimento em{' '}
-                          {new Intl.DateTimeFormat('pt-BR', {
+                          {dateTimeFormat('pt-BR', {
                             dateStyle: 'short',
                             timeStyle: 'short',
                             timeZone: queue.eventTimeZone,
@@ -304,7 +305,7 @@ export default async function EventConfirmationsPage({
                           </p>
                           <p className="text-xs text-muted-foreground">
                             Inscrito em{' '}
-                            {new Intl.DateTimeFormat('pt-BR', {
+                            {dateTimeFormat('pt-BR', {
                               dateStyle: 'short',
                               timeStyle: 'short',
                               timeZone: queue.eventTimeZone,
@@ -385,7 +386,7 @@ export default async function EventConfirmationsPage({
                         </div>
                         <p className="text-xs text-muted-foreground">
                           {row.confirmedAt
-                            ? `confirmada em ${new Intl.DateTimeFormat('pt-BR', {
+                            ? `confirmada em ${dateTimeFormat('pt-BR', {
                                 dateStyle: 'short',
                                 timeStyle: 'short',
                                 timeZone: queue.eventTimeZone,

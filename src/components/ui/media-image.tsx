@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react';
 
+import { describeResponsiveImage } from '@/domain/media/responsive-image-rules';
 import {
   resolveMediaImageLoading,
   sanitizeMediaImageSrc,
@@ -31,6 +32,7 @@ export function MediaImage({
   priority = false,
   fallback = null,
   className,
+  sizes,
   ...props
 }: MediaImageProps) {
   const safeSrc = sanitizeMediaImageSrc(src);
@@ -39,11 +41,17 @@ export function MediaImage({
   }
 
   const attrs = resolveMediaImageLoading(priority);
+  // Imagem do acervo com tamanhos menores: o navegador escolhe, e a medida reserva o espaço.
+  const responsive = describeResponsiveImage(safeSrc);
 
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={safeSrc}
+      srcSet={responsive?.srcSet}
+      sizes={responsive?.srcSet ? (sizes ?? '100vw') : undefined}
+      width={responsive?.width}
+      height={responsive?.height}
       alt={alt}
       loading={attrs.loading}
       decoding={attrs.decoding}

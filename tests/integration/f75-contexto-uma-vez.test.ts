@@ -241,20 +241,19 @@ vi.mock('../../src/components/shell/account-block', () => ({
  * ─────────────────────────────────────────────────────────────────────────────
  *  ONDE A CONTAGEM ACONTECE
  * ─────────────────────────────────────────────────────────────────────────────
- *  `withTenant` é o único caminho de `loadPrincipal` (uma transação por
- *  resolução). O dublê não substitui o comportamento: ele só CONTA quando a
- *  chamada vem de `auth/session.ts`, e delega ao `withTenant` real. A pilha é o
+ *  `readTenant` é o único caminho de `loadPrincipal` (uma leitura por
+ *  resolução, que desde a FASE 171 pode dividir transação com outras). O dublê só
+ *  CONTA quando a chamada vem de `auth/session.ts`, e delega ao real. A pilha é o
  *  que separa "o principal" das dezenas de outras transações que a página abre.
  */
-vi.mock('../../src/lib/db/tenant-client', async (importOriginal) => {
-  const real = await importOriginal<typeof import('../../src/lib/db/tenant-client')>();
+vi.mock('../../src/lib/db/read-batch', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../src/lib/db/read-batch')>();
 
   return {
     ...real,
-    withTenant: async (
+    readTenant: (
       tenantId: string,
-      fn: (tx: Parameters<Parameters<typeof real.withTenant>[1]>[0]) => Promise<unknown>,
-      options?: Parameters<typeof real.withTenant>[2],
+      fn: (tx: Parameters<Parameters<typeof real.readTenant>[1]>[0]) => Promise<unknown>,
     ) => {
       const pilha = (new Error().stack ?? '').replaceAll('\\', '/');
 
@@ -266,7 +265,7 @@ vi.mock('../../src/lib/db/tenant-client', async (importOriginal) => {
         contagem.sponsorAccess += 1;
       }
 
-      return real.withTenant(tenantId, fn, options);
+      return real.readTenant(tenantId, fn);
     },
   };
 });

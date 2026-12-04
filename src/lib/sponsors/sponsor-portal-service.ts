@@ -34,6 +34,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { cache } from 'react';
 
+import { readTenant } from '@/lib/db/read-batch';
 import { withTenant } from '@/lib/db/tenant-client';
 import { errorMessage, isUniqueViolation } from '@/lib/db/prisma-errors';
 import { diffFields, recordAudit } from '@/lib/admin/audit';
@@ -104,7 +105,7 @@ export interface SponsorAccess {
  * ver QUAL patrocinador é este vínculo que decide.
  */
 export async function listSponsorAccess(tenantId: string, userId: string): Promise<SponsorAccess[]> {
-  return withTenant(tenantId, async (tx) => {
+  return readTenant(tenantId, async (tx) => {
     const links = await tx.sponsorUser.findMany({
       where: { tenantId, userId, status: 'ACTIVE', deletedAt: null },
       orderBy: { createdAt: 'asc' },
@@ -169,7 +170,7 @@ export async function hasPendingSponsorInvite(
 ): Promise<boolean> {
   if (!userEmail) return false;
 
-  return withTenant(tenantId, async (tx) => {
+  return readTenant(tenantId, async (tx) => {
     const row = await tx.sponsorUser.findFirst({
       where: {
         tenantId,

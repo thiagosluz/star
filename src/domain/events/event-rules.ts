@@ -17,6 +17,8 @@
  *  seria errado — e é o bug clássico em sistemas de agendamento.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
+import { dateTimeFormat } from '@/domain/shared/intl-format';
+
 
 // ───────────────────────────────────────────────────────────────────────────────
 //  Ciclo de vida
@@ -604,21 +606,21 @@ export function formatEventPeriod(
   timezone: string,
   locale = 'pt-BR',
 ): string {
-  const dateFormatter = new Intl.DateTimeFormat(locale, {
+  const dateFormatter = dateTimeFormat(locale, {
     day: '2-digit',
     month: 'long',
     year: 'numeric',
     timeZone: timezone,
   });
-  const timeFormatter = new Intl.DateTimeFormat(locale, {
+  const timeFormatter = dateTimeFormat(locale, {
     hour: '2-digit',
     minute: '2-digit',
     timeZone: timezone,
   });
 
   const sameDay =
-    new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(slot.startsAt) ===
-    new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(slot.endsAt);
+    dateTimeFormat('en-CA', { timeZone: timezone }).format(slot.startsAt) ===
+    dateTimeFormat('en-CA', { timeZone: timezone }).format(slot.endsAt);
 
   if (sameDay) {
     return `${dateFormatter.format(slot.startsAt)}, ${timeFormatter.format(

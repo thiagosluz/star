@@ -24,7 +24,7 @@
  *    tela é o trabalho).
  * ═══════════════════════════════════════════════════════════════════════════════
  */
-import { withTenant } from '@/lib/db/tenant-client';
+import { readTenant } from '@/lib/db/read-batch';
 import { errorMessage } from '@/lib/db/prisma-errors';
 import { readRegistrationForm } from '@/domain/events/registration-form-spec-rules';
 import { readEventApiKeyState } from '@/domain/api/event-api-organizer-rules';
@@ -50,7 +50,7 @@ export async function getEventAreaCounts(input: {
   eventId: string;
 }): Promise<EventAreaCountsResult> {
   try {
-    return await withTenant(input.tenantId, async (tx) => {
+    return await readTenant(input.tenantId, async (tx) => {
       const escopo = { tenantId: input.tenantId, eventId: input.eventId };
 
       const [

@@ -48,6 +48,7 @@ import { WithdrawSubmissionButton } from '@/components/review/withdraw-submissio
 import { SubmissionDraftForm } from '@/components/review/submission-draft-form';
 import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 export const dynamic = 'force-dynamic';
 
@@ -249,7 +250,7 @@ export default async function SubmissionDetailPage({
           <>
             {submission.trackName ?? 'Sem trilha'}
             {submission.submittedAt
-              ? ` · enviada em ${new Intl.DateTimeFormat('pt-BR', {
+              ? ` · enviada em ${dateTimeFormat('pt-BR', {
                   dateStyle: 'short',
                   timeStyle: 'short',
                 }).format(submission.submittedAt)}`

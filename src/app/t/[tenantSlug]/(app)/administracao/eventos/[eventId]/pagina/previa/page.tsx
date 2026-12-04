@@ -14,6 +14,7 @@ import {
   applyOnlineRoomVisibility,
   resolveOnlineRoomViewer,
 } from '@/lib/events/online-room-service';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 export const metadata = { title: 'Pré-visualização da página' };
 export const dynamic = 'force-dynamic';
@@ -91,7 +92,7 @@ export default async function EventLandingPreviewPage({
   const scheduledFor = landing?.page?.publishAt ?? null;
 
   const publicationLabel = scheduledFor
-    ? `${PUBLICATION_STATE_LABELS[state].toLowerCase()} (${new Intl.DateTimeFormat('pt-BR', {
+    ? `${PUBLICATION_STATE_LABELS[state].toLowerCase()} (${dateTimeFormat('pt-BR', {
         dateStyle: 'short',
         timeStyle: 'short',
       }).format(scheduledFor)})`

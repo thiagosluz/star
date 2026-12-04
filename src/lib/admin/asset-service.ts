@@ -36,12 +36,12 @@ import {
   deleteObject,
   getObjectBuffer,
   inspectObject,
-  putObjectBuffer,
   sanitizeFileName,
   UPLOAD_URL_TTL_SECONDS,
 } from '@/lib/storage/s3-client';
 import { isSha256Hex, verifyStoredObject } from '@/domain/review/submission-rules';
 import { encodeAssetAsWebp } from '@/lib/storage/image-converter';
+import { storeImage } from '@/lib/storage/stored-image';
 import { registerAsset } from '@/lib/admin/media-asset-service';
 import { ensureStorageRoom } from '@/lib/storage/storage-quota';
 import {
@@ -50,7 +50,6 @@ import {
   parseImageMime,
   STORED_IMAGE_MIME,
   validateImageUpload,
-  webpKeyFor,
   type AssetTarget,
   type ImageMimeType,
 } from '@/domain/events/image-rules';
@@ -317,8 +316,9 @@ export async function confirmAssetUpload(
      *  que DECODIFICA o arquivo enviado, então é ele que dá a palavra final sobre o
      *  conteúdo ser ou não uma imagem.
      */
+    const original = await getObjectBuffer(input.bucket, input.objectKey);
     const conversion = await encodeAssetAsWebp({
-      bytes: await getObjectBuffer(input.bucket, input.objectKey),
+      bytes: original,
       target: input.target,
       sourceMime: realMime,
     });
@@ -328,13 +328,12 @@ export async function confirmAssetUpload(
       return { ok: false, code: 'INVALID_INPUT', message: conversion.message };
     }
 
-    const finalObjectKey = webpKeyFor(input.objectKey);
-
-    const storedWebp = await putObjectBuffer({
+    const storedWebp = await storeImage({
       bucket: input.bucket,
-      objectKey: finalObjectKey,
-      body: conversion.bytes,
-      contentType: STORED_IMAGE_MIME,
+      uploadedKey: input.objectKey,
+      original,
+      target: input.target,
+      encoded: conversion,
       /**
        * O que foi enviado fica no METADADO do objeto: o acervo guarda o WebP, e sem
        * esta linha ninguém conseguiria dizer depois de onde ele veio — nem auditar a
@@ -345,17 +344,24 @@ export async function confirmAssetUpload(
         'original-size': String(stored.sizeBytes),
       },
     });
+    const finalObjectKey = storedWebp.objectKey;
 
     // Best-effort: o objeto enviado não é mais referenciado por nada. Se a remoção
     // falhar, sobra lixo pago no bucket — e o log diz isso, em vez de esconder.
-    await deleteObject(input.bucket, input.objectKey).catch((error: unknown) => {
-      logger.error(`[asset] objeto original não removido (${input.objectKey}): ${
-          error instanceof Error ? error.message : 'falha desconhecida'
-        }`);
-    });
+    // Quem envia `.webp` já tem a chave final quando não há marca de medida: apagar o enviado
+    // apagaria a imagem recém-gravada.
+    if (finalObjectKey !== input.objectKey) {
+      await deleteObject(input.bucket, input.objectKey).catch((error: unknown) => {
+        logger.error(`[asset] objeto original não removido (${input.objectKey}): ${
+            error instanceof Error ? error.message : 'falha desconhecida'
+          }`);
+      });
+    }
 
     const finalUrl = publicObjectUrl(input.bucket, finalObjectKey);
     const storedBytes = storedWebp.sizeBytes;
+    // A quota mede o que fica no bucket, variantes inclusive.
+    const occupiedBytes = storedWebp.totalBytes;
     const storedChecksum = storedWebp.checksum;
 
     /**
@@ -388,7 +394,7 @@ export async function confirmAssetUpload(
           url: finalUrl,
           fileName: input.fileName,
           mimeType: STORED_IMAGE_MIME,
-          sizeBytes: storedBytes,
+          sizeBytes: occupiedBytes,
           checksum: storedChecksum,
         }),
       );
@@ -420,7 +426,7 @@ export async function confirmAssetUpload(
         url: finalUrl,
         fileName: input.fileName,
         mimeType: STORED_IMAGE_MIME,
-        sizeBytes: storedBytes,
+        sizeBytes: occupiedBytes,
         checksum: storedChecksum,
       });
 

@@ -9,6 +9,7 @@ import { tenantPath } from '@/domain/tenancy/resolution';
 import type { getPublicActivity } from '@/lib/events/event-repository';
 import type { listActivityMaterials } from '@/lib/speakers/material-service';
 import type { loadActivityNotes } from '@/lib/speakers/speaker-service';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 type PublicActivityDetail = NonNullable<Awaited<ReturnType<typeof getPublicActivity>>>['activity'];
 type ActivityMaterialView = Awaited<ReturnType<typeof listActivityMaterials>>['materials'][number];
@@ -64,20 +65,20 @@ export function ActivityDetailSections({
           <div>
             <span className="ef-muted block text-xs">Data e horário</span>
             <span className="block" data-testid="activity-schedule">
-              {new Intl.DateTimeFormat('pt-BR', {
+              {dateTimeFormat('pt-BR', {
                 weekday: 'long',
                 day: '2-digit',
                 month: 'long',
                 timeZone,
               }).format(activity.startsAt)}
               {', '}
-              {new Intl.DateTimeFormat('pt-BR', {
+              {dateTimeFormat('pt-BR', {
                 hour: '2-digit',
                 minute: '2-digit',
                 timeZone,
               }).format(activity.startsAt)}{' '}
               –{' '}
-              {new Intl.DateTimeFormat('pt-BR', {
+              {dateTimeFormat('pt-BR', {
                 hour: '2-digit',
                 minute: '2-digit',
                 timeZone,

@@ -40,19 +40,29 @@ export interface PublicEventView {
   byActivity: ReadonlyMap<string, string>;
 }
 
-const loadAnonymousPublicEventView = cache(
-  async (tenantId: string, eventSlug: string): Promise<PublicEventView | null> => {
-    const publicEvent = await getPublicEvent(tenantId, eventSlug);
-    if (!publicEvent) return null;
+async function loadPublicEventView(
+  tenantId: string,
+  eventSlug: string,
+  userId: string | null,
+  now?: Date,
+): Promise<PublicEventView | null> {
+  const publicEvent = await getPublicEvent(tenantId, eventSlug, now ? { now } : {});
 
-    const viewer = await resolveOnlineRoomViewer({
-      tenantId,
-      eventId: publicEvent.id,
-      userId: null,
-    });
+  /**
+   * `null` é "não existe OU não é público" — a mesma resposta para os dois, para
+   * não revelar rascunho. A página transforma em `notFound()`; a API, em `404`.
+   */
+  if (!publicEvent) return null;
 
-    return applyOnlineRoomVisibility(publicEvent, viewer);
-  },
+  const viewer = await resolveOnlineRoomViewer({ tenantId, eventId: publicEvent.id, userId });
+
+  return applyOnlineRoomVisibility(publicEvent, viewer);
+}
+
+/** Memória de UMA requisição; a pessoa faz parte da chave, e o endereço da sala não sai dela. */
+const loadPublicEventViewOnce = cache(
+  (tenantId: string, eventSlug: string, userId: string | null) =>
+    loadPublicEventView(tenantId, eventSlug, userId),
 );
 
 /**
@@ -61,7 +71,7 @@ const loadAnonymousPublicEventView = cache(
  * `now` é opcional e só a API o injeta — o mesmo instante do `generatedAt` da
  * resposta. A página não o passa e continua usando o relógio do processo.
  *
- * Para visitantes anônimos em relógio real, `React.cache` evita que
+ * Em relógio real, `React.cache` evita que
  * `generateMetadata` e `PublicEventPage` executem a projeção duas vezes na
  * mesma requisição (FASE 116).
  */
@@ -71,27 +81,9 @@ export async function getPublicEventView(input: {
   userId: string | null;
   now?: Date;
 }): Promise<PublicEventView | null> {
-  if (input.userId === null && isWallClockNow(input.now)) {
-    return loadAnonymousPublicEventView(input.tenantId, input.eventSlug);
+  if (isWallClockNow(input.now)) {
+    return loadPublicEventViewOnce(input.tenantId, input.eventSlug, input.userId);
   }
 
-  const publicEvent = await getPublicEvent(
-    input.tenantId,
-    input.eventSlug,
-    input.now ? { now: input.now } : {},
-  );
-
-  /**
-   * `null` é "não existe OU não é público" — a mesma resposta para os dois, para
-   * não revelar rascunho. A página transforma em `notFound()`; a API, em `404`.
-   */
-  if (!publicEvent) return null;
-
-  const viewer = await resolveOnlineRoomViewer({
-    tenantId: input.tenantId,
-    eventId: publicEvent.id,
-    userId: input.userId,
-  });
-
-  return applyOnlineRoomVisibility(publicEvent, viewer);
+  return loadPublicEventView(input.tenantId, input.eventSlug, input.userId, input.now);
 }

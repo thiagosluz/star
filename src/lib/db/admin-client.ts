@@ -110,8 +110,7 @@ function createAdminClient(): PrismaClient {
 export const adminPrisma: PrismaClient =
   globalForPrisma.__eventflowAdminPrisma ?? createAdminClient();
 
-if (process.env.NODE_ENV !== 'production') {
-  globalForPrisma.__eventflowAdminPrisma = adminPrisma;
-}
+// Também em produção: o Next duplica módulos entre bundles, e cada cópia abriria outro pool.
+globalForPrisma.__eventflowAdminPrisma = adminPrisma;
 
 export type AdminPrismaClient = typeof adminPrisma;

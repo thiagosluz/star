@@ -190,6 +190,15 @@ export async function encodeAssetAsWebp(input: {
   }
 }
 
+/** Tamanho menor, do arquivo ENVIADO (reduzir o WebP já comprimido somaria duas perdas). */
+export async function encodeResizedWebp(original: Buffer, width: number): Promise<Buffer> {
+  return sharp(original, { limitInputPixels: MAX_SOURCE_PIXELS, failOn: 'error' })
+    .rotate()
+    .resize({ width, withoutEnlargement: true })
+    .webp({ quality: WEBP_QUALITY, effort: 4 })
+    .toBuffer();
+}
+
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
  *  A MINIATURA DO ACERVO (FASE 56 · dívida E18)

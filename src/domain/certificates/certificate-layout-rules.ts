@@ -58,6 +58,7 @@ import { formatCpf, isValidCpf } from '@/domain/events/registration-form-rules';
  */
 import { fitTextInBox, type TextBoxFit } from '@/domain/documents/text-measure-rules';
 import { round2 } from '@/domain/shared/number-rules';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 // ───────────────────────────────────────────────────────────────────────────────
 //  Formato da página
@@ -956,7 +957,7 @@ export function serializeContentValues(values: CertificateContentValues): string
 
 /** Data de emissão no fuso da instituição — a tela nunca formata no fuso do processo. */
 export function formatIssuedAtLabel(date: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat('pt-BR', {
+  return dateTimeFormat('pt-BR', {
     timeZone,
     day: '2-digit',
     month: '2-digit',

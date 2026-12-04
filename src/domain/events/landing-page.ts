@@ -21,6 +21,7 @@
 import { z } from 'zod';
 
 import { formatZonedDateTime, isValidTimeZone } from '@/domain/events/scheduling-rules';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 // ───────────────────────────────────────────────────────────────────────────────
 //  Cores
@@ -1065,7 +1066,7 @@ export function buildEventMetadata(
 function fallbackDescription(input: EventSeoInput, timeZone: string): string {
   const zone = isValidTimeZone(timeZone) ? timeZone : 'UTC';
 
-  const period = new Intl.DateTimeFormat('pt-BR', {
+  const period = dateTimeFormat('pt-BR', {
     day: '2-digit',
     month: 'long',
     year: 'numeric',

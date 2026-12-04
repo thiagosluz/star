@@ -132,6 +132,12 @@ vi.mock('../../src/lib/auth/session', () => ({
     membershipStatus: 'ACTIVE',
     assignments: [{ role: 'OWNER', scope: 'TENANT' }],
   }),
+  readPrincipal: async () => ({
+    userId: contextoMock.userId,
+    tenantId: contextoMock.tenantId,
+    membershipStatus: 'ACTIVE',
+    assignments: [{ role: 'OWNER', scope: 'TENANT' }],
+  }),
 }));
 
 vi.mock('next/navigation', () => ({

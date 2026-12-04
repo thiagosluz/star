@@ -36,6 +36,7 @@ import { randomUUID } from 'node:crypto';
 import { PUBLIC_EVENT_CACHE_TTL_SECONDS, isWallClockNow } from '@/domain/cache/public-cache-rules';
 import { getOrSetVersionedPublicCache } from '@/lib/cache/public-read-cache';
 
+import { readTenant } from '@/lib/db/read-batch';
 import { withTenant } from '@/lib/db/tenant-client';
 import { errorMessage, isUniqueViolation } from '@/lib/db/prisma-errors';
 import { recordAudit } from '@/lib/admin/audit';
@@ -468,7 +469,7 @@ export async function listPublicCalls(input: {
 }): Promise<CallResult<{ calls: CallView[] }>> {
   const loader = async (): Promise<CallResult<{ calls: CallView[] }>> => {
     try {
-      return await withTenant(input.tenantId, async (tx) => {
+      return await readTenant(input.tenantId, async (tx) => {
         const [rows, timeZone] = await Promise.all([
           tx.callForProposals.findMany({
             where: { tenantId: input.tenantId, eventId: input.eventId, isPublished: true, deletedAt: null },

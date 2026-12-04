@@ -35,6 +35,7 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import { recordAudit } from '@/lib/admin/audit';
+import { readTenant } from '@/lib/db/read-batch';
 import { withTenant } from '@/lib/db/tenant-client';
 import { errorMessage } from '@/lib/db/prisma-errors';
 import { CSV_MAX_ROWS } from '@/domain/participants/participant-rules';
@@ -577,7 +578,7 @@ export async function listRecentDataExports(input: {
   const now = input.now ?? new Date();
 
   try {
-    const rows = await withTenant(input.tenantId, (tx) =>
+    const rows = await readTenant(input.tenantId, (tx) =>
       tx.dataExport.findMany({
         where: { tenantId: input.tenantId, kind: input.kind },
         orderBy: { createdAt: 'desc' },
@@ -630,7 +631,7 @@ export async function getDataExport(input: {
 }): Promise<ExportRecordView | null> {
   const now = input.now ?? new Date();
 
-  const row = await withTenant(input.tenantId, (tx) =>
+  const row = await readTenant(input.tenantId, (tx) =>
     tx.dataExport.findFirst({
       where: { id: input.exportId, tenantId: input.tenantId },
       select: {

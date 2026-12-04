@@ -61,6 +61,10 @@ services:
       - "127.0.0.1:${APP_PORT:-3000}:3000"
     environment:
       ALLOW_INSECURE_LOCAL: "false"
+      # Um por núcleo é o teto útil; as conexões são do contêiner e divididas entre eles.
+      WEB_PROCESSES: ${WEB_PROCESSES:-4}
+      DB_POOL_MAX: ${DB_POOL_MAX:-60}
+      ADMIN_DB_POOL_MAX: ${ADMIN_DB_POOL_MAX:-20}
       APP_URL: ${APP_URL:?defina APP_URL}
       ROOT_DOMAIN: ${ROOT_DOMAIN:?defina ROOT_DOMAIN}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?defina APP_DB_PASSWORD}

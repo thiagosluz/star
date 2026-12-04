@@ -80,12 +80,12 @@ describe('FASE 98 — Destravar visão do autor, cockpit do comitê e concorrên
   });
 
   describe('3. Fila de Pareceres e Concorrência em /revisoes e /equipe (ADR-414)', () => {
-    it('listReviewerTasks consolida assignments e submitted em transação única withTenant', () => {
+    it('listReviewerTasks consolida assignments e submitted em transação única', () => {
       const serviceSrc = readFileSync(
         join(root, 'src/lib/review/review-service.ts'),
         'utf8',
       );
-      expect(serviceSrc).toContain('const { assignments, submitted } = await withTenant(');
+      expect(serviceSrc).toContain('const { assignments, submitted } = await readTenant(');
     });
 
     it('/revisoes/page.tsx apresenta cockpit com cartões de pendentes e concluídos', () => {

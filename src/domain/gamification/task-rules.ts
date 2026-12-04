@@ -17,6 +17,7 @@
  */
 import { dayKey } from '@/domain/gamification/xp-rules';
 import type { ActivityType, TaskKind, TaskProgressStatus } from '@/domain/gamification/types';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 /** Chave de período para missões de uso único (nunca `null`; ver cabeçalho). */
 export const ONCE_PERIOD_KEY = 'once';
@@ -156,7 +157,7 @@ export function taskPeriodKey(task: TaskSchedule, now: Date, timeZone: string): 
 
 /** Semana ISO-8601 (`2026-W38`) calculada sobre a data local da instituição. */
 export function isoWeekKey(date: Date, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat('en-CA', {
+  const parts = dateTimeFormat('en-CA', {
     timeZone,
     year: 'numeric',
     month: '2-digit',

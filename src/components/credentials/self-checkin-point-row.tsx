@@ -20,6 +20,7 @@ import { AppLink, Badge, Button, ConfirmDialog, SubmitButton as UiSubmitButton }
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import type { SelfCheckinActivityRow, SelfCheckinPointSummary } from '@/lib/events/self-checkin-service';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 type ActionFn = (
   prev: SelfCheckinActionState | null,
@@ -28,7 +29,7 @@ type ActionFn = (
 
 function formatActivityStart(date: Date, timeZone: string): string {
   try {
-    return new Intl.DateTimeFormat('pt-BR', {
+    return dateTimeFormat('pt-BR', {
       day: '2-digit',
       month: '2-digit',
       hour: '2-digit',
@@ -36,7 +37,7 @@ function formatActivityStart(date: Date, timeZone: string): string {
       timeZone,
     }).format(date);
   } catch {
-    return new Intl.DateTimeFormat('pt-BR', {
+    return dateTimeFormat('pt-BR', {
       day: '2-digit',
       month: '2-digit',
       hour: '2-digit',

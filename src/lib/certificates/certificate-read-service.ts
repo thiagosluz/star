@@ -7,6 +7,7 @@ import {
   getOrSetDirectPublicCache,
   invalidatePublicCertificateCache,
 } from '@/lib/cache/public-read-cache';
+import { readTenant } from '@/lib/db/read-batch';
 import { withTenant, type TxClient } from '@/lib/db/tenant-client';
 import { errorMessage } from '@/lib/db/prisma-errors';
 import { createDownloadUrl } from '@/lib/storage/s3-client';
@@ -86,7 +87,7 @@ export async function listCertificates(input: {
   limit?: number;
 }): Promise<CertificateResult<{ certificates: CertificateSummary[] }>> {
   try {
-    const rows = await withTenant(input.tenantId, (tx) =>
+    const rows = await readTenant(input.tenantId, (tx) =>
       tx.certificate.findMany({
         where: {
           tenantId: input.tenantId,

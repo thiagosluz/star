@@ -8,8 +8,8 @@
  *  esse caminho. A REGRA mora no serviço (`reprocessMediaAssets`), que tem teste; aqui
  *  ficam só o recorte de argumentos e o relatório.
  *
- *    npm run media:reprocess                    # converte o que pode ser convertido
- *    npm run media:reprocess -- --dry-run       # só relata o que faria
+ *    npm run media:reprocess                    # só relata o que faria (padrão)
+ *    npm run media:reprocess -- --confirmar     # converte o que pode ser convertido
  *    npm run media:reprocess -- --limit=50      # teto de imagens por instituição
  *    npm run media:reprocess -- --tenant=ufba-demo
  *
@@ -24,7 +24,8 @@ import { reprocessMediaAssets } from '../../src/lib/admin/media-reprocess-servic
 const line = '─'.repeat(72);
 const args = process.argv.slice(2);
 
-const dryRun = args.includes('--dry-run');
+// Simula por padrão: a conversão apaga o arquivo original do acervo.
+const dryRun = !args.includes('--confirmar');
 const limitArg = args.find((argument) => argument.startsWith('--limit='));
 const tenantArg = args.find((argument) => argument.startsWith('--tenant='));
 
@@ -45,9 +46,9 @@ async function main(): Promise<void> {
   });
 
   console.log(`\n${line}`);
-  console.log('  REPROCESSAMENTO DO ACERVO PARA WEBP (FASE 56 · dívida E65)');
+  console.log('  REPROCESSAMENTO DO ACERVO (WebP e tamanhos menores)');
   console.log(line);
-  console.log(`  modo: ${dryRun ? 'SIMULAÇÃO (nada é gravado)' : 'conversão real'}`);
+  console.log(`  modo: ${dryRun ? 'SIMULAÇÃO (nada é gravado; use --confirmar para converter)' : 'conversão real'}`);
   console.log(`  instituições: ${tenants.length}`);
   console.log(line);
 

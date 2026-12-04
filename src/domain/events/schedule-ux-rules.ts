@@ -12,6 +12,7 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import { stripDiacritics } from '@/domain/shared/text-rules';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 export function slugifyTitle(title: string, maxLength = 60): string {
   const normalized = stripDiacritics(title)
@@ -58,13 +59,13 @@ export function groupActivitiesByDay<T extends { startsAt: Date }>(
   const sorted = [...activities].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
   const byDay = new Map<string, { label: string; items: T[] }>();
 
-  const keyFmt = new Intl.DateTimeFormat('en-CA', {
+  const keyFmt = dateTimeFormat('en-CA', {
     timeZone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
   });
-  const labelFmt = new Intl.DateTimeFormat('pt-BR', {
+  const labelFmt = dateTimeFormat('pt-BR', {
     timeZone,
     weekday: 'long',
     day: '2-digit',

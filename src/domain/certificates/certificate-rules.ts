@@ -25,6 +25,7 @@
 import { createHash } from '#node-crypto';
 
 import { policyDefaults, policyPercent, readCertificatePolicy, type CertificatePolicy } from './certificate-policy-rules';
+import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 // ───────────────────────────────────────────────────────────────────────────────
 //  Tipos (espelham os enums do schema — o domínio não importa o ORM)
@@ -726,7 +727,7 @@ export function buildCertificateText(input: CertificateTextInput): CertificateTe
 export function formatPeriod(startsAt: Date | null, endsAt: Date | null, timeZone: string): string | null {
   if (!startsAt) return null;
 
-  const formatter = new Intl.DateTimeFormat('pt-BR', {
+  const formatter = dateTimeFormat('pt-BR', {
     timeZone,
     day: '2-digit',
     month: 'long',
@@ -737,12 +738,12 @@ export function formatPeriod(startsAt: Date | null, endsAt: Date | null, timeZon
   if (!endsAt) return start;
 
   const sameDay =
-    new Intl.DateTimeFormat('en-CA', { timeZone, dateStyle: 'short' }).format(startsAt) ===
-    new Intl.DateTimeFormat('en-CA', { timeZone, dateStyle: 'short' }).format(endsAt);
+    dateTimeFormat('en-CA', { timeZone, dateStyle: 'short' }).format(startsAt) ===
+    dateTimeFormat('en-CA', { timeZone, dateStyle: 'short' }).format(endsAt);
 
   if (sameDay) return start;
 
-  const end = new Intl.DateTimeFormat('pt-BR', {
+  const end = dateTimeFormat('pt-BR', {
     timeZone,
     day: '2-digit',
     month: 'long',

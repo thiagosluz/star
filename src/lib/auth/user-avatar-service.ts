@@ -248,11 +248,15 @@ export async function confirmUserAvatarUpload(
       metadata: { 'original-mime': realMime, 'original-size': String(stored.sizeBytes) },
     });
 
-    await deleteObject(input.bucket, input.objectKey).catch((error: unknown) => {
-      logger.error(`[avatar] objeto enviado não removido (${input.objectKey}): ${
-          error instanceof Error ? error.message : 'falha desconhecida'
-        }`);
-    });
+    // Quem envia `.webp` já tem a chave final quando não há marca de medida: apagar o enviado
+    // apagaria a imagem recém-gravada.
+    if (finalObjectKey !== input.objectKey) {
+      await deleteObject(input.bucket, input.objectKey).catch((error: unknown) => {
+        logger.error(`[avatar] objeto enviado não removido (${input.objectKey}): ${
+            error instanceof Error ? error.message : 'falha desconhecida'
+          }`);
+      });
+    }
 
     const previous = await adminPrisma.user.findUnique({
       where: { id: input.userId },

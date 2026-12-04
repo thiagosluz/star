@@ -17,6 +17,7 @@
  *  de download traduz isso em `403`, que é onde "Forbidden" é literal.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
+import { readTenant } from '@/lib/db/read-batch';
 import { withTenant, type TxClient } from '@/lib/db/tenant-client';
 import { errorMessage } from '@/lib/db/prisma-errors';
 import { recordAudit, diffFields } from '@/lib/admin/audit';
@@ -202,7 +203,7 @@ export async function hasPendingSpeakerInvite(input: {
   tenantId: string;
   userEmail: string;
 }): Promise<boolean> {
-  return withTenant(input.tenantId, async (tx) => {
+  return readTenant(input.tenantId, async (tx) => {
     const row = await tx.speakerProfile.findFirst({
       where: pendingInviteWhere(input.tenantId, input.userEmail),
       select: { id: true },
