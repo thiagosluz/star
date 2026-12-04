@@ -39,6 +39,34 @@ const config = [
       ],
     },
   },
+
+  {
+    // FASE 175 — "domínio puro" (AGENTS §3): `src/domain/**` não importa ORM, framework,
+    // React nem a camada de aplicação. Antes, cada fase provava isso lendo o texto de
+    // UM arquivo num teste; aqui a regra vale para todos, no lint, e aponta a linha.
+    // Import só de TIPO passa: não carrega código, e o domínio pode citar o formato de
+    // um valor que a aplicação define (ex.: `ThemeMode`).
+    files: ['src/domain/**/*.ts', 'src/domain/**/*.tsx'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@prisma/*', '@/generated/*', 'next', 'next/*', 'react', 'react/*', 'react-dom', 'react-dom/*'],
+              message: 'Domínio puro: regra de negócio não importa ORM, framework nem React (AGENTS §3).',
+              allowTypeImports: true,
+            },
+            {
+              group: ['@/lib/*', '@/app/*', '@/components/*', '@/hooks/*', '@/workers/*'],
+              message: 'Domínio puro: o domínio não depende da aplicação — a aplicação depende dele (AGENTS §3).',
+              allowTypeImports: true,
+            },
+          ],
+        },
+      ],
+    },
+  },
 ];
 
 export default config;

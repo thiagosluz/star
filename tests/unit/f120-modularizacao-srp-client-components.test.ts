@@ -222,18 +222,9 @@ describe('FASE 120 — Catraca AST de tamanho, profundidade JSX e contratos púb
     expect(qr.maxJsxDepth).toBeLessThanOrEqual(6);
   });
 
-  it('as fachadas originais continuam exportando exatamente seus contratos públicos', async () => {
-    const certMod = await import('@/components/admin/certificate-template-editor');
-    expect(typeof certMod.CertificateTemplateEditor).toBe('function');
-
-    const stageMod = await import('@/components/raffles/raffle-stage');
-    expect(typeof stageMod.RaffleStage).toBe('function');
-
-    const monitorMod = await import('@/components/credentials/monitor-console');
-    expect(typeof monitorMod.MonitorConsole).toBe('function');
-    expect(monitorMod.CHECKIN_CONTEXT_EVENT).toBe('ef:checkin-context');
-
-    const qrMod = await import('@/components/credentials/qr-camera-reader');
-    expect(typeof qrMod.QrCameraReader).toBe('function');
-  });
+  // FASE 175: "as fachadas continuam exportando o contrato" importava as 4 árvores de
+  // componentes a frio e estourava os 30 s com a suíte inteira rodando. Quem prova o
+  // contrato é o `tsc`: as páginas de certificado, credenciamento e palco importam
+  // `CertificateTemplateEditor`, `MonitorConsole` e `RaffleStage` pelo nome, e o
+  // `monitor-console` importa `QrCameraReader` — uma exportação a menos não compila.
 });

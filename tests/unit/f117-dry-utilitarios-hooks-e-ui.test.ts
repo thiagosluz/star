@@ -187,18 +187,6 @@ describe('FASE 117 — Catraca estrutural DRY (impede retorno de cópias duplica
     return matched;
   }
 
-  it('módulos em src/domain/shared/** permanecem 100% puros (sem Prisma, Next ou @/lib)', () => {
-    const sharedFiles = allSrcFiles.filter((f) => f.includes('/domain/shared/'));
-    expect(sharedFiles.length).toBeGreaterThanOrEqual(4);
-
-    for (const file of sharedFiles) {
-      const content = fs.readFileSync(file, 'utf8');
-      expect(content).not.toMatch(/from\s+['"]@\/lib\//);
-      expect(content).not.toMatch(/from\s+['"]next\//);
-      expect(content).not.toMatch(/from\s+['"]@prisma\//);
-    }
-  });
-
   it('funções consolidadas existem apenas nos módulos canônicos', () => {
     expect(filesMatching(/\bfunction\s+sha256Hex\s*\(/)).toEqual(['src/lib/client/file-crypto.ts']);
     expect(filesMatching(/\bfunction\s+readMagicBytes\s*\(/)).toEqual([

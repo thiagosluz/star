@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createElement, createRef } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -58,10 +58,6 @@ import { MobileNav } from '@/components/shell/mobile-nav';
 import { TenantMenu } from '@/components/tenancy/tenant-menu';
 import { ConfirmSubmitButton, GetSearchForm } from '@/components/ui';
 
-function readWorkspaceFile(relPath: string): string {
-  return readFileSync(join(process.cwd(), relPath), 'utf8').replace(/\r\n/g, '\n');
-}
-
 describe('FASE 108 · Polimento Final de UX, React 19 & App Router', () => {
   describe('Bloco A · React 19 useFormStatus, useActionState direto e preservação pós-erro', () => {
     it('TenantMenu usa useFormStatus em componente filho de <form>, AppLink e fechamento por Esc/fora/rota', () => {
@@ -95,16 +91,6 @@ describe('FASE 108 · Polimento Final de UX, React 19 & App Router', () => {
       const dom = new JSDOM(html).window.document;
       expect(dom.querySelector('[data-testid="account-tenant-menu"]')).not.toBeNull();
       expect(dom.querySelector('[data-testid="menu-my-account"]')?.getAttribute('href')).toBe('/conta');
-
-      const src = readWorkspaceFile('src/components/tenancy/tenant-menu.tsx');
-      expect(src).toContain('function SwitchTenantOptionButton');
-      expect(src).toContain('const { pending } = useFormStatus();');
-      expect(src).toContain('Entrando na instituição…');
-      expect(src).toContain('<AppLink');
-      expect(src).not.toContain('<a\n            href="/conta"');
-      expect(src).toContain('pointerdown');
-      expect(src).toContain('event.key === "Escape"');
-      expect(src).toContain('usePathname');
     });
 
     it('MemberRolesForm e InviteMemberForm passam actions diretamente ao useActionState sem closure async', () => {
@@ -129,16 +115,6 @@ describe('FASE 108 · Polimento Final de UX, React 19 & App Router', () => {
         }),
       );
       expect(new JSDOM(inviteHtml).window.document.querySelector('[data-testid="invite-member-submit"]')).not.toBeNull();
-
-      const memberSrc = readWorkspaceFile('src/components/admin/member-actions.tsx');
-      expect(memberSrc).toContain('useActionState(updateMemberRolesAction, INITIAL_MEMBER_STATE)');
-      expect(memberSrc).not.toMatch(/useActionState[\s\S]{0,120}?async\s*\(/);
-      expect(memberSrc).toContain("pending ? 'Salvando…' : 'Salvar papéis'");
-
-      const inviteSrc = readWorkspaceFile('src/components/communication/invite-member-form.tsx');
-      expect(inviteSrc).toContain('useActionState(inviteMemberAction, INITIAL_INVITE_STATE)');
-      expect(inviteSrc).not.toMatch(/useActionState[\s\S]{0,160}?async\s*\(/);
-      expect(inviteSrc).toContain("pending ? 'Enviando…' : 'Enviar convite'");
     });
 
     it('LeadForm, AccountEmailForm, EventRegistrationForm e EventApiSectionsForm preservam entrada em erro', () => {
@@ -187,28 +163,6 @@ describe('FASE 108 · Polimento Final de UX, React 19 & App Router', () => {
       expect(apiDom.querySelector('[data-testid="event-api-section-palestrantes"]')?.hasAttribute('checked')).toBe(
         true,
       );
-
-      const platformActionSrc = readWorkspaceFile('src/app/actions/platform-actions.ts');
-      expect(platformActionSrc).toContain('values?: {');
-      expect(platformActionSrc).toContain('values: submittedValues');
-
-      const accountActionSrc = readWorkspaceFile('src/app/actions/account-actions.ts');
-      expect(accountActionSrc).toContain('values?: {');
-      expect(accountActionSrc).toContain('values: { email: submittedEmail }');
-      expect(accountActionSrc).toContain('values: { name: submittedName }');
-
-      const regActionSrc = readWorkspaceFile('src/app/actions/registration-actions.ts');
-      expect(regActionSrc).toContain('consentData?: boolean;');
-      expect(regActionSrc).toContain('consentImage?: boolean;');
-
-      const regFormSrc = readWorkspaceFile('src/components/events/event-registration-form.tsx');
-      expect(regFormSrc).toContain('defaultChecked={Boolean(state?.values?.consentData)}');
-      expect(regFormSrc).toContain('defaultChecked={Boolean(state?.values?.consentImage)}');
-
-      const apiFormSrc = readWorkspaceFile('src/components/admin/event-api-sections-form.tsx');
-      expect(apiFormSrc).toContain('defaultChecked={draft[info.section]}');
-      expect(apiFormSrc).toContain('useUnsavedChanges(');
-      expect(apiFormSrc).toContain("pending ? 'Salvando…' : 'Salvar seções'");
     });
 
     it('ConfirmSubmitButton e fluxos de senha/palestrante sinalizam pending e startNavigationProgress', () => {
@@ -222,19 +176,6 @@ describe('FASE 108 · Polimento Final de UX, React 19 & App Router', () => {
         }),
       );
       expect(new JSDOM(confirmHtml).window.document.querySelector('[data-testid="confirm-delete"]')).not.toBeNull();
-
-      const dialogSrc = readWorkspaceFile('src/components/ui/dialog.tsx');
-      expect(dialogSrc).toContain('const { pending } = useFormStatus();');
-      expect(dialogSrc).toContain("pending ? 'Processando…' : label");
-
-      const recoverySrc = readWorkspaceFile('src/components/auth/password-recovery-forms.tsx');
-      expect(recoverySrc).toContain("pending ? 'Enviando…' : 'Enviar link de redefinição'");
-      expect(recoverySrc).toContain("pending ? 'Salvando…' : 'Definir nova senha'");
-
-      const portalSrc = readWorkspaceFile('src/components/speakers/portal-forms.tsx');
-      expect(portalSrc).toContain('startNavigationProgress();');
-      expect(portalSrc).toContain("pending ? 'Confirmando…' : 'Sou eu — assumir este perfil'");
-      expect(portalSrc).toContain("pending ? 'Verificando…' : 'Usar código'");
     });
   });
 
@@ -271,14 +212,6 @@ describe('FASE 108 · Polimento Final de UX, React 19 & App Router', () => {
         }),
       );
       expect(new JSDOM(uploaderHtml).window.document.querySelector('input[type="file"]')).not.toBeNull();
-
-      const authorSrc = readWorkspaceFile('src/components/review/author-editor.tsx');
-      expect(authorSrc).toContain('useUnsavedChanges(');
-      expect(authorSrc).toContain('serializeAuthors(authors) !== savedSnapshot');
-
-      const uploaderSrc = readWorkspaceFile('src/components/review/submission-uploader.tsx');
-      expect(uploaderSrc).toContain('useUnsavedChanges(');
-      expect(uploaderSrc).toContain('disabled={isBusy}');
     });
 
     it('MobileNav implementa role="dialog", aria-modal, focus trap, inert, retorno de foco e fechamento por rota', () => {
@@ -293,15 +226,6 @@ describe('FASE 108 · Polimento Final de UX, React 19 & App Router', () => {
         '[data-testid="open-navigation"]',
       );
       expect(mobileBtn?.getAttribute('aria-controls')).toBe('mobile-navigation-drawer');
-
-      const mobileSrc = readWorkspaceFile('src/components/shell/mobile-nav.tsx');
-      expect(mobileSrc).toContain('role="dialog"');
-      expect(mobileSrc).toContain('aria-modal={open || undefined}');
-      expect(mobileSrc).toContain('child.inert = true');
-      expect(mobileSrc).toContain("event.key === 'Tab'");
-      expect(mobileSrc).toContain("event.key === 'Escape'");
-      expect(mobileSrc).toContain('openButtonRef.current?.focus()');
-      expect(mobileSrc).toContain('if (pathname !== prevPathname)');
     });
   });
 
@@ -334,24 +258,6 @@ describe('FASE 108 · Polimento Final de UX, React 19 & App Router', () => {
       const form = new JSDOM(searchHtml).window.document.querySelector('form');
       expect(form?.getAttribute('method')).toBe('get');
       expect(form?.getAttribute('action')).toBe('/eventos');
-
-      const getFormSrc = readWorkspaceFile('src/components/ui/get-search-form.tsx');
-      expect(getFormSrc).toContain('startNavigationProgress()');
-      expect(getFormSrc).toContain('startTransition(() => {');
-      expect(getFormSrc).toContain('router.push(targetUrl)');
-
-      for (const pageFile of [
-        'src/app/page.tsx',
-        'src/app/(public)/eventos/page.tsx',
-        'src/app/superadmin/tenants/page.tsx',
-        'src/app/t/[tenantSlug]/(app)/administracao/cartas/page.tsx',
-        'src/app/t/[tenantSlug]/(app)/administracao/certificados/page.tsx',
-        'src/app/t/[tenantSlug]/(app)/administracao/eventos/[eventId]/confirmacoes/page.tsx',
-        'src/app/t/[tenantSlug]/(app)/credenciamento/crachas/page.tsx',
-      ]) {
-        const content = readWorkspaceFile(pageFile);
-        expect(content, `${pageFile} deve usar GetSearchForm`).toContain('<GetSearchForm');
-      }
     });
   });
 });

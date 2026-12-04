@@ -11,8 +11,6 @@
  *      `pesquisa/page.tsx` usam `next/dynamic`, e `EventModulesPanel` usa `useOptimistic` + `toast`.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
-import fs from 'node:fs';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -22,7 +20,6 @@ import {
   nextCommandIndex,
 } from '@/domain/shell/command-palette-rules';
 
-const ROOT = process.cwd();
 const SAMPLE_EVENT_ID = '11111111-2222-4333-8444-555555555555';
 
 describe('FASE 161 — Domínio do Command Palette (command-palette-rules)', () => {
@@ -93,31 +90,7 @@ describe('FASE 161 — Domínio do Command Palette (command-palette-rules)', () 
   });
 });
 
-describe('FASE 161 — Catracas estruturais (AppShell, next/dynamic e useOptimistic)', () => {
-  it('monta CommandPalette no AppShell e usa next/dynamic + useOptimistic nos alvos', () => {
-    const shellSrc = fs.readFileSync(path.join(ROOT, 'src/components/shell/app-shell.tsx'), 'utf8');
-    expect(shellSrc).toContain('<CommandPalette');
-    expect(shellSrc).toContain('flattenNavGroupsToCommands');
-
-    const midiakitPage = fs.readFileSync(
-      path.join(ROOT, 'src/app/t/[tenantSlug]/(app)/administracao/eventos/[eventId]/midiakit/page.tsx'),
-      'utf8',
-    );
-    expect(midiakitPage).toContain("from 'next/dynamic'");
-    expect(midiakitPage).toContain('PageSkeleton');
-
-    const pesquisaPage = fs.readFileSync(
-      path.join(ROOT, 'src/app/t/[tenantSlug]/(app)/administracao/eventos/[eventId]/pesquisa/page.tsx'),
-      'utf8',
-    );
-    expect(pesquisaPage).toContain("from 'next/dynamic'");
-    expect(pesquisaPage).toContain('PageSkeleton');
-
-    const modulesPanel = fs.readFileSync(
-      path.join(ROOT, 'src/components/admin/event-modules-panel.tsx'),
-      'utf8',
-    );
-    expect(modulesPanel).toContain('useOptimistic');
-    expect(modulesPanel).toContain('toast.success');
-  });
-});
+// FASE 175: a "catraca estrutural" desta fase buscava `<CommandPalette`, `next/dynamic` e
+// `useOptimistic` no texto. A paleta é usada de verdade em
+// tests/componentes/navegacao-rapida.test.tsx e montada no app em
+// tests/e2e/f161-command-palette.spec.ts.

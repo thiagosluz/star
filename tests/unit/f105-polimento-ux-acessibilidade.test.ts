@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { JSDOM } from 'jsdom';
@@ -117,24 +115,9 @@ describe('FASE 105 · Polimento de UX, Acessibilidade Assistiva e Guardião de R
       expect(count?.getAttribute('data-count')).toBe('3');
       expect(count?.getAttribute('data-enough')).toBe('true');
     });
-
-    it('useUnsavedChanges ignora cliques com modificadores e cliques para a mesma URL', () => {
-      const hookSource = readFileSync(
-        join(process.cwd(), 'src/hooks/use-unsaved-changes.ts'),
-        'utf-8',
-      );
-      expect(hookSource).toContain('e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0');
-      expect(hookSource).toContain('anchor.href === window.location.href');
-    });
-
-    it('SubmissionDraftForm inclui keywords em isDirty e exibe "Salvando…" no estado pending', () => {
-      const formSource = readFileSync(
-        join(process.cwd(), 'src/components/review/submission-draft-form.tsx'),
-        'utf-8',
-      );
-      expect(formSource).toContain('fields.keywords !== lastSaved.keywords');
-      expect(formSource).toContain("pending ? 'Salvando…' : 'Salvar dados'");
-    });
+    // FASE 175: o guardião de rascunho é provado pelo uso em
+    // tests/componentes/guardiao-de-rascunho.test.tsx. A busca do rótulo "Salvando…" no
+    // .tsx saiu sem substituto — continuava verde com o botão quebrado (docs/fase-175, §8).
   });
 });
 

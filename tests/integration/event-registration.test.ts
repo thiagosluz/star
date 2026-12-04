@@ -588,3 +588,54 @@ describe('atividade aberta publicada depois e exclusão de atividade', () => {
     expect(result.message).toMatch(/abaixo/i);
   }, 60_000);
 });
+
+describe('duplo clique na fila de espera (FASE 159 · ADR-565)', () => {
+  /**
+   * FASE 175: a F159 provava esta regra procurando `throw new RegistrationError(\n 'DUPLICATE'`
+   * no texto do serviço — e a busca quebrou só porque o Git entregou o arquivo com CRLF.
+   * Aqui a corrida acontece: a mesma pessoa clica várias vezes ao mesmo tempo num evento
+   * lotado. Uma entra na fila; as outras recebem DUPLICATE, e nenhuma vira erro INTERNO.
+   */
+  it('a mesma pessoa, vários cliques ao mesmo tempo no evento lotado: uma vaga na fila, o resto DUPLICATE', async () => {
+    const lotadoId = randomUUID();
+    const lotadoSlug = `evento-lotado-${RUN}`;
+    await withTenant(tenantId, (tx) =>
+      tx.event.create({
+        data: {
+          id: lotadoId,
+          tenantId,
+          slug: lotadoSlug,
+          title: `Evento lotado ${RUN}`,
+          status: 'REGISTRATION_OPEN',
+          modality: 'IN_PERSON',
+          startsAt: daysFromNow(40),
+          endsAt: daysFromNow(41),
+          timezone: 'America/Bahia',
+          capacity: 1,
+          confirmedCount: 0,
+          registrationOpensAt: daysFromNow(-1),
+          registrationClosesAt: daysFromNow(39),
+        },
+      }),
+    );
+    const primeira = await registerForEvent({
+      tenantId,
+      eventSlug: lotadoSlug,
+      userId: await createUser('ocupa-a-vaga'),
+      consentData: true,
+    });
+    expect(primeira.ok && !primeira.waitlisted).toBe(true);
+
+    const userId = await createUser('clica-muito');
+    const cliques = await Promise.all(
+      Array.from({ length: 8 }, () => registerForEvent({ tenantId, eventSlug: lotadoSlug, userId, consentData: true })),
+    );
+
+    expect(cliques.filter((r) => r.ok)).toHaveLength(1);
+    expect(cliques.filter((r) => !r.ok).map((r) => (r.ok ? null : r.code))).toEqual(Array(7).fill('DUPLICATE'));
+    const naFila = await withTenant(tenantId, (tx) =>
+      tx.registration.count({ where: { eventId: lotadoId, userId, activityId: null, deletedAt: null } }),
+    );
+    expect(naFila).toBe(1);
+  }, 60_000);
+});

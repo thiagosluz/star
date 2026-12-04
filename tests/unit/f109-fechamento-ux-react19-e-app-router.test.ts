@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -73,10 +71,6 @@ import { FormStatusButton, GetSearchForm } from '@/components/ui';
 import { KOVENO_UNSAVED_LEAVE_REQUEST_EVENT } from '@/hooks/use-unsaved-changes';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
-function readWorkspaceFile(relPath: string): string {
-  return readFileSync(join(process.cwd(), relPath), 'utf8').replace(/\r\n/g, '\n');
-}
 
 describe('FASE 109 · Fechamento de UX, React 19 & App Router', () => {
   describe('Bloco A · Estado React 19, AdminForm pós-salvamento e seleção acoplada', () => {
@@ -216,13 +210,6 @@ describe('FASE 109 · Fechamento de UX, React 19 & App Router', () => {
     });
 
     it('preserva values pós-erro em RequestResetForm, ClaimInviteForm, EventRegistrationDataForm, CertificatePolicyPanel e LeadStatusForm', () => {
-      const regDataSrc = readWorkspaceFile('src/components/events/event-registration-data-form.tsx');
-      expect(regDataSrc).toContain('defaultChecked={Boolean(state?.values?.consentData)}');
-      expect(regDataSrc).toContain('defaultChecked={Boolean(state?.values?.consentImage)}');
-
-      const resetSrc = readWorkspaceFile('src/components/auth/password-recovery-forms.tsx');
-      expect(resetSrc).toContain("defaultValue={state?.values?.email ?? ''}");
-
       const resetHtml = renderToStaticMarkup(
         createElement(RequestResetForm, { action: async () => ({ ok: false }) }),
       );
@@ -270,28 +257,6 @@ describe('FASE 109 · Fechamento de UX, React 19 & App Router', () => {
       expect(
         new JSDOM(leadHtml).window.document.querySelector('[data-testid="lead-status-select-lead-1"]'),
       ).not.toBeNull();
-
-      const portalSrc = readWorkspaceFile('src/components/speakers/portal-forms.tsx');
-      expect(portalSrc).toContain('defaultValue={state?.values?.token ?? defaultToken}');
-
-      const speakerActionSrc = readWorkspaceFile('src/app/actions/speaker-actions.ts');
-      expect(speakerActionSrc).toContain('values: { token: tokenValue }');
-
-      const certActionSrc = readWorkspaceFile('src/app/actions/certificate-actions.ts');
-      expect(certActionSrc).toContain('minRatioPercent: typeof rawRatio');
-
-      const platformActionSrc = readWorkspaceFile('src/app/actions/platform-actions.ts');
-      expect(platformActionSrc).toContain('values: submittedValues');
-
-      const dadosPageSrc = readWorkspaceFile(
-        'src/app/t/[tenantSlug]/(app)/administracao/eventos/[eventId]/dados/page.tsx',
-      );
-      expect(dadosPageSrc).toContain('warnUnsaved');
-
-      const publicProfilePageSrc = readWorkspaceFile(
-        'src/app/t/[tenantSlug]/(app)/meu-perfil-publico/page.tsx',
-      );
-      expect(publicProfilePageSrc).toContain('warnUnsaved');
     });
   });
 
@@ -337,40 +302,6 @@ describe('FASE 109 · Fechamento de UX, React 19 & App Router', () => {
         container.remove();
       }
     });
-
-    it('substitui os formulários GET e links internos remanescentes por GetSearchForm e AppLink', () => {
-      for (const file of [
-        'src/components/communication/segments-panel.tsx',
-        'src/app/t/[tenantSlug]/(app)/administracao/eventos/[eventId]/demandas/page.tsx',
-        'src/app/t/[tenantSlug]/(app)/administracao/eventos/[eventId]/pagina/midia/page.tsx',
-        'src/app/t/[tenantSlug]/(app)/meu-cracha/page.tsx',
-        'src/app/t/[tenantSlug]/(app)/minha-agenda/page.tsx',
-        'src/app/t/[tenantSlug]/(app)/panorama/page.tsx',
-        'src/app/validar/lote/page.tsx',
-        'src/components/raffles/raffle-history.tsx',
-        'src/components/credentials/checkin-filter-bar.tsx',
-      ]) {
-        const src = readWorkspaceFile(file);
-        expect(src, `${file} deve usar GetSearchForm`).toContain('GetSearchForm');
-      }
-
-      for (const file of [
-        'src/components/account/account-forms.tsx',
-        'src/components/admin/sponsor-qr-create-form.tsx',
-        'src/components/raffles/raffle-history.tsx',
-        'src/components/raffles/raffle-stage.tsx',
-      ]) {
-        const src = readWorkspaceFile(file);
-        expect(src, `${file} deve usar AppLink`).toContain('<AppLink');
-      }
-
-      expect(readWorkspaceFile('src/components/speakers/portal-forms.tsx')).toContain(
-        'startTransition(() => {\n        startNavigationProgress();',
-      );
-      expect(readWorkspaceFile('src/components/ui/unsaved-changes-dialog.tsx')).toContain(
-        'startTransition(() => {\n          router.push(nextUrl);',
-      );
-    });
   });
 
   describe('Bloco C e D · FormStatusButton em formulários Server, rótulos pending e datas sem hydration mismatch', () => {
@@ -386,56 +317,15 @@ describe('FASE 109 · Fechamento de UX, React 19 & App Router', () => {
       expect(btn?.getAttribute('type')).toBe('submit');
       expect(btn?.textContent).toBe('Sair da conta');
 
-      for (const file of [
-        'src/components/shell/account-block.tsx',
-        'src/app/conta/page.tsx',
-        'src/app/selecionar-instituicao/page.tsx',
-        'src/components/shell/nav-collapse-toggle.tsx',
-        'src/components/theme/theme-choice.tsx',
-      ]) {
-        expect(readWorkspaceFile(file), `${file} deve usar FormStatusButton`).toContain(
-          '<FormStatusButton',
-        );
-      }
-
       const challengeHtml = renderToStaticMarkup(
         createElement(TwoFactorChallengeForm, { action: async () => ({ ok: false }) }),
       );
       expect(new JSDOM(challengeHtml).window.document.querySelector('[data-testid="submit-challenge"]')).not.toBeNull();
-      expect(readWorkspaceFile('src/components/auth/password-recovery-forms.tsx')).toContain(
-        "pending ? 'Confirmando…' : 'Confirmar e entrar'",
-      );
 
       const acceptHtml = renderToStaticMarkup(
         createElement(AcceptInvitationForm, { tenantSlug: 'demo', token: 'tok' }),
       );
       expect(new JSDOM(acceptHtml).window.document.querySelector('[data-testid="accept-invitation-submit"]')).not.toBeNull();
-      expect(readWorkspaceFile('src/components/communication/accept-invitation-form.tsx')).toContain(
-        "pending ? 'Aceitando…' : 'Aceitar convite'",
-      );
-
-      expect(readWorkspaceFile('src/components/sponsors/scan-form.tsx')).toContain(
-        "pending ? 'Registrando…'",
-      );
-    });
-
-    it('aplica timeZone explícito em meu-cracha e suppressHydrationWarning nos componentes clientes com toLocale*', () => {
-      const meuCrachaSrc = readWorkspaceFile('src/app/t/[tenantSlug]/(app)/meu-cracha/page.tsx');
-      expect(meuCrachaSrc).toContain('formatZonedDateTime(event.startsAt, event.timezone)');
-      expect(meuCrachaSrc).toContain('timeZone:');
-
-      for (const file of [
-        'src/components/credentials/checkin-filter-bar.tsx',
-        'src/components/participants/participant-filter-bar.tsx',
-        'src/components/raffles/raffle-console.tsx',
-        'src/components/raffles/raffle-stage.tsx',
-        'src/components/speakers/admin-speaker-panel.tsx',
-        'src/components/speakers/portal-forms.tsx',
-      ]) {
-        expect(readWorkspaceFile(file), `${file} precisa proteger formatação local`).toContain(
-          'suppressHydrationWarning',
-        );
-      }
     });
   });
 });

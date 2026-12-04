@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
@@ -350,33 +348,13 @@ describe('FASE 97 — Unificação de Missões e Palestrantes, loading.tsx e con
     expect(skeletonHtml).toContain('data-testid="app-route-skeleton"');
     expect(skeletonHtml).toContain('aria-busy="true"');
 
-    const appShellSource = readFileSync(
-      join(process.cwd(), 'src/components/shell/app-shell.tsx'),
-      'utf8',
-    );
-    expect(appShellSource).toContain('<RouteProgress variant={variant} />');
+    // FASE 175: "o AppShell monta o RouteProgress" era busca de texto; o feedback e o 404
+    // real sob loading.tsx são vistos no navegador em tests/e2e/f97-*.spec.ts.
   });
 
-  it('5. [ADR-411] Todas as páginas dedicadas /novo, /nova e /editar conectam backHref para confirmação pós-criação e TENANT_CACHE_AREAS cobre as novas rotas', () => {
-    const paginasComBackHref = [
-      'src/app/t/[tenantSlug]/(app)/administracao/eventos/novo/page.tsx',
-      'src/app/t/[tenantSlug]/(app)/administracao/eventos/[eventId]/programacao/nova/page.tsx',
-      'src/app/t/[tenantSlug]/(app)/administracao/eventos/[eventId]/chamadas/nova/page.tsx',
-      'src/app/t/[tenantSlug]/(app)/administracao/eventos/[eventId]/patrocinadores/novo/page.tsx',
-      'src/app/t/[tenantSlug]/(app)/administracao/eventos/[eventId]/palestrantes/novo/page.tsx',
-      'src/app/t/[tenantSlug]/(app)/administracao/cartas/nova/page.tsx',
-      'src/app/t/[tenantSlug]/(app)/administracao/cartas/[cardId]/editar/page.tsx',
-      'src/app/t/[tenantSlug]/(app)/administracao/missoes/nova/page.tsx',
-      'src/app/t/[tenantSlug]/(app)/administracao/missoes/[missionId]/editar/page.tsx',
-    ];
-
-    for (const relPath of paginasComBackHref) {
-      const source = readFileSync(join(process.cwd(), relPath), 'utf8');
-      expect(source, `${relPath} deve passar backHref para AdminForm/SpeakerCreateForm`).toContain(
-        'backHref=',
-      );
-    }
-
+  it('5. [ADR-411] TENANT_CACHE_AREAS cobre as rotas dedicadas /novo, /nova e /editar', () => {
+    // FASE 175: o back-link pós-criação (antes: busca de `backHref=` em 9 páginas) é
+    // clicado no navegador em tests/e2e/f97-*.spec.ts.
     expect(TENANT_CACHE_AREAS.missoes).toContain('/administracao/missoes/nova');
     expect(TENANT_CACHE_AREAS.evento('evt-1')).toContain(
       '/administracao/eventos/evt-1/palestrantes/novo',

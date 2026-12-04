@@ -482,69 +482,8 @@ describe('o resumo do vínculo para "Seus acessos"', () => {
 });
 
 // ───────────────────────────────────────────────────────────────────────────────
-//  5. CATRACAS DE FONTE — o que não pode voltar
+//  5. (FASE 175) As "catracas de fonte" de /conta saíram: procuravam `<ul className=`,
+//  `Badge` e `membership.roles.join` no texto da página. O que elas queriam garantir —
+//  os acessos listados com o papel pelo NOME e o link canônico de entrada — é o que
+//  tests/e2e/auth-tenancy.spec.ts confere em /conta; a pureza do domínio é do ESLint.
 // ───────────────────────────────────────────────────────────────────────────────
-describe('catracas de fonte', () => {
-  const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8');
-
-  it('a regra do painel é domínio PURO (sem Prisma, sem Next, sem React)', () => {
-    const fonte = read('src/domain/platform/dashboard-blocks.ts');
-
-    for (const proibido of ["from 'next", 'from "next', '@/lib/', 'generated/prisma', 'React']) {
-      expect(fonte.includes(proibido), `dashboard-blocks importa ${proibido}`).toBe(false);
-    }
-  });
-
-  it('o resumo do vínculo é domínio PURO', () => {
-    const fonte = read('src/domain/rbac/access-summary.ts');
-
-    for (const proibido of ["from 'next", 'from "next', '@/lib/', 'generated/prisma', 'React']) {
-      expect(fonte.includes(proibido), `access-summary importa ${proibido}`).toBe(false);
-    }
-  });
-
-  it('/conta paga UMA consulta de vínculos e a usa para a seção nova', () => {
-    const fonte = read('src/app/conta/page.tsx');
-
-    expect(fonte.match(/loadMemberships\(/g)).toHaveLength(1);
-    expect(fonte).toContain('loadMemberships(session.user.id)');
-    expect(fonte).toContain('summarizeMembershipAccess(membership.roles)');
-    expect(fonte).toContain('data-testid="account-accesses"');
-    expect(fonte).toContain('data-testid="account-accesses-list"');
-    expect(fonte).toContain('data-testid="account-accesses-empty"');
-  });
-
-  it('/conta lista acessos com <ul>/<li> — não é grade de <div> clicável', () => {
-    const fonte = read('src/app/conta/page.tsx');
-
-    expect(fonte).toContain('<ul className="divide-y divide-border"');
-    expect(fonte).toContain('key={membership.tenantId}');
-  });
-
-  it('/conta não desenha a chave crua do papel nem o UUID do vínculo', () => {
-    const fonte = read('src/app/conta/page.tsx');
-
-    /**
-     * O caminho proibido é o do painel antigo: `membership.roles.join(...)` (chaves
-     * cruas) e `membership.tenantId` no TEXTO (o `<li key>` usa o id, e isso é
-     * permitido — o que não pode é virar conteúdo).
-     */
-    expect(fonte.includes('membership.roles.join')).toBe(false);
-    expect(fonte.includes('summary.eventId')).toBe(false);
-  });
-
-  it('/conta usa as rotas canônicas do domínio para entrar e para quem não tem vínculo', () => {
-    const fonte = read('src/app/conta/page.tsx');
-
-    expect(fonte).toContain('tenantDashboardPath(membership.tenantSlug)');
-    expect(fonte).toContain('ENTRY_DISCOVERY_PATH');
-  });
-
-  it('/conta usa os componentes da casa (Card, Badge, PageHeader) — sem <div> de cartão', () => {
-    const fonte = read('src/app/conta/page.tsx');
-
-    expect(fonte).toContain('Badge');
-    expect(fonte).toContain('Card');
-    expect(fonte).toContain('PageHeader');
-  });
-});

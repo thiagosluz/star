@@ -1148,26 +1148,11 @@ describe('catraca de pureza do domínio', () => {
     return semComentarios(readFileSync(join(process.cwd(), CAMINHO), 'utf8'));
   }
 
-  it('não importa Prisma, Next nem infraestrutura', () => {
-    const codigo = fonte();
-
-    expect(codigo).not.toContain('@prisma');
-    expect(codigo).not.toContain("from 'prisma");
-    expect(codigo).not.toContain('next/');
-    expect(codigo).not.toContain('withTenant');
-    expect(codigo).not.toContain('adminPrisma');
-  });
-
   it('não lê relógio: o instante entra por parâmetro', () => {
     const codigo = fonte();
 
     expect(codigo).not.toContain('Date.now(');
     expect(codigo).not.toMatch(/new Date\(\s*\)/);
-  });
-
-  it('não usa `any`', () => {
-    expect(fonte()).not.toMatch(/:\s*any\b/);
-    expect(fonte()).not.toMatch(/as any\b/);
   });
 });
 

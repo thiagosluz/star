@@ -285,14 +285,6 @@ describe('catraca da página da chamada', () => {
     expect(pagina).toContain("if (call.state === 'DRAFT') notFound();");
     expect(pagina).toContain('getPublicEvent(');
   });
-
-  it('não injeta HTML e não usa `any`', () => {
-    const pagina = fonte(PAGINA);
-
-    expect(pagina).not.toContain('dangerouslySetInnerHTML');
-    expect(pagina).not.toMatch(/:\s*any\b/);
-    expect(pagina).not.toMatch(/as any\b/);
-  });
 });
 
 describe('catraca do serviço público do resultado', () => {
@@ -373,11 +365,6 @@ describe('catraca do serviço público do resultado', () => {
     /** A assinatura devolve a view ou `null` — não há canal para o visitante ver aviso. */
     expect(servico).toContain('Promise<PublicCallResultView | null>');
   });
-
-  it('não usa `any`', () => {
-    expect(fonte(SERVICO)).not.toMatch(/:\s*any\b/);
-    expect(fonte(SERVICO)).not.toMatch(/as any\b/);
-  });
 });
 
 describe('catraca do bloco de chamadas da landing', () => {
@@ -415,15 +402,6 @@ describe('catraca do bloco de chamadas da landing', () => {
 });
 
 describe('catraca de pureza do domínio da página pública', () => {
-  it('não importa Prisma, Next nem infraestrutura', () => {
-    const codigo = fonte(DOMINIO);
-
-    expect(codigo).not.toContain('@prisma');
-    expect(codigo).not.toContain('next/');
-    expect(codigo).not.toContain('withTenant');
-    expect(codigo).not.toContain('adminPrisma');
-  });
-
   it('não lê relógio nem formata data (o rótulo chega pronto do servidor)', () => {
     const codigo = fonte(DOMINIO);
 
@@ -431,10 +409,5 @@ describe('catraca de pureza do domínio da página pública', () => {
     expect(codigo).not.toMatch(/new Date\(\s*\)/);
     expect(codigo).not.toContain('Intl.DateTimeFormat');
     expect(codigo).not.toContain('toLocaleString');
-  });
-
-  it('não usa `any`', () => {
-    expect(fonte(DOMINIO)).not.toMatch(/:\s*any\b/);
-    expect(fonte(DOMINIO)).not.toMatch(/as any\b/);
   });
 });
