@@ -877,7 +877,11 @@ export async function listSponsorCandidates(
   return withTenant(tenantId, async (tx) => {
     const sponsors = await tx.sponsor.findMany({
       where: { tenantId, deletedAt: null },
-      orderBy: [{ name: 'asc' }],
+      // ─── O desempate é o que torna "o primeiro do nome" o MAIS ANTIGO. Só com
+      // `name`, dois cadastros de mesmo nome (a origem e a cópia) voltavam em ordem
+      // qualquer, e a opção passava a carregar o id da CÓPIA — o E2E noturno pegou
+      // isso no CI, onde a ordem física era outra (FASE 174).
+      orderBy: [{ name: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
       select: {
         id: true,
         name: true,

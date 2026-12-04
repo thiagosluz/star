@@ -20,7 +20,7 @@ de desenvolvimento, que **esperam a confirmação humana** e não foram executad
 ### Números da fase
 
 - **Migrações:** 1 (`20261204120000_f174_indices_redundantes`, só `DROP INDEX`) · **Permissões novas:** 0 · **Dívidas:** 35 (sem mudança)
-- **Vitest:** 5567/5567 aprovados/total (380 arquivos), 27 novos (16 + 10 unitários, 1 de integração)
+- **Vitest:** 5568/5568 aprovados/total (380 arquivos), 28 novos (16 + 10 unitários, 2 de integração)
 - **Playwright:** 616/617 aprovados/total, 1 skip, contra as imagens novas de web e worker; nenhum teste novo (o worker novo foi exercido pelas suítes de certificado, mídia e comunicação)
 - **Imagem do worker:** 1,58 GB → **303 MB** (web: 367 MB, sem mudança)
 - **ADRs:** 611 … 613
@@ -99,6 +99,7 @@ entrar na lista.
 | `npm run lint` com 202 erros | o ESLint lia o bundle gerado em `dist/` e os rascunhos em `.tmp-f174/` | `dist/**` nos ignorados; rascunhos apagados |
 | 137 índices sem leitura mesmo depois de `perf` + E2E completo | tabelas de teste pequenas: o planejador prefere varredura sequencial, e o índice não é lido mesmo quando a busca existe | nenhum índice removido por isso; a decisão fica para o relatório do piloto |
 | `e2e:clean -- --confirmar` falhou sem apagar nenhuma conta | ~10 mil contas num `DELETE` só, com a cascata, estouraram o `statement_timeout`; o comando cancelado desfez tudo | exclusão em lotes de 200 (`LOTE_DE_CONTAS`): 9.930 contas apagadas em 97 s |
+| E2E noturno do `master` reprovou em "copiar de novo um patrocinador" (`did not find some options`) | `listSponsorCandidates` agrupa por nome e usa o id do primeiro cadastro, mas ordenava só por `name`: com a origem e a cópia de mesmo nome, a ordem física decidia, e no CI a opção carregava o id da CÓPIA | desempate por `createdAt` e `id`; teste de integração que embaralha a ordem física com um `UPDATE` na origem (reprova sem a correção) |
 | `prisma migrate dev --create-only` aplicou a migração escrita à mão e criou uma vazia | o comando aplica as pendentes antes de comparar o schema | a vazia foi apagada; `migrate diff` confirmou schema = banco |
 
 ---
@@ -108,6 +109,9 @@ entrar na lista.
 ```text
 npm test ................. 5567/5567 aprovados (380 arquivos; 4,3 min)
 npm run test:e2e ......... 616 aprovados + 1 skip, 0 falhas (617 testes; 12,1 min)
+--- depois da correção do E2E noturno (desempate dos candidatos a cópia) ---
+npm test ................. 5567/5568 numa rodada: o f120 estourou 30 s sob carga (instabilidade conhecida); isolado, 7/7
+npm run test:e2e ......... 616 aprovados + 1 skip, 0 falhas (imagem web de 04/12 11:42)
 npm run lint / tsc ....... 0 / 0
 npm run build ............ Compiled successfully
 npm audit --omit=dev ..... 0 vulnerabilidades

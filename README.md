@@ -4,7 +4,7 @@ Plataforma SaaS multi-tenant para gestão de **eventos acadêmicos, corporativos
 comunitários** — da inscrição ao certificado, passando por submissão de trabalhos,
 avaliação por pares e gamificação.
 
-> **Estado:** FASES 1 a 17, 21 a 25, 29 a 174 concluídas · **F174 entregue** (**Antes do piloto: storage, worker e índices** — `storage:reconcile` só apaga o que tem dono conhecido, worker empacotado em imagem de 303 MB, relatório de índices e 3 redundantes removidos, `ADR-611` … `613`); **35 dívidas abertas** · **5567 testes** unitários/integração (380 arquivos) · **616 testes E2E** aprovados (+ 1 skip)
+> **Estado:** FASES 1 a 17, 21 a 25, 29 a 174 concluídas · **F174 entregue** (**Antes do piloto: storage, worker e índices** — `storage:reconcile` só apaga o que tem dono conhecido, worker empacotado em imagem de 303 MB, relatório de índices e 3 redundantes removidos, `ADR-611` … `613`); **35 dívidas abertas** · **5568 testes** unitários/integração (380 arquivos) · **616 testes E2E** aprovados (+ 1 skip)
 > · ESLint e `tsc` sem erros · isolamento multi-tenant provado contra o banco real
 > (inclusive sob PgBouncer em modo transação) · métricas em `/api/metrics`, `audit_logs`
 > particionada por mês · **quotas de plano aplicadas** (eventos, membros da equipe e
@@ -469,7 +469,7 @@ sem `FORCE ROW LEVEL SECURITY`, e o runtime **nunca** pode ter esse privilégio.
 ## 10. Testes
 
 ```bash
-npm test                  # 5567 testes (380 arquivos) — unit + integração com banco real
+npm test                  # 5568 testes (380 arquivos) — unit + integração com banco real
 npm run test:e2e          # 616 testes E2E (+1 skip) contra o container de produção
 npm run typecheck         # 0 erros
 npm run lint              # 0 erros / 0 warnings
