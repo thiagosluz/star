@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 
 import { CommandPalette, CommandPaletteTrigger } from '@/components/shell/command-palette';
 import { MobileNav } from '@/components/shell/mobile-nav';
+import { NotificationBell } from '@/components/shell/notification-bell';
 import { NavCollapseToggle } from '@/components/shell/nav-collapse-toggle';
 import { NavViewPick, NavViewSwitch } from '@/components/shell/nav-view';
 import { RouteProgress } from '@/components/shell/route-progress';
@@ -247,6 +248,7 @@ export async function AppShell({
   mobileBottomNav,
   children,
   contentClassName,
+  notifications,
 }: {
   variant?: 'tenant' | 'platform';
   brand?: { label: string; tagline?: string; short?: string };
@@ -259,6 +261,11 @@ export async function AppShell({
   mobileBottomNav?: ReactNode;
   children: ReactNode;
   contentClassName?: string;
+  /**
+   * O sino (FASE 176). Só a casca da INSTITUIÇÃO o tem: os fatos que ele lê são de
+   * uma instituição, e o painel de governança não tem caixa de entrada.
+   */
+  notifications?: { tenantSlug: string };
 }) {
   const brandLabel = brand?.label ?? PLATFORM_BRAND_NAME;
 
@@ -357,8 +364,18 @@ export async function AppShell({
 
         <div className="border-b border-border py-2">
           <ShellContextBlock context={context} variant={variant} compact={recolhida} />
-          <div className={cn('pt-2', recolhida ? 'flex justify-center px-2' : 'px-3')}>
-            <CommandPaletteTrigger collapsed={recolhida} />
+          <div
+            className={cn(
+              'flex gap-2 pt-2',
+              recolhida ? 'flex-col items-center px-2' : 'items-center px-3',
+            )}
+          >
+            <div className={cn(!recolhida && 'min-w-0 flex-1')}>
+              <CommandPaletteTrigger collapsed={recolhida} />
+            </div>
+            {notifications ? (
+              <NotificationBell tenantSlug={notifications.tenantSlug} placement="sidebar" />
+            ) : null}
           </div>
         </div>
 
@@ -400,6 +417,9 @@ export async function AppShell({
             {context.name}
           </span>
           <CommandPaletteTrigger compact />
+          {notifications ? (
+            <NotificationBell tenantSlug={notifications.tenantSlug} placement="mobile" />
+          ) : null}
         </header>
 
         {/**

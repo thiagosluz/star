@@ -45,10 +45,11 @@ import {
   isEventAreaEnabled,
 } from '@/domain/events/event-modules-rules';
 import {
-  EVENT_LAUNCH_NOTE,
-  EVENT_LAUNCH_STATE_LABEL,
+  canOpenRegistrationFromGuide,
   eventLaunchPath,
+  type EventLaunchStepId,
 } from '@/domain/events/event-launch-path';
+import { EventLaunchGuide } from '@/components/admin/event-launch-guide';
 import { getEventAreaCounts } from '@/lib/events/event-area-counts';
 import {
   computeEventOverviewSummary,
@@ -70,7 +71,7 @@ import { isUuid } from '@/domain/validation/id-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { formatEventPeriod } from '@/domain/events/event-rules';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
-import { Badge, Card, CardContent, PageHeader, SectionHeading } from '@/components/ui';
+import { Card, CardContent, PageHeader, SectionHeading } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 
 export const metadata = { title: 'Gerenciar evento' };
@@ -223,7 +224,24 @@ export default async function AdminEventDetailPage({
     registrationHasDeadline: event.registrationClosesAt !== null,
     activityCount: event.activityCount,
     pagePublished: contagens.pagePublished,
+    status: event.status,
   });
+
+  /** O destino de cada passo é o cartão da área (F77); o guia só recebe o href. */
+  const hrefsDaPartida = Object.fromEntries(
+    caminhoDePartida.steps.map((step) => [
+      step.id,
+      findEventAreaByTestId(step.targetTestId)?.href(areaContext) ?? null,
+    ]),
+  ) as Record<EventLaunchStepId, string | null>;
+
+  /**
+   * O botão do último passo (F176): só no rascunho com os três passos dados, e só
+   * para quem pode trocar o status — a mesma permissão de Dados do evento.
+   */
+  const podeAbrirInscricoes =
+    canOpenRegistrationFromGuide(caminhoDePartida, event.status) &&
+    can(principal, PERMISSIONS.EVENT_UPDATE, { scope: 'TENANT' });
 
   const overviewMetrics = contagensLidas.ok
     ? contagensLidas.overview
@@ -501,69 +519,13 @@ export default async function AdminEventDetailPage({
          *  tela funciona sem JavaScript (são links do servidor).
          */}
         {showsLaunchPath(moment, caminhoDePartida) ? (
-        <Card
-          elevated={false}
-          className="space-y-2 px-4 py-3"
-          data-testid="event-launch-path"
-        >
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <h3 className="text-sm font-medium text-foreground">Por onde começar</h3>
-            <p className="text-xs text-muted-foreground" data-testid="event-launch-path-summary">
-              {caminhoDePartida.summary}
-            </p>
-          </div>
-
-          <p className="text-xs text-muted-foreground">{EVENT_LAUNCH_NOTE}</p>
-
-          <ol className="divide-y divide-border/60">
-            {caminhoDePartida.steps.map((step, indice) => {
-              const area = findEventAreaByTestId(step.targetTestId);
-
-              const conteudo = (
-                <>
-                  <span className="font-medium text-foreground">
-                    {indice + 1}. {step.label}
-                  </span>
-                  <span className="text-xs text-muted-foreground">{step.hint}</span>
-                  <span className="ml-auto">
-                    <Badge
-                      tone={step.state === 'DONE' ? 'success' : 'neutral'}
-                      size="sm"
-                      withDot
-                    >
-                      {EVENT_LAUNCH_STATE_LABEL[step.state]}
-                    </Badge>
-                  </span>
-                </>
-              );
-
-              const classeLinha =
-                'flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md px-1 py-1.5 text-sm';
-
-              return (
-                <li key={step.id}>
-                  {area ? (
-                    <Link
-                      href={area.href(areaContext)}
-                      className={`${classeLinha} hover:bg-surface-high`}
-                      data-testid={`event-launch-path-step-${step.id}`}
-                    >
-                      {conteudo}
-                    </Link>
-                  ) : (
-                    /**
-                     * Inalcançável enquanto o catálogo tiver as três áreas (o domínio
-                     * derruba a renderização se não tiver), mas o fallback não inventa
-                     * link: melhor uma linha sem destino do que um href para lugar
-                     * nenhum.
-                     */
-                    <span className={classeLinha}>{conteudo}</span>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        </Card>
+          <EventLaunchGuide
+            path={caminhoDePartida}
+            hrefs={hrefsDaPartida}
+            quickOpen={
+              podeAbrirInscricoes ? { tenantSlug, eventId: event.id } : null
+            }
+          />
         ) : null}
 
         {pendencias.length === 0 ? (

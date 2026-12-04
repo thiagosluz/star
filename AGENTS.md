@@ -16,9 +16,9 @@ gamificação (XP, cartas, missões) e certificação com validação pública p
 **Estado atual:**
 
 ```text
-Fases concluídas ........ 1 a 17, 21 a 25, **29 a 175** (**F56 a F175 entregues**)
-Testes ................. **5553/5553** aprovados/total (Vitest: unit + integração, 385 arquivos) + **616/617** (Playwright E2E) + 1 skip
-ADRs ................... 616 (numeração GLOBAL e sequencial — a próxima é ADR-617)
+Fases concluídas ........ 1 a 17, 21 a 25, **29 a 176** (**F56 a F176 entregues**)
+Testes ................. **5589/5589** aprovados/total (Vitest: unit + integração, 389 arquivos) + **617/618** (Playwright E2E) + 1 skip
+ADRs ................... 619 (numeração GLOBAL e sequencial — a próxima é ADR-620)
 Permissões ............. 66 (11 papéis, 4 escopos)
 Tabelas de tenant ...... 69 sob RLS + FORCE (+ as partições mensais de audit_logs)
 Tabelas de plataforma .. job_runs, two_factor, identity_audit_logs e cookie_consents — sem RLS (ou sem tenant) e SEM acesso para a role de runtime (verificado no contrato)
@@ -114,7 +114,7 @@ registro completo do que foi condensado segue no `docs/fase-NN-*.md` e no `READM
 ```bash
 npm run lint          # esperado: 0 erros, 0 warnings
 npm run typecheck     # esperado: 0 erros
-npm test              # esperado: 5553/5553 (385 arquivos). A suíte INTEIRA, toda fase:
+npm test              # esperado: 5589/5589 (389 arquivos). A suíte INTEIRA, toda fase:
                       # reporte aprovados/TOTAL — recorte por arquivo não é evidência (F168)
 npm run build         # esperado: "Compiled successfully" e a rota nova listada
 npm run db:verify     # esperado: "Contrato íntegro." (inclui: nenhuma tabela de plataforma
@@ -130,7 +130,7 @@ npm run db:verify:pooling     # esperado: "Pooling íntegro: contexto por transa
 # E2E exige o container rodando o código NOVO:
 docker compose --profile app up -d --build web worker
 docker images | grep eventflow/web        # conferir que a imagem é recente
-npm run test:e2e      # esperado: **616 passando + 1 skip**; nenhum vermelho
+npm run test:e2e      # esperado: **617 passando + 1 skip**; nenhum vermelho
 ```
 
 **Armadilha crítica de verificação:** se o `--build` falhar, o `docker compose`
@@ -711,7 +711,7 @@ tests/{unit,integration,e2e}
 > As fases **1 a 25**, **29 a 30**, **31 a 35**, **36 a 42**, **43 a 49**, **50 a 59**, **60**, **61 a 62**, **63 a 65**, **66 a 67**, **68 a 69**, **70 a 71**, **72 a 74**, **75 a 76**, **77 a 78**, **79 a 80**, **81 a 82**, **83** (FASE 101), **84** (FASE 102), **85** (FASE 103), **86** (FASE 104), **87** (FASE 106), **88** (FASE 107), **89** (FASE 108), **90 a 91** (FASE 109), **92 a 93** (FASE 110), **94 a 95** (FASE 111), **96 a 97** (FASE 113), **98 a 99** (FASE 114), **100** (FASE 115), **101** (FASE 116), **102** (FASE 117), **103** (FASE 118), **104** (FASE 119), **105** (FASE 122), **106** (FASE 123), **107** (FASE 124), **108** (FASE 125), **109** (FASE 126), **110** (FASE 127), **111** (FASE 128), **112** (FASE 130), **113** (FASE 131), **114** (FASE 132), **115** (FASE 133), **116** (FASE 134), **117** (FASE 135), **118** (FASE 136), **119** (FASE 137), **120** (FASE 138), **121** (FASE 139), **122** (FASE 140), **123** (FASE 144), **124** (FASE 146), **125** (FASE 147), **126** (FASE 148), **127** (FASE 149), **128** (FASE 150), **129** (FASE 151), **130** (FASE 152), **131** (FASE 153), **132** (FASE 154), **133** (FASE 155), **134** (FASE 156), **135** (FASE 157), **136** (FASE 158), **137** (FASE 159), **138** (FASE 160), **139** (FASE 161), **140** (FASE 162), **141** (FASE 163), **142** (FASE 164), **143** (FASE 165), **144** (FASE 166), **145** (FASE 167), **146** (FASE 168), **147** (FASE 169), **148** (FASE 170), **149** (FASE 171), **150** (FASE 172), **151** (FASE 173), **152** (FASE 174) e **153** (FASE 175) foram movidas
 > **como estavam** para [`docs/fases-historico.md`](docs/fases-historico.md); o cabeçalho de lá
 > registra cada movimento e o byte count. O registro de cada uma segue em `docs/fase-NN-*.md`
-> e no `README.md`. A tabela abaixo é a corrente (**154 a 175**).
+> e no `README.md`. A tabela abaixo é a corrente (**154 a 176**).
 
 | Fase | Tema | Situação |
 |---|---|---|
@@ -737,6 +737,7 @@ tests/{unit,integration,e2e}
 | 173 | **Linguagem, contraste do tema e aviso de cookies** — ~200 textos concordam com o número (`concordarPt`) e papel/plano saem pelo nome, com catraca contra "(s)" novo (`ADR-608`); rótulo do botão e do topo medido ao desenhar e texto × fundo ilegível recusado ao salvar, com a razão (`ADR-609`); aviso de cookies numa faixa no topo, no fluxo, sem nome técnico e sem cobrir nada (`ADR-610`). Vitest **5540** (377 arquivos); E2E **616 + 1 skip**; **35 dívidas abertas**. ADR-608 … 610 | ✅ |
 | 174 | **Antes do piloto: storage, worker e índices** — `storage:reconcile` só apaga objeto de dono conhecido sem referência e relata o desconhecido, com catraca dos gravadores (`ADR-611`); worker empacotado por esbuild, imagem 1,58 GB → 303 MB (`ADR-612`); `npm run db:indexes` e 3 índices redundantes removidos por migração (`ADR-613`); limpezas de contas (9.930) e storage executadas com confirmação; candidatos a cópia de patrocinador com desempate por idade (E2E noturno). Vitest **5568/5568** (380 arquivos); E2E **616 + 1 skip**; **35 dívidas abertas**. ADR-611 … 613 | ✅ |
 | 175 | **Testes de comportamento e documentação enxuta** — 8 arquivos em `tests/componentes/` (jsdom + Testing Library, 52 testes, cada um conferido quebrando o código) no lugar de buscas de texto; catracas de varredura num só arquivo e teto dos testes que leem `src` (96 → 78, só desce); domínio puro pelo ESLint (`ADR-614`/`615`); README 219 → 38 KB e dívidas 163 → 27 KB, o resto movido como estava para `docs/` (`ADR-616`). Vitest **5553/5553** (385 arquivos); E2E **616 + 1 skip**; **35 dívidas abertas**. ADR-614 … 616 | ✅ |
+| 176 | **Onboarding em 4 passos, templates e sino** — guia "Coloque seu evento no ar em 4 passos" com barra de progresso e botão **Abrir inscrições agora** por `UPDATE` condicional ao rascunho (`ADR-618`); templates Simpósio Acadêmico, Semana Acadêmica e Workshop Rápido montando módulos, página em rascunho e modelo de certificado só onde está vazio (`ADR-617`); sino de notificações lendo os fatos existentes + `notificationsSeenAt` (`ADR-619`). Vitest **5589/5589** (389 arquivos); E2E **617 + 1 skip**; **35 dívidas abertas**. ADR-617 … 619 | ✅ |
 > **Numeração de tema, não de ordem.** O número identifica o TEMA, e o humano o escolhe
 > pelo nome: por isso a F16, a F17, a F23, a F24 e a F25 vieram antes da F15, e a F21 foi
 > entregue depois de todas. A tabela segue a ordem cronológica.
@@ -750,7 +751,7 @@ Seguem abertas: **E76, E77, E78, E85** (assinatura `webcal` + revogação indivi
 
 1. Ler `README.md`, `docs/design-system.md`, `docs/dividas-tecnicas.md`,
    `docs/armadilhas.md` (a tabela COMPLETA das 107 armadilhas) e o documento da **última
-   fase entregue** (`docs/fase-175-testes-e-documentacao.md`; antes, F174, F173, F172, F171, F170, F169, F168, F167, F166, F165, F164, F163, F162, F161, F160, F159, F158, F157, F156, F155, F154, F153, F152, F151, F150, F149, F148, F147, F146, F145, F144, F143, F142, F141, F140, F139, F138, F137, F136, F135, F134, F133, F132, F131, F130, F129, F128, F127, F126, F125, F124, F123, F122, F121, F120, F119, F118, F117, F116, F115, F114, F113, F112, F111, F110, F97, ..., F68; a
+   fase entregue** (`docs/fase-176-onboarding-templates-e-sino.md`; antes, F175, F174, F173, F172, F171, F170, F169, F168, F167, F166, F165, F164, F163, F162, F161, F160, F159, F158, F157, F156, F155, F154, F153, F152, F151, F150, F149, F148, F147, F146, F145, F144, F143, F142, F141, F140, F139, F138, F137, F136, F135, F134, F133, F132, F131, F130, F129, F128, F127, F126, F125, F124, F123, F122, F121, F120, F119, F118, F117, F116, F115, F114, F113, F112, F111, F110, F97, ..., F68; a
    comunicação é `docs/fase-15-comunicacao.md`).
 2. Rodar a bateria da seção 4 para confirmar que a árvore está verde **antes** de
    mexer em qualquer coisa (se algo falhar, isso é o primeiro trabalho).

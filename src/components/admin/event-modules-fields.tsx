@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Layers } from 'lucide-react';
+import { Layers, Sparkles } from 'lucide-react';
 
 import {
   DEFAULT_EVENT_MODULES,
@@ -12,6 +12,7 @@ import {
   type EventModuleKey,
   type EventModulesConfig,
 } from '@/domain/events/event-modules-rules';
+import { EVENT_TEMPLATES, type EventTemplateId } from '@/domain/events/event-templates';
 
 /**
  * Seletor de perfil e módulos opcionais para o formulário de criação de evento.
@@ -26,7 +27,20 @@ export function EventModulesCreateFields({
   initialModules?: EventModulesConfig;
 }) {
   const [modules, setModules] = useState<EventModulesConfig>(initialModules);
+  const [templateId, setTemplateId] = useState<EventTemplateId | ''>('');
   const activePreset = detectEventModulePreset(modules);
+
+  /**
+   * Escolher um template PRÉ-MARCA os módulos dele — a pessoa continua podendo
+   * mudar qualquer um. A página e o certificado do template o servidor aplica depois
+   * de criar o evento (FASE 176); sem JavaScript, o template chega pelo rádio e os
+   * módulos ficam como estiverem marcados, e a resposta diz isso.
+   */
+  function pickTemplate(id: EventTemplateId | '') {
+    setTemplateId(id);
+    const template = EVENT_TEMPLATES.find((candidate) => candidate.id === id);
+    if (template) setModules({ ...template.modules });
+  }
 
   function toggleModule(key: EventModuleKey, checked: boolean) {
     setModules((prev) => ({ ...prev, [key]: checked }));
@@ -41,6 +55,57 @@ export function EventModulesCreateFields({
       {EVENT_MODULE_KEYS.map((key) => (
         <input key={key} type="hidden" name={`module_${key}`} value={String(modules[key])} />
       ))}
+
+      <fieldset className="space-y-2" data-testid="event-create-templates">
+        <legend className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+          <Sparkles className="size-4 text-primary" aria-hidden />
+          Comece por um template
+        </legend>
+        <p className="text-xs text-muted-foreground">
+          O template liga os módulos certos e, depois de criar o evento, monta a página em
+          rascunho e o modelo de certificado. Nada é publicado sozinho.
+        </p>
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          {[{ id: '' as const, label: 'Em branco', description: 'Sem página nem certificado prontos: você monta tudo.', highlights: [] as readonly string[] }, ...EVENT_TEMPLATES].map(
+            (template) => {
+              const selecionado = templateId === template.id;
+              return (
+                <label
+                  key={template.id || 'em-branco'}
+                  className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
+                    selecionado ? 'border-brand bg-primary-soft/40' : 'border-border bg-background hover:bg-muted/40'
+                  }`}
+                  data-testid={`event-create-template-${template.id ? template.id.toLowerCase() : 'em-branco'}`}
+                >
+                  <input
+                    type="radio"
+                    name="templateId"
+                    value={template.id}
+                    checked={selecionado}
+                    onChange={() => pickTemplate(template.id)}
+                    className="mt-0.5 accent-brand"
+                  />
+                  <span className="min-w-0 space-y-1">
+                    <span className="block text-xs font-semibold text-foreground">{template.label}</span>
+                    <span className="block text-xs leading-relaxed text-muted-foreground">
+                      {template.description}
+                    </span>
+                    {template.highlights.length > 0 ? (
+                      <span className="block space-y-0.5 text-xs text-muted-foreground">
+                        {template.highlights.map((item) => (
+                          <span key={item} className="block">
+                            · {item}
+                          </span>
+                        ))}
+                      </span>
+                    ) : null}
+                  </span>
+                </label>
+              );
+            },
+          )}
+        </div>
+      </fieldset>
 
       <div className="space-y-1">
         <h3 className="text-sm font-semibold text-foreground">Módulos ativos do evento</h3>

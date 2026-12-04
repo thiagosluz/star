@@ -222,6 +222,7 @@ export default async function TenantLayout({
         testId: 'active-tenant',
       }}
       navGroups={navGroups}
+      notifications={{ tenantSlug }}
       navViews={{
         tenantSlug,
         spec: navSpec,
