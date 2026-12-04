@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import { AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
 
 import type { DemandActionState } from '@/app/actions/demand-actions';
+import type { OptimisticDemandMove } from '@/domain/events/demand-optimistic-rules';
 import {
   keyboardMoveAnnouncement,
   keyboardMoveEdgeAnnouncement,
@@ -55,6 +56,7 @@ export function DemandBoardDnd({
   eventId,
   canMove,
   keyboardHintId,
+  onOptimisticMove,
   children,
 }: {
   action: (prev: DemandActionState | null, formData: FormData) => Promise<DemandActionState>;
@@ -66,6 +68,12 @@ export function DemandBoardDnd({
    * `aria-describedby`, então quem chega pelo teclado ouve os atalhos ao focar.
    */
   keyboardHintId?: string;
+  /**
+   * Desenha o movimento antes da resposta (FASE 177 · ADR-620). Chamado DENTRO da
+   * transição, que é onde o `useOptimistic` aceita o rascunho e de onde ele o descarta
+   * quando a escrita termina.
+   */
+  onOptimisticMove?: (move: OptimisticDemandMove) => void;
   children: React.ReactNode;
 }) {
   const [feedback, setFeedback] = useState<DemandActionState | null>(null);
@@ -150,7 +158,10 @@ export function DemandBoardDnd({
     formData.set('toColumnId', toColumnId);
     if (toIndex !== undefined) formData.set('toIndex', String(toIndex));
 
+    const demandId = dragging;
+
     startTransition(async () => {
+      onOptimisticMove?.({ demandId, toColumnId, toIndex });
       const state = await action(null, formData);
       setFeedback(state);
     });
@@ -200,6 +211,7 @@ export function DemandBoardDnd({
     formData.set('toIndex', String(target.toIndex));
 
     startTransition(async () => {
+      onOptimisticMove?.({ demandId, toColumnId: columnId, toIndex: target.toIndex });
       const state = await action(null, formData);
 
       /**
