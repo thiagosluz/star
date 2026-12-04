@@ -60,6 +60,7 @@ import {
 } from '@/lib/gamification/hooks';
 import type { SubmissionFileKind } from '@/domain/review/submission-rules';
 import type { ReviewRecommendation } from '@/domain/review/review-rules';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 // ───────────────────────────────────────────────────────────────────────────────
 //  Contexto autorizado
@@ -730,7 +731,7 @@ export async function saveSubmissionAuthorsAction(
   return {
     ok: true,
     message: result.changed
-      ? `Autoria atualizada: ${result.count} autor(es).`
+      ? concordarPt(`Autoria atualizada: ${result.count} autor(es).`)
       : 'Nenhuma alteração na autoria.',
     data: { count: result.count, changed: result.changed },
   };

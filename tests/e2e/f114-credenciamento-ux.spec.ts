@@ -155,15 +155,15 @@ test.describe.serial('FASE 114 — Ergonomia de Balcão, Abas e Refinos de UX no
 
     // Chip "Presentes agora" filtra somente Alice; "Aguardando entrada" mostra só Bruno.
     await page.getByTestId('checkin-status-inside').click();
-    await expect(page.getByTestId('queue-total')).toContainText('1 inscrição(ões)', { timeout: 10_000 });
+    await expect(page.getByTestId('queue-total')).toContainText('1 inscrição', { timeout: 10_000 });
     await expect(page.getByTestId('checkin-queue')).toContainText('Alice F114 Balcao');
     await expect(page.getByTestId('checkin-queue')).not.toContainText('Bruno F114 Ausente');
 
     await page.getByTestId('checkin-status-pending').click();
-    await expect(page.getByTestId('queue-total')).toContainText('1 inscrição(ões)', { timeout: 10_000 });
+    await expect(page.getByTestId('queue-total')).toContainText('1 inscrição', { timeout: 10_000 });
     await expect(page.getByTestId('checkin-queue')).toContainText('Bruno F114 Ausente');
     await page.getByTestId('checkin-status-all').click();
-    await expect(page.getByTestId('queue-total')).toContainText('2 inscrição(ões)', { timeout: 10_000 });
+    await expect(page.getByTestId('queue-total')).toContainText('2 inscrições', { timeout: 10_000 });
 
     // Usa "Registrar saída imediata" na Portaria/Atividade e confirma que modo salvo continua Somente Entrada.
     await page.getByTestId('monitor-code').fill(badgeCode);

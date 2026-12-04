@@ -92,12 +92,16 @@ describe('reconciliação do bucket', () => {
   const objects = [key, ...variants].map((item) => ({
     bucket: 'b', key: item, sizeBytes: 1, lastModified: new Date('2020-01-01'),
   }));
+  const contexto = {
+    buckets: { submissions: 's', certificates: 'c', assets: 'b' },
+    owners: { tenantIds: new Set<string>(), userIds: new Set<string>() },
+  };
 
   it('variante de imagem viva não é órfã; sem a imagem, é', () => {
-    const alive = reconcileStorageInventory({ dbRefs: [{ bucket: 'b', key, source: 'media' }], bucketObjects: objects });
+    const alive = reconcileStorageInventory({ ...contexto, dbRefs: [{ bucket: 'b', key, source: 'media' }], bucketObjects: objects });
     expect(alive.orphansInBucket).toEqual([]);
     expect(alive.missingInBucket).toEqual([]);
-    const gone = reconcileStorageInventory({ dbRefs: [], bucketObjects: objects });
+    const gone = reconcileStorageInventory({ ...contexto, dbRefs: [], bucketObjects: objects });
     expect(gone.orphansInBucket).toHaveLength(4);
   });
 });

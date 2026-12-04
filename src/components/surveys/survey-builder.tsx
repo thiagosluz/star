@@ -43,6 +43,7 @@ import {
   Select,
   Textarea,
 } from '@/components/ui';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /**
  * Construtor administrativo da Pesquisa de Satisfação Pós-Evento (FASE 153).
@@ -144,8 +145,8 @@ export function SurveyBuilder({
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {data.metrics.responseRatePercent !== null
-              ? `${data.metrics.responseRatePercent.toLocaleString('pt-BR')}% de ${data.metrics.eligibleCount} inscrito(s)`
-              : `${data.metrics.eligibleCount} inscrito(s) elegível(is)`}
+              ? concordarPt(`${data.metrics.responseRatePercent.toLocaleString('pt-BR')}% de ${data.metrics.eligibleCount} inscrito(s)`)
+              : concordarPt(`${data.metrics.eligibleCount} inscrito(s) elegível(is)`)}
           </p>
         </div>
 

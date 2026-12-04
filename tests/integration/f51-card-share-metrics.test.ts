@@ -579,7 +579,7 @@ describe('E73 · quem baixou a exportação', () => {
 
     /** O total continua visível na linha, mesmo com a lista cortada. */
     const line = exportDownloadersLabel({ downloaders, downloadCount: EXPORT_DOWNLOADER_LIMIT + 2 });
-    expect(line).toContain('+2 download(s)');
+    expect(line).toContain('+2 downloads');
   });
 
   it('a trilha da lista inteira sai em UMA consulta (não uma por exportação)', async () => {

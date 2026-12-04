@@ -1,6 +1,7 @@
 import { Flame, Sparkles, TrendingUp, Trophy } from 'lucide-react';
 
 import type { XpProgress } from '@/domain/gamification/xp-rules';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /**
  * Barra de progresso de XP, nível, prestígio e ofensiva.
@@ -130,8 +131,8 @@ export function XpProgressPanel({
 
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <TrendingUp className="size-3.5" aria-hidden />
-        Maior ofensiva: {longestStreak} dia(s) · {tasksCompleted} missão(ões) resgatada(s)
-        {rankedCount > 0 ? ` · ${rankedCount} participante(s) pontuando` : ''}
+        {concordarPt(`Maior ofensiva: ${longestStreak} dia(s) · ${tasksCompleted} missão(ões) resgatada(s)`)}
+        {rankedCount > 0 ? concordarPt(` · ${rankedCount} participante(s) pontuando`) : ''}
       </p>
     </section>
   );

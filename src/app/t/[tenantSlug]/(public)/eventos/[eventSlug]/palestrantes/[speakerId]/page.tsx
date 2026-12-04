@@ -12,6 +12,7 @@ import { tenantPath } from '@/domain/tenancy/resolution';
 import { Section, ThemeScope } from '@/components/events/theme-scope';
 import { SpeakerAvatar, SpeakerSocialLinks } from '@/components/events/speaker-gallery';
 import { dateTimeFormat } from '@/domain/shared/intl-format';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -176,7 +177,7 @@ export default async function PublicSpeakerPage({
 
                     {activity.materials.length > 0 ? (
                       <p className="text-xs opacity-70" data-testid={`speaker-materials-${activity.id}`}>
-                        {activity.materials.length} material(is) de apoio disponível(is) na atividade.
+                        {concordarPt(`${activity.materials.length} material(is) de apoio disponível(is) na atividade.`)}
                       </p>
                     ) : null}
                   </li>

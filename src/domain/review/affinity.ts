@@ -26,6 +26,7 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import { round2 } from '@/domain/shared/number-rules';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 // ───────────────────────────────────────────────────────────────────────────────
 //  Normalização de texto
@@ -312,7 +313,7 @@ function scoreReviewer(
   });
 
   if (active > 0) {
-    notes.push(`Já tem ${active} parecer(es) em andamento.`);
+    notes.push(concordarPt(`Já tem ${active} parecer(es) em andamento.`));
   }
 
   const max = reviewer.maxConcurrentAssignments ?? 0;
@@ -426,7 +427,7 @@ export function evaluateReviewQuorum(
     missing,
     message:
       missing === 0
-        ? `${submittedCount} parecer(es) recebido(s) — quórum atingido.`
-        : `Faltam ${missing} parecer(es) de ${requiredReviews} exigidos.`,
+        ? concordarPt(`${submittedCount} parecer(es) recebido(s) — quórum atingido.`)
+        : concordarPt(`Faltam ${missing} parecer(es) de ${requiredReviews} exigidos.`),
   };
 }

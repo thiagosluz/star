@@ -225,10 +225,10 @@ describe('summarizeBlockContent()', () => {
   it('conta itens das listas', () => {
     expect(
       summarizeBlockContent('FAQ', { items: [{ question: 'a', answer: 'b' }] }),
-    ).toBe('1 pergunta(s)');
+    ).toBe('1 pergunta');
     expect(
       summarizeBlockContent('GALLERY', { images: [{ url: 'https://x.test/a.png' }] }),
-    ).toBe('1 imagem(ns)');
+    ).toBe('1 imagem');
     expect(summarizeBlockContent('FAQ', { items: [] })).toBe('nenhuma pergunta ainda');
   });
 

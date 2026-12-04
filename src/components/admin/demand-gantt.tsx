@@ -44,6 +44,7 @@ import { demandViewQuery, type DemandViewFilters } from '@/components/admin/dema
 import { demandSituationTone } from '@/components/admin/demand-situation-tone';
 import { shiftedWindowAnchor } from '@/lib/events/demand-timeline';
 import { cn } from '@/lib/utils/cn';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /** Largura do rótulo da linha — a MESMA do vão do cabeçalho, senão as colunas desalinham. */
 const ROW_LABEL_WIDTH = 'w-40 sm:w-48';
@@ -215,7 +216,7 @@ export function DemandGantt({
       <p className="text-xs text-muted-foreground" data-testid="demand-gantt-outside">
         {layout.outside === 0
           ? 'Nenhuma demanda com data fora deste período.'
-          : `${layout.outside} demanda(s) com data fora deste período — ande pelo eixo para vê-las.`}
+          : concordarPt(`${layout.outside} demanda(s) com data fora deste período — ande pelo eixo para vê-las.`)}
       </p>
 
       {/* ── A faixa "sem data": o Gantt não tem onde desenhá-las, então ele as lista ── */}

@@ -271,7 +271,7 @@ test.describe('a sala limita a atividade', () => {
     await page.getByTestId(`delete-room-${room.id}-confirm-confirm`).click();
 
     await expect(page.getByTestId(`delete-room-${room.id}-feedback`)).toContainText(
-      /em uso por 1 atividade\(s\)/i,
+      /em uso por 1 atividade\b/i,
       { timeout: 20_000 },
     );
 
@@ -286,7 +286,7 @@ test.describe('a sala limita a atividade', () => {
     await page.goto(`/t/${slug}/administracao/eventos/${eventId}/programacao`);
 
     const activityRow = page.getByTestId(`activity-row-${activity.id}`);
-    await expect(activityRow).toContainText('30 vaga(s)');
+    await expect(activityRow).toContainText('30 vagas');
   });
 });
 

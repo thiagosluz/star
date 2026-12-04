@@ -41,6 +41,7 @@ import { readEventRegistrationFields } from '@/lib/events/registration-read-serv
 import { eraseMyFormResponses } from '@/lib/events/registration-response-service';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export interface RegistrationActionState {
   ok: boolean;
@@ -504,7 +505,7 @@ export async function registerForEventAction(
 
   const automatic =
     outcome.enrolledActivities > 0
-      ? ` Você também foi inscrito automaticamente em ${outcome.enrolledActivities} atividade(s) aberta(s) a todos os participantes: ${outcome.titles.join(', ')}.`
+      ? concordarPt(` Você também foi inscrito automaticamente em ${outcome.enrolledActivities} atividade(s) aberta(s) a todos os participantes: ${outcome.titles.join(', ')}.`)
       : '';
 
   return {

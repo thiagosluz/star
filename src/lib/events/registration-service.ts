@@ -112,6 +112,7 @@ import {
   applyParticipantLink,
   linkParticipantIfEligible,
 } from '@/lib/events/registration-participant-link';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export {
   RegistrationError,
@@ -1749,7 +1750,7 @@ export async function syncOpenActivityEnrollments(input: {
           changes: {
             atividadeAberta: {
               from: null,
-              to: `${created} inscrição(ões) do evento incluída(s) automaticamente`,
+              to: concordarPt(`${created} inscrição(ões) do evento incluída(s) automaticamente`),
             },
           },
         },

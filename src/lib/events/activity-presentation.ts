@@ -20,6 +20,7 @@
  */
 import { effectiveActivityCapacity } from '@/domain/events/event-rules';
 import { toDatetimeLocalInput } from '@/domain/shared/date-format';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /** O valor que `<input type="datetime-local">` espera, no fuso do navegador. */
 export function toLocalInput(date: Date | null): string {
@@ -44,7 +45,7 @@ export function activitySeatsLabel(activity: {
     activity.roomCapacity !== null &&
     (activity.capacity === null || activity.capacity > activity.roomCapacity);
 
-  const base = effective === null ? 'sem limite' : `${effective} vaga(s)`;
+  const base = effective === null ? 'sem limite' : concordarPt(`${effective} vaga(s)`);
 
   return limitedByRoom ? `${base} — a sala comporta ${activity.roomCapacity}` : base;
 }

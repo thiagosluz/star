@@ -9,6 +9,7 @@ import {
   type SwitchContextState,
 } from "@/app/actions/context-actions";
 import { cn } from "@/lib/utils/cn";
+import { rolesLabel } from "@/domain/tenancy/membership-label-rules";
 
 export interface TenantOption {
   tenantId: string;
@@ -90,7 +91,7 @@ function TenantRow({
         <div className="min-w-0">
           <p className="truncate font-medium">{option.tenantName}</p>
           <p className="truncate text-xs text-muted-foreground">
-            {option.roles.length > 0 ? option.roles.join(" · ") : "Sem papel atribuído"}
+            {rolesLabel(option.roles, "Sem papel atribuído")}
             {isInvite ? " · convite pendente" : ""}
           </p>
           {state?.message ? (

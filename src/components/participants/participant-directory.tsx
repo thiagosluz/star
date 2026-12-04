@@ -8,6 +8,7 @@ import type { ParticipantActionState } from '@/app/actions/participant-actions';
 import { AppLink } from '@/components/ui/app-link';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { clampListIndex, shouldIgnoreListKeyEvent } from '@/hooks/keyboard-navigation';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 function plural(count: number, singular: string, pluralForm: string): string {
   return `${count} ${count === 1 ? singular : pluralForm}`;
@@ -208,7 +209,7 @@ export function ParticipantDirectory({
       ) : null}
 
       <p className="sr-only" data-testid="directory-count">
-        {entries.length} pessoa(s) nesta página
+        {concordarPt(`${entries.length} pessoa(s) nesta página`)}
       </p>
 
       {entries.length === 0 ? (

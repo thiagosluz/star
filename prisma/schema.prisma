@@ -1450,7 +1450,6 @@ model User {
   /// Páginas públicas de instituição que esta pessoa publicou — FASE 64.
   tenantPublicPagesPublished TenantPublicPage[] @relation("TenantPublicPagePublishedBy")
 
-  @@index([email])
   @@index([deletedAt])
   @@map("user")
 }
@@ -2810,7 +2809,6 @@ model Registration {
   @@index([tenantId, status, confirmationDueAt])
   @@index([tenantId, userId, status])
   @@index([eventId, status])
-  @@index([badgeToken])
   @@map("registrations")
 }
 
@@ -4032,7 +4030,6 @@ model Certificate {
   @@unique([tenantId, userId, eventId, activityId, kind])
   @@index([tenantId, eventId, status])
   @@index([tenantId, userId, status])
-  @@index([validationCode])
   @@index([status, createdAt])
   /// Excluir um modelo percorre os certificados que o usaram (FASE 40).
   @@index([templateId])

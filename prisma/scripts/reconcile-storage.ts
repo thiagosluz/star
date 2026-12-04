@@ -5,6 +5,7 @@
  *      npm run storage:reconcile                          # auditoria (dry-run)
  *      npm run storage:reconcile -- --grace-hours=48      # carência customizada
  *      npm run storage:reconcile -- --confirmar           # remove órfãos > carência
+ *      npm run storage:reconcile -- --prefixo=tenants/<id>/,users/<id>/   # só esses prefixos
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import { DEFAULT_ORPHAN_GRACE_HOURS } from '../../src/domain/storage/storage-reconciliation-rules.ts';
@@ -16,6 +17,7 @@ const line = '─'.repeat(78);
 const graceArg = process.argv.find((arg) => arg.startsWith('--grace-hours='))?.split('=')[1];
 const graceHours = graceArg ? Number(graceArg) : DEFAULT_ORPHAN_GRACE_HOURS;
 const confirm = process.argv.includes('--confirmar');
+const prefixes = process.argv.find((arg) => arg.startsWith('--prefixo='))?.split('=')[1]?.split(',').filter(Boolean);
 
 console.log(
   `\n${line}\n  RECONCILIAÇÃO BANCO × STORAGE (${confirm ? 'LIMPEZA DE ÓRFÃOS' : 'AUDITORIA'})\n${line}`,
@@ -25,6 +27,7 @@ try {
   const outcome = await reconcilePlatformStorage({
     deleteOrphans: confirm,
     graceHours: Number.isFinite(graceHours) ? graceHours : DEFAULT_ORPHAN_GRACE_HOURS,
+    prefixes,
   });
 
   if (!outcome.ok) {
@@ -43,6 +46,8 @@ try {
   console.log(`  Protegidos na carência ...... ${report.skippedWithinGrace.length}`);
   console.log(`  Órfãos elegíveis ............ ${report.orphansInBucket.length} (${orphanMb} MB)`);
   console.log(`  Ausentes no bucket .......... ${report.missingInBucket.length}`);
+  console.log(`  Fora do inventário .......... ${report.unclassified.length} (relatados, nunca apagados)`);
+  for (const item of report.unclassified.slice(0, 5)) console.log(`      · ${item.bucket}/${item.key}`);
 
   if (confirm) {
     console.log(

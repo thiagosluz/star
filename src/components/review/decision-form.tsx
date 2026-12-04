@@ -8,6 +8,7 @@ import type { ReviewConsensus } from '@/domain/review/review-rules';
 import { formatRecommendationLabel } from '@/domain/review/review-ux-rules';
 import { SubmitButton as UiSubmitButton } from '@/components/ui';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 const inputClass =
   'w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none transition focus:ring-2 focus:ring-ring/40';
@@ -83,7 +84,7 @@ export function DecisionForm({
         <h3 className="text-sm font-medium">Consenso dos pareceres</h3>
 
         <p className="text-xs text-muted-foreground">
-          {consensus.reviewCount} parecer(es)
+          {concordarPt(`${consensus.reviewCount} parecer(es)`)}
           {consensus.averageScore !== null
             ? ` · média ${consensus.averageScore.toFixed(1)}`
             : ''}

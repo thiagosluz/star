@@ -260,7 +260,15 @@ describe('FASE 61 · quem já escolheu todas as cores não vê diferença', () =
      *  o organizador NÃO escolheu; com tudo escolhido, o padrão nunca é alcançado e a
      *  saída tem de ser idêntica, chave por chave.
      */
-    const vars = themeToCssVariables(resolveTheme(TEMA_COMPLETO).theme);
+    // A FASE 173 acrescentou DOIS papéis — o rótulo medido sobre a principal e sobre o topo
+    // (ADR-609). Eles são derivados, não escolhidos: o mapa de antes segue idêntico.
+    const {
+      '--ef-on-primary': rotuloDoBotao,
+      '--ef-on-hero': rotuloDoTopo,
+      ...vars
+    } = themeToCssVariables(resolveTheme(TEMA_COMPLETO).theme);
+    expect(rotuloDoBotao).toBe('#ffffff');
+    expect(rotuloDoTopo).toBe('#ffffff');
 
     expect(vars).toEqual({
       '--ef-radius': '20px',

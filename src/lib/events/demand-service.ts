@@ -69,6 +69,7 @@ import {
   type NoticeOutcome,
 } from '@/lib/events/demand-notices';
 import { logger } from '@/lib/observability/logger';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 // ───────────────────────────────────────────────────────────────────────────────
 //  Contratos
@@ -1570,7 +1571,7 @@ export async function deleteDemandColumn(input: {
       if (cards > 0) {
         return fail(
           'TEAM_IN_USE',
-          `Esta coluna tem ${cards} demanda(s). Mova os cartões antes de excluí-la.`,
+          concordarPt(`Esta coluna tem ${cards} demanda(s). Mova os cartões antes de excluí-la.`),
         );
       }
 
@@ -1816,7 +1817,7 @@ export async function deleteEventTeam(input: {
       if (open > 0) {
         return fail(
           'TEAM_IN_USE',
-          `Esta equipe tem ${open} demanda(s) em aberto. Conclua ou transfira antes de excluí-la.`,
+          concordarPt(`Esta equipe tem ${open} demanda(s) em aberto. Conclua ou transfira antes de excluí-la.`),
         );
       }
 

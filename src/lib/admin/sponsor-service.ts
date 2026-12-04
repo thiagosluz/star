@@ -43,6 +43,7 @@ import {
   type SponsorTierKey,
 } from '@/domain/events/sponsor-rules';
 import { logger } from '@/lib/observability/logger';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export type SponsorErrorCode =
   | 'NOT_FOUND'
@@ -425,7 +426,7 @@ export async function saveSponsorTier(
           return {
             ok: false as const,
             code: 'TIER_FULL' as const,
-            message: `Esta cota já tem ${currentCount} patrocinador(es); o limite não pode ser menor que isso.`,
+            message: concordarPt(`Esta cota já tem ${currentCount} patrocinador(es); o limite não pode ser menor que isso.`),
           };
         }
 
@@ -513,7 +514,7 @@ export async function deleteSponsorTier(input: {
         return {
           ok: false as const,
           code: 'TIER_IN_USE' as const,
-          message: `Esta cota tem ${inUse} patrocinador(es). Mova-os antes de removê-la.`,
+          message: concordarPt(`Esta cota tem ${inUse} patrocinador(es). Mova-os antes de removê-la.`),
         };
       }
 

@@ -29,6 +29,7 @@ import {
   updateFinancialEntryStatus,
   updateFundingSource,
 } from '@/lib/finance/event-finance-service';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export type FinanceActionState = ActionGuardState;
 
@@ -172,7 +173,7 @@ export async function importSponsorsToFinanceAction(
   revalidateFinancePaths(tenantSlug, eventId);
   return {
     ok: true,
-    message: `${result.importedCount} contrato(s) de patrocínio importado(s) como fonte e entrada prevista.`,
+    message: concordarPt(`${result.importedCount} contrato(s) de patrocínio importado(s) como fonte e entrada prevista.`),
   };
 }
 

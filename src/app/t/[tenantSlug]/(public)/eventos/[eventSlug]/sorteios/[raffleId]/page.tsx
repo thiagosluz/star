@@ -6,6 +6,7 @@ import { ArrowLeft, Trophy } from 'lucide-react';
 import { getPublicEvent, getTenantContext } from '@/lib/events/event-repository';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { getPublicRaffleResult } from '@/lib/raffles/raffle-public-view-service';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export const dynamic = 'force-dynamic';
 
@@ -119,8 +120,8 @@ export default async function PublicRaffleResultPage({
           {result.title}
         </h1>
         <p className="text-sm text-muted-foreground">
-          Apurado em {drawnAtLabel} · {result.winners.length} titular(es)
-          {result.alternates.length > 0 ? ` · ${result.alternates.length} suplente(s)` : ''}
+          {concordarPt(`Apurado em ${drawnAtLabel} · ${result.winners.length} titular(es)`)}
+          {result.alternates.length > 0 ? concordarPt(` · ${result.alternates.length} suplente(s)`) : ''}
           {result.rounds.length > 1 ? ` · ${result.rounds.length} rodadas` : ''}
         </p>
         {result.description ? <p className="text-sm">{result.description}</p> : null}
@@ -188,7 +189,7 @@ export default async function PublicRaffleResultPage({
                     : `raffle-result-round-alternates-${round.roundNumber}`
                 }
               >
-                {round.alternates.length} suplente(s) — entregam em caso de ausência
+                {concordarPt(`${round.alternates.length} suplente(s) — entregam em caso de ausência`)}
               </summary>
               <ol className="mt-2 space-y-1">
                 {round.alternates.map((alternate) => (

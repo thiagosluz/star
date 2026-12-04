@@ -129,7 +129,7 @@ test.describe.serial(
       await page.getByTestId('finance-tab-resumo').click();
 
       await expect(page.getByTestId('finance-compliance-checklist')).toContainText(
-        '1 despesa(s) fora das rubricas do edital',
+        '1 despesa fora das rubricas do edital',
       );
       await page.getByTestId('finance-compliance-link-GLOSA').click();
       await expect(page).toHaveURL(/aba=lancamentos&conformidade=GLOSA/);

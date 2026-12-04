@@ -35,6 +35,7 @@ import { listPublicDirectory } from '@/lib/platform/directory-service';
 import { searchPublicEvents } from '@/lib/platform/global-repository';
 import { dateTimeFormat } from '@/domain/shared/intl-format';
 import { MediaImage } from '@/components/ui/media-image';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export const metadata: Metadata = {
   title: 'Explorar Eventos e Instituições · Koveno',
@@ -575,8 +576,8 @@ export default async function PublicEventsDirectoryPage({ searchParams }: Evento
 
             <p className="mb-6 text-xs text-muted-foreground" data-testid="directory-summary">
               {query
-                ? `${directoryResult.total} instituição(ões) encontrada(s) para “${query}”`
-                : `${directoryResult.visibleTenants} instituição(ões) publicando na plataforma`}
+                ? concordarPt(`${directoryResult.total} instituição(ões) encontrada(s) para “${query}”`)
+                : concordarPt(`${directoryResult.visibleTenants} instituição(ões) publicando na plataforma`)}
             </p>
 
             {directoryResult.entries.length > 0 ? (

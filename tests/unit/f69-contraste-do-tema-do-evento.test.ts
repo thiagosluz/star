@@ -506,6 +506,8 @@ describe('a identidade do organizador continua pintando', () => {
       '--ef-accent',
       '--ef-background',
       '--ef-font-sans',
+      '--ef-on-hero',
+      '--ef-on-primary',
       '--ef-primary',
       '--ef-radius',
       '--ef-secondary',

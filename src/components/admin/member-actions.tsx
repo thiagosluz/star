@@ -12,6 +12,7 @@ import {
   updateMemberRolesAction,
   type MemberActionState,
 } from '@/app/actions/member-actions';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -271,7 +272,7 @@ export function MemberRowActions({
                       <span className="mt-2 block" data-testid={`remove-member-warning-${userId}`}>
                         Atenção: esta pessoa tem{' '}
                         <strong className="font-medium">
-                          {registrationCount} inscrição(ões) em eventos
+                          {concordarPt(`${registrationCount} inscrição(ões) em eventos`)}
                         </strong>{' '}
                         desta instituição. Ela perde também o acesso à área de participante (as
                         inscrições e os certificados continuam registrados na instituição).

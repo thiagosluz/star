@@ -41,6 +41,7 @@ import { errorMessage } from '@/lib/db/prisma-errors';
 import { registrationIsLive, type RegistrationStatus } from '@/domain/events/registration-rules';
 import { erasePersonalFormResponses } from '@/domain/events/registration-form-spec-rules';
 import { logger } from '@/lib/observability/logger';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export type EraseMyFormResponsesErrorCode =
   | 'EVENT_NOT_FOUND'
@@ -191,7 +192,7 @@ export async function eraseMyFormResponses(input: {
           changes: {
             evento: { from: null, to: event.title },
             respostas: {
-              from: `${removedKeys.length} campo(s)`,
+              from: concordarPt(`${removedKeys.length} campo(s)`),
               to: 'apagadas',
             },
             /** As CHAVES, não os valores: a trilha não copia dado pessoal. */

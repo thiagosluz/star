@@ -312,7 +312,7 @@ describe('a sala é o TETO da atividade', () => {
     expect(refused.ok).toBe(false);
     if (!refused.ok) {
       expect(refused.code).toBe('ROOM_CAPACITY_BELOW_USAGE');
-      expect(refused.message).toContain('3 inscrito(s)');
+      expect(refused.message).toContain('3 inscritos');
     }
 
     /** A sala NÃO mudou: a recusa preserva o dado. */
@@ -444,7 +444,7 @@ describe('exclusão de sala', () => {
     expect(refused.ok).toBe(false);
     if (!refused.ok) {
       expect(refused.code).toBe('ROOM_IN_USE');
-      expect(refused.message).toMatch(/em uso por 1 atividade\(s\)/i);
+      expect(refused.message).toMatch(/em uso por 1 atividade\b/i);
       expect(refused.message).toContain('Atividade sem vagas declaradas');
     }
 

@@ -3,6 +3,7 @@
 import type { RaffleActionFn, RaffleItem } from '@/components/raffles/raffle-history-types';
 import { RaffleRow } from '@/components/raffles/raffle-row';
 import { AppLink, GetSearchForm } from '@/components/ui';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /**
  * Orquestrador do histórico de sorteios: busca GET por URL, paginação e delegação dos cards
@@ -152,7 +153,7 @@ export function RaffleHistory({
           aria-label="Paginação do histórico de sorteios"
         >
           <span>
-            Página {page} de {totalPages} · {total} sorteio(s)
+            {concordarPt(`Página ${page} de ${totalPages} · ${total} sorteio(s)`)}
           </span>
           <span className="flex items-center gap-2">
             {page > 1 ? (

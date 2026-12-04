@@ -92,6 +92,7 @@ export interface AttendanceSample {
  */
 import type { EligibleParticipant } from '@/domain/raffles/draw-selection';
 import { dateTimeFormat } from '@/domain/shared/intl-format';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export {
   participantWeight,
@@ -841,7 +842,7 @@ export function evaluateReadiness(
   const shortfall = Math.max(0, wanted - eligibleCount);
   const winnersDrawn = Math.min(eligibleCount, Math.max(0, winnersCount));
   const alternatesToDraw = Math.max(0, willDraw - winnersDrawn);
-  const alternatesSuffix = alternatesCount > 0 ? ` + ${alternatesToDraw} suplente(s)` : '';
+  const alternatesSuffix = alternatesCount > 0 ? concordarPt(` + ${alternatesToDraw} suplente(s)`) : '';
 
   if (eligibleCount === 0) {
     return {
@@ -864,7 +865,7 @@ export function evaluateReadiness(
       shortfall,
       alternatesToDraw,
       canDraw: true,
-      message: `Há ${eligibleCount} elegível(is) para ${wanted} vaga(s) (titulares + suplentes): o sorteio entregará ${winnersDrawn} titular(es)${alternatesSuffix}.`,
+      message: concordarPt(`Há ${eligibleCount} elegível(is) para ${wanted} vaga(s) (titulares + suplentes): o sorteio entregará ${winnersDrawn} titular(es)${alternatesSuffix}.`),
     };
   }
 
@@ -877,7 +878,7 @@ export function evaluateReadiness(
     canDraw: true,
     message:
       alternatesCount > 0
-        ? `${eligibleCount} elegível(is) para ${winnersCount} vaga(s) e ${alternatesCount} suplência(s).`
-        : `${eligibleCount} elegível(is) para ${winnersCount} vaga(s).`,
+        ? concordarPt(`${eligibleCount} elegível(is) para ${winnersCount} vaga(s) e ${alternatesCount} suplência(s).`)
+        : concordarPt(`${eligibleCount} elegível(is) para ${winnersCount} vaga(s).`),
   };
 }

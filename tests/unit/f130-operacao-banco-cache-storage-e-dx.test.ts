@@ -99,26 +99,31 @@ describe('FASE 130 — B5 (cache distribuído), B8 (retenção de auditoria), C6
     const oldDate = new Date(now.getTime() - (DEFAULT_ORPHAN_GRACE_HOURS + 2) * 3_600_000);
     const recentDate = new Date(now.getTime() - 2 * 3_600_000);
 
+    // Desde a FASE 174 a chave precisa de um prefixo com dono conhecido para poder ser órfã.
+    const midia = (nome: string) => `tenants/t1/eventos/e1/assets/cover/${nome}.webp`;
+    const missing = 'tenants/t1/events/e1/certificates/c1/certificado.pdf';
     const report = reconcileStorageInventory({
       now,
       graceHours: DEFAULT_ORPHAN_GRACE_HOURS,
+      buckets: { submissions: 'submissions', certificates: 'certificates', assets: 'assets' },
+      owners: { tenantIds: new Set(['t1']), userIds: new Set() },
       dbRefs: [
-        { bucket: 'assets', key: 'tenants/t1/ok.webp', source: 'media' },
-        { bucket: 'certificates', key: 'tenants/t1/missing.pdf', source: 'certificate' },
+        { bucket: 'assets', key: midia('ok'), source: 'media' },
+        { bucket: 'certificates', key: missing, source: 'certificate' },
       ],
       bucketObjects: [
-        { bucket: 'assets', key: 'tenants/t1/ok.webp', sizeBytes: 1_200, lastModified: oldDate },
-        { bucket: 'assets', key: 'tenants/t1/orphan-old.webp', sizeBytes: 5_000, lastModified: oldDate },
-        { bucket: 'assets', key: 'tenants/t1/uploading-now.webp', sizeBytes: 3_000, lastModified: recentDate },
+        { bucket: 'assets', key: midia('ok'), sizeBytes: 1_200, lastModified: oldDate },
+        { bucket: 'assets', key: midia('orphan-old'), sizeBytes: 5_000, lastModified: oldDate },
+        { bucket: 'assets', key: midia('uploading-now'), sizeBytes: 3_000, lastModified: recentDate },
       ],
     });
 
     expect(report.totalDbRefs).toBe(2);
     expect(report.totalBucketObjects).toBe(3);
-    expect(report.orphansInBucket.map((o) => o.key)).toEqual(['tenants/t1/orphan-old.webp']);
+    expect(report.orphansInBucket.map((o) => o.key)).toEqual([midia('orphan-old')]);
     expect(report.orphanBytes).toBe(5_000);
-    expect(report.skippedWithinGrace.map((o) => o.key)).toEqual(['tenants/t1/uploading-now.webp']);
-    expect(report.missingInBucket.map((m) => m.key)).toEqual(['tenants/t1/missing.pdf']);
+    expect(report.skippedWithinGrace.map((o) => o.key)).toEqual([midia('uploading-now')]);
+    expect(report.missingInBucket.map((m) => m.key)).toEqual([missing]);
   });
 
   it('DX Vitest: projects unit (paralelo) e integration (sequencial) e scripts operacionais declarados', () => {

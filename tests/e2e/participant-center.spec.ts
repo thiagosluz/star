@@ -244,7 +244,7 @@ test.describe('central do participante', () => {
     await page.getByTestId('message-body').fill('Traga o QR Code do crachá.\n\nEquipe da organização.');
     await page.getByTestId('message-send').click();
 
-    await expect(page.getByTestId('message-feedback')).toContainText(/1 recado\(s\) enviado/i, {
+    await expect(page.getByTestId('message-feedback')).toContainText(/1 recado enviado/i, {
       timeout: 30_000,
     });
 
@@ -344,7 +344,7 @@ test.describe('central do participante', () => {
 
     const ready = page.getByTestId('export-participants-ready');
     await expect(ready).toBeVisible({ timeout: 20_000 });
-    await expect(ready).toContainText('linha(s)');
+    await expect(ready).toContainText('linhas');
 
     const download = page.getByTestId('export-participants-download');
     const href = await download.getAttribute('href');

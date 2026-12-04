@@ -159,7 +159,7 @@ test.describe.serial('FASE 116 — Cache público, invalidação imediata e jane
 
     await page.goto(`/t/${tenantSlug}/credenciamento?evento=${eventId}`);
     await expect(page.getByTestId('checkin-desk-summary')).toContainText('Inscrições elegíveis: 30');
-    await expect(page.getByTestId('queue-total')).toContainText('30 inscrição(ões) confirmada(s)');
+    await expect(page.getByTestId('queue-total')).toContainText('30 inscrições confirmadas');
 
     // Janela inicial sem busca exibe 25 cards (redução de payload) com aviso honesto de truncamento
     const rows = page.locator('[data-testid="checkin-queue"] > li');

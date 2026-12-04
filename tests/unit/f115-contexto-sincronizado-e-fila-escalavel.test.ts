@@ -103,7 +103,7 @@ describe('FASE 115 — Regras puras de contexto sincronizado e vínculo na fila 
         fallbackActivityTitle: 'Oficina 1',
       }),
     ).toEqual({
-      label: 'evento · +2 atividade(s)',
+      label: 'evento · +2 atividades',
       tone: 'neutral',
     });
   });

@@ -3,6 +3,7 @@ import { ArrowRight, Banknote, Handshake, QrCode, Tags } from 'lucide-react';
 
 import type { SponsorKpiSummary } from '@/domain/events/sponsor-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 function formatMoney(cents: number): string {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(cents / 100);
@@ -42,10 +43,10 @@ export function SponsorKpiCards({
           <Handshake className="size-4" aria-hidden />
         </div>
         <p className="mt-1.5 text-xl font-semibold text-foreground">
-          {summary.totalSponsors} patrocinador(es)
+          {concordarPt(`${summary.totalSponsors} patrocinador(es)`)}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          {summary.publicCount} visível(is) · {summary.hiddenCount} oculto(s)
+          {concordarPt(`${summary.publicCount} visível(is) · ${summary.hiddenCount} oculto(s)`)}
           {summary.withoutLogoCount > 0 ? ` · ${summary.withoutLogoCount} sem logo` : ''}
         </p>
       </article>
@@ -68,9 +69,9 @@ export function SponsorKpiCards({
               summary.expiredContractsCount > 0 ? 'text-destructive' : 'text-muted-foreground'
             }
           >
-            {summary.activeContractsCount} vigente(s)
+            {concordarPt(`${summary.activeContractsCount} vigente(s)`)}
             {summary.expiredContractsCount > 0
-              ? ` · ${summary.expiredContractsCount} vencido(s)`
+              ? concordarPt(` · ${summary.expiredContractsCount} vencido(s)`)
               : ''}
           </span>
           <Link
@@ -94,11 +95,11 @@ export function SponsorKpiCards({
           <Tags className="size-4" aria-hidden />
         </div>
         <p className="mt-1.5 text-xl font-semibold text-foreground">
-          {summary.totalTiers} cota(s)
+          {concordarPt(`${summary.totalTiers} cota(s)`)}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
           {summary.totalLimitedSlots > 0
-            ? `${summary.occupiedLimitedSlots}/${summary.totalLimitedSlots} vaga(s) limitada(s) ocupada(s)`
+            ? concordarPt(`${summary.occupiedLimitedSlots}/${summary.totalLimitedSlots} vaga(s) limitada(s) ocupada(s)`)
             : 'Sem teto de vagas definido'}
         </p>
       </article>
@@ -113,10 +114,10 @@ export function SponsorKpiCards({
           <QrCode className="size-4" aria-hidden />
         </div>
         <p className="mt-1.5 text-xl font-semibold text-foreground">
-          {summary.leadCount} contato(s)
+          {concordarPt(`${summary.leadCount} contato(s)`)}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          {summary.activeQrCount} QR(s) ativo(s) · {summary.visitCount} visita(s) ·{' '}
+          {concordarPt(`${summary.activeQrCount} QR(s) ativo(s) · ${summary.visitCount} visita(s) ·${' '}`)}
           {summary.consentRatePercent !== null
             ? `${summary.consentRatePercent}% de consentimento`
             : 'sem visitas ainda'}

@@ -57,6 +57,7 @@ import { maskEmailAddress } from '@/domain/communication/email-rules';
 import { withTenant } from '@/lib/db/tenant-client';
 import type { ActionGuardState } from '@/lib/auth/guard-action';
 import { formNullableText as nullable } from '@/lib/http/form-data';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export type CommunicationActionState = ActionGuardState;
 
@@ -484,7 +485,7 @@ function dispatchState(outcome: CampaignDispatchOutcome): CommunicationActionSta
 
   return {
     ok: true,
-    message: `${campaignStatusLabel(outcome.status)}: ${outcome.queued} mensagem(ns) entraram na fila, ${outcome.duplicates} já existiam, ${outcome.failed} falharam.`,
+    message: concordarPt(`${campaignStatusLabel(outcome.status)}: ${outcome.queued} mensagem(ns) na fila, ${outcome.duplicates} já existia(m), ${outcome.failed} com falha.`),
     details,
     data: {
       campaignId: outcome.campaignId,

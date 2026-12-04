@@ -153,7 +153,7 @@ export function BodyTemplateField({
         >
           <p className="font-medium">O corpo não cabe na caixa.</p>
           <p>
-            O texto ocupa <strong>{fit.lineCount}</strong> linha(s); a caixa comporta{' '}
+            O texto ocupa <strong>{fit.lineCount}</strong> linhas; a caixa comporta{' '}
             <strong>{fit.maxLines}</strong>; sobram <strong>{fit.overflowLines}</strong>. O PDF corta o que
             não couber e marca o corte com “…” — por isso o aviso vem antes de emitir.
           </p>

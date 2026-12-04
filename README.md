@@ -4,7 +4,7 @@ Plataforma SaaS multi-tenant para gestão de **eventos acadêmicos, corporativos
 comunitários** — da inscrição ao certificado, passando por submissão de trabalhos,
 avaliação por pares e gamificação.
 
-> **Estado:** FASES 1 a 17, 21 a 25, 29 a 172 concluídas · **F172 entregue** (**Painel do evento e navegação** — contagem única, período coerente, painel pelo momento do evento e dois modos de menu, `ADR-604` … `607`); **35 dívidas abertas** · **5516 testes** unitários/integração (376 arquivos) · **612 testes E2E** aprovados (+ 1 skip)
+> **Estado:** FASES 1 a 17, 21 a 25, 29 a 174 concluídas · **F174 entregue** (**Antes do piloto: storage, worker e índices** — `storage:reconcile` só apaga o que tem dono conhecido, worker empacotado em imagem de 303 MB, relatório de índices e 3 redundantes removidos, `ADR-611` … `613`); **35 dívidas abertas** · **5567 testes** unitários/integração (380 arquivos) · **616 testes E2E** aprovados (+ 1 skip)
 > · ESLint e `tsc` sem erros · isolamento multi-tenant provado contra o banco real
 > (inclusive sob PgBouncer em modo transação) · métricas em `/api/metrics`, `audit_logs`
 > particionada por mês · **quotas de plano aplicadas** (eventos, membros da equipe e
@@ -195,6 +195,7 @@ Para exercitar esse caminho (e rodar os E2E), suba a stack completa:
 docker compose --profile app up -d --build
 docker compose --profile app ps
 docker logs eventflow-worker --tail 30     # fila "certificates"
+# O worker roda EMPACOTADO (FASE 174): `dist/worker/index.mjs` + o `sharp`, imagem de ~300 MB.
 
 # Opcional (FASE 13): pool de conexões PgBouncer, porta 6432
 docker compose --profile pooler up -d pooler
@@ -458,6 +459,9 @@ sem `FORCE ROW LEVEL SECURITY`, e o runtime **nunca** pode ter esse privilégio.
 | `npm run infra:up` / `down` / `reset` / `logs` / `ps` | atalhos do Docker Compose |
 | `npm run backup:keygen` / `:now` / `:list` / `:restore` / `:verify` | backup cifrado e restauração comprovada (docs/fase-170-operacao.md) |
 | `npm run perf` | bancada de carga contra o container local (docs/fase-171-desempenho.md) |
+| `npm run storage:reconcile` [`-- --confirmar`] | arquivos sem dono no storage: simula por padrão; só apaga o que tem dono conhecido e não tem mais referência (docs/fase-174-antes-do-piloto.md) |
+| `npm run db:indexes` [`-- --zerar`] | uso dos índices desde o último reset: redundantes e sem leitura; não altera nada |
+| `npm run build:worker` | empacota o worker em `dist/worker` (a imagem do worker usa isso) |
 | `npm run infra:buckets` | reprovisiona os buckets do MinIO |
 
 ---
@@ -465,8 +469,8 @@ sem `FORCE ROW LEVEL SECURITY`, e o runtime **nunca** pode ter esse privilégio.
 ## 10. Testes
 
 ```bash
-npm test                  # 5516 testes (376 arquivos) — unit + integração com banco real
-npm run test:e2e          # 612 testes E2E (+1 skip) contra o container de produção
+npm test                  # 5567 testes (380 arquivos) — unit + integração com banco real
+npm run test:e2e          # 616 testes E2E (+1 skip) contra o container de produção
 npm run typecheck         # 0 erros
 npm run lint              # 0 erros / 0 warnings
 npm run db:verify         # contrato de RLS íntegro (tabelas, partições e tabelas de plataforma
@@ -568,6 +572,8 @@ reais encontrados por testes), **evidências de verificação** e **comandos**.
 | [`docs/fase-54-selo-de-contagem-nos-cartoes.md`](docs/fase-54-selo-de-contagem-nos-cartoes.md) | **Selo de contagem nos cartões**: cada área da raiz do evento passou a dizer **quanto há lá dentro** ("3 chamadas", "nenhuma vaga retida", "publicada"), contado **por evento** e só sobre o que está valendo, em **uma leitura** na transação de tenant. A frase é regra de domínio: zero aparece ("nenhuma chamada"), `null` significa **sem selo** (nunca zero inventado) e singular/plural são corretos. As vagas retidas continuam vindo do número que a tela já calcula — uma verdade por fato |
 | [`docs/fase-55-secoes-viram-paginas.md`](docs/fase-55-secoes-viram-paginas.md) | **As seções da raiz viram páginas com cartão**: as quatro sanfonas que sobravam na raiz do evento viraram **páginas próprias com cartão** (Reconhecimento do comitê, Dados do evento, Salas e Programação), e a raiz ficou sendo **prontidão + mapa** — 341 linhas (eram 955) e **zero sanfonas**, preso no E2E. Entregue em 4 fatias verificadas, com os `data-testid` das seções preservados, os sete specs da Programação reapontados, as pendências do painel **linkando para o cartão** e os selos "N salas"/"N atividades" pelo caminho da FASE 54 |
 | [`docs/fase-70-formulario-do-organizador.md`](docs/fase-70-formulario-do-organizador.md) | **A inscrição que não deixa buraco · o formulário que o organizador monta**: inscrever-se numa **ATIVIDADE** passa a **materializar** a inscrição no **EVENTO** — e o conserto é a **reserva de vaga MOVIDA** (a linha do evento nasce `EVENT_AUTO`, idempotente por `(eventId, userId)`, e o invariante é **uma reserva por pessoa por evento**; evento lotado **enfileira** e a oficina segue), com `registrationRequiresMembership` conferido **no SERVIDOR**. O organizador monta um **formulário por evento** (`Event.settings`, sem migração): **allowlist de seis tipos** com os **sensíveis proibidos por construção**, identificador **derivado do rótulo** (preservando a chave gravada), aviso declarado sobre texto livre, trilha por operação e **selo de contagem** na área nova (`null` = configuração inválida = **sem selo**). O participante vê e responde os campos **sem JavaScript** (mensagem do domínio, digitado de volta) e **apaga as próprias respostas** sem cancelar a inscrição; as respostas **não** saem no CSV nem no perfil público. O **fecho**: a porta **"Completar meus dados"** — a única de quem veio pela atividade — passou a pedir **também** os campos declarados, com **um componente**, o **mesmo validador** e **mescla** (as chaves do sistema por último), e a **corrida** da segunda inscrição simultânea (`DUPLICATE` indevido, **3 de 9** execuções isoladas) foi consertada; a **página de inscrição entrou no portão WCAG AA** (28 → **29 casos**, `ISENCOES = []`, **mutação provada**) e a varredura achou **3 violações antigas** que as telas irmãs já tinham corrigido — corrigidas **sem isenção**; a **linha de base visual** foi **medida antes de decidida** (0 pixel entre execuções; 1.662 px ao deslocar a janela em um dia): visual 22 → **23**. Declarou **A7** e **B10** | ADR-347 … 349 |
+| [`docs/fase-173-linguagem-contraste-cookies.md`](docs/fase-173-linguagem-contraste-cookies.md) | **Linguagem, contraste do tema e aviso de cookies:** concordância com o número e rótulos de papel/plano (`ADR-608`), tema que não produz página ilegível (`ADR-609`) e aviso de cookies numa faixa (`ADR-610`); 35 dívidas | ADR-608 … 610 |
+| [`docs/fase-174-antes-do-piloto.md`](docs/fase-174-antes-do-piloto.md) | **Antes do piloto:** `storage:reconcile` classifica pelo dono e nunca apaga o desconhecido (`ADR-611`), worker empacotado com esbuild — imagem de 1,58 GB para 303 MB (`ADR-612`), `npm run db:indexes` e 3 índices redundantes removidos (`ADR-613`); limpezas simuladas, à espera de confirmação; 35 dívidas | ADR-611 … 613 |
 | [`docs/fase-172-painel-e-navegacao.md`](docs/fase-172-painel-e-navegacao.md) | **Painel do evento e navegação:** contagem única (`ADR-604`), período coerente (`ADR-605`), momento do evento (`ADR-606`) e modos do menu (`ADR-607`); 35 dívidas | ADR-604 … 607 |
 | [`docs/fase-171-desempenho.md`](docs/fase-171-desempenho.md) | **Desempenho sob acesso simultâneo:** processos (`ADR-599`), transações (`ADR-600`), CPU (`ADR-601`), ao vivo (`ADR-602`) e imagens (`ADR-603`), com antes e depois; 35 dívidas | ADR-599 … 603 |
 | [`docs/fase-170-operacao.md`](docs/fase-170-operacao.md) | **Operação:** backup cifrado (`ADR-595`), restauração comprovada e passo a passo de desastre (`ADR-596`), rastreamento de erros (`ADR-597`), Redis de fila e de cache separados (`ADR-598`) e ensaio do compose de produção; 35 dívidas | ADR-595 … 598 |
@@ -682,7 +688,7 @@ reais encontrados por testes), **evidências de verificação** e **comandos**.
 | [`docs/fases-historico.md`](docs/fases-historico.md) | **Registro das fases 1 a 25, 29 a 30, 31 a 35, 36 a 42, 43 a 49, 50 a 59 e 60 a 93**: o histórico que saiu da tabela da §9 do `AGENTS.md` — até as fases **92 e 93** movidas na FASE 110 —, movido **como estava** (inclusive as reticências das condensações) para o arquivo do estado corrente não bater no teto de ~64.800 bytes; o registro completo de cada fase continua em `docs/fase-NN-*.md` | — |
 
 > A numeração de ADRs é **sequencial e global** ao projeto (não reinicia por fase):
-> são **528 decisões** registradas até aqui.
+> são **613 decisões** registradas até aqui.
 
 ### Convenções da documentação
 
@@ -742,7 +748,7 @@ prisma/
 tests/
 ├── unit/              regras puras e de formato (sem banco)
 ├── integration/       com banco, Redis e storage reais
-└── e2e/               612 testes Playwright contra o container
+└── e2e/               616 testes Playwright contra o container
 ```
 
 **Cinco decisões que explicam o resto:**

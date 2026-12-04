@@ -19,6 +19,7 @@ import {
   pdfDate,
 } from '@/lib/documents/pdf-text';
 import { formatShortDatePtBr, formatTimePtBr } from '@/domain/shared/date-format';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 const PAGE_WIDTH = 595;
 const PAGE_HEIGHT = 842;
@@ -142,7 +143,7 @@ function buildPageStream(
   drawLine(ops, MARGIN_X, 42, PAGE_WIDTH - MARGIN_X, 42, 0.5, '0.82 0.85 0.90');
   drawText(
     ops,
-    `Emitido em ${emittedStr} · Total na folha: ${doc.rows.length} participante(s)`,
+    concordarPt(`Emitido em ${emittedStr} · Total na folha: ${doc.rows.length} participante(s)`),
     MARGIN_X,
     28,
     7.5,

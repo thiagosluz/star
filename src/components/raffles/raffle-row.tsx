@@ -12,6 +12,7 @@ import {
 } from '@/components/raffles/raffle-history-types';
 import { RaffleRoundsSection } from '@/components/raffles/raffle-rounds-section';
 import { RaffleWinnerItem } from '@/components/raffles/raffle-winner-item';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 function DrawNowButton() {
   const { pending } = useFormStatus();
@@ -119,8 +120,8 @@ export function RaffleRow({
           </p>
           <p className="text-xs text-muted-foreground">
             {raffle.status === 'DRAWN'
-              ? `${winners.length} titular(es)${alternates.length > 0 ? ` + ${alternates.length} suplente(s)` : ''} entre ${raffle.eligibleCount} elegíveis · ${delivered} entrega(s) registrada(s)`
-              : `Alvo: ${raffle.winnersCount} titular(es)${raffle.alternatesCount > 0 ? ` + ${raffle.alternatesCount} suplente(s)` : ''}`}
+              ? concordarPt(`${winners.length} titular(es)${alternates.length > 0 ? ` + ${alternates.length} suplente(s)` : ''} entre ${raffle.eligibleCount} elegíveis · ${delivered} entrega(s) registrada(s)`)
+              : concordarPt(`Alvo: ${raffle.winnersCount} titular(es)${raffle.alternatesCount > 0 ? ` + ${raffle.alternatesCount} suplente(s)` : ''}`)}
             {raffle.drawnAtLabel ? ` · apurado em ${raffle.drawnAtLabel}` : ''}
             {raffle.createdByName ? ` · por ${raffle.createdByName}` : ''}
           </p>

@@ -249,7 +249,7 @@ describe('cardBackContent — o verso é a ficha da conquista', () => {
     expect(cardBackContent(base).lines.some((line) => line.key === 'copies')).toBe(false);
 
     const duplicated = cardBackContent({ ...base, quantity: 3 });
-    expect(duplicated.lines.find((line) => line.key === 'copies')?.value).toBe('3 (2 duplicata(s))');
+    expect(duplicated.lines.find((line) => line.key === 'copies')?.value).toBe('3 (2 duplicatas)');
   });
 
   it('a variante holográfica é declarada no verso', () => {

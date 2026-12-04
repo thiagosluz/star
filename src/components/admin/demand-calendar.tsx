@@ -29,6 +29,7 @@ import { tenantPath } from '@/domain/tenancy/resolution';
 import { demandViewQuery, type DemandViewFilters } from '@/components/admin/demand-view-switcher';
 import { demandSituationTone } from '@/components/admin/demand-situation-tone';
 import { cn } from '@/lib/utils/cn';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /** Semana brasileira: começa no domingo, e o domínio devolve as células na mesma ordem. */
 const WEEKDAY_LABELS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'] as const;
@@ -175,7 +176,7 @@ export function DemandCalendar({
       <p className="text-xs text-muted-foreground" data-testid="demand-calendar-outside">
         {month.outside === 0
           ? 'Nenhuma demanda vence em outro mês.'
-          : `${month.outside} demanda(s) vencem em outro mês — ande pelos meses para vê-las.`}
+          : concordarPt(`${month.outside} demanda(s) vence(m) em outro mês — ande pelos meses para vê-las.`)}
       </p>
 
       <div

@@ -21,6 +21,7 @@ import {
   removeSponsorUserAction,
   setSponsorQrActiveAction,
 } from '@/app/actions/sponsor-portal-actions';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -135,8 +136,9 @@ export function SponsorExperiencePanel({
                 {sponsor.name}
               </h3>
               <p className="text-xs text-muted-foreground">
-                {qrCodes.length} QR · {totalVisits} visita(s) · {contatos.length} contato(s)
-                autorizado(s)
+                {concordarPt(
+                  `${qrCodes.length} QR · ${totalVisits} visita(s) · ${contatos.length} contato(s) autorizado(s)`,
+                )}
                 {consentPercent !== null ? ` (${consentPercent}% de consentimento)` : ''}
               </p>
             </div>
@@ -162,11 +164,11 @@ export function SponsorExperiencePanel({
                           <p className="text-xs text-muted-foreground">
                             {qr.formattedCode} · {qr.eventTitle} ·{' '}
                             {qr.xpAmount > 0 ? `${qr.xpAmount} XP` : 'sem XP'}
-                            {qr.cardName ? ` · carta "${qr.cardName}"` : ''} · {qr.consentDays}{' '}
-                            dia(s) de autorização
+                            {qr.cardName ? ` · carta "${qr.cardName}"` : ''} · {' '}
+                            {concordarPt(`${qr.consentDays} dia(s) de autorização`)}
                           </p>
                           <p className="text-xs text-muted-foreground">
-                            {qr.visits} visita(s) · {qr.leads} contato(s)
+                            {concordarPt(`${qr.visits} visita(s) · ${qr.leads} contato(s)`)}
                           </p>
                         </div>
 

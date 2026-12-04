@@ -36,6 +36,7 @@ import {
 } from '@/domain/events/scheduling-rules';
 import type { RegistrationStatus } from '@/domain/events/registration-rules';
 import { dateTimeFormat } from '@/domain/shared/intl-format';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 // ───────────────────────────────────────────────────────────────────────────────
 //  Política de confirmação
@@ -571,7 +572,7 @@ export function confirmationCountdown(dueAt: Date, now: Date): string {
 
   if (days >= 2) return `faltam ${days} dias`;
   if (days === 1) return 'falta 1 dia';
-  if (hours >= 1) return `faltam ${hours} hora(s)`;
+  if (hours >= 1) return concordarPt(`faltam ${hours} hora(s)`);
 
   return 'vence em menos de uma hora';
 }

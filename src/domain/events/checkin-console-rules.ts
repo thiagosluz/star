@@ -1,4 +1,5 @@
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export type CheckinTab = 'balcao' | 'autocredenciamento';
 export type CheckinQueueStatusFilter = 'all' | 'pending' | 'inside';
@@ -163,7 +164,7 @@ export function describeParticipantContextEnrollment(input: {
   if (input.hasEventRegistration) {
     if (input.activityTitles.length > 0) {
       return {
-        label: `evento · +${input.activityTitles.length} atividade(s)`,
+        label: concordarPt(`evento · +${input.activityTitles.length} atividade(s)`),
         tone: 'neutral',
       };
     }

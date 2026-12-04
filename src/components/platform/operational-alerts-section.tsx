@@ -20,6 +20,7 @@ import {
 } from '@/lib/observability/alerts';
 import { Badge, Skeleton } from '@/components/ui';
 import { RefreshMetricsButton } from './refresh-metrics-button';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export function OperationalAlertsView({ report }: { report: OperationalAlertReport }) {
   const presented = presentOperationalAlerts(report.snapshot, report.alerts);
@@ -43,7 +44,7 @@ export function OperationalAlertsView({ report }: { report: OperationalAlertRepo
           <Badge tone={report.firingCount > 0 ? 'danger' : 'success'} size="sm" withDot>
             {report.firingCount === 0
               ? 'Operação normal'
-              : `${report.firingCount} alerta(s) ativo(s)`}
+              : concordarPt(`${report.firingCount} alerta(s) ativo(s)`)}
           </Badge>
           <RefreshMetricsButton />
         </div>
@@ -62,8 +63,8 @@ export function OperationalAlertsView({ report }: { report: OperationalAlertRepo
               </h3>
               <span className="text-xs text-muted-foreground">
                 {group.firingCount === 0
-                  ? `${group.items.length} operacional(is)`
-                  : `${group.firingCount} ativo(s) de ${group.items.length}`}
+                  ? concordarPt(`${group.items.length} operacional(is)`)
+                  : concordarPt(`${group.firingCount} ativo(s) de ${group.items.length}`)}
               </span>
             </div>
 

@@ -6,6 +6,7 @@ import { Dices, Loader2 } from 'lucide-react';
 
 import type { RaffleActionState } from '@/app/actions/raffle-actions';
 import type { RaffleActionFn, RaffleItem } from '@/components/raffles/raffle-history-types';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 function RoundButton({ label, testId }: { label: string; testId: string }) {
   const { pending } = useFormStatus();
@@ -107,8 +108,8 @@ export function RaffleRoundsSection({
                 {round.state === 'DRAWN' ? (
                   <>
                     <span>
-                      {round.winnersCount} titular(es)
-                      {round.alternatesCount > 0 ? ` + ${round.alternatesCount} suplente(s)` : ''} entre{' '}
+                      {concordarPt(`${round.winnersCount} titular(es)`)}
+                      {round.alternatesCount > 0 ? concordarPt(` + ${round.alternatesCount} suplente(s)`) : ''} entre{' '}
                       {round.eligibleCount}
                     </span>
                     {round.drawnAtLabel ? <span>{round.drawnAtLabel}</span> : null}

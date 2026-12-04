@@ -12,6 +12,7 @@ import {
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { RAFFLE_SCOPE_LABELS } from '@/domain/raffles/raffle-rules';
 import { RaffleAuditPanel, type RaffleAuditModel } from '@/components/raffles/raffle-audit';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export const dynamic = 'force-dynamic';
 
@@ -133,8 +134,8 @@ function RoundSection({ round }: { round: RaffleAuditRound }) {
           {' · '}
           {round.drawnAt ? `apurada em ${dateTime(round.drawnAt)}` : 'ainda não apurada'}
           {' · '}
-          {round.winnersCount} titular(es)
-          {round.alternatesCount > 0 ? ` · ${round.alternatesCount} suplente(s)` : ''}
+          {concordarPt(`${round.winnersCount} titular(es)`)}
+          {round.alternatesCount > 0 ? concordarPt(` · ${round.alternatesCount} suplente(s)`) : ''}
         </p>
       </header>
 
@@ -174,7 +175,7 @@ function RoundSection({ round }: { round: RaffleAuditRound }) {
 
         <div className="space-y-1">
           <dt className="font-medium">
-            Lista publicada ({round.poolCount} participante(s) na ordem do sorteio)
+            {concordarPt(`Lista publicada (${round.poolCount} participante(s) na ordem do sorteio)`)}
           </dt>
           <dd className="break-all code-data text-muted-foreground" data-testid={`audit-pool-hash-${round.roundNumber}`}>
             {round.poolHash ?? 'não gravada (apuração anterior à FASE 29)'}
@@ -184,8 +185,8 @@ function RoundSection({ round }: { round: RaffleAuditRound }) {
 
       {round.duplicatedCodes.length > 0 ? (
         <p className="text-xs text-warning-strong" data-testid={`audit-duplicated-codes-${round.roundNumber}`}>
-          Atenção: {round.duplicatedCodes.length} código(s) se repetem nesta lista — a conferência posição a
-          posição fica ambígua.
+          Atenção: {concordarPt(`${round.duplicatedCodes.length} código(s) repetido(s)`)} nesta lista — a
+          conferência posição a posição fica ambígua.
         </p>
       ) : null}
 
@@ -337,7 +338,7 @@ export default async function RaffleAuditPage({
           {RAFFLE_SCOPE_LABELS[audit.scope]} · compromisso da primeira rodada publicado em{' '}
           {dateTime(audit.commitmentRecordedAt ?? audit.createdAt)}
           {audit.commitmentRecordedBy ? ` por ${audit.commitmentRecordedBy}` : ''} ·{' '}
-          {audit.rounds.length} rodada(s) ·{' '}
+          {concordarPt(`${audit.rounds.length} rodada(s) ·${' '}`)}
           {audit.status === 'DRAWN' ? `apurado em ${dateTime(audit.drawnAt)}` : 'ainda não apurado'}
         </p>
       </header>

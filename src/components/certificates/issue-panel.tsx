@@ -11,6 +11,7 @@ import {
   type GenerationTimeEstimate,
 } from '@/domain/certificates/certificate-preview-rules';
 import { StatCard } from '@/components/ui';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /**
  * Painel da equipe: a SIMULAÇÃO da emissão em lote e o disparo.
@@ -247,11 +248,11 @@ export function IssueBatchPanel({
         <span>
           {queue === null
             ? 'Fila indisponível (o Redis não respondeu): o disparo gera os documentos na hora, no processo web.'
-            : `Fila da plataforma (janela retida): ${queue.waiting} aguardando · ${queue.active} em processamento · ${queue.completed} concluídos · ${queue.failed} falhas · ${queue.workers} worker(s) registrado(s).${
+            : concordarPt(`Fila da plataforma (janela retida): ${queue.waiting} aguardando · ${queue.active} em processamento · ${queue.completed} concluídos · ${queue.failed} falhas · ${queue.workers} worker(s) registrado(s).${
                 queue.workers === 0
                   ? ' Nenhum worker registrado: os documentos ficam aguardando até um subir.'
                   : ''
-              }`}
+              }`)}
         </span>
       </p>
 

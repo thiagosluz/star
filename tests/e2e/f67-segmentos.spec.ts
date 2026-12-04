@@ -434,7 +434,7 @@ test('2. o teste só para mim, o disparo com o resultado REAL e o histórico', a
   await page.getByTestId('campaign-dispatch-submit').click();
 
   await expect(retorno).toHaveAttribute('data-ok', 'true');
-  await expect(retorno).toContainText('2 mensagem(ns) entraram na fila, 0 já existiam, 0 falharam');
+  await expect(retorno).toContainText('2 mensagens na fila, 0 já existiam, 0 com falha');
   await expect(retorno).toContainText('Destinatários alcançados pela definição agora: 2.');
 
   /**
@@ -482,7 +482,7 @@ test('2. o teste só para mim, o disparo com o resultado REAL e o histórico', a
   await page.getByTestId(`campaign-resend-${campanha.id}`).getByTestId('inline-submit').click();
 
   const retornoReenvio = page.getByTestId(`campaign-resend-${campanha.id}-feedback`);
-  await expect(retornoReenvio).toContainText('0 mensagem(ns) entraram na fila, 2 já existiam');
+  await expect(retornoReenvio).toContainText('0 mensagens na fila, 2 já existiam');
 
   /** O outbox continua com DUAS linhas: a chave do fato segurou a repetição. */
   const depois = await e2eDb.emailMessage.count({

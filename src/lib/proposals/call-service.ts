@@ -66,6 +66,7 @@ import {
   isReceivedProposal,
 } from '@/domain/proposals/proposal-receipt-rules';
 import { logger } from '@/lib/observability/logger';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export type CallErrorCode =
   | 'NOT_FOUND'
@@ -1002,7 +1003,7 @@ export async function deleteCall(input: {
         return {
           ok: false as const,
           code: 'INVALID_INPUT' as const,
-          message: `Esta chamada já recebeu ${received} proposta(s): despublique em vez de excluir, para não perder o histórico.`,
+          message: concordarPt(`Esta chamada já recebeu ${received} proposta(s): despublique em vez de excluir, para não perder o histórico.`),
         };
       }
 

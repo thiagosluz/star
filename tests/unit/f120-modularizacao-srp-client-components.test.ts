@@ -182,7 +182,7 @@ describe('FASE 120 — Contratos SSR e progressivos dos subcomponentes extraído
     expect(card?.getAttribute('data-action')).toBe('CHECKED_OUT');
     expect(card?.textContent).toContain('Ana Souza');
     expect(okDom.querySelector('[data-testid="monitor-category"]')?.textContent).toContain('Palestrante');
-    expect(card?.textContent).toContain('45 minuto(s)');
+    expect(card?.textContent).toContain('45 minutos');
     expect(okDom.querySelector('[data-testid="monitor-warnings"]')?.textContent).toContain('fora da lista');
 
     const errDom = new JSDOM(

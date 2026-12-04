@@ -18,6 +18,7 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import { dateTimeFormat } from '@/domain/shared/intl-format';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 
 // ───────────────────────────────────────────────────────────────────────────────
@@ -542,18 +543,18 @@ export function evaluateRoomCapacityChange(input: {
 
   if (declared.length > 0) {
     const worst = declared.reduce((max, row) => ((row.capacity ?? 0) > (max.capacity ?? 0) ? row : max));
-    details.push(`“${worst.title}” está configurada com ${worst.capacity} vaga(s)`);
+    details.push(concordarPt(`“${worst.title}” está configurada com ${worst.capacity} vaga(s)`));
   }
 
   if (occupied.length > 0) {
     const worst = occupied.reduce((max, row) => (row.confirmedCount > max.confirmedCount ? row : max));
-    details.push(`“${worst.title}” já tem ${worst.confirmedCount} inscrito(s)`);
+    details.push(concordarPt(`“${worst.title}” já tem ${worst.confirmedCount} inscrito(s)`));
   }
 
   return {
     allowed: false,
     code: 'ROOM_CAPACITY_BELOW_USAGE',
-    message: `Esta sala não pode ficar com ${next} lugar(es): ${details.join(' e ')}. Ajuste a atividade antes de reduzir a sala.`,
+    message: concordarPt(`Esta sala não pode ficar com ${next} lugar(es): ${details.join(' e ')}. Ajuste a atividade antes de reduzir a sala.`),
   };
 }
 
@@ -588,7 +589,7 @@ export function evaluateRoomRemoval(input: {
   return {
     allowed: false,
     code: 'ROOM_IN_USE',
-    message: `Esta sala está em uso por ${count} atividade(s) — ${sample}. Troque a sala dessas atividades (ou deixe “Sem sala definida”) antes de excluir.`,
+    message: concordarPt(`Esta sala está em uso por ${count} atividade(s) — ${sample}. Troque a sala dessas atividades (ou deixe “Sem sala definida”) antes de excluir.`),
   };
 }
 

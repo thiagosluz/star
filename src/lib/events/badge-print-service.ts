@@ -29,6 +29,7 @@ import { withTenant } from '@/lib/db/tenant-client';
 import { listCredentialRoster } from '@/lib/events/credential-service';
 import { resolveTheme } from '@/domain/events/landing-page';
 import type { BadgeLabel, BadgeSheetTheme } from '@/lib/credentials/badge-renderer';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export interface BadgePrintBatch {
   tenantName: string;
@@ -112,7 +113,7 @@ export async function prepareBadgePrint(input: {
     code: entry.credential!.code,
     category: entry.credential!.category,
     subtitle: `${event.title}${
-      entry.registrations.length > 0 ? ` · ${entry.registrations.length} inscrição(ões)` : ''
+      entry.registrations.length > 0 ? concordarPt(` · ${entry.registrations.length} inscrição(ões)`) : ''
     }`,
   }));
 

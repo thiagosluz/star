@@ -27,6 +27,7 @@ import type { CardRarity, CardTrigger, TaskKind, XpSourceKind } from '@/domain/g
 import type { AdminResult } from '@/lib/admin/catalog-service';
 import { CATALOG_ENTITY_TYPE, readCatalogArchiveTrail } from '@/lib/admin/catalog-archive-service';
 import { logger } from '@/lib/observability/logger';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 // ───────────────────────────────────────────────────────────────────────────────
 //  Cartas
@@ -196,7 +197,7 @@ export async function deleteCardTemplate(input: {
 
       if (missions > 0 || qrCodes > 0) {
         const partes = [
-          missions > 0 ? `${missions} missão(ões)` : null,
+          missions > 0 ? concordarPt(`${missions} missão(ões)`) : null,
           qrCodes > 0 ? `${qrCodes} QR de patrocinador` : null,
         ].filter(Boolean);
 

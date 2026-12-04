@@ -6,6 +6,7 @@ import { Lock, Plus, Trash2 } from 'lucide-react';
 
 import { Button, Input } from '@/components/ui';
 import { MAX_RUBRIC_CRITERIA, type RubricCriterion } from '@/domain/review/review-rules';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -134,7 +135,7 @@ export function RubricEditor({
       >
         <legend className="flex items-center gap-1.5 px-1 text-xs uppercase tracking-wide text-muted-foreground">
           <Lock className="size-3" aria-hidden />
-          Rubrica — congelada por {frozen!.reviews} parecer(es) enviado(s)
+          {concordarPt(`Rubrica — congelada por ${frozen!.reviews} parecer(es) enviado(s)`)}
         </legend>
 
         <ul className="space-y-1 text-sm" data-testid={`${testId}-frozen-list`}>

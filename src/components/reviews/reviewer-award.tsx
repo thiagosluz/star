@@ -18,6 +18,7 @@ import type { GamificationActionState } from '@/app/actions/gamification-actions
 import { MAX_REVIEWER_AWARDS, resolveReviewerAwardCount } from '@/domain/raffles/stage-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { AppLink } from '@/components/ui';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export interface ReviewerRankingRow {
   reviewerId: string;
@@ -254,7 +255,7 @@ export function ReviewerAwardPanel({
 
             {capped ? (
               <p className="text-xs text-warning-strong" data-testid="reviewer-award-capped">
-                O ranking tem {ranking.length} revisor(es): o pedido foi ajustado para {willAward}.
+                {concordarPt(`O ranking tem ${ranking.length} revisor(es): o pedido foi ajustado para ${willAward}.`)}
               </p>
             ) : null}
 

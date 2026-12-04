@@ -178,7 +178,7 @@ describe('a FORMA da rubrica — o que entra na conta da nota', () => {
 
     const label = rubricShapeDiffLabel(rubricShapeDiff(before, after));
 
-    expect(label).toContain('critério(s) novo(s): impacto');
+    expect(label).toContain('critério novo: impacto');
     expect(label).toContain('peso ou nota máxima alterados em: clareza');
   });
 });

@@ -12,6 +12,7 @@ import {
   type QueueSummary,
 } from '@/lib/offline/credential-offline-queue';
 import type { SyncScanResult } from '@/app/actions/credential-actions';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export interface UseOfflineQueueOptions {
   tenantSlug: string;
@@ -115,7 +116,7 @@ export function useOfflineQueue({
       }
 
       setLastSyncResult(
-        `${results.filter((r) => r.ok).length} sincronizada(s), ${results.filter((r) => !r.ok).length} falha(s).`,
+        concordarPt(`${results.filter((r) => r.ok).length} sincronizada(s), ${results.filter((r) => !r.ok).length} falha(s).`),
       );
     } catch (err) {
       setLastSyncResult(`Erro ao sincronizar: ${err instanceof Error ? err.message : String(err)}`);

@@ -35,6 +35,7 @@ import {
   updateRoundAnnouncement,
 } from '@/lib/raffles/raffle-service';
 import { previewEligibility } from '@/lib/raffles/raffle-read-service';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export type RaffleActionState = ActionGuardState;
 
@@ -336,10 +337,10 @@ export async function createAndDrawRaffleAction(
     ok: true,
     message:
       drawn.shortfall > 0
-        ? `${drawn.winners.length} posição(ões) sorteadas entre ${drawn.eligibleCount} elegíveis (faltaram ${drawn.shortfall} para o pedido).`
+        ? concordarPt(`${drawn.winners.length} posição(ões) sorteada(s) entre ${drawn.eligibleCount} elegíveis (faltaram ${drawn.shortfall} para o pedido).`)
         : drawn.alternatesDrawn > 0
-          ? `${drawn.winnersDrawn} titular(es) e ${drawn.alternatesDrawn} suplente(s) sorteados entre ${drawn.eligibleCount} elegíveis.`
-          : `${drawn.winnersDrawn} vencedor(es) sorteados entre ${drawn.eligibleCount} elegíveis.`,
+          ? concordarPt(`${drawn.winnersDrawn} titular(es) e ${drawn.alternatesDrawn} suplente(s) sorteados entre ${drawn.eligibleCount} elegíveis.`)
+          : concordarPt(`${drawn.winnersDrawn} vencedor(es) sorteado(s) entre ${drawn.eligibleCount} elegíveis.`),
     data: {
       raffleId: drawn.raffleId,
       eligibleCount: drawn.eligibleCount,
@@ -559,8 +560,8 @@ export async function drawRoundAction(
      */
     message:
       drawn.alternatesDrawn > 0
-        ? `Rodada ${drawn.roundNumber}: ${drawn.winnersDrawn} titular(es) e ${drawn.alternatesDrawn} suplente(s) entre ${drawn.eligibleCount} elegíveis.`
-        : `Rodada ${drawn.roundNumber}: ${drawn.winnersDrawn} vencedor(es) entre ${drawn.eligibleCount} elegíveis.`,
+        ? concordarPt(`Rodada ${drawn.roundNumber}: ${drawn.winnersDrawn} titular(es) e ${drawn.alternatesDrawn} suplente(s) entre ${drawn.eligibleCount} elegíveis.`)
+        : concordarPt(`Rodada ${drawn.roundNumber}: ${drawn.winnersDrawn} vencedor(es) entre ${drawn.eligibleCount} elegíveis.`),
     data: {
       raffleId: drawn.raffleId,
       roundId: drawn.roundId,

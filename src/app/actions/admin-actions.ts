@@ -67,6 +67,7 @@ import {
 import { revokeCertificate } from '@/lib/certificates/certificate-service';
 import { confirmRegistration } from '@/lib/events/confirmation-service';
 import { resolveConfirmationItem } from '@/lib/events/confirmation-service';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export type AdminActionState = ActionGuardState;
 
@@ -467,7 +468,7 @@ export async function saveActivityAction(
    */
   const automatic =
     result.autoEnrolled > 0
-      ? ` ${result.autoEnrolled} inscrição(ões) do evento foram incluídas automaticamente.`
+      ? concordarPt(` ${result.autoEnrolled} inscrição(ões) do evento incluída(s) automaticamente.`)
       : '';
 
   return {
@@ -959,7 +960,7 @@ export async function deleteCardTemplateAction(
     ok: true,
     message:
       result.ownedBy > 0
-        ? `Carta excluída do catálogo. Ela continua no álbum de ${result.ownedBy} pessoa(s) que já a ganharam.`
+        ? concordarPt(`Carta excluída do catálogo. Ela continua no álbum de quem já a ganhou (${result.ownedBy} pessoa(s)).`)
         : 'Carta excluída do catálogo.',
   };
 }
@@ -996,7 +997,7 @@ export async function deleteMissionAction(
     ok: true,
     message:
       result.completions > 0
-        ? `Missão excluída. As ${result.completions} pessoa(s) que progrediram mantêm o histórico e o XP já resgatado.`
+        ? concordarPt(`Missão excluída. Quem progrediu (${result.completions} pessoa(s)) mantém o histórico e o XP já resgatado.`)
         : 'Missão excluída.',
   };
 }

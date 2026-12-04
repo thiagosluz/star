@@ -37,6 +37,7 @@ import {
   scanSponsorQr,
   setSponsorQrCodeActive,
 } from '@/lib/sponsors/sponsor-portal-service';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export type SponsorPortalActionState = ActionGuardState;
 
@@ -438,7 +439,7 @@ export async function scanSponsorQrAction(
 
   partes.push(
     outcome.shared
-      ? `Seu nome e e-mail foram compartilhados por ${outcome.consentDays} dia(s). Você pode revogar em "Meus compartilhamentos".`
+      ? concordarPt(`Seu nome e e-mail foram compartilhados por ${outcome.consentDays} dia(s). Você pode revogar em "Meus compartilhamentos".`)
       : 'Você escolheu não compartilhar seus dados — o patrocinador vê apenas o número da visita.',
   );
 

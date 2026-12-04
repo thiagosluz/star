@@ -41,6 +41,7 @@ import {
   type MediaKitPartnerLogo,
   type MediaKitPdfFormat,
 } from '@/domain/sponsors/media-kit-rules';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export interface MediaKitInquiryItem {
   id: string;
@@ -233,7 +234,7 @@ export async function getEventMediaKitForEdit(
       name: tier.name,
       badgeColor: sanitizeMediaKitColor(tier.color, MEDIA_KIT_DEFAULT_COLORS.primary),
       priceLabel: formatCentsBrl(tier.priceCents),
-      slotsLabel: tier.maxSponsors ? `${tier.maxSponsors} vaga(s)` : 'Vagas sob consulta',
+      slotsLabel: tier.maxSponsors ? concordarPt(`${tier.maxSponsors} vaga(s)`) : 'Vagas sob consulta',
       deliverables: extractDeliverablesFromTier(tier.benefits, tier.description),
       highlighted: index === 0,
     }));

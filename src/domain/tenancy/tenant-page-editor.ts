@@ -32,6 +32,7 @@ import {
   type TenantPagePublication,
   type TenantPagePublicationState,
 } from '@/domain/tenancy/tenant-public-page';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 // ───────────────────────────────────────────────────────────────────────────────
 //  O estado de publicação em uma frase
@@ -164,7 +165,7 @@ export function tenantBlockSummary(type: TenantPageBlockType, content: unknown):
 
       return [
         founded ? `fundação: ${founded}` : null,
-        body.length > 0 ? `${body.length} caractere(s) de apresentação` : null,
+        body.length > 0 ? concordarPt(`${body.length} caractere(s) de apresentação`) : null,
       ]
         .filter(Boolean)
         .join(' · ');
@@ -179,7 +180,7 @@ export function tenantBlockSummary(type: TenantPageBlockType, content: unknown):
       const limit = typeof source.limit === 'number' && Number.isFinite(source.limit) ? source.limit : null;
 
       return limit
-        ? `mostra até ${limit} evento(s) já encerrado(s), lidos do sistema na hora de desenhar`
+        ? concordarPt(`mostra até ${limit} evento(s) já encerrado(s), lidos do sistema na hora de desenhar`)
         : 'mostra os eventos já encerrados, lidos do sistema na hora de desenhar';
     }
 
@@ -188,7 +189,7 @@ export function tenantBlockSummary(type: TenantPageBlockType, content: unknown):
         .map((key) => (typeof source[key] === 'string' ? (source[key] as string).trim() : ''))
         .filter((value) => value.length > 0);
 
-      return partes.length > 0 ? `${partes.length} forma(s) de contato` : 'vazio — não aparece na página';
+      return partes.length > 0 ? concordarPt(`${partes.length} forma(s) de contato`) : 'vazio — não aparece na página';
     }
 
     default:

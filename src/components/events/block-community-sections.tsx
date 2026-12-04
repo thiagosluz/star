@@ -7,6 +7,7 @@ import { tracksAnnouncement } from '@/domain/events/call-optional-rules';
 import { teamInitials } from '@/domain/events/team-rules';
 import { hasPublicContacts, PUBLIC_CONTACT_LABELS, PUBLIC_CONTACT_NETWORKS } from '@/domain/profile/public-contacts';
 import type { PublicActivitySummary, PublicEventDetail } from '@/lib/events/event-repository';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export function SpeakersBlock({
   activities,
@@ -120,7 +121,7 @@ export function TracksBlock({
             </p>
             {track.description ? <p className="text-sm opacity-70">{track.description}</p> : null}
             <p className="ef-muted-on-card text-xs">
-              {track.submissionCount} {track.submissionCount === 1 ? 'trabalho' : 'trabalhos'} submetido(s)
+              {concordarPt(`${track.submissionCount} ${track.submissionCount === 1 ? 'trabalho' : 'trabalhos'} submetido(s)`)}
             </p>
           </li>
         ))}

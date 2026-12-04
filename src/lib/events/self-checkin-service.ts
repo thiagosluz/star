@@ -38,6 +38,7 @@ import {
   verifyTotpCode,
 } from '@/lib/events/self-checkin-totp';
 import { logger } from '@/lib/observability/logger';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export type SelfCheckinErrorCode =
   | 'NOT_FOUND'
@@ -1413,7 +1414,7 @@ export async function submitSelfCheckin(input: {
           rewarded: xpAwarded > 0 || closed.fullAttendance !== null,
           xpAwarded,
           warnings,
-          message: `Saída registrada · ${closed.minutesAttended} minuto(s) computados.`,
+          message: concordarPt(`Saída registrada · ${closed.minutesAttended} minuto(s) computado(s).`),
         };
       }
 
@@ -1439,7 +1440,7 @@ export async function submitSelfCheckin(input: {
         rewarded: false,
         xpAwarded: 0,
         warnings,
-        message: `Saída registrada · ${minutes} minuto(s) computados.`,
+        message: concordarPt(`Saída registrada · ${minutes} minuto(s) computado(s).`),
       };
     }
 

@@ -6,6 +6,7 @@ import { Dices, Eye, Loader2, MonitorPlay, Radio, Sparkles, Trophy, UserCheck, U
 
 import type { RaffleActionState } from '@/app/actions/raffle-actions';
 import { celebrate } from '@/components/gamification/celebration';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -187,7 +188,7 @@ function LiveEligibility({
     >
       <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
         <Radio className="size-3.5 animate-pulse text-primary" aria-hidden />
-        {state ? `${state.eligibleCount} elegível(is) agora` : 'Contando elegíveis…'}
+        {state ? concordarPt(`${state.eligibleCount} elegível(is) agora`) : 'Contando elegíveis…'}
       </span>
       {state?.lastCheckInAt ? (
         <span suppressHydrationWarning>
@@ -755,8 +756,8 @@ export function RaffleConsole({
             <>
               <p className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Users className="size-3.5" aria-hidden />
-                {String(previewState.data?.eligibleCount ?? eligible.length)} elegível(is) ·{' '}
-                {String(previewState.data?.inspectedAttendances ?? 0)} presença(s) inspecionada(s)
+                {concordarPt(`${String(previewState.data?.eligibleCount ?? eligible.length)} elegível(is) ·${' '}`)}
+                {concordarPt(`${String(previewState.data?.inspectedAttendances ?? 0)} presença(s) inspecionada(s)`)}
               </p>
 
               <ul className="max-h-56 space-y-1 overflow-y-auto text-xs" data-testid="eligible-list">
@@ -776,7 +777,7 @@ export function RaffleConsole({
           {rejected.length > 0 ? (
             <details className="text-xs">
               <summary className="cursor-pointer text-muted-foreground">
-                {rejected.length} participante(s) fora do sorteio
+                {concordarPt(`${rejected.length} participante(s) fora do sorteio`)}
               </summary>
               <ul className="mt-2 space-y-1" data-testid="rejected-list">
                 {rejected.map((entry) => (

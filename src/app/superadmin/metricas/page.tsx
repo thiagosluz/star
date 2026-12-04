@@ -22,6 +22,7 @@ import {
   OperationalAlertsSkeleton,
 } from '@/components/platform/operational-alerts-section';
 import { PLATFORM_CRUMB, PLATFORM_NAV_GROUP } from '@/components/shell/tenant-nav';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export const dynamic = 'force-dynamic';
 
@@ -92,7 +93,7 @@ export default async function PlatformOverviewPage() {
           value={metrics.users}
           // Membros e participantes separados (FASE 14): só o vínculo de equipe
           // consome quota de plano; o público dos eventos é informativo.
-          hint={`${metrics.memberships} membro(s) · ${metrics.participants} participante(s)`}
+          hint={concordarPt(`${metrics.memberships} membro(s) · ${metrics.participants} participante(s)`)}
           icon={<Users className="size-4" aria-hidden />}
           data-testid="metric-users"
           data-value={metrics.users}

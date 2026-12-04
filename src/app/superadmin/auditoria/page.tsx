@@ -17,6 +17,7 @@ import {
 } from '@/domain/identity/identity-audit-rules';
 import { Badge, Card, EmptyState, PageHeader, SectionHeading } from '@/components/ui';
 import { PLATFORM_CRUMB, PLATFORM_NAV_GROUP } from '@/components/shell/tenant-nav';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export const metadata = { title: 'Auditoria' };
 export const dynamic = 'force-dynamic';
@@ -92,7 +93,7 @@ export default async function PlatformAuditPage({
         badge={<Badge tone="primary">SuperAdmin</Badge>}
         actions={
           <p className="text-xs text-muted-foreground" data-testid="identity-critical-30d">
-            {critical30d} fato(s) crítico(s) nos últimos 30 dias
+            {concordarPt(`${critical30d} fato(s) crítico(s) nos últimos 30 dias`)}
           </p>
         }
       />
@@ -211,7 +212,7 @@ export default async function PlatformAuditPage({
                   </Link>
                 ) : null}
                 <span className="text-xs text-muted-foreground">
-                  Página {identity.page} de {identity.totalPages} · {identity.total} fato(s)
+                  {concordarPt(`Página ${identity.page} de ${identity.totalPages} · ${identity.total} fato(s)`)}
                 </span>
                 {identity.page < identity.totalPages ? (
                   <Link href={pageHref(identity.page + 1)} className="underline underline-offset-4">

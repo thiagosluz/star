@@ -28,6 +28,7 @@ import { AppShell } from '@/components/shell/app-shell';
 import { MobileBottomNav } from '@/components/shell/mobile-bottom-nav';
 import { buildTenantNav, splitTenantNav } from '@/components/shell/tenant-nav';
 import { VerificationNotice } from '@/components/communication/verification-notice';
+import { membershipDetail } from '@/domain/tenancy/membership-label-rules';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -215,7 +216,7 @@ export default async function TenantLayout({
       brand={{ label: 'Koveno', tagline: 'Gestão de eventos' }}
       context={{
         name: tenant.name,
-        detail: `${membership.roles.length > 0 ? membership.roles.join(' · ') : 'Sem papel'} · ${tenant.plan}`,
+        detail: membershipDetail({ roles: membership.roles, plan: tenant.plan }),
         logoUrl: tenant.logoUrl,
         href: '/selecionar-instituicao',
         testId: 'active-tenant',

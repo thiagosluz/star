@@ -424,7 +424,7 @@ describe('prazo de confirmação', () => {
 
     expect(confirmationCountdown(due, new Date('2026-09-22T23:59:00.000Z'))).toBe('faltam 3 dias');
     expect(confirmationCountdown(due, new Date('2026-09-24T23:59:00.000Z'))).toBe('falta 1 dia');
-    expect(confirmationCountdown(due, new Date('2026-09-25T12:00:00.000Z'))).toBe('faltam 11 hora(s)');
+    expect(confirmationCountdown(due, new Date('2026-09-25T12:00:00.000Z'))).toBe('faltam 11 horas');
     expect(confirmationCountdown(due, new Date('2026-09-26T01:00:00.000Z'))).toBe('prazo vencido');
   });
 });

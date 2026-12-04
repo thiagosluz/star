@@ -20,6 +20,7 @@ import {
   type RoleCertificateKind,
 } from '@/domain/certificates/role-certificate-rules';
 import { Button, Field, Input, fieldAria } from '@/components/ui';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /**
  * Painel dedicado de emissão em lote para Equipe e Papéis Acadêmicos
@@ -128,7 +129,7 @@ function RoleBatchCard({
             className="inline-flex items-center rounded-full border border-border bg-card px-2 py-0.5 text-xs font-medium text-foreground tabular-nums"
             data-testid={`role-cert-count-${group.kind.toLowerCase()}`}
           >
-            {group.totalPeople} elegível(is)
+            {concordarPt(`${group.totalPeople} elegível(is)`)}
           </span>
         </div>
 

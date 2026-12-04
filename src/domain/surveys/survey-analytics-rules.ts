@@ -21,6 +21,7 @@ import {
   type SurveyMetricsSummary,
   type SurveyQuestion,
 } from '@/domain/surveys/survey-rules';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export interface SurveyResponseFact {
   id: string;
@@ -167,7 +168,7 @@ export function buildExecutiveSurveySummary(input: {
       : '';
 
   const parts: string[] = [
-    `Com ${metrics.totalResponses} resposta(s)${rateText}, o evento alcançou NPS ${npsSigned} (${zoneLabel}) e média geral de ${metrics.averageOverallRating?.toLocaleString('pt-BR') ?? '—'}/5 estrelas.`,
+    concordarPt(`Com ${metrics.totalResponses} resposta(s)${rateText}, o evento alcançou NPS ${npsSigned} (${zoneLabel}) e média geral de ${metrics.averageOverallRating?.toLocaleString('pt-BR') ?? '—'}/5 estrelas.`),
   ];
 
   const ratedQuestions = questionBreakdowns

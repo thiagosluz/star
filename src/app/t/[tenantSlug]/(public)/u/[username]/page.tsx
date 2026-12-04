@@ -31,6 +31,7 @@ import { Avatar, Badge, Card, CardContent, PageHeader, SectionHeading } from '@/
 import { ProfileReportForm } from '@/components/profile/profile-report-form';
 import { CardVisual } from '@/components/gamification/card-visual';
 import { resolveArt, resolvePalette } from '@/domain/gamification/card-rules';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export const dynamic = 'force-dynamic';
 
@@ -405,7 +406,7 @@ export default async function PublicProfilePage({
         <section className="space-y-2" data-testid="profile-collection">
           <SectionHeading title="Coleção" />
           <p className="text-sm text-muted-foreground">
-            {profile.collection.owned} carta(s)
+            {concordarPt(`${profile.collection.owned} carta(s)`)}
             {profile.collection.foils > 0 ? ` · ${profile.collection.foils} foil` : ''}
             {Object.entries(profile.collection.byRarity).length > 0
               ? ` · ${Object.entries(profile.collection.byRarity)
@@ -424,7 +425,7 @@ export default async function PublicProfilePage({
           />
           {profile.eventCount !== undefined ? (
             <p className="text-sm text-muted-foreground">
-              {profile.eventCount} evento(s) nesta instituição.
+              {concordarPt(`${profile.eventCount} evento(s) nesta instituição.`)}
             </p>
           ) : null}
           {profile.events && profile.events.length > 0 ? (

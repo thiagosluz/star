@@ -71,6 +71,7 @@ import {
 } from '@/domain/review/review-rules';
 import { logger } from '@/lib/observability/logger';
 import { PROCEEDINGS_PUBLICATION_TERM_VERSION } from '@/domain/proceedings/proceedings-rules';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 // ───────────────────────────────────────────────────────────────────────────────
 //  Erros
@@ -434,7 +435,7 @@ export async function createSubmission(
         if (existing >= maxPerAuthor) {
           throw new SubmissionError(
             'TRACK_LIMIT_REACHED',
-            `Limite de ${maxPerAuthor} submissão(ões) por autor nesta trilha já foi atingido.`,
+            concordarPt(`Limite de ${maxPerAuthor} submissão(ões) por autor nesta trilha já foi atingido.`),
           );
         }
       }

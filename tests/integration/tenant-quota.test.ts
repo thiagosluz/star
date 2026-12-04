@@ -252,7 +252,7 @@ describe('C3 — provisionamento e troca de plano', () => {
     expect(reduced.ok).toBe(true);
     if (!reduced.ok) return;
 
-    expect(reduced.warnings.join(' ')).toContain('membro(s)');
+    expect(reduced.warnings.join(' ')).toContain('membros');
 
     await updateTenantPlan(operatorId, { tenantId, plan: 'FREE', maxEvents: 5, maxMembers: 3 });
   });

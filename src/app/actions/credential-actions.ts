@@ -39,6 +39,7 @@ import {
   normalizeBadgeCode,
   resolveCredentialCategory,
 } from '@/domain/events/credential-rules';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export type CredentialActionState = ActionGuardState;
 
@@ -349,9 +350,9 @@ export async function issueCredentialsAction(
 
   return {
     ok: true,
-    message: `${result.issued.length} crachá(s) emitido(s) como ${categoryLabel}${result.skipped > 0 ? ` · ${result.skipped} já tinha(m) crachá` : ''}${
+    message: concordarPt(`${result.issued.length} crachá(s) emitido(s) como ${categoryLabel}${result.skipped > 0 ? ` · ${result.skipped} já tinha(m) crachá` : ''}${
       result.truncated ? ' · o lote foi limitado (emita o restante na próxima vez)' : ''
-    }.`,
+    }.`),
     data: { issued: result.issued.length, skipped: result.skipped, codes: result.issued.map((row) => row.code) },
   };
 }
@@ -449,7 +450,7 @@ export async function closeSessionsAction(
     message:
       result.closed === 0
         ? 'Não havia presença aberta para fechar neste contexto.'
-        : `${result.closed} presença(s) fechada(s), somando ${result.minutes} minuto(s).`,
+        : concordarPt(`${result.closed} presença(s) fechada(s), somando ${result.minutes} minuto(s).`),
     data: { closed: result.closed, minutes: result.minutes },
   };
 }

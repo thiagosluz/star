@@ -1,5 +1,6 @@
 import type { DemandSummary } from '@/domain/events/demand-rules';
 import type { DemandTeamView } from '@/lib/events/demand-service';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 interface DemandsSummarySectionProps {
   summary: DemandSummary;
@@ -47,7 +48,7 @@ export function DemandsSummarySection({ summary, teams }: DemandsSummarySectionP
                     ) : null}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {row.open} em aberto · {row.overdue} atrasada(s) · {row.done} concluída(s)
+                    {concordarPt(`${row.open} em aberto · ${row.overdue} atrasada(s) · ${row.done} concluída(s)`)}
                   </p>
                 </li>
               );

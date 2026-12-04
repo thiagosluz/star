@@ -8,6 +8,7 @@ import { ENGAGEMENT_LABELS, PARTICIPANT_ORIGIN_LABELS } from '@/domain/participa
 import { ParticipantDirectory, type DirectoryEntry } from '@/components/participants/participant-directory';
 import { sendParticipantMessageAction } from '@/app/actions/participant-actions';
 import { AppLink } from '@/components/ui/app-link';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -132,7 +133,7 @@ export async function ParticipantResults({
 
       <div className="space-y-1">
         <p className="text-xs text-muted-foreground" data-testid="participant-summary">
-          {listing.page.total} pessoa(s) na instituição · página {listing.page.page} de{' '}
+          {concordarPt(`${listing.page.total} pessoa(s) na instituição · página ${listing.page.page} de${' '}`)}
           {listing.page.totalPages}
         </p>
 

@@ -8,6 +8,7 @@ import {
   type StageRoundModel,
   type StageTransport,
 } from '@/components/raffles/raffle-stage-types';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export function StageWaitingView({
   round,
@@ -48,7 +49,7 @@ export function StageWaitingView({
       <p className="max-w-xl text-sm text-muted-foreground">
         O sorteio desta rodada acontece em instantes. Quem está nesta contagem concorre
         {minAttendanceMinutes > 0
-          ? ` — é preciso ter ao menos ${minAttendanceMinutes} minuto(s) de presença registrada.`
+          ? concordarPt(` — é preciso ter ao menos ${minAttendanceMinutes} minuto(s) de presença registrada.`)
           : '.'}
         {round.seedCommitment
           ? ' A semente já está comprometida: o número abaixo foi publicado antes deste momento.'
@@ -83,7 +84,7 @@ export function StageRollingView({
       </p>
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
         <Sparkles className="size-4 animate-pulse text-primary" aria-hidden />
-        {eligibleCount} participante(s) concorrendo nesta rodada
+        {concordarPt(`${eligibleCount} participante(s) concorrendo nesta rodada`)}
       </p>
 
       <div className="flex flex-wrap items-center justify-center gap-3">

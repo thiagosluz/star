@@ -4,6 +4,7 @@ import { ExternalLink, Eye, FileText, Presentation } from 'lucide-react';
 
 import type { MediaKitSaveState } from '@/domain/sponsors/media-kit-editor-rules';
 import { AppLink, Badge, CopyButton } from '@/components/ui';
+import { pluralWordPt } from '@/domain/shared/text-rules';
 
 export function MediaKitTopBar({
   saveState,
@@ -52,11 +53,11 @@ export function MediaKitTopBar({
         >
           <Eye className="size-3.5" aria-hidden />
           <strong className="text-foreground tabular-nums">{viewCount}</strong>{' '}
-          visualização(ões)
+          {pluralWordPt(viewCount, 'visualização', 'visualizações')}
         </span>
         <span className="text-xs text-muted-foreground">
           <strong className="text-foreground tabular-nums">{inquiriesCount}</strong>{' '}
-          proposta(s) recebida(s)
+          {pluralWordPt(inquiriesCount, 'proposta recebida', 'propostas recebidas')}
         </span>
       </div>
 

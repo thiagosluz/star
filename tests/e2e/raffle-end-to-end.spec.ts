@@ -237,7 +237,7 @@ test.describe('sorteios de ponta a ponta', () => {
     // Alguém entra pela catraca: a tela deve refletir SEM recarregar.
     await addAttendance(firstPersonId, 60);
     await expect(live).toHaveAttribute('data-eligible', '1', { timeout: 20_000 });
-    await expect(live).toContainText('1 elegível(is) agora');
+    await expect(live).toContainText('1 elegível agora');
 
     // Uma segunda pessoa entra: o sorteio seguinte terá titular E suplente.
     await addAttendance(secondPersonId, 30);
@@ -258,7 +258,7 @@ test.describe('sorteios de ponta a ponta', () => {
 
     // Confere antes de sortear (o passo que evita anunciar lista errada).
     await page.getByTestId('preview-raffle').click();
-    await expect(page.getByTestId('raffle-preview')).toContainText(/elegível/i, { timeout: 20_000 });
+    await expect(page.getByTestId('raffle-preview')).toContainText(/elegíve(l|is)/i, { timeout: 20_000 });
 
     await page.getByTestId('draw-raffle').click();
 

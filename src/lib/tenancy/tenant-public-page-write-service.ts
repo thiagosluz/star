@@ -59,6 +59,7 @@ import {
 } from '@/lib/tenancy/tenant-public-page-repository';
 import { toAdminView, type AdminTenantPageView } from '@/lib/tenancy/tenant-public-page-view';
 import { logger } from '@/lib/observability/logger';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export type TenantPageWriteResult<T> =
   | ({ ok: true } & T)
@@ -388,5 +389,5 @@ function blockSummary(blocks: readonly TenantPageBlock[]): string {
   if (blocks.length === 0) return 'nenhum bloco';
 
   const types = blocks.map((block) => block.type as TenantPageBlockType);
-  return `${blocks.length} bloco(s): ${types.join(', ')}`;
+  return concordarPt(`${blocks.length} bloco(s): ${types.join(', ')}`);
 }

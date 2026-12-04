@@ -24,6 +24,7 @@ import type { SpeakerActionState } from '@/app/actions/speaker-actions';
 import { uploadSpeakerMaterial, type SpeakerUploadAction } from '@/components/speakers/material-upload';
 import { SpeakerPhotoField } from '@/components/speakers/speaker-photo-field';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -712,7 +713,7 @@ export function SpeakerNotesForm({
                             <p className="font-medium">{invite.name}</p>
                             <p className="text-xs text-muted-foreground">
                               {invite.institution ? `${invite.institution} · ` : ''}
-                              {invite.activities.length} atividade(s):{' '}
+                              {concordarPt(`${invite.activities.length} atividade(s):${' '}`)}
                               {invite.activities.map((activity) => activity.title).join(', ')}
                             </p>
                             <p className="text-xs text-muted-foreground" suppressHydrationWarning>

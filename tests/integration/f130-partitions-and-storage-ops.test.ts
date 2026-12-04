@@ -27,7 +27,8 @@ describe('FASE 130 — integração real de retenção de partições (B8) e rec
 
   it('C6: detecta objeto órfão real no MinIO em modo auditoria sem apagá-lo antes da confirmação', async () => {
     const bucket = BUCKETS.assets();
-    const orphanKey = `tenants/f130-test/orphan-${randomUUID()}.txt`;
+    // Prefixo de mídia (com dono conhecido): só ele pode ser órfão desde a FASE 174.
+    const orphanKey = `tenants/f130-test/eventos/${randomUUID()}/assets/cover/orphan.webp`;
 
     await putObjectBuffer({
       bucket,

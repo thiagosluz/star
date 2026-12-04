@@ -425,7 +425,7 @@ test.describe('o corpo do certificado no editor', () => {
 
     const warning = page.getByTestId('body-fit-2');
     await expect(warning).toBeVisible();
-    await expect(warning).toContainText('linha(s)');
+    await expect(warning).toContainText('linhas');
     await expect(warning).toContainText('sobram');
 
     /** A marca aparece no LOCAL do corpo nas duas prévias. */

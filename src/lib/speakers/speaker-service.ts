@@ -48,6 +48,7 @@ import {
   type SpeakerAvatarSource,
 } from '@/domain/speakers/speaker-rules';
 import { logger } from '@/lib/observability/logger';
+import { concordarPt } from '@/domain/shared/text-rules';
 
 export type SpeakerErrorCode =
   | 'NOT_FOUND'
@@ -1057,7 +1058,7 @@ export async function attachSpeakerAccount(
       changes: {
         conta: { from: null, to: 'vinculada' },
         email: { from: profile.email, to: input.updateEmailTo ?? profile.email },
-        papel: { from: null, to: `SPEAKER (${links.length} atividade(s))` },
+        papel: { from: null, to: concordarPt(`SPEAKER (${links.length} atividade(s))`) },
       },
     },
     tx,
