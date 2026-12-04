@@ -86,6 +86,7 @@ vi.mock('next/link', () => ({
     target?: string;
     rel?: string;
     'data-testid'?: string;
+    'aria-current'?: string;
   }) =>
     createElement(
       'a',
@@ -95,6 +96,7 @@ vi.mock('next/link', () => ({
         target: props.target,
         rel: props.rel,
         'data-testid': props['data-testid'],
+        'aria-current': props['aria-current'],
       },
       props.children as never,
     ),
@@ -207,17 +209,25 @@ afterAll(async () => {
 
 // ═══════════════════════════════════════════════════════════════════════════════
 describe('o caminho de partida na raiz do evento', () => {
-  it('evento novo: 1 de 3 — e o painel continua com as pendências dele no MESMO render', async () => {
+  /**
+   * FASE 176: o guia tem quatro passos. Este evento já está com inscrições abertas,
+   * então o quarto passo nasce dado — a contagem começa em 2 de 4.
+   */
+  it('evento novo: 2 de 4 — e o painel continua com as pendências dele no MESMO render', async () => {
     const html = await renderizar(eventId);
     const faixa = faixaDePartida(html);
 
-    expect(faixa).toContain('Por onde começar');
-    expect(faixa).toContain('1 dos 3 passos de partida foi dado.');
+    expect(faixa).toContain('Coloque seu evento no ar em 4 passos');
+    expect(faixa).toContain('2 dos 4 passos de partida foram dados.');
+    expect(faixa).toContain('aria-valuenow="2"');
 
     /** O prazo já foi declarado; a programação e a página ainda não existem. */
     expect(passoDaFaixa(faixa, 'dados-e-prazos')).toContain('concluído');
     expect(passoDaFaixa(faixa, 'programacao')).toContain('a fazer');
     expect(passoDaFaixa(faixa, 'pagina-no-ar')).toContain('a fazer');
+    expect(passoDaFaixa(faixa, 'abrir-inscricoes')).toContain('concluído');
+    /** O próximo passo é o primeiro por dar, e é ele que leva o "Continuar". */
+    expect(passoDaFaixa(faixa, 'programacao')).toContain('aria-current="step"');
 
     /**
      * A prova da convivência: o guia (1 de 3) e o painel (`sem-programacao`,
@@ -280,7 +290,7 @@ describe('o caminho de partida na raiz do evento', () => {
     expect(pendencia).toContain('<a ');
   });
 
-  it('com uma atividade: 2 de 3 — e a pendência de programação sai do painel', async () => {
+  it('com uma atividade: 3 de 4 — e a pendência de programação sai do painel', async () => {
     const startsAt = new Date(Date.now() + 30 * 86_400_000);
 
     await withTenant(tenantId, (tx) =>
@@ -300,7 +310,7 @@ describe('o caminho de partida na raiz do evento', () => {
     const html = await renderizar(eventId);
     const faixa = faixaDePartida(html);
 
-    expect(faixa).toContain('2 dos 3 passos de partida foram dados.');
+    expect(faixa).toContain('3 dos 4 passos de partida foram dados.');
     expect(passoDaFaixa(faixa, 'dados-e-prazos')).toContain('concluído');
     expect(passoDaFaixa(faixa, 'programacao')).toContain('concluído');
     expect(passoDaFaixa(faixa, 'pagina-no-ar')).toContain('a fazer');
@@ -310,7 +320,7 @@ describe('o caminho de partida na raiz do evento', () => {
     expect(html).toContain('data-testid="event-readiness-sem-inscricao"');
   });
 
-  it('com a página publicada: 3 de 3 — o guia sai e o painel ainda tem o que dizer', async () => {
+  it('com a página publicada: 4 de 4 — o guia sai e o painel ainda tem o que dizer', async () => {
     await withTenant(tenantId, (tx) =>
       tx.eventPage.create({
         data: {
@@ -328,7 +338,7 @@ describe('o caminho de partida na raiz do evento', () => {
     /** F172: guia completo sai da tela — a lista é de quem ainda está partindo. */
     expect(html).not.toContain('data-testid="event-launch-path"');
 
-    /** E o evento AINDA tem pendência: 3/3 fala dos três passos, não do evento inteiro. */
+    /** E o evento AINDA tem pendência: 4/4 fala dos quatro passos, não do evento inteiro. */
     expect(html).toContain('data-testid="event-readiness-sem-inscricao"');
     expect(html).toContain('data-testid="event-readiness-list"');
   });
@@ -339,16 +349,19 @@ describe('o caminho de partida na raiz do evento', () => {
 
     /**
      * O painel não tem o que acusar num rascunho com prazo — e está certo para a
-     * pergunta dele. O caminho, que fala de ir ao ar, continua em 1 de 3. A nota
+     * pergunta dele. O caminho, que fala de ir ao ar, continua em 1 de 4. A nota
      * dentro da faixa é o que impede o organizador de ler as duas como contradição.
      */
     expect(html).toContain('data-testid="event-readiness-ok"');
     expect(html).not.toContain('data-testid="event-readiness-list"');
 
-    expect(faixa).toContain('1 dos 3 passos de partida foi dado.');
+    expect(faixa).toContain('1 dos 4 passos de partida foi dado.');
     expect(faixa).toContain('as pendências dizem o que atrapalha agora');
     expect(faixa).toContain('2. Programação');
-    expect(faixa).toContain('3. Página no ar');
+    expect(faixa).toContain('3. Publicar página');
+    expect(faixa).toContain('4. Abrir inscrições');
+    /** Sem programação nem página, o atalho de abrir inscrições não aparece. */
+    expect(html).not.toContain('event-launch-open-registration');
     expect(faixa).not.toMatch(/pront[oa]s?/i);
   });
 });

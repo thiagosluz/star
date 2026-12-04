@@ -841,6 +841,12 @@ export async function seedRecommendedBlocks(input: {
   tenantId: string;
   eventId: string;
   actorId: string;
+  /**
+   * A composição de um TEMPLATE de evento (FASE 176). Sem ela, vale a ordem
+   * recomendada de sempre. A regra da página vazia é a mesma nos dois casos: o
+   * template também não empilha blocos sobre uma página montada.
+   */
+  types?: readonly PageBlockType[];
 }): Promise<LandingResult<{ created: number }>> {
   try {
     return await withTenant(input.tenantId, async (tx) => {
@@ -866,7 +872,7 @@ export async function seedRecommendedBlocks(input: {
         };
       }
 
-      const types = RECOMMENDED_BLOCK_ORDER.slice(0, MAX_PAGE_BLOCKS);
+      const types = (input.types ?? RECOMMENDED_BLOCK_ORDER).slice(0, MAX_PAGE_BLOCKS);
 
       await tx.pageBlock.createMany({
         data: types.map((type, index) => ({

@@ -29,6 +29,7 @@ import { auth } from '@/lib/auth/auth';
 import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
 import { invalidatePublicEventCacheBySlug } from '@/lib/cache/public-read-cache';
 import { PUBLIC_TENANTS_TAG } from '@/lib/platform/directory-service';
+import { openEventRegistrationFromGuide } from '@/lib/events/event-launch-service';
 
 export interface EventLifecycleActionState extends ActionGuardState {
   createdEventId?: string;
@@ -278,4 +279,53 @@ export async function deleteEventAction(
     ok: true,
     message: 'Evento excluído do acervo com segurança.',
   };
+}
+
+// ───────────────────────────────────────────────────────────────────────────────
+//  O último passo do guia de partida (FASE 176)
+// ───────────────────────────────────────────────────────────────────────────────
+const openRegistrationSchema = z.object({
+  tenantSlug: z.string().min(1),
+  eventId: z.string().uuid('Identificador de evento inválido.'),
+});
+
+/**
+ * Abre as inscrições a partir do guia. A permissão é a MESMA de trocar o status em
+ * Dados do evento (`event:update`): o atalho encurta o caminho, não a autorização.
+ * As invalidações também são as de `saveEventAction` quando o status vira aberto —
+ * sem elas, a vitrine e o diretório continuariam mostrando o evento como fechado.
+ */
+export async function openEventRegistrationAction(
+  _prev: ActionGuardState | null,
+  formData: FormData,
+): Promise<ActionGuardState> {
+  const parsed = openRegistrationSchema.safeParse({
+    tenantSlug: formData.get('tenantSlug'),
+    eventId: formData.get('eventId'),
+  });
+
+  if (!parsed.success) {
+    return { ok: false, code: 'INVALID_INPUT', message: parsed.error.issues[0]?.message ?? 'Dados inválidos.' };
+  }
+
+  const guard = await guardAction<ActionGuardState>({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.EVENT_UPDATE,
+  });
+  if (!guard.ok) return guard.state;
+
+  const result = await openEventRegistrationFromGuide({
+    tenantId: guard.tenantId,
+    actorId: guard.userId,
+    eventId: parsed.data.eventId,
+  });
+
+  if (!result.ok) return { ok: false, code: result.code, message: result.message };
+
+  await invalidatePublicEventCacheBySlug({ tenantSlug: parsed.data.tenantSlug, includeDirectory: true });
+  revalidateTag(PUBLIC_TENANTS_TAG, 'max');
+  revalidatePath('/organizacoes');
+  revalidatePath(tenantPath(parsed.data.tenantSlug, '/administracao/eventos'), 'layout');
+
+  return { ok: true, message: 'Inscrições abertas. O evento já aparece para o público.' };
 }

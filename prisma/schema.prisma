@@ -1600,6 +1600,9 @@ model UserTenantProfile {
   invitedAt    DateTime? @db.Timestamptz(6)
   joinedAt     DateTime? @db.Timestamptz(6)
   lastAccessAt DateTime? @db.Timestamptz(6)
+  /// Última vez que a pessoa abriu o sino de notificações nesta instituição (FASE 176).
+  /// "Nova" é o fato posterior a isto; NULO = nunca abriu (tudo na janela é novo).
+  notificationsSeenAt DateTime? @db.Timestamptz(6)
 
   /**
    * ─── PERFIL PÚBLICO NESTA INSTITUIÇÃO (FASE 44) ─────────────────────────────

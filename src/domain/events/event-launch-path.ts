@@ -46,8 +46,19 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import { EVENT_AREAS, eventAreaTestId } from '@/domain/events/event-areas';
+import { PUBLICLY_VISIBLE_EVENT_STATUSES } from '@/domain/events/event-rules';
 
-export type EventLaunchStepId = 'dados-e-prazos' | 'programacao' | 'pagina-no-ar';
+/**
+ * ─────────────────────────────────────────────────────────────────────────────
+ *  QUATRO PASSOS, E OS IDS DOS TRÊS PRIMEIROS NÃO MUDARAM (FASE 176)
+ * ─────────────────────────────────────────────────────────────────────────────
+ *  A F176 deu ao guia o quarto passo — abrir as inscrições — e os rótulos que o
+ *  onboarding promete ("Dados e período → Programação → Publicar página → Abrir
+ *  inscrições"). Os `id`s ficaram: são `data-testid` da tela e chave dos testes, e
+ *  renomear um contrato só para combinar com o rótulo novo quebraria quem o lê sem
+ *  ganho nenhum.
+ */
+export type EventLaunchStepId = 'dados-e-prazos' | 'programacao' | 'pagina-no-ar' | 'abrir-inscricoes';
 
 /** Uma fatia do caminho: dada ou ainda por dar. */
 export type EventLaunchStepState = 'DONE' | 'PENDING';
@@ -79,15 +90,29 @@ export interface EventLaunchPathFacts {
   activityCount: number;
   /** `getEventAreaCounts().pagePublished`; `null` = página nunca criada. */
   pagePublished: boolean | null;
+  /**
+   * O status do evento (F176). O quarto passo está dado quando o evento é PÚBLICO —
+   * `PUBLISHED` já aceita inscrição (`eventAcceptsRegistration`), e os status depois
+   * da abertura também contam: quem já encerrou as inscrições as abriu antes.
+   */
+  /** `string`, como em `EventReadinessFacts`: valor desconhecido não conta como público. */
+  status: string;
 }
 
 export interface EventLaunchPath {
   steps: readonly EventLaunchStep[];
   completed: number;
   total: number;
-  /** A frase da contagem — no caso 3/3, "os três passos foram dados". */
+  /** A frase da contagem — no caso 4/4, "os quatro passos foram dados". */
   summary: string;
+  /** De 0 a 100, para a barra de progresso. */
+  percent: number;
+  /** O primeiro passo ainda por dar — o destaque da barra; `null` no 4/4. */
+  next: EventLaunchStep | null;
 }
+
+/** O título do guia (F176): a promessa de ir ao ar, sem a palavra "pronto". */
+export const EVENT_LAUNCH_TITLE = 'Coloque seu evento no ar em 4 passos';
 
 /**
  * O rótulo do estado de cada passo.
@@ -125,17 +150,18 @@ function targetOf(areaId: string): string {
   return eventAreaTestId(area);
 }
 
-function summaryFor(completed: number): string {
-  if (completed === 0) return 'Nenhum dos três passos de partida foi dado ainda.';
-  if (completed === 1) return '1 dos 3 passos de partida foi dado.';
-  if (completed === 2) return '2 dos 3 passos de partida foram dados.';
+function summaryFor(completed: number, total: number): string {
+  if (completed === 0) return 'Nenhum dos quatro passos de partida foi dado ainda.';
+  if (completed === total) return 'Os quatro passos de partida foram dados.';
+  if (completed === 1) return `1 dos ${total} passos de partida foi dado.`;
 
-  return 'Os três passos de partida foram dados.';
+  return `${completed} dos ${total} passos de partida foram dados.`;
 }
 
 /**
- * As três fatias do caminho, na ordem em que o evento costuma ser montado:
- * declarar prazos, montar a programação e colocar a página no ar.
+ * As quatro fatias do caminho, na ordem em que o evento costuma ser montado:
+ * declarar o período das inscrições, montar a programação, publicar a página e
+ * abrir as inscrições.
  *
  * A ordem não é a do banco nem a das fases: é a de quem começa. Por isso ela é
  * fixa e não depende do estado — o organizador precisa enxergar o caminho
@@ -145,8 +171,12 @@ export function eventLaunchPath(facts: EventLaunchPathFacts): EventLaunchPath {
   const steps: EventLaunchStep[] = [
     {
       id: 'dados-e-prazos',
-      label: 'Dados e prazos',
-      hint: 'A data de encerramento das inscrições.',
+      /**
+       * "Período" é o das INSCRIÇÕES: o do evento o formulário já exige ao criar, e
+       * um passo que nasce dado não guia ninguém. O fato continua sendo o prazo.
+       */
+      label: 'Dados e período',
+      hint: 'Quando as inscrições encerram.',
       state: facts.registrationHasDeadline ? 'DONE' : 'PENDING',
       targetTestId: targetOf('dados'),
     },
@@ -159,7 +189,7 @@ export function eventLaunchPath(facts: EventLaunchPathFacts): EventLaunchPath {
     },
     {
       id: 'pagina-no-ar',
-      label: 'Página no ar',
+      label: 'Publicar página',
       hint: 'A página do evento publicada.',
       /**
        * `null` é "nunca criada" (e também "não conferi") — nos dois casos não se
@@ -167,6 +197,14 @@ export function eventLaunchPath(facts: EventLaunchPathFacts): EventLaunchPath {
        */
       state: facts.pagePublished === true ? 'DONE' : 'PENDING',
       targetTestId: targetOf('pagina'),
+    },
+    {
+      id: 'abrir-inscricoes',
+      label: 'Abrir inscrições',
+      hint: 'O evento visível ao público, recebendo inscrições.',
+      state: (PUBLICLY_VISIBLE_EVENT_STATUSES as readonly string[]).includes(facts.status) ? 'DONE' : 'PENDING',
+      /** O status se troca em Dados do evento — o mesmo lugar do primeiro passo. */
+      targetTestId: targetOf('dados'),
     },
   ];
 
@@ -176,6 +214,27 @@ export function eventLaunchPath(facts: EventLaunchPathFacts): EventLaunchPath {
     steps,
     completed,
     total: steps.length,
-    summary: summaryFor(completed),
+    summary: summaryFor(completed, steps.length),
+    percent: Math.round((completed / steps.length) * 100),
+    next: steps.find((step) => step.state === 'PENDING') ?? null,
   };
+}
+
+/**
+ * ─────────────────────────────────────────────────────────────────────────────
+ *  O ATALHO "ABRIR INSCRIÇÕES AGORA" SÓ APARECE NO FIM DO CAMINHO (F176)
+ * ─────────────────────────────────────────────────────────────────────────────
+ *  O guia é acionável: o último passo vira um botão quando os três anteriores
+ *  estão dados. Antes disso, o botão abriria inscrições num evento sem prazo, sem
+ *  programação ou sem página — exatamente o que o guia existe para evitar. O
+ *  organizador que quiser abrir assim mesmo tem o caminho de sempre, em Dados do
+ *  evento; o atalho é que não o empurra para lá.
+ *
+ *  Só do RASCUNHO: os demais status já contam o passo como dado, ou são estados
+ *  (cancelado, arquivado) que não se reabrem por um atalho.
+ */
+export function canOpenRegistrationFromGuide(path: EventLaunchPath, status: string): boolean {
+  if (status !== 'DRAFT') return false;
+
+  return path.steps.every((step) => step.id === 'abrir-inscricoes' || step.state === 'DONE');
 }

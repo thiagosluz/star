@@ -50,13 +50,33 @@ const fatos = (patch: Partial<EventLaunchPathFacts> = {}): EventLaunchPathFacts 
   registrationHasDeadline: false,
   activityCount: 0,
   pagePublished: false,
+  status: 'DRAFT',
   ...patch,
 });
+
+const TUDO_FEITO = fatos({
+  registrationHasDeadline: true,
+  activityCount: 1,
+  pagePublished: true,
+  status: 'REGISTRATION_OPEN',
+});
+
+const TODOS_OS_ESTADOS = [
+  fatos(),
+  fatos({ registrationHasDeadline: true }),
+  fatos({ registrationHasDeadline: true, activityCount: 1 }),
+  fatos({ registrationHasDeadline: true, activityCount: 1, pagePublished: true }),
+  TUDO_FEITO,
+];
 
 const passo = (id: EventLaunchStepId, patch: Partial<EventLaunchPathFacts> = {}) =>
   eventLaunchPath(fatos(patch)).steps.find((step) => step.id === id);
 
-describe('caminho de partida — as três fatias', () => {
+/**
+ * FASE 176: o caminho ganhou o quarto passo (abrir inscrições) e os rótulos do
+ * onboarding. Os ids dos três primeiros não mudaram — são contrato de tela.
+ */
+describe('caminho de partida — as quatro fatias', () => {
   it('cada fatia conclui com o SEU fato, e só com ele', () => {
     expect(passo('dados-e-prazos', { registrationHasDeadline: true })?.state).toBe('DONE');
     expect(passo('dados-e-prazos')?.state).toBe('PENDING');
@@ -66,6 +86,9 @@ describe('caminho de partida — as três fatias', () => {
 
     expect(passo('pagina-no-ar', { pagePublished: true })?.state).toBe('DONE');
     expect(passo('pagina-no-ar', { pagePublished: false })?.state).toBe('PENDING');
+
+    expect(passo('abrir-inscricoes', { status: 'REGISTRATION_OPEN' })?.state).toBe('DONE');
+    expect(passo('abrir-inscricoes', { status: 'DRAFT' })?.state).toBe('PENDING');
   });
 
   it('página nunca criada (`null`) é PENDENTE — não se afirma "no ar" sem conferir', () => {
@@ -78,47 +101,42 @@ describe('caminho de partida — as três fatias', () => {
    * programação e colocar a página no ar. O organizador precisa ver o caminho
    * inteiro, inclusive o que já foi dado.
    */
-  it('os rótulos são os três combinados, na ordem do caminho', () => {
+  it('os rótulos são os quatro do onboarding, na ordem do caminho', () => {
     expect(eventLaunchPath(fatos()).steps.map((step) => step.label)).toEqual([
-      'Dados e prazos',
+      'Dados e período',
       'Programação',
-      'Página no ar',
+      'Publicar página',
+      'Abrir inscrições',
     ]);
   });
 
-  it('a contagem vai de 0 a 3 e o total é sempre 3', () => {
+  it('a contagem vai de 0 a 4 e o total é sempre 4', () => {
     expect(eventLaunchPath(fatos()).summary).toBe(
-      'Nenhum dos três passos de partida foi dado ainda.',
+      'Nenhum dos quatro passos de partida foi dado ainda.',
     );
     expect(eventLaunchPath(fatos({ registrationHasDeadline: true })).summary).toBe(
-      '1 dos 3 passos de partida foi dado.',
+      '1 dos 4 passos de partida foi dado.',
     );
     expect(
       eventLaunchPath(fatos({ registrationHasDeadline: true, activityCount: 2 })).summary,
-    ).toBe('2 dos 3 passos de partida foram dados.');
+    ).toBe('2 dos 4 passos de partida foram dados.');
     expect(
       eventLaunchPath(
         fatos({ registrationHasDeadline: true, activityCount: 2, pagePublished: true }),
       ).summary,
-    ).toBe('Os três passos de partida foram dados.');
+    ).toBe('3 dos 4 passos de partida foram dados.');
+    expect(eventLaunchPath(TUDO_FEITO).summary).toBe('Os quatro passos de partida foram dados.');
 
-    for (const caso of [
-      fatos(),
-      fatos({ registrationHasDeadline: true }),
-      fatos({ registrationHasDeadline: true, activityCount: 1 }),
-      fatos({ registrationHasDeadline: true, activityCount: 1, pagePublished: true }),
-    ]) {
-      expect(eventLaunchPath(caso).total).toBe(3);
+    for (const caso of TODOS_OS_ESTADOS) {
+      expect(eventLaunchPath(caso).total).toBe(4);
     }
   });
 
-  it('o caso 3/3 diz que os três passos foram dados — sem dizer que o evento está "pronto"', () => {
-    const caminho = eventLaunchPath(
-      fatos({ registrationHasDeadline: true, activityCount: 1, pagePublished: true }),
-    );
+  it('o caso 4/4 diz que os quatro passos foram dados — sem dizer que o evento está "pronto"', () => {
+    const caminho = eventLaunchPath(TUDO_FEITO);
 
-    expect(caminho.completed).toBe(3);
-    expect(caminho.summary).toBe('Os três passos de partida foram dados.');
+    expect(caminho.completed).toBe(4);
+    expect(caminho.summary).toBe('Os quatro passos de partida foram dados.');
     /**
      * A frase continua falando do CAMINHO. O painel é quem diz o que falta; o guia
      * não pode declarar o evento inteiro concluído por causa de três fatos.
@@ -137,12 +155,7 @@ describe('caminho de partida — as três fatias', () => {
    *  reintroduza a promessa.
    */
   it('a palavra "pronto" não aparece em NENHUM texto produzido', () => {
-    for (const caso of [
-      fatos(),
-      fatos({ registrationHasDeadline: true }),
-      fatos({ registrationHasDeadline: true, activityCount: 1 }),
-      fatos({ registrationHasDeadline: true, activityCount: 1, pagePublished: true }),
-    ]) {
+    for (const caso of TODOS_OS_ESTADOS) {
       const caminho = eventLaunchPath(caso);
       const textos = [
         ...caminho.steps.flatMap((step) => [step.label, step.hint, step.targetTestId]),
@@ -176,6 +189,7 @@ describe('caminho de partida — as três fatias', () => {
       'event-area-dados',
       'event-area-programacao',
       'landing-link',
+      'event-area-dados',
     ]);
   });
 });

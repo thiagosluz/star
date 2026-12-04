@@ -41,6 +41,9 @@ import {
   decisionNoteProblemMessage,
 } from '@/domain/profile/profile-moderation-rules';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
+import { can } from '@/domain/rbac/authorization';
+import { applyEventTemplate } from '@/lib/events/event-template-service';
+import { eventTemplateSummary, findEventTemplate, parseEventTemplateId } from '@/domain/events/event-templates';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { PUBLIC_TENANTS_TAG } from '@/lib/platform/directory-service';
 import { invalidatePublicEventCacheBySlug } from '@/lib/cache/public-read-cache';
@@ -196,9 +199,40 @@ export async function saveEventAction(
 
   if (!result.ok) return { ok: false, code: result.code, message: result.message, details: result.details };
 
+  /**
+   * ─── O TEMPLATE RODA DEPOIS DO EVENTO, E SÓ NA CRIAÇÃO (FASE 176) ─────────
+   *  O evento já está gravado; página e certificado são aplicados pelos serviços
+   *  que os criariam à mão, cada um com a permissão dele. A falha de uma peça vira
+   *  aviso na mensagem — o evento criado não volta atrás por causa da página.
+   *  Editar um evento nunca reaplica template: o formulário de edição não o envia,
+   *  e o `created` é a segunda trava.
+   */
+  const templateId = result.created ? parseEventTemplateId(formData.get('templateId')) : null;
+  let templateMessage = '';
+
+  if (templateId) {
+    const template = findEventTemplate(templateId);
+    const applied = await applyEventTemplate({
+      tenantId: auth.tenantId,
+      actorId: auth.userId,
+      eventId: result.eventId,
+      templateId,
+      canManagePage: can(auth.principal, PERMISSIONS.PAGE_MANAGE, { scope: 'TENANT' }),
+      canManageCertificates: can(auth.principal, PERMISSIONS.EVENT_MANAGE, { scope: 'TENANT' }),
+    });
+
+    if (applied.ok) {
+      const postedModules = formData.get('modulesConfigured') === '1'
+        ? EVENT_MODULE_KEYS.every((key) => (formData.get(`module_${key}`) === 'true') === template?.modules[key])
+        : false;
+      templateMessage = ` ${eventTemplateSummary(applied.outcome, { modulesFromTemplate: postedModules })}`;
+      revalidatePath(tenantPath(parsed.data.tenantSlug, `/administracao/eventos/${result.eventId}`), 'layout');
+    }
+  }
+
   return {
     ok: true,
-    message: result.created ? 'Evento criado.' : 'Evento atualizado.',
+    message: `${result.created ? 'Evento criado.' : 'Evento atualizado.'}${templateMessage}`,
     data: { eventId: result.eventId },
   };
 }

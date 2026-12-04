@@ -1,0 +1,120 @@
+/**
+ * FASE 176 — o sino de notificações, usado como a pessoa usa: o selo aparece com o
+ * número de novidades, abrir o painel zera o selo na hora (e desfaz se o servidor
+ * recusar), Esc fecha e devolve o foco, e cada item leva ao fato.
+ */
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { NotificationFeedState } from '@/app/actions/notification-actions';
+
+const carregar = vi.fn<(slug: string) => Promise<NotificationFeedState>>();
+const marcar = vi.fn<(slug: string) => Promise<{ ok: true } | { ok: false; code: string; message: string }>>();
+
+vi.mock('@/app/actions/notification-actions', () => ({
+  loadNotificationFeedAction: (slug: string) => carregar(slug),
+  markNotificationsSeenAction: (slug: string) => marcar(slug),
+}));
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/t/ufba/dashboard',
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+}));
+
+import { NotificationBell } from '@/components/shell/notification-bell';
+
+const AGORA = new Date().toISOString();
+
+function feed(newCount: number, itens = 2): NotificationFeedState {
+  return {
+    ok: true,
+    newCount,
+    items: [
+      { id: 'carta:1', kind: 'CARD', title: 'Você ganhou a carta Pioneira', detail: null, href: '/t/ufba/cartas/pioneira', at: AGORA, isNew: newCount > 0 },
+      { id: 'recado:1', kind: 'WAITLIST', title: 'Você saiu da lista de espera', detail: 'Simpósio', href: '/t/ufba/minhas-mensagens', at: AGORA, isNew: false },
+    ].slice(0, itens),
+  };
+}
+
+const botao = () => screen.getByTestId('notification-bell-sidebar');
+
+beforeEach(() => {
+  carregar.mockReset();
+  marcar.mockReset();
+});
+
+describe('F176 · sino de notificações', () => {
+  it('mostra quantas novidades há — no selo e no nome do botão', async () => {
+    carregar.mockResolvedValue(feed(3));
+    render(<NotificationBell tenantSlug="ufba" placement="sidebar" />);
+
+    await waitFor(() => expect(screen.getByTestId('notification-bell-sidebar-badge')).toHaveTextContent('3'));
+    expect(botao()).toHaveAccessibleName('Notificações: 3 novas');
+    expect(carregar).toHaveBeenCalledWith('ufba');
+  });
+
+  it('abrir mostra a lista, zera o selo na hora e avisa o servidor', async () => {
+    carregar.mockResolvedValue(feed(2));
+    marcar.mockResolvedValue({ ok: true });
+    render(<NotificationBell tenantSlug="ufba" placement="sidebar" />);
+    await waitFor(() => expect(screen.getByTestId('notification-bell-sidebar-badge')).toBeInTheDocument());
+
+    fireEvent.click(botao());
+
+    expect(screen.queryByTestId('notification-bell-sidebar-badge')).not.toBeInTheDocument();
+    expect(botao()).toHaveAttribute('aria-expanded', 'true');
+    const link = screen.getByTestId('notification-item-card');
+    expect(link).toHaveAttribute('href', '/t/ufba/cartas/pioneira');
+    expect(link).toHaveAccessibleName(/^Carta: Você ganhou a carta Pioneira agora · nova$/);
+    /** O que era novo continua destacado enquanto o painel está aberto. */
+    expect(screen.getByTestId('notification-item-card')).toHaveAttribute('data-new', 'true');
+    await waitFor(() => expect(marcar).toHaveBeenCalledWith('ufba'));
+  });
+
+  it('se o servidor recusar, o selo volta ao número que tinha', async () => {
+    carregar.mockResolvedValue(feed(2));
+    marcar.mockResolvedValue({ ok: false, code: 'INTERNAL', message: 'falhou' });
+    render(<NotificationBell tenantSlug="ufba" placement="sidebar" />);
+    await waitFor(() => expect(screen.getByTestId('notification-bell-sidebar-badge')).toBeInTheDocument());
+
+    fireEvent.click(botao());
+
+    await waitFor(() => expect(screen.getByTestId('notification-bell-sidebar-badge')).toHaveTextContent('2'));
+  });
+
+  it('sem novidade, abrir não chama o servidor; Esc fecha e devolve o foco ao botão', async () => {
+    carregar.mockResolvedValue(feed(0));
+    render(<NotificationBell tenantSlug="ufba" placement="sidebar" />);
+    await waitFor(() => expect(carregar).toHaveBeenCalled());
+    await waitFor(() => expect(botao()).toHaveAccessibleName('Notificações'));
+
+    fireEvent.click(botao());
+    expect(screen.getByTestId('notification-bell-sidebar-panel')).toBeInTheDocument();
+    expect(marcar).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByTestId('notification-bell-sidebar-panel')).not.toBeInTheDocument();
+    expect(botao()).toHaveFocus();
+  });
+
+  it('lista vazia diz o que costuma aparecer ali', async () => {
+    carregar.mockResolvedValue(feed(0, 0));
+    render(<NotificationBell tenantSlug="ufba" placement="sidebar" />);
+    await waitFor(() => expect(carregar).toHaveBeenCalled());
+
+    await act(async () => {
+      fireEvent.click(botao());
+    });
+    expect(screen.getByTestId('notification-bell-sidebar-empty')).toHaveTextContent(/Nada de novo/);
+  });
+
+  it('a novidade que chega com a tela aberta aparece quando a janela volta ao foco', async () => {
+    carregar.mockResolvedValueOnce(feed(0)).mockResolvedValueOnce(feed(1));
+    render(<NotificationBell tenantSlug="ufba" placement="sidebar" />);
+    await waitFor(() => expect(carregar).toHaveBeenCalledTimes(1));
+    expect(screen.queryByTestId('notification-bell-sidebar-badge')).not.toBeInTheDocument();
+
+    fireEvent.focus(window);
+
+    await waitFor(() => expect(screen.getByTestId('notification-bell-sidebar-badge')).toHaveTextContent('1'));
+  });
+});

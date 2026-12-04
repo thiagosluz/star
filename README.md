@@ -14,7 +14,7 @@ Plataforma SaaS multi-tenant para gestão de **eventos acadêmicos, corporativos
 comunitários** — da inscrição ao certificado, passando por submissão de trabalhos,
 avaliação por pares e gamificação.
 
-> **Estado:** FASES 1 a 17, 21 a 25, 29 a 175 concluídas · **F175 entregue** (**Testes de comportamento e documentação enxuta** — 8 componentes testados pelo uso com Testing Library, leitura de código só para regra sobre o código, README e dívidas enxutos com o histórico em `docs/`, `ADR-614` … `616`); **35 dívidas abertas** · **5553 testes** unitários/integração (385 arquivos) · **616 testes E2E** aprovados (+ 1 skip)
+> **Estado:** FASES 1 a 17, 21 a 25, 29 a 176 concluídas · **F176 entregue** (**Onboarding em 4 passos, templates e sino** — guia "Coloque seu evento no ar em 4 passos" com o botão de abrir inscrições, templates Simpósio Acadêmico, Semana Acadêmica e Workshop Rápido, e sino de notificações lendo os fatos existentes, `ADR-617` … `619`); **35 dívidas abertas** · **5589 testes** unitários/integração (389 arquivos) · **617 testes E2E** aprovados (+ 1 skip)
 > · ESLint e `tsc` sem erros · isolamento multi-tenant provado contra o banco real
 > (inclusive sob PgBouncer em modo transação) · métricas em `/api/metrics`, `audit_logs`
 > particionada por mês · **quotas de plano aplicadas** (eventos, membros da equipe e
@@ -438,8 +438,8 @@ sem `FORCE ROW LEVEL SECURITY`, e o runtime **nunca** pode ter esse privilégio.
 ## 10. Testes
 
 ```bash
-npm test                  # 5553 testes (385 arquivos) — unit + integração com banco real
-npm run test:e2e          # 616 testes E2E (+1 skip) contra o container de produção
+npm test                  # 5589 testes (389 arquivos) — unit + integração com banco real
+npm run test:e2e          # 617 testes E2E (+1 skip) contra o container de produção
 npm run typecheck         # 0 erros
 npm run lint              # 0 erros / 0 warnings
 npm run db:verify         # contrato de RLS íntegro (tabelas, partições e tabelas de plataforma
@@ -482,7 +482,7 @@ reais encontrados por testes), **evidências de verificação** e **comandos**.
 > [`docs/fase-87-rebrand-koveno.md`](docs/fase-87-rebrand-koveno.md) (ADR-389/390).
 
 > A numeração de ADRs é **sequencial e global** ao projeto (não reinicia por fase):
-> são **616 decisões** registradas até aqui.
+> são **619 decisões** registradas até aqui.
 
 
 **O índice completo — um documento por fase, com o tema e os ADRs de cada um — está em
@@ -557,7 +557,7 @@ prisma/
 tests/
 ├── unit/              regras puras e de formato (sem banco)
 ├── integration/       com banco, Redis e storage reais
-└── e2e/               616 testes Playwright contra o container
+└── e2e/               617 testes Playwright contra o container
 ```
 
 **Cinco decisões que explicam o resto:**
