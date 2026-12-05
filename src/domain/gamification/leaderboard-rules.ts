@@ -117,3 +117,38 @@ export function leaderboardIdentity(person: LeaderboardPersonSource): Leaderboar
     masked: true,
   };
 }
+
+// ───────────────────────────────────────────────────────────────────────────────
+//  Ranking por EVENTO (FASE 179 · ADR-633)
+// ───────────────────────────────────────────────────────────────────────────────
+/**
+ * O ranking da instituição soma a vida inteira da pessoa ali: num congresso, quem
+ * chegou ontem nunca alcança quem está há três anos. O do evento soma só o XP
+ * DAQUELE evento (`xp_transactions.eventId`), com o mesmo tratamento de identidade.
+ *
+ * Saldo, não crédito bruto: o estorno de inscrição cancelada é lançamento negativo
+ * do mesmo evento, e o ranking que ignorasse o estorno premiaria o cancelamento.
+ * Quem fica com saldo zero ou negativo não aparece — "0 XP" no pódio é ruído.
+ * O empate desempata pelo `userId`, para a ordem não mudar entre recarregamentos.
+ */
+export function rankEventXp(
+  rows: readonly { userId: string; xp: number }[],
+  limit: number,
+): { userId: string; xp: number; position: number }[] {
+  return rows
+    .filter((row) => row.xp > 0)
+    .slice()
+    .sort((a, b) => b.xp - a.xp || (a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0))
+    .slice(0, Math.max(0, limit))
+    .map((row, index) => ({ ...row, position: index + 1 }));
+}
+
+/**
+ * O `?ranking=` da URL só vale se for um dos eventos OFERECIDOS (os que a pessoa
+ * pontuou). Qualquer outra coisa — UUID de outro evento, texto — cai no ranking da
+ * instituição: a URL não é porta para ler o ranking de evento que a tela não ofereceu.
+ */
+export function resolveRankingEvent(query: string | undefined, offered: readonly string[]): string | null {
+  if (!query) return null;
+  return offered.includes(query) ? query : null;
+}

@@ -104,6 +104,8 @@ const withTenantSpy = vi.fn(
       },
       event: {
         findFirst: vi.fn(async () => ({ title: EVENT_FIXTURE.title })),
+        /** O seletor do pacote pronto (F179): id e título, na MESMA transação. */
+        findMany: vi.fn(async () => [{ id: EVENT_FIXTURE.id, title: EVENT_FIXTURE.title }]),
       },
     };
     return fn(fakeTx);
@@ -178,6 +180,7 @@ vi.mock('@/lib/admin/gamification-admin-service', () => ({
     getMissionForEditMock(tenantId, missionId),
   listCardTemplates: (...args: unknown[]) => listCardTemplatesMock(...args),
   listMissionTrackOptions: async () => [],
+  listMissionPrerequisiteOptions: async () => [],
 }));
 
 vi.mock('@/lib/admin/catalog-service', () => ({

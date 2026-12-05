@@ -16,6 +16,8 @@
  *       simultâneos resultam em UM resgate.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
+import { isMissionUnlocked } from '@/domain/gamification/mission-sequence-rules';
+import { loadCompletedPrerequisites } from './mission-sequence';
 import { withTenant } from '@/lib/db/tenant-client';
 import { errorMessage } from '@/lib/db/prisma-errors';
 import {
@@ -71,6 +73,12 @@ export interface MissionView {
   completedAt: Date | null;
   expiresAt: Date | null;
   displayOrder: number;
+  /**
+   * O nome da missão anterior, enquanto ela trava esta (F180 · ADR-636). A tela mostra
+   * a próxima como prévia — "Libera ao concluir …" — e não a esconde: saber o que vem
+   * depois é parte do motivo para terminar a de agora.
+   */
+  lockedBy: string | null;
 }
 
 
@@ -113,10 +121,17 @@ export async function listMissions(
             displayOrder: true,
             rewardCard: { select: { slug: true, name: true, rarity: true, palette: true, art: true } },
             event: { select: { slug: true } },
+            prerequisite: { select: { id: true, name: true, isActive: true, deletedAt: true } },
           },
         }),
         tx.tenant.findUnique({ where: { id: tenantId }, select: { timezone: true } }),
       ]);
+
+      const completedPrerequisites = await loadCompletedPrerequisites(tx, {
+        tenantId,
+        userId,
+        prerequisiteIds: definitions.flatMap((definition) => (definition.prerequisite ? [definition.prerequisite.id] : [])),
+      });
 
       const periods = definitions.map((definition) => ({
         taskDefinitionId: definition.id,
@@ -154,7 +169,7 @@ export async function listMissions(
           })
         : [];
 
-      return { definitions, progressRows, timezone: timezone?.timezone ?? 'UTC' };
+      return { definitions, progressRows, completedPrerequisites, timezone: timezone?.timezone ?? 'UTC' };
     });
 
     /** Mapa `taskDefinitionId:periodKey` → progresso, porque a chave é composta. */
@@ -233,6 +248,9 @@ export async function listMissions(
         completedAt: row?.completedAt ?? null,
         expiresAt,
         displayOrder: definition.displayOrder,
+        lockedBy: isMissionUnlocked(definition.prerequisite, data.completedPrerequisites)
+          ? null
+          : (definition.prerequisite?.name ?? null),
       };
     });
 
@@ -264,6 +282,8 @@ export async function claimMission(input: {
   userId: string;
   taskDefinitionId: string;
   now?: Date;
+  /** Só o resgate automático do motor passa isto (F179 · ADR-630). */
+  autoClaimDepth?: number;
 }): Promise<TaskResult<ClaimOutcome>> {
   try {
     const now = input.now ?? new Date();
@@ -282,6 +302,7 @@ export async function claimMission(input: {
           startsAt: true,
           endsAt: true,
           rewardCardTemplateId: true,
+          eventId: true,
         },
       });
 
@@ -346,6 +367,12 @@ export async function claimMission(input: {
       reason: `Missão concluída: ${definition.name}`,
       idempotencyKey: rewardKeys.taskClaimed(input.tenantId, progress.id),
       occurredAt: now,
+      /**
+       * O XP da missão do evento é DO evento (F179 · ADR-632): sem isto, o ranking
+       * por evento não contaria o resgate — o maior prêmio da jornada.
+       */
+      eventId: definition.eventId,
+      autoClaimDepth: input.autoClaimDepth,
     });
 
     if (!reward.ok) {

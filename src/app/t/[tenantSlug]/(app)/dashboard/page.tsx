@@ -39,7 +39,8 @@ import { readSponsorAccess } from '@/lib/sponsors/sponsor-portal-service';
 import { DashboardGamificationStrip } from '@/components/gamification/dashboard-gamification-strip';
 import { DashboardContextLink } from '@/components/shell/dashboard-context';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
-import { Card, CardContent, EmptyState, PageHeader, StatCard } from '@/components/ui';
+import { Alert, AppLink, Card, CardContent, EmptyState, PageHeader, StatCard } from '@/components/ui';
+import { claimReminderTitle } from '@/domain/gamification/mission-options-rules';
 
 export const metadata = { title: 'Painel' };
 export const dynamic = 'force-dynamic';
@@ -341,6 +342,19 @@ export default async function DashboardPage({
         description="Os atalhos que importam para o seu perfil nesta instituição — e o que está esperando por você."
         actions={<DashboardContextLink tenantName={tenantName} />}
       />
+
+      {/**
+       * O lembrete de resgate fica no TOPO (F179 · ADR-629): a faixa de gamificação
+       * já dizia o número, mas no fim da página — e a recompensa parada é a que a
+       * pessoa não vê. A contagem é a mesma do sino e de Conquistas.
+       */}
+      {xpProfile && claimReminderTitle(xpProfile.claimableTasks) ? (
+        <Alert tone="success" title={claimReminderTitle(xpProfile.claimableTasks) ?? undefined} data-testid="claim-reminder">
+          <AppLink href={`/t/${tenantSlug}/conquistas#missoes`} className="font-medium underline underline-offset-2">
+            Resgatar agora
+          </AppLink>
+        </Alert>
+      ) : null}
 
       {/**
        * ───────────────────────────────────────────────────────────────────────────

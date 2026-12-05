@@ -207,6 +207,14 @@ export default async function AdminCardsPage({
                   <Plus className="size-4" aria-hidden />
                   Criar primeira carta
                 </Link>
+                {/* O pacote cria cartas E as missões que as dão (F179 · ADR-632): mora em Missões. */}
+                <Link
+                  href={tenantPath(tenantSlug, '/administracao/missoes')}
+                  className="ml-3 text-sm font-medium underline underline-offset-2"
+                  data-testid="cards-empty-pack-link"
+                >
+                  ou comece com um pacote pronto
+                </Link>
               </div>
             )}
           </div>

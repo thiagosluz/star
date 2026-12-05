@@ -7,6 +7,7 @@
  *  filtro (a policy é a última linha de defesa, não a única).
  * ═══════════════════════════════════════════════════════════════════════════════
  */
+import { listClaimableMissions } from '@/lib/gamification/claimable-missions';
 import { cache } from 'react';
 
 import { readTenant } from '@/lib/db/read-batch';
@@ -18,7 +19,7 @@ import {
   type XpProgress,
 } from '@/domain/gamification/xp-rules';
 import type { XpSourceKind } from '@/domain/gamification/types';
-import { leaderboardIdentity } from '@/domain/gamification/leaderboard-rules';
+import { leaderboardIdentity, rankEventXp } from '@/domain/gamification/leaderboard-rules';
 import { awardForEvent, rewardKeys, type RewardOutcome } from '@/lib/gamification/reward-engine';
 import { logger } from '@/lib/observability/logger';
 
@@ -89,7 +90,8 @@ export async function getXpProfile(
           ? tx.userXpProfile.count({ where: { tenantId, totalXp: { gt: totalXp } } })
           : Promise.resolve(0),
         tx.userXpProfile.count({ where: { tenantId, totalXp: { gt: 0 } } }),
-        tx.userTaskProgress.count({ where: { tenantId, userId, status: 'COMPLETED' } }),
+        /** A mesma régua do sino e de Conquistas (F179 · ADR-629): não toda linha `COMPLETED`. */
+        listClaimableMissions(tx, { tenantId, userId }).then((rows) => rows.length),
       ]);
 
       return { profile, totalXp, ahead, rankedCount, claimableTasks };
@@ -310,6 +312,105 @@ export async function getLeaderboard(
   } catch (error) {
     logger.error(`[gamification] falha ao ler ranking: ${errorMessage(error)}`);
     return { ok: false as const, code: 'INTERNAL', message: 'Não foi possível carregar o ranking.' };
+  }
+}
+
+/**
+ * Ranking de UM evento (FASE 179 · ADR-633) — saldo de XP do evento por pessoa,
+ * com a mesma régua de identidade do ranking da instituição. Ver `rankEventXp`.
+ */
+export async function getEventLeaderboard(
+  tenantId: string,
+  eventId: string,
+  options: { limit?: number; currentUserId?: string } = {},
+): Promise<XpResult<{ entries: LeaderboardEntry[] }>> {
+  try {
+    const limit = Math.min(Math.max(1, options.limit ?? 10), 100);
+
+    const entries = await withTenant(tenantId, async (tx) => {
+      const sums = await tx.xpTransaction.groupBy({
+        by: ['userId'],
+        where: { tenantId, eventId },
+        _sum: { amount: true },
+      });
+      const ranked = rankEventXp(
+        sums.map((row) => ({ userId: row.userId, xp: row._sum.amount ?? 0 })),
+        limit,
+      );
+      if (ranked.length === 0) return [];
+
+      const people = await tx.userXpProfile.findMany({
+        where: { tenantId, userId: { in: ranked.map((row) => row.userId) } },
+        select: {
+          userId: true,
+          level: true,
+          prestigeLevel: true,
+          totalXp: true,
+          cardsCollected: true,
+          user: { select: { name: true, publicHandle: true, image: true, publicProfileHiddenAt: true } },
+        },
+      });
+      const byUser = new Map(people.map((person) => [person.userId, person]));
+
+      return ranked.flatMap((row) => {
+        const person = byUser.get(row.userId);
+        /** Sem perfil não há identidade conferida: fora da lista (fail-closed). */
+        if (!person) return [];
+        const identity = leaderboardIdentity({
+          name: person.user.name,
+          publicHandle: person.user.publicHandle,
+          image: person.user.image,
+          publicProfileHiddenAt: person.user.publicProfileHiddenAt,
+        });
+        return [
+          {
+            position: row.position,
+            userId: row.userId,
+            name: identity.name,
+            publicHandle: identity.publicHandle,
+            image: identity.image,
+            /** No ranking do evento, o número é o XP DO EVENTO. */
+            totalXp: row.xp,
+            level: person.level,
+            prestigeLevel: person.prestigeLevel,
+            title: resolveXpProgress(person.totalXp).title,
+            cardsCollected: person.cardsCollected,
+            isCurrentUser: row.userId === options.currentUserId,
+          },
+        ];
+      });
+    });
+
+    return { ok: true as const, entries };
+  } catch (error) {
+    logger.error(`[gamification] falha ao ler ranking do evento: ${errorMessage(error)}`);
+    return { ok: false as const, code: 'INTERNAL', message: 'Não foi possível carregar o ranking do evento.' };
+  }
+}
+
+/** Os eventos em que a pessoa tem XP — as abas do ranking. Mais recentes primeiro. */
+export async function listRankingEvents(
+  tenantId: string,
+  userId: string,
+): Promise<{ id: string; title: string }[]> {
+  try {
+    return await withTenant(tenantId, async (tx) => {
+      const groups = await tx.xpTransaction.groupBy({
+        by: ['eventId'],
+        where: { tenantId, userId, eventId: { not: null } },
+      });
+      const ids = groups.flatMap((group) => (group.eventId ? [group.eventId] : []));
+      if (ids.length === 0) return [];
+      return tx.event.findMany({
+        where: { tenantId, id: { in: ids }, deletedAt: null },
+        orderBy: [{ startsAt: 'desc' }],
+        take: 8,
+        select: { id: true, title: true },
+      });
+    });
+  } catch (error) {
+    logger.error(`[gamification] falha ao listar eventos do ranking: ${errorMessage(error)}`);
+    return [];
   }
 }
 

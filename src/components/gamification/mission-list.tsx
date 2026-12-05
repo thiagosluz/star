@@ -2,7 +2,7 @@
 
 import { useEffect, useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
-import { ArrowRight, CheckCircle2, Clock, Gift, Loader2, Target } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Clock, Gift, Loader2, Lock, Target } from 'lucide-react';
 
 import type { CardPalette } from '@/domain/gamification/card-rules';
 import { RARITY_LABELS } from '@/domain/gamification/card-rules';
@@ -46,6 +46,8 @@ export interface MissionItem {
   status: string;
   claimable: boolean;
   statusLabel: string;
+  /** "Libera ao concluir “X”" enquanto a anterior trava esta (FASE 180 · ADR-636). */
+  lockedLabel?: string | null;
 }
 
 function ClaimButton({ label }: { label: string }) {
@@ -89,18 +91,24 @@ function MissionRow({
 
   const percent = Math.round(mission.ratio * 100);
   /** O botão de ir fazer só faz sentido enquanto a missão ainda pede algo. */
-  const open = mission.status === 'NOT_STARTED' || mission.status === 'IN_PROGRESS';
+  const locked = Boolean(mission.lockedLabel);
+  const open = !locked && (mission.status === 'NOT_STARTED' || mission.status === 'IN_PROGRESS');
 
   return (
     <li
-      className="space-y-2 rounded-lg border border-border bg-card p-4"
+      className={`space-y-2 rounded-lg border bg-card p-4 ${locked ? 'border-dashed border-border' : 'border-border'}`}
       data-testid={`mission-${mission.taskDefinitionId}`}
       data-status={mission.status}
+      data-locked={locked ? 'true' : undefined}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-0.5">
           <p className="flex items-center gap-2 text-sm font-medium">
-            <Target className="size-3.5 text-muted-foreground" aria-hidden />
+            {locked ? (
+              <Lock className="size-3.5 text-muted-foreground" aria-hidden />
+            ) : (
+              <Target className="size-3.5 text-muted-foreground" aria-hidden />
+            )}
             {mission.name}
           </p>
           {mission.description ? (
@@ -146,7 +154,14 @@ function MissionRow({
             </span>
           ) : null}
 
-          {mission.claimable ? (
+          {locked ? (
+            <span
+              className="text-xs font-medium text-muted-foreground"
+              data-testid={`mission-locked-${mission.taskDefinitionId}`}
+            >
+              {mission.lockedLabel}
+            </span>
+          ) : mission.claimable ? (
             <form action={formAction}>
               <input type="hidden" name="tenantSlug" value={tenantSlug} />
               <input type="hidden" name="taskDefinitionId" value={mission.taskDefinitionId} />

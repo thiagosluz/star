@@ -5,7 +5,7 @@ import { requirePagePermission } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { withTenant } from '@/lib/db/tenant-client';
-import { listCardTemplates, listMissionTrackOptions } from '@/lib/admin/gamification-admin-service';
+import { listCardTemplates, listMissionPrerequisiteOptions, listMissionTrackOptions } from '@/lib/admin/gamification-admin-service';
 import { listAdminEvents } from '@/lib/admin/catalog-service';
 import { AdminForm } from '@/components/admin/admin-form';
 import { saveMissionAction } from '@/app/actions/admin-actions';
@@ -38,12 +38,13 @@ export default async function NovaMissaoPage({
     permission: PERMISSIONS.TASK_MANAGE,
   });
 
-  const { cards, events, tracks, timezone } = await withTenant(tenantId, async (tx) => {
+  const { cards, events, tracks, prerequisites, timezone } = await withTenant(tenantId, async (tx) => {
     const loadedCards = await listCardTemplates(tenantId, 'ATIVOS', tx);
     const loadedEvents = await listAdminEvents(tenantId, tx);
     const loadedTracks = await listMissionTrackOptions(tenantId, tx);
+    const loadedPrerequisites = await listMissionPrerequisiteOptions(tenantId, null, tx);
     const tenant = await tx.tenant.findUnique({ where: { id: tenantId }, select: { timezone: true } });
-    return { cards: loadedCards, events: loadedEvents, tracks: loadedTracks, timezone: tenant?.timezone ?? 'UTC' };
+    return { cards: loadedCards, events: loadedEvents, tracks: loadedTracks, prerequisites: loadedPrerequisites, timezone: tenant?.timezone ?? 'UTC' };
   });
 
   const eventOptions = [
@@ -112,6 +113,7 @@ export default async function NovaMissaoPage({
             eventOptions={eventOptions}
             cardOptions={cardOptions}
             trackOptions={tracks}
+            prerequisiteOptions={prerequisites}
             timezone={timezone}
           />
         </AdminForm>

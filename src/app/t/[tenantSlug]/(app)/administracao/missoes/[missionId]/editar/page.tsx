@@ -10,6 +10,7 @@ import { pluralPt } from '@/domain/shared/text-rules';
 import { withTenant } from '@/lib/db/tenant-client';
 import {
   getMissionForEdit,
+  listMissionPrerequisiteOptions,
   listMissionTrackOptions,
   listCardTemplates,
 } from '@/lib/admin/gamification-admin-service';
@@ -58,13 +59,14 @@ export default async function EditarMissaoPage({
     const cards = await listCardTemplates(tenantId, 'ATIVOS', tx);
     const events = await listAdminEvents(tenantId, tx);
     const tracks = await listMissionTrackOptions(tenantId, tx);
+    const prerequisites = await listMissionPrerequisiteOptions(tenantId, mission.id, tx);
     const tenant = await tx.tenant.findUnique({ where: { id: tenantId }, select: { timezone: true } });
-    return { mission, cards, events, tracks, timezone: tenant?.timezone ?? 'UTC' };
+    return { mission, cards, events, tracks, prerequisites, timezone: tenant?.timezone ?? 'UTC' };
   });
 
   if (!data) notFound();
 
-  const { mission, cards, events, tracks, timezone } = data;
+  const { mission, cards, events, tracks, prerequisites, timezone } = data;
 
   const eventOptions = [
     { value: '', label: 'Missão da instituição (vale em qualquer evento)' },
@@ -134,6 +136,7 @@ export default async function EditarMissaoPage({
             eventOptions={eventOptions}
             cardOptions={cardOptions}
             trackOptions={tracks}
+            prerequisiteOptions={prerequisites}
             timezone={timezone}
             mission={mission}
           />

@@ -558,6 +558,8 @@ enum CardTrigger {
   CERTIFICATE_ISSUED
   /// Carta concedida a quem é sorteado numa rodada (FASE 43).
   RAFFLE_WON
+  /// Carta-bônus de quem tem todas as cartas do evento da carta (FASE 180).
+  COLLECTION_COMPLETE
 }
 
 /// Situação do vínculo entre uma pessoa e um patrocinador (FASE 42).
@@ -591,6 +593,8 @@ enum XpSourceKind {
   REGISTRATION_REVERTED
   /// Posição premiada numa rodada de sorteio (FASE 43).
   RAFFLE_WON
+  /// Troca de três cópias repetidas de uma carta por XP (FASE 180).
+  CARD_TRADE
 }
 
 enum TaskKind {
@@ -3849,18 +3853,25 @@ model TaskDefinition {
 
   metadata Json @default("{}")
 
+  /// Missão em sequência (FASE 180): só avança e só aparece liberada depois que esta
+  /// estiver concluída pela pessoa.
+  prerequisiteTaskId String? @db.Uuid
+
   createdAt DateTime  @default(now()) @db.Timestamptz(6)
   updatedAt DateTime  @updatedAt @db.Timestamptz(6)
   deletedAt DateTime? @db.Timestamptz(6)
 
-  tenant     Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  event      Event?             @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  rewardCard CardTemplate?      @relation(fields: [rewardCardTemplateId], references: [id], onDelete: SetNull)
-  progress   UserTaskProgress[]
+  tenant       Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  event        Event?             @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  rewardCard   CardTemplate?      @relation(fields: [rewardCardTemplateId], references: [id], onDelete: SetNull)
+  prerequisite TaskDefinition?    @relation("MissionSequence", fields: [prerequisiteTaskId], references: [id], onDelete: SetNull)
+  followUps    TaskDefinition[]   @relation("MissionSequence")
+  progress     UserTaskProgress[]
 
   @@unique([tenantId, slug])
   @@index([tenantId, eventId, isActive])
   @@index([tenantId, trigger])
+  @@index([prerequisiteTaskId])
   @@map("task_definitions")
 }
 

@@ -10,6 +10,8 @@ import { getAlbum } from '@/lib/gamification/card-service';
 import { cardBackContent, resolveCardStage } from '@/domain/gamification/card-presentation';
 import { withTenant } from '@/lib/db/tenant-client';
 import { CardVisual, EmptyCardSlot } from '@/components/gamification/card-visual';
+import { canTradeDuplicates, cardLevelLabel } from '@/domain/gamification/card-trade-rules';
+import { AlbumCollections } from '@/components/gamification/album-collections';
 import { HoloCard } from '@/components/gamification/holo-card';
 import { PinCardButton } from '@/components/gamification/pin-card-button';
 import { PageHeader } from '@/components/ui';
@@ -50,7 +52,7 @@ export default async function AlbumPage({
     );
   }
 
-  const { cards, summary, hiddenSecrets } = albumResult;
+  const { cards, summary, hiddenSecrets, collections } = albumResult;
   const owned = cards.filter((card) => card.owned);
 
   /**
@@ -103,6 +105,8 @@ export default async function AlbumPage({
           <p className="text-2xl font-semibold">{summary.pinned}/3</p>
         </div>
       </section>
+
+      <AlbumCollections collections={collections} />
 
       {hiddenSecrets > 0 ? (
         <p className="flex items-center gap-2 rounded-lg border border-tier-epic bg-primary-soft p-3 text-sm text-tier-epic">
@@ -171,7 +175,7 @@ export default async function AlbumPage({
                       lore: card.lore,
                       quantity: card.quantity,
                       isFoil: card.isFoil,
-                      level: 1,
+                      level: card.level,
                       grantedAt: card.grantedAt,
                       timezone,
                     })}
@@ -180,6 +184,21 @@ export default async function AlbumPage({
                     size="md"
                   />
                 </Link>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  {card.level > 1 ? (
+                    <span
+                      className="rounded-full bg-primary-soft px-2 py-0.5 font-semibold text-brand"
+                      data-testid={`album-card-level-${card.slug}`}
+                    >
+                      {cardLevelLabel(card.level)}
+                    </span>
+                  ) : null}
+                  {canTradeDuplicates(card.plainQuantity) ? (
+                    <span className="text-muted-foreground" data-testid={`album-card-tradable-${card.slug}`}>
+                      Repetidas para trocar
+                    </span>
+                  ) : null}
+                </div>
                 {card.userCardId ? (
                   <PinCardButton
                     tenantSlug={tenantSlug}

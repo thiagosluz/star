@@ -1,3 +1,5 @@
+import { CardTradeSection } from '@/components/gamification/card-trade-section';
+import { cardLevelLabel, cardTradeXp } from '@/domain/gamification/card-trade-rules';
 import { Sparkles } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
@@ -16,6 +18,7 @@ import { Breadcrumbs, PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import {
   pinCardAction,
+  tradeCardsAction,
   revokeCardShareAction,
 } from '@/app/actions/gamification-actions';
 import { createCardShareAction } from '@/app/actions/card-share-actions';
@@ -96,7 +99,7 @@ export default async function CardPage({
     lore: card.lore,
     quantity: card.quantity,
     isFoil: card.isFoil,
-    level: 1,
+    level: card.level,
     grantedAt: card.grantedAt,
     timezone,
   });
@@ -116,6 +119,11 @@ export default async function CardPage({
               <span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2 py-0.5 text-xs font-medium text-brand">
                 <Sparkles className="size-3" aria-hidden />
                 Variante holográfica
+              </span>
+            ) : null}
+            {card.owned && card.level > 1 ? (
+              <span className="rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-brand" data-testid="card-level-tag">
+                {cardLevelLabel(card.level)}
               </span>
             ) : null}
             {card.owned ? null : <span>Você ainda não conquistou esta carta.</span>}
@@ -183,6 +191,18 @@ export default async function CardPage({
               userCardId={card.userCardId}
               isPinned={card.isPinned}
               action={pinCardAction}
+            />
+          ) : null}
+
+          {card.owned && card.userCardId && card.plainQuantity > 0 ? (
+            <CardTradeSection
+              tenantSlug={tenantSlug}
+              cardSlug={card.slug}
+              userCardId={card.userCardId}
+              plainQuantity={card.plainQuantity}
+              level={card.level}
+              xp={cardTradeXp(card.rarity)}
+              action={tradeCardsAction}
             />
           ) : null}
 
