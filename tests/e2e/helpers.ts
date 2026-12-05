@@ -517,3 +517,16 @@ export async function signOut(
 
   expect(response.ok(), `sign-out respondeu ${response.status()}`).toBe(true);
 }
+
+/**
+ * Abre um `<details>` (pelo `data-testid` dele) só se estiver fechado. Clicar no
+ * `summary` de um bloco que JÁ nasceu aberto o FECHARIA — e a aba Estandes abre
+ * sozinha o próximo passo do patrocinador.
+ */
+export async function openDetails(page: import('@playwright/test').Page, testId: string): Promise<void> {
+  const details = page.getByTestId(testId);
+  if ((await details.getAttribute('open')) === null) {
+    await details.locator(':scope > summary').click();
+  }
+  await expect(details).toHaveAttribute('open', '');
+}

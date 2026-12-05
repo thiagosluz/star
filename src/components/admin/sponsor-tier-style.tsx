@@ -12,7 +12,7 @@ import {
   sponsorTierTint,
   type SponsorLogoScale,
 } from '@/domain/events/sponsor-rules';
-import { Input, Select } from '@/components/ui';
+import { ColorField, Select } from '@/components/ui';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -30,7 +30,7 @@ import { Input, Select } from '@/components/ui';
  *  ─────────────────────────────────────────────────────────────────────────────
  *  O CAMPO DE COR É TEXTO, E CONTINUA FUNCIONANDO SEM JAVASCRIPT
  *  ─────────────────────────────────────────────────────────────────────────────
- *  As amostras são ATALHO: elas escrevem no campo, que é quem carrega o valor para
+ *  O seletor visual e as amostras são ATALHO: elas escrevem no campo, que é quem carrega o valor para
  *  o servidor. Sem JavaScript, o campo continua ali com o valor gravado — a mesma
  *  régua do editor do certificado (o arrastar é o caminho rápido; o número é o
  *  caminho que sempre funciona).
@@ -42,15 +42,20 @@ import { Input, Select } from '@/components/ui';
  */
 export function SponsorTierStyleFields({
   color,
+  onColorChange,
   logoScale,
   testPrefix,
 }: {
   color: string | null;
+  /** Com ele, a cor é do formulário (a categoria a sugere); sem ele, deste componente. */
+  onColorChange?: (color: string) => void;
   logoScale: SponsorLogoScale;
   /** Prefixo dos `data-testid`, para os dois formulários da página não colidirem. */
   testPrefix: string;
 }) {
-  const [tierColor, setTierColor] = useState(color ?? '');
+  const [ownColor, setOwnColor] = useState(color ?? '');
+  const tierColor = onColorChange ? (color ?? '') : ownColor;
+  const setTierColor = onColorChange ?? setOwnColor;
   const [scale, setScale] = useState<SponsorLogoScale>(logoScale ?? DEFAULT_SPONSOR_LOGO_SCALE);
 
   const tint = sponsorTierTint(tierColor);
@@ -60,48 +65,23 @@ export function SponsorTierStyleFields({
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block space-y-1.5 text-sm font-medium text-foreground">
-          <span>Cor da cota</span>
-          <Input
-            name="color"
-            value={tierColor}
-            onChange={(event) => setTierColor(event.target.value)}
-            /**
-             * O exemplo do campo vem do CATÁLOGO do domínio, e não de um literal
-             * escrito aqui: o guard do design system reprova cor literal em
-             * componente (`src/app`/`src/components`) — e com razão, porque a
-             * próxima pessoa copiaria o valor achando que é token.
-             */
-            placeholder={SPONSOR_TIER_COLOR_SUGGESTIONS[0].value}
-            aria-label="Cor da cota"
-            data-testid={`${testPrefix}-color`}
-          />
-          <span className="flex flex-wrap items-center gap-1.5 pt-0.5">
-            {SPONSOR_TIER_COLOR_SUGGESTIONS.map((suggestion) => (
-              <button
-                key={suggestion.value}
-                type="button"
-                title={suggestion.label}
-                aria-label={`Usar a cor ${suggestion.label}`}
-                onClick={() => setTierColor(suggestion.value)}
-                className="inline-flex size-6 items-center justify-center rounded-full border border-border transition hover:scale-105"
-                style={{ backgroundColor: suggestion.value }}
-                data-testid={`${testPrefix}-swatch-${suggestion.label.toLowerCase()}`}
-              />
-            ))}
-            <button
-              type="button"
-              onClick={() => setTierColor('')}
-              className="rounded-sm border border-border px-2 py-0.5 text-xs text-muted-foreground hover:bg-accent"
-              data-testid={`${testPrefix}-color-clear`}
-            >
-              sem cor
-            </button>
-          </span>
-          <span className="block text-xs font-normal text-muted-foreground">
-            Aceita hexadecimal e <code>oklch()</code>. Sem cor, o cartão da cota fica neutro.
-          </span>
-        </label>
+        {/*
+          O exemplo e as sugestões vêm do CATÁLOGO do domínio: o guard do design
+          system reprova cor literal em componente, e a próxima pessoa copiaria o
+          valor achando que é token.
+        */}
+        <ColorField
+          label="Cor da cota"
+          name="color"
+          value={tierColor}
+          onValueChange={setTierColor}
+          placeholder={SPONSOR_TIER_COLOR_SUGGESTIONS[0].value}
+          suggestions={SPONSOR_TIER_COLOR_SUGGESTIONS}
+          clearLabel="sem cor"
+          hint="Escolha na amostra, numa sugestão ou digite (hexadecimal ou oklch()). Sem cor, o cartão da cota fica neutro."
+          testId={testPrefix}
+          inputTestId={`${testPrefix}-color`}
+        />
 
         <label className="block space-y-1.5 text-sm font-medium text-foreground">
           <span>Tamanho da logo</span>
@@ -125,7 +105,7 @@ export function SponsorTierStyleFields({
       </div>
 
       <div className="space-y-1.5">
-        <span className="text-sm font-medium text-foreground">Prévia do cartão</span>
+        <span className="text-sm font-medium text-foreground">Prévia na página do evento</span>
         <div
           className="flex items-center justify-center rounded-lg border px-5 py-4"
           style={

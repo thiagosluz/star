@@ -62,6 +62,7 @@ export { startNavigationProgress, stopNavigationProgress } from './navigation-pr
 export { cancelNavigationProgress } from './navigation-progress-bar';
 export { UnsavedChangesDialog } from './unsaved-changes-dialog';
 export { AppLink, type AppLinkProps } from './app-link';
+export { ColorField } from './color-field';
 export { GetSearchForm } from './get-search-form';
 export { FormStatusButton } from './form-status-button';
 export {

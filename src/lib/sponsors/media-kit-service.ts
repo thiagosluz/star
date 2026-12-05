@@ -42,6 +42,7 @@ import {
   type MediaKitPdfFormat,
 } from '@/domain/sponsors/media-kit-rules';
 import { concordarPt } from '@/domain/shared/text-rules';
+import { formatTierPrice } from '@/domain/events/sponsor-rules';
 
 export interface MediaKitInquiryItem {
   id: string;
@@ -89,15 +90,6 @@ export interface EventMediaKitEditorData {
   inquiriesCount: number;
   /** Propostas comerciais recebidas no link público (até 50 mais recentes). */
   inquiries: MediaKitInquiryItem[];
-}
-
-function formatCentsBrl(cents: number): string {
-  if (!cents || cents <= 0) return 'Sob consulta';
-  return (cents / 100).toLocaleString('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-    maximumFractionDigits: 0,
-  });
 }
 
 function extractDeliverablesFromTier(benefits: unknown, description: string | null): string[] {
@@ -163,6 +155,7 @@ export async function getEventMediaKitForEdit(
             description: true,
             color: true,
             priceCents: true,
+            currency: true,
             maxSponsors: true,
             benefits: true,
           },
@@ -233,7 +226,7 @@ export async function getEventMediaKitForEdit(
     const importablePackages: MediaKitCommercialPackage[] = tiers.map((tier, index) => ({
       name: tier.name,
       badgeColor: sanitizeMediaKitColor(tier.color, MEDIA_KIT_DEFAULT_COLORS.primary),
-      priceLabel: formatCentsBrl(tier.priceCents),
+      priceLabel: formatTierPrice(tier.priceCents, tier.currency),
       slotsLabel: tier.maxSponsors ? concordarPt(`${tier.maxSponsors} vaga(s)`) : 'Vagas sob consulta',
       deliverables: extractDeliverablesFromTier(tier.benefits, tier.description),
       highlighted: index === 0,

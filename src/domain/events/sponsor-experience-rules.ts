@@ -399,3 +399,74 @@ export function sponsorQrRepeatWarning(input: {
 
   return { required: true, blocked: !input.confirmed, message };
 }
+
+// ───────────────────────────────────────────────────────────────────────────────
+//  Estande pronto? — o passo a passo de cada patrocinador na aba Estandes
+// ───────────────────────────────────────────────────────────────────────────────
+/**
+ * O caminho do estande tem ORDEM: um QR que funcione, alguém do patrocinador com
+ * acesso, e só então visitas viram contatos. A aba mostrava as três seções com o
+ * mesmo peso para todo patrocinador — mesmo vazias — e não dizia o que fazer
+ * agora. Esta regra decide o passo de cada um, e a tela só o desenha.
+ *
+ * "Pronto" é QR ATIVO + acesso ATIVO: é o que precisa existir ANTES do evento.
+ * Contato não entra — ele depende de quem visita, não da organização. Convite
+ * pendente ainda não é acesso (ninguém entrou), mas também não pede um convite
+ * novo: o próximo passo vira "esperar o aceite".
+ */
+export type SponsorStandNextStep = 'CREATE_QR' | 'GRANT_ACCESS' | 'AWAIT_INVITE' | 'AWAIT_VISITS' | 'READY';
+
+export interface SponsorStandInput {
+  activeQrCount: number;
+  activeAccessCount: number;
+  pendingInviteCount: number;
+  contactCount: number;
+}
+
+export interface SponsorStandStatus {
+  qrDone: boolean;
+  accessDone: boolean;
+  contactsDone: boolean;
+  ready: boolean;
+  next: SponsorStandNextStep;
+  nextLabel: string;
+}
+
+const NEXT_LABELS: Record<SponsorStandNextStep, string> = {
+  CREATE_QR: 'Próximo passo: criar o QR do estande',
+  GRANT_ACCESS: 'Próximo passo: dar acesso a alguém do patrocinador',
+  AWAIT_INVITE: 'Aguardando o aceite do convite',
+  AWAIT_VISITS: 'Pronto — os contatos aparecem quando alguém autorizar no estande',
+  READY: 'Pronto, com contatos autorizados',
+};
+
+export function sponsorStandStatus(input: SponsorStandInput): SponsorStandStatus {
+  const qrDone = input.activeQrCount > 0;
+  const accessDone = input.activeAccessCount > 0;
+  const contactsDone = input.contactCount > 0;
+  const next: SponsorStandNextStep = !qrDone
+    ? 'CREATE_QR'
+    : !accessDone
+      ? input.pendingInviteCount > 0
+        ? 'AWAIT_INVITE'
+        : 'GRANT_ACCESS'
+      : contactsDone
+        ? 'READY'
+        : 'AWAIT_VISITS';
+  return { qrDone, accessDone, contactsDone, ready: qrDone && accessDone, next, nextLabel: NEXT_LABELS[next] };
+}
+
+/** A linha de resumo do topo da aba: quantos estão prontos e o que falta nos outros. */
+export function sponsorStandSummary(statuses: readonly SponsorStandStatus[]): string {
+  const total = statuses.length;
+  const ready = statuses.filter((status) => status.ready).length;
+  const withoutQr = statuses.filter((status) => !status.qrDone).length;
+  const withoutAccess = statuses.filter((status) => status.qrDone && !status.accessDone).length;
+  const parts = [
+    `${total} ${total === 1 ? 'patrocinador' : 'patrocinadores'}`,
+    ready === total ? (total === 1 ? 'pronto' : 'todos prontos') : `${ready} ${ready === 1 ? 'pronto' : 'prontos'}`,
+  ];
+  if (withoutQr > 0) parts.push(`${withoutQr} sem QR`);
+  if (withoutAccess > 0) parts.push(`${withoutAccess} sem acesso`);
+  return parts.join(' · ');
+}

@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Tags } from 'lucide-react';
 
@@ -10,12 +9,10 @@ import { pluralPt } from '@/domain/shared/text-rules';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
 import { getSponsorTierForEdit } from '@/lib/admin/sponsor-service';
 import {
-  SPONSOR_TIER_KEYS,
-  SPONSOR_TIER_LABELS,
   buildEventSponsorsHref,
 } from '@/domain/events/sponsor-rules';
-import { AdminForm, Field, SelectField } from '@/components/admin/admin-form';
-import { SponsorTierStyleFields } from '@/components/admin/sponsor-tier-style';
+import { AdminForm } from '@/components/admin/admin-form';
+import { SponsorTierFormFields } from '@/components/admin/sponsor-tier-form-fields';
 import { saveTierAction } from '@/app/actions/sponsor-actions';
 import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
@@ -23,10 +20,6 @@ import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 export const metadata = { title: 'Editar cota de patrocínio' };
 export const dynamic = 'force-dynamic';
 
-const TIER_OPTIONS = SPONSOR_TIER_KEYS.map((key) => ({
-  value: key,
-  label: SPONSOR_TIER_LABELS[key],
-}));
 
 /**
  * Rota dedicada para edição de cota de patrocínio (FASE 125).
@@ -72,11 +65,6 @@ export default async function EditSponsorTierPage({
         ]}
       />
 
-      <p className="text-xs">
-        <Link href={cotasUrl} className="underline underline-offset-4">
-          ← Voltar para Cotas e vitrine
-        </Link>
-      </p>
 
       <section
         className="space-y-4 rounded-xl border border-border bg-card p-6 shadow-sm"
@@ -104,38 +92,21 @@ export default async function EditSponsorTierPage({
           <input type="hidden" name="eventId" value={eventId} />
           <input type="hidden" name="tierId" value={tier.id} />
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Nome da cota" name="name" required defaultValue={tier.name} />
-            <SelectField label="Categoria" name="key" options={TIER_OPTIONS} defaultValue={tier.key} />
-            <Field label="Ordem de exibição" name="rank" type="number" min={0} defaultValue={tier.rank} />
-            <Field
-              label="Limite de patrocinadores"
-              name="maxSponsors"
-              type="number"
-              min={0}
-              defaultValue={tier.maxSponsors}
-              hint="0 = ilimitado"
-            />
-            <Field
-              label="Valor comercial (R$)"
-              name="priceReais"
-              defaultValue={(tier.priceCents / 100).toFixed(2).replace('.', ',')}
-            />
-            <Field label="Moeda" name="currency" defaultValue={tier.currency} />
-            <Field label="Descrição" name="description" defaultValue={tier.description} />
-          </div>
-
-          <SponsorTierStyleFields
-            color={tier.color}
-            logoScale={tier.logoScale}
+          <SponsorTierFormFields
+            mode="edit"
             testPrefix={`tier-style-${tier.id}`}
-          />
-
-          <Field
-            label="Benefícios (um por linha)"
-            name="benefits"
-            defaultValue={tier.benefits.join('\n')}
-            hint="Logo no site, estande, palestra de 10 minutos…"
+            initial={{
+              key: tier.key,
+              name: tier.name,
+              rank: tier.rank,
+              maxSponsors: tier.maxSponsors,
+              priceCents: tier.priceCents,
+              currency: tier.currency,
+              description: tier.description,
+              color: tier.color,
+              logoScale: tier.logoScale,
+              benefits: tier.benefits,
+            }}
           />
         </AdminForm>
       </section>

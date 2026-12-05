@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
-import { RUN_ID, cleanupRun, createTenant, e2eDb, grantRole, linkUser,
+import { RUN_ID, cleanupRun, openDetails, createTenant, e2eDb, grantRole, linkUser,
   signOut,
 } from './helpers';
 
@@ -201,13 +201,12 @@ test.describe('experiência do patrocinador', () => {
     await signIn(page, organizerEmail);
     await page.goto(sponsorsUrl());
 
-    const painel = page.getByTestId('sponsor-experience');
-
     /**
      * O QR nasce na MESMA tela do cadastro do patrocínio: é decisão comercial
      * (o QR é parte do que a cota entrega), e não configuração escondida.
      */
-    await painel.getByText('Criar QR do estande').click();
+    await openDetails(page, `sponsor-stand-${sponsorId}`);
+    await openDetails(page, `sponsor-qr-create-${sponsorId}`);
 
     const qrForm = page.getByTestId(`qr-new-${sponsorId}`);
     await qrForm.getByLabel('Nome do QR').fill('Estande — entrada');
@@ -262,31 +261,28 @@ test.describe('experiência do patrocinador', () => {
     expect(svg.headers()['content-type']).toContain('image/svg+xml');
     expect(await svg.text()).toContain('<svg');
 
-    // ── Vínculo manual: o contato já tem conta na instituição ────────────────
-    /**
-     * Os DOIS caminhos vivem no mesmo `<details>`, e por isso o painel é aberto UMA
-     * vez: clicar de novo no `summary` o fecharia (foi o que quebrou este cenário na
-     * primeira execução — o campo seguinte ficava invisível).
-     */
-    await painel.getByText('Convidar ou vincular pessoa').click();
+    // ── Dar acesso: UM campo, e o sistema decide entre vincular e convidar ────
+    /** Com o QR criado, o próximo passo do patrocinador passa a ser o acesso. */
+    await page.reload();
+    await expect(page.getByTestId(`sponsor-stand-next-${sponsorId}`)).toContainText('dar acesso');
+    await openDetails(page, `sponsor-access-toggle-${sponsorId}`);
 
-    const linkForm = page.getByTestId(`sponsor-link-${sponsorId}`);
-    await expect(linkForm.getByLabel('E-mail de quem JÁ tem conta')).toBeVisible();
-
-    await linkForm.getByLabel('E-mail de quem JÁ tem conta').fill(contactEmail);
-    await linkForm.getByTestId('admin-submit').click();
+    const accessForm = page.getByTestId(`sponsor-access-${sponsorId}`);
+    /** Quem JÁ tem conta na instituição: o acesso vale na hora. */
+    await accessForm.getByLabel('E-mail de quem vai acessar').fill(contactEmail);
+    await accessForm.getByTestId('admin-submit').click();
 
     await expect(page.getByTestId(`sponsor-team-${sponsorId}`)).toContainText('ativo', {
       timeout: 30_000,
     });
 
-    /** E o convite por código continua existindo para quem NÃO tem conta ainda. */
-    const inviteForm = page.getByTestId(`sponsor-invite-${sponsorId}`);
-    await inviteForm.getByLabel('E-mail do contato').fill(`novo.contato.${RUN_ID}@exemplo.test`);
-    await inviteForm.getByTestId('admin-submit').click();
+    /** Quem NÃO tem conta: o mesmo campo gera o convite, e a resposta diz isso. */
+    await openDetails(page, `sponsor-access-toggle-${sponsorId}`);
+    await accessForm.getByLabel('E-mail de quem vai acessar').fill(`novo.contato.${RUN_ID}@exemplo.test`);
+    await accessForm.getByTestId('admin-submit').click();
 
-    await expect(page.getByTestId(`sponsor-invite-${sponsorId}-feedback`)).toContainText(
-      /convite gerado/i,
+    await expect(page.getByTestId(`sponsor-access-${sponsorId}-feedback`)).toContainText(
+      /ainda não tem conta.*convite gerado/i,
       { timeout: 30_000 },
     );
   });

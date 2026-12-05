@@ -31,7 +31,7 @@ import { randomUUID } from 'node:crypto';
 
 import { expect, test } from '@playwright/test';
 
-import { RUN_ID, cleanupRun, createTenant, e2eDb, grantRole, linkUser,
+import { RUN_ID, cleanupRun, openDetails, createTenant, e2eDb, grantRole, linkUser,
   signOut,
 } from './helpers';
 
@@ -200,11 +200,8 @@ async function openQrForm(
   await page.goto(sponsorsUrl());
   await expect(page.getByTestId('sponsor-experience')).toBeVisible({ timeout: 30_000 });
 
-  const details = page.getByTestId(`qr-new-${targetSponsor}`).locator('xpath=ancestor::details[1]');
-
-  if (!(await details.getAttribute('open'))) {
-    await details.locator('summary').click();
-  }
+  await openDetails(page, `sponsor-stand-${targetSponsor}`);
+  await openDetails(page, `sponsor-qr-create-${targetSponsor}`);
 
   await expect(page.getByTestId(`qr-new-${targetSponsor}`)).toBeVisible();
 }

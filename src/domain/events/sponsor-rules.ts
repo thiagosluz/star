@@ -775,3 +775,99 @@ export function computeSponsorKpiSummary(input: {
       visitCount <= 0 ? null : Math.min(100, Math.round((leadCount / visitCount) * 100)),
   };
 }
+
+// ───────────────────────────────────────────────────────────────────────────────
+//  Formulário da cota: valor em reais e sugestões da categoria
+// ───────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Lê o valor comercial como uma pessoa no Brasil o digita, e RECUSA o que não é
+ * valor — em vez de gravar outro número em silêncio.
+ *
+ * A leitura antiga tratava "15.000" como o número 15 (o ponto virava decimal) e
+ * "quinze mil" como 0: a cota era salva com um preço que ninguém digitou. Aqui o
+ * ponto só é decimal quando há UMA ou DUAS casas depois dele e nenhuma vírgula
+ * ("15000.5"); em grupos de três ("15.000", "1.250.000") é separador de milhar.
+ */
+export function parseReaisToCents(raw: string | null | undefined, label = 'Valor comercial'):
+  | { ok: true; cents: number }
+  | { ok: false; message: string } {
+  const text = (raw ?? '').replace(/R\$/gi, '').replace(/\s/g, '');
+  if (text === '') return { ok: true, cents: 0 };
+
+  let normalized: string;
+  if (text.includes(',')) {
+    if (!/^\d{1,3}(\.\d{3})*,\d{1,2}$|^\d+,\d{1,2}$/.test(text)) return invalidPrice(label);
+    normalized = text.replace(/\./g, '').replace(',', '.');
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(text)) {
+    normalized = text.replace(/\./g, '');
+  } else if (/^\d+(\.\d{1,2})?$/.test(text)) {
+    normalized = text;
+  } else {
+    return invalidPrice(label);
+  }
+
+  const cents = Math.round(Number(normalized) * 100);
+  if (!Number.isSafeInteger(cents) || cents > MAX_TIER_PRICE_CENTS) {
+    return { ok: false, message: `${label}: passa do limite de R$ 1.000.000,00.` };
+  }
+  return { ok: true, cents };
+}
+
+function invalidPrice(label: string): { ok: false; message: string } {
+  return { ok: false, message: `${label} inválido: escreva como 15.000,00 (ou deixe vazio).` };
+}
+
+/** O valor gravado, no formato em que a pessoa o digitaria de volta ("15.000,00"). */
+export function formatCentsForInput(cents: number): string {
+  if (!cents) return '';
+  return (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+/**
+ * O que a categoria sugere ao formulário: nome, ordem e cor (Ouro, Prata e Bronze têm
+ * cor própria no catálogo de sugestões; as demais não inventam uma).
+ * `SPONSOR_TIER_DEFAULT_RANK` existia sem leitor — a categoria não mudava nada na tela.
+ */
+export function sponsorTierCategoryDefaults(key: SponsorTierKey): { name: string; rank: number; color: string } {
+  const byLabel = SPONSOR_TIER_COLOR_SUGGESTIONS.find((suggestion) => suggestion.label === SPONSOR_TIER_LABELS[key]);
+  return {
+    name: key === 'CUSTOM' ? '' : SPONSOR_TIER_LABELS[key],
+    rank: SPONSOR_TIER_DEFAULT_RANK[key],
+    color: byLabel?.value ?? '',
+  };
+}
+
+/**
+ * As moedas que o formulário oferece. A moeda era texto livre de 3 letras: "REA"
+ * passava na validação e quebrava a formatação (`Intl` lança em código inexistente).
+ * Uma cota gravada noutra moeda continua aparecendo — `sponsorCurrencyOptions` a
+ * acrescenta à lista em vez de trocá-la em silêncio por BRL.
+ */
+export const SPONSOR_CURRENCIES = [
+  { value: 'BRL', label: 'Real (R$)' },
+  { value: 'USD', label: 'Dólar americano (US$)' },
+  { value: 'EUR', label: 'Euro (€)' },
+] as const;
+
+export function sponsorCurrencyOptions(current: string | null | undefined): { value: string; label: string }[] {
+  const options: { value: string; label: string }[] = SPONSOR_CURRENCIES.map((c) => ({ ...c }));
+  const code = (current ?? '').trim().toUpperCase();
+  if (code && !options.some((option) => option.value === code)) options.push({ value: code, label: code });
+  return options;
+}
+
+/** O valor da cota na moeda DELA ("R$ 15.000", "US$ 5.000"), ou "Sob consulta". */
+export function formatTierPrice(cents: number, currency: string): string {
+  if (!cents || cents <= 0) return 'Sob consulta';
+  try {
+    return (cents / 100).toLocaleString('pt-BR', {
+      style: 'currency',
+      currency: currency.trim().toUpperCase() || 'BRL',
+      maximumFractionDigits: cents % 100 === 0 ? 0 : 2,
+    });
+  } catch {
+    /** Código que o `Intl` não conhece: o número, com o código ao lado. */
+    return `${currency} ${(cents / 100).toLocaleString('pt-BR')}`;
+  }
+}
