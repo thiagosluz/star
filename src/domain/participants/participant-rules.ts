@@ -455,3 +455,182 @@ export function resolveRange(input: {
     timeZone,
   };
 }
+
+// ───────────────────────────────────────────────────────────────────────────────
+//  A ficha fala português
+// ───────────────────────────────────────────────────────────────────────────────
+//  A ficha mostrava os códigos do banco ("vínculo active", "confirmed", "issued").
+//  Os rótulos moram aqui, e o código desconhecido aparece como veio — melhor do que
+//  sumir com a informação.
+
+export const MEMBERSHIP_STATUS_LABELS: Readonly<Record<string, string>> = {
+  INVITED: 'convidado(a)',
+  ACTIVE: 'ativo',
+  SUSPENDED: 'suspenso',
+  REMOVED: 'removido',
+};
+
+export const PROFILE_REGISTRATION_STATUS_LABELS: Readonly<Record<string, string>> = {
+  PENDING: 'Vaga retida',
+  CONFIRMED: 'Confirmada',
+  WAITLISTED: 'Lista de espera',
+  CANCELED: 'Cancelada',
+  ATTENDED: 'Compareceu',
+  NO_SHOW: 'Não compareceu',
+};
+
+export const PROFILE_CERTIFICATE_STATUS_LABELS: Readonly<Record<string, string>> = {
+  QUEUED: 'na fila',
+  GENERATING: 'gerando',
+  ISSUED: 'emitido',
+  REVOKED: 'revogado',
+  FAILED: 'falhou',
+};
+
+export function labelOf(labels: Readonly<Record<string, string>>, code: string): string {
+  return labels[code] ?? code;
+}
+
+/**
+ * O motivo do XP sem o valor repetido: o lançamento grava "Certificado emitido ·
+ * 50 XP", e a ficha já mostra "+50 XP" na frente.
+ */
+export function xpReasonLabel(reason: string | null, source: string): string {
+  const text = (reason ?? '').replace(/\s*·\s*[+-]?\d+\s*XP\s*$/i, '').trim();
+  return text || source;
+}
+
+/**
+ * A frase de entrega de certificados: em quantos eventos COM PRESENÇA a pessoa
+ * recebeu certificado. A antiga dividia CERTIFICADOS por eventos — dois certificados
+ * de um evento davam "200%".
+ */
+export function certificateDeliveryLabel(input: {
+  certifiedAttendedEvents: number;
+  attendedEvents: number;
+}): string {
+  if (input.attendedEvents === 0) return 'sem evento com presença';
+  const done = Math.min(input.certifiedAttendedEvents, input.attendedEvents);
+  if (done === input.attendedEvents) {
+    return input.attendedEvents === 1 ? 'evento com presença coberto' : 'todos os eventos cobertos';
+  }
+  return `${done} de ${input.attendedEvents} eventos cobertos`;
+}
+
+export interface ProfileCardRow {
+  templateId: string;
+  name: string;
+  rarity: string;
+  quantity: number;
+  isFoil: boolean;
+  eventTitle: string | null;
+}
+
+export interface ProfileCardGroup {
+  templateId: string;
+  name: string;
+  rarity: string;
+  /** Exemplares somados (a carta comum e a holográfica são linhas diferentes no banco). */
+  total: number;
+  foil: number;
+  eventTitle: string | null;
+}
+
+/**
+ * As cartas agrupadas pelo MODELO: "Carde de Teste" aparecia duas vezes (a comum
+ * e a holográfica são linhas diferentes), cada uma com o nome do evento truncado.
+ * O evento só vale a pena quando as cartas vêm de mais de um — `showEvent` diz.
+ */
+export function groupProfileCards(rows: readonly ProfileCardRow[]): {
+  groups: ProfileCardGroup[];
+  showEvent: boolean;
+} {
+  const groups = new Map<string, ProfileCardGroup>();
+  for (const row of rows) {
+    const group = groups.get(row.templateId) ?? {
+      templateId: row.templateId,
+      name: row.name,
+      rarity: row.rarity,
+      total: 0,
+      foil: 0,
+      eventTitle: row.eventTitle,
+    };
+    group.total += row.quantity;
+    if (row.isFoil) group.foil += row.quantity;
+    group.eventTitle ??= row.eventTitle;
+    groups.set(row.templateId, group);
+  }
+  const events = new Set(rows.map((row) => row.eventTitle).filter((title) => title !== null));
+  return { groups: [...groups.values()], showEvent: events.size > 1 };
+}
+
+/** O resumo dos e-mails automáticos — a falha é o que importa, então ela vem primeiro. */
+export function emailSummaryLabel(statuses: readonly string[]): { text: string; hasFailure: boolean } {
+  const failed = statuses.filter((status) => status === 'FAILED').length;
+  const queued = statuses.filter((status) => status === 'QUEUED').length;
+  const count = statuses.length === 1 ? '1 e-mail' : `${statuses.length} e-mails`;
+  if (failed > 0) return { text: `${count} · ${failed === 1 ? '1 falhou' : `${failed} falharam`}`, hasFailure: true };
+  if (queued > 0) return { text: `${count} · ${queued === 1 ? '1 na fila' : `${queued} na fila`}`, hasFailure: false };
+  return { text: statuses.length === 1 ? '1 e-mail · enviado' : `${count} · todos enviados`, hasFailure: false };
+}
+
+export interface ProfileEventRow {
+  eventId: string;
+  title: string;
+  startsAt: Date;
+  activityTitle: string | null;
+  registrationStatus: string;
+  checkedInAt: Date | null;
+  visits: number;
+  minutes: number;
+}
+
+export interface ProfileEventGroup {
+  eventId: string;
+  title: string;
+  startsAt: Date;
+  /** A inscrição no EVENTO (nula quando a pessoa só tem inscrição em atividade). */
+  registrationStatus: string | null;
+  checkedInAt: Date | null;
+  visits: number;
+  /** Os minutos são da pessoa no evento (ADR-150) — aparecem uma vez, não por linha. */
+  minutes: number;
+  activities: { title: string; registrationStatus: string; checkedInAt: Date | null }[];
+}
+
+/**
+ * As inscrições agrupadas por evento: o congresso aparecia três vezes, com os mesmos
+ * 720 minutos em cada linha. A ordem dos eventos é a da primeira aparição.
+ */
+export function groupProfileEvents(rows: readonly ProfileEventRow[]): ProfileEventGroup[] {
+  const groups = new Map<string, ProfileEventGroup>();
+  for (const row of rows) {
+    let group = groups.get(row.eventId);
+    if (!group) {
+      group = {
+        eventId: row.eventId,
+        title: row.title,
+        startsAt: row.startsAt,
+        registrationStatus: null,
+        checkedInAt: null,
+        visits: 0,
+        minutes: row.minutes,
+        activities: [],
+      };
+      groups.set(row.eventId, group);
+    }
+    group.minutes = Math.max(group.minutes, row.minutes);
+    if (row.activityTitle === null) {
+      group.registrationStatus = row.registrationStatus;
+      group.checkedInAt = row.checkedInAt;
+      group.visits = row.visits;
+    } else {
+      group.activities.push({
+        title: row.activityTitle,
+        registrationStatus: row.registrationStatus,
+        checkedInAt: row.checkedInAt,
+      });
+    }
+  }
+  return [...groups.values()];
+}

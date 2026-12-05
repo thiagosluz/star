@@ -97,3 +97,123 @@ export function replyBodyProblem(body: string): ReplyBodyProblem {
 
   return null;
 }
+
+// ═══════════════════════════════════════════════════════════════════════════════
+//  A CONVERSA TEM FIM
+// ═══════════════════════════════════════════════════════════════════════════════
+//
+//  A conversa ficava aberta para sempre: um recado de seis meses atrás continuava
+//  pedindo resposta, e um aviso em massa para 300 pessoas aceitava 300 conversas sem
+//  ninguém ter escolhido isso. Agora ela termina de três jeitos:
+//
+//    • a equipe marca como RESOLVIDA (`closedAt`) — e pode reabrir;
+//    • ela se encerra sozinha depois de `CONVERSATION_IDLE_DAYS` sem mensagem nova.
+//      Isso é DERIVADO aqui, na leitura, e não gravado por uma rotina: não há job
+//      para esquecer de rodar, e uma mensagem nova da equipe a reanima sem passo extra;
+//    • o recado nasceu SEM resposta (`allowReplies = false`) — é um aviso.
+
+/** Dias sem mensagem nova até a conversa se encerrar sozinha. */
+export const CONVERSATION_IDLE_DAYS = 14;
+
+const DAY_MS = 86_400_000;
+
+export type ConversationState = 'OPEN' | 'RESOLVED' | 'IDLE' | 'NO_REPLIES';
+
+export interface ConversationStateInput {
+  closedAt: Date | null;
+  allowReplies: boolean;
+  /** A mensagem mais recente da conversa (recado ou resposta, de qualquer lado). */
+  lastMessageAt: Date;
+  now: Date;
+}
+
+export function conversationState(input: ConversationStateInput): ConversationState {
+  if (!input.allowReplies) return 'NO_REPLIES';
+  if (input.closedAt) return 'RESOLVED';
+  if (input.now.getTime() - input.lastMessageAt.getTime() > CONVERSATION_IDLE_DAYS * DAY_MS) return 'IDLE';
+  return 'OPEN';
+}
+
+/** Quando a conversa aberta se encerra sozinha, se ninguém escrever. */
+export function conversationIdleAt(lastMessageAt: Date): Date {
+  return new Date(lastMessageAt.getTime() + CONVERSATION_IDLE_DAYS * DAY_MS);
+}
+
+/** A PESSOA pode responder? Só com a conversa aberta. */
+export function participantCanReply(state: ConversationState): boolean {
+  return state === 'OPEN';
+}
+
+/**
+ * A EQUIPE pode responder? Sim, menos quando ELA marcou como resolvida (aí o gesto
+ * é reabrir — responder sem reabrir deixaria a pessoa ver uma pergunta numa conversa
+ * que diz "resolvida"). Responder numa conversa parada a reanima; num aviso sem
+ * resposta, transforma-o em conversa só do lado da equipe — continua permitido.
+ */
+export function teamCanReply(state: ConversationState): boolean {
+  return state !== 'RESOLVED';
+}
+
+/**
+ * A conversa espera a ORGANIZAÇÃO: a última palavra é da pessoa e a conversa não
+ * foi resolvida. É o filtro "aguardando resposta" da equipe.
+ */
+export function awaitsTeam(input: {
+  state: ConversationState;
+  lastDirection: ThreadDirection;
+}): boolean {
+  return input.lastDirection === 'INBOUND' && input.state !== 'RESOLVED';
+}
+
+/** A frase do estado — a mesma para as duas telas (caixa da pessoa e ficha). */
+export function conversationStateLabel(input: {
+  state: ConversationState;
+  closedAtLabel?: string | null;
+  idleAtLabel?: string | null;
+  audience: 'PARTICIPANT' | 'TEAM';
+}): string {
+  switch (input.state) {
+    case 'NO_REPLIES':
+      return input.audience === 'PARTICIPANT' ? 'Este recado é um aviso e não recebe respostas.' : 'Aviso sem resposta';
+    case 'RESOLVED':
+      return input.closedAtLabel
+        ? `Conversa encerrada pela organização em ${input.closedAtLabel.replace(/\.$/, '')}.`
+        : 'Conversa encerrada pela organização.';
+    case 'IDLE':
+      return `Conversa encerrada depois de ${CONVERSATION_IDLE_DAYS} dias sem mensagens.`;
+    case 'OPEN':
+      return input.idleAtLabel
+        ? `Aberta · encerra sozinha em ${input.idleAtLabel} se ninguém escrever`
+        : 'Aberta';
+  }
+}
+
+/**
+ * O complemento do selo de estado na ficha — o selo já diz "Resolvida"; aqui vai
+ * só o que ele não diz (quando, por quem, até quando). Uma frase repetindo o selo
+ * no rodapé da conversa era o mesmo fato duas vezes.
+ */
+export function conversationStateDetail(input: {
+  state: ConversationState;
+  closedAtLabel?: string | null;
+  closedByName?: string | null;
+  idleAtLabel?: string | null;
+}): string {
+  switch (input.state) {
+    case 'RESOLVED':
+      return [input.closedAtLabel ? `em ${input.closedAtLabel}` : null, input.closedByName ? `por ${input.closedByName}` : null]
+        .filter(Boolean)
+        .join(' ');
+    case 'IDLE':
+      return `após ${CONVERSATION_IDLE_DAYS} dias sem mensagens`;
+    case 'NO_REPLIES':
+      return 'não aceita resposta da pessoa';
+    case 'OPEN':
+      return input.idleAtLabel ? `encerra sozinha em ${input.idleAtLabel} se ninguém escrever` : '';
+  }
+}
+
+/** O padrão do "Permitir respostas": recado individual sim, envio em massa não. */
+export function defaultAllowReplies(recipients: number): boolean {
+  return recipients <= 1;
+}

@@ -159,6 +159,9 @@ const RECADO: InboxEntry = {
   eventTitle: 'Simpósio',
   sentByName: 'Organização',
   replies: [],
+  unread: true,
+  canReply: true,
+  stateLabel: 'Aberta',
 };
 
 function renderizarCaixa(acoes: {

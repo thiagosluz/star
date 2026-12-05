@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import { guardAction } from '@/lib/auth/guard-action';
 import { markNotificationsSeen, readNotificationFeed } from '@/lib/communication/notification-feed-service';
+import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import type { NotificationFeedPayload } from '@/domain/communication/notification-bell-rules';
@@ -37,7 +38,11 @@ export async function loadNotificationFeedAction(tenantSlug: string): Promise<No
   });
   if (!auth.ok) return auth.state;
 
-  const feed = await readNotificationFeed({ tenantId: auth.tenantId, userId: auth.userId });
+  const feed = await readNotificationFeed({
+    tenantId: auth.tenantId,
+    userId: auth.userId,
+    includeTeamReplies: can(auth.principal, PERMISSIONS.PARTICIPANT_MESSAGE, { scope: 'TENANT' }),
+  });
   if (!feed.ok) return feed;
 
   return {

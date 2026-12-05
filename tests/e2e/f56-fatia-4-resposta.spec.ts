@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 
-import { RUN_ID, createTenant, e2eDb, grantRole, linkUser,
+import { RUN_ID, createTenant, e2eDb, grantRole, linkUser, openDetails,
   signOut,
 } from './helpers';
 import { withTenant } from '../../src/lib/db/tenant-client';
@@ -114,7 +114,8 @@ test('a pessoa responde o recado e vê a resposta na conversa', async ({ page })
   await expect(recado).toBeVisible({ timeout: 30_000 });
   await expect(recado).toContainText('Você retirou o crachá?');
 
-  /** O campo de resposta está DENTRO do recado — responder é responder àquilo. */
+  /** O campo de resposta está DENTRO do recado, recolhido atrás de "Responder". */
+  await openDetails(page, `inbox-reply-toggle-${messageId}`);
   await page.getByTestId(`inbox-reply-body-${messageId}`).fill('Retirei sim, na terça de manhã.');
   await page.getByTestId(`inbox-reply-submit-${messageId}`).click();
 
@@ -138,12 +139,32 @@ test('a pessoa responde o recado e vê a resposta na conversa', async ({ page })
   expect(row.sentById).toBe(pessoa.id);
 });
 
-test('a instituição vê "respondeu" na ficha da pessoa', async ({ page }) => {
+test('a instituição LÊ a resposta na ficha, responde e encerra a conversa', async ({ page }) => {
   await signInAs(page, equipe.email);
   await page.goto(`/t/${tenantSlug}/participantes/${pessoa.id}`);
 
-  const indicador = page.getByTestId(`profile-message-reply-${messageId}`);
-  await expect(indicador).toBeVisible({ timeout: 30_000 });
-  await expect(indicador).toContainText(/respondeu/i);
-  await expect(indicador).toHaveAttribute('data-replied', '1');
+  /** A conversa aparece inteira, aguardando a equipe, com a resposta da pessoa. */
+  const conversa = page.getByTestId(`conversation-${messageId}`);
+  await expect(conversa).toBeVisible({ timeout: 30_000 });
+  await expect(conversa).toHaveAttribute('data-awaits-team', '1');
+  await expect(conversa.locator('[data-from="person"]')).toContainText('Retirei sim, na terça de manhã.');
+
+  /** A equipe responde ali mesmo (o campo já vem aberto quando a conversa aguarda). */
+  await page.getByTestId(`conversation-reply-body-${messageId}`).fill('Perfeito, obrigado!');
+  await page.getByTestId(`conversation-reply-submit-${messageId}`).click();
+  await expect(page.getByTestId(`conversation-feedback-${messageId}`)).toContainText(/enviada/i, { timeout: 30_000 });
+  await expect(conversa.locator('[data-from="team"]').last()).toContainText('Perfeito, obrigado!', { timeout: 30_000 });
+
+  /** E marca como resolvida: a pessoa passa a ver a conversa encerrada. */
+  await page.getByTestId(`conversation-resolve-${messageId}`).click();
+  await expect(conversa).toHaveAttribute('data-state', 'RESOLVED', { timeout: 30_000 });
+
+  await signOut(page);
+  await signInAs(page, pessoa.email);
+  await page.goto(`/t/${tenantSlug}/minhas-mensagens`);
+  await expect(page.getByTestId(`inbox-closed-${messageId}`)).toContainText(/encerrada pela organização/i, {
+    timeout: 30_000,
+  });
+  await expect(page.getByTestId(`inbox-reply-toggle-${messageId}`)).toHaveCount(0);
+  await expect(page.getByTestId(`inbox-thread-${messageId}`)).toContainText('Perfeito, obrigado!');
 });

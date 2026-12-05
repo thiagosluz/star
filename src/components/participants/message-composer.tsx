@@ -4,6 +4,8 @@ import { useActionState, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { Send } from 'lucide-react';
 
+import { CONVERSATION_IDLE_DAYS, defaultAllowReplies } from '@/domain/communication/message-thread-rules';
+
 import type { ParticipantActionState } from '@/app/actions/participant-actions';
 import {
   MESSAGE_BODY_MAX,
@@ -103,6 +105,32 @@ export function MessageComposer({
           />
         </label>
       </div>
+
+      {/**
+        * Responder é escolha de quem envia: o recado individual nasce aceitando
+        * resposta, o envio em massa não — um aviso para 300 pessoas não deveria abrir
+        * 300 conversas. O oculto `off` garante que "desmarcado" chegue ao servidor
+        * (caixa desmarcada não vai no POST).
+        */}
+      <input type="hidden" name="allowReplies" value="off" />
+      <label className="flex items-start gap-2 text-xs">
+        <input
+          key={userIds.length > 1 ? 'massa' : 'individual'}
+          type="checkbox"
+          name="allowReplies"
+          value="on"
+          defaultChecked={defaultAllowReplies(userIds.length)}
+          data-testid="message-allow-replies"
+          className="mt-0.5"
+        />
+        <span>
+          <span className="font-medium">Permitir respostas</span>
+          <span className="block text-muted-foreground">
+            A pessoa responde pela caixa de mensagens; a conversa se encerra sozinha depois de{' '}
+            {CONVERSATION_IDLE_DAYS} dias sem mensagens, ou quando você marcar como resolvida.
+          </span>
+        </span>
+      </label>
 
       <div className="flex flex-wrap items-center gap-3">
         <SubmitButton label={label} />

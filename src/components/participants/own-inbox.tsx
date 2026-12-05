@@ -2,9 +2,10 @@
 
 import { useActionState, useOptimistic } from 'react';
 import { useFormStatus } from 'react-dom';
-import { Check, MailOpen, Send } from 'lucide-react';
+import { Check, MailOpen, Reply, Send } from 'lucide-react';
 
 import type { ParticipantActionState } from '@/app/actions/participant-actions';
+import { Badge } from '@/components/ui';
 
 export interface InboxEntry {
   id: string;
@@ -14,8 +15,17 @@ export interface InboxEntry {
   readAtLabel: string | null;
   eventTitle: string | null;
   sentByName: string | null;
-  /** As respostas da pessoa (E45) — a conversa aparece dentro do recado. */
-  replies: { id: string; body: string; sentAtLabel: string; authorName: string }[];
+  /**
+   * A conversa depois do recado: as respostas da pessoa (E45) e as da organização,
+   * em ordem. `fromMe` decide o lado da bolha; `isNew` marca a resposta da
+   * organização que a pessoa ainda não tinha visto.
+   */
+  replies: { id: string; body: string; sentAtLabel: string; authorName: string; fromMe: boolean; isNew: boolean }[];
+  /** Recado OU resposta da organização ainda não lidos. */
+  unread: boolean;
+  /** Só a conversa ABERTA aceita resposta; as outras dizem por quê. */
+  canReply: boolean;
+  stateLabel: string;
 }
 
 /**
@@ -91,7 +101,7 @@ function InboxEntryItem({
   action: (prev: ParticipantActionState | null, formData: FormData) => Promise<ParticipantActionState>;
   replyAction: (prev: ParticipantActionState | null, formData: FormData) => Promise<ParticipantActionState>;
 }) {
-  const [read, markReadOptimistically] = useOptimistic(entry.readAtLabel !== null, () => true);
+  const [read, markReadOptimistically] = useOptimistic(!entry.unread, () => true);
   const [replies, addReplyOptimistically] = useOptimistic<InboxReply[], InboxReply>(
     entry.replies,
     (current, reply) => [...current, reply],
@@ -106,21 +116,25 @@ function InboxEntryItem({
 
   return (
     <li
+      id={`recado-${entry.id}`}
       data-testid={`inbox-message-${entry.id}`}
       data-read={read ? '1' : undefined}
-      className={`space-y-2 rounded-xl border p-4 ${!read ? 'border-primary/40 bg-card' : 'border-border bg-card/60'}`}
+      className={`scroll-mt-24 space-y-3 rounded-xl border p-4 ${!read ? 'border-primary/40 bg-card' : 'border-border bg-card/60'}`}
     >
       <header className="flex flex-wrap items-start justify-between gap-2">
-        <div>
+        <div className="min-w-0 space-y-1">
           <h2 className="flex items-center gap-2 text-sm font-semibold">
-            {!read ? <span className="size-2 rounded-full bg-primary" aria-label="Não lida" /> : null}
+            {!read ? <span className="size-2 shrink-0 rounded-full bg-primary" aria-label="Não lida" /> : null}
             {entry.subject}
           </h2>
-          <p className="text-xs text-muted-foreground">
-            {entry.sentAtLabel}
-            {entry.sentByName ? ` · ${entry.sentByName}` : ''}
-            {entry.eventTitle ? ` · ${entry.eventTitle}` : ''}
-          </p>
+          {entry.eventTitle ? (
+            <span
+              className="inline-block max-w-full truncate rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground"
+              data-testid={`inbox-event-${entry.id}`}
+            >
+              {entry.eventTitle}
+            </span>
+          ) : null}
         </div>
 
         <div className="space-y-1 text-right">
@@ -144,41 +158,100 @@ function InboxEntryItem({
         </div>
       </header>
 
-      <p className="whitespace-pre-line text-sm" data-testid={`inbox-body-${entry.id}`}>
-        {entry.body}
-      </p>
-
       {/**
         * ─────────────────────────────────────────────────────────────────────
-        *  A CONVERSA, E NÃO SÓ O RECADO (FASE 56 · dívida E45)
+        *  A CONVERSA EM BOLHAS — quem disse o quê, sem ler o rótulo
         * ─────────────────────────────────────────────────────────────────────
-        *  As respostas ficam DENTRO do recado, em ordem: é a mesma conversa, e a
-        *  pessoa precisa reler o que escreveu para não repetir a pergunta.
+        *  O recado e as respostas eram parágrafos iguais, diferenciados por um nome
+        *  pequeno em cinza. Agora o lado da bolha diz quem fala: a organização à
+        *  esquerda, "Você" à direita — o padrão de qualquer aplicativo de mensagens.
         */}
-      {replies.length > 0 ? (
-        <ul className="space-y-2 border-l-2 border-primary/30 pl-3" data-testid={`inbox-thread-${entry.id}`}>
-          {replies.map((reply) => (
-            <li
-              key={reply.id}
-              className={`text-sm ${reply.pending ? 'opacity-70' : ''}`}
-              data-testid={reply.pending ? `inbox-reply-pending-${entry.id}` : `inbox-reply-${reply.id}`}
-              aria-busy={reply.pending || undefined}
-            >
-              <p className="text-xs text-muted-foreground">
-                {reply.authorName} · {reply.sentAtLabel}
-              </p>
-              <p className="whitespace-pre-line">{reply.body}</p>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      <ol className="space-y-2" data-testid={`inbox-thread-${entry.id}`}>
+        <Bubble
+          fromMe={false}
+          author={entry.sentByName ?? 'Organização'}
+          when={entry.sentAtLabel}
+          bodyTestId={`inbox-body-${entry.id}`}
+        >
+          {entry.body}
+        </Bubble>
+        {replies.map((reply) => (
+          <Bubble
+            key={reply.id}
+            fromMe={reply.fromMe}
+            author={reply.fromMe ? 'Você' : reply.authorName}
+            when={reply.sentAtLabel}
+            isNew={reply.isNew}
+            pending={reply.pending}
+            itemTestId={reply.pending ? `inbox-reply-pending-${entry.id}` : `inbox-reply-${reply.id}`}
+          >
+            {reply.body}
+          </Bubble>
+        ))}
+      </ol>
 
-      <ReplyForm
-        tenantSlug={tenantSlug}
-        messageId={entry.id}
-        replyAction={replyAction}
-        onOptimisticReply={addReplyOptimistically}
-      />
+      {entry.canReply ? (
+        <details className="group" data-testid={`inbox-reply-toggle-${entry.id}`}>
+          <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium transition hover:bg-muted group-open:hidden">
+            <Reply className="size-3.5" aria-hidden />
+            Responder
+          </summary>
+          <ReplyForm
+            tenantSlug={tenantSlug}
+            messageId={entry.id}
+            replyAction={replyAction}
+            onOptimisticReply={addReplyOptimistically}
+          />
+        </details>
+      ) : (
+        <p className="rounded-md bg-muted/50 px-3 py-2 text-xs text-muted-foreground" data-testid={`inbox-closed-${entry.id}`}>
+          {entry.stateLabel}
+        </p>
+      )}
+    </li>
+  );
+}
+
+function Bubble({
+  fromMe,
+  author,
+  when,
+  isNew = false,
+  pending = false,
+  itemTestId,
+  bodyTestId,
+  children,
+}: {
+  fromMe: boolean;
+  author: string;
+  when: string;
+  isNew?: boolean;
+  pending?: boolean;
+  itemTestId?: string;
+  bodyTestId?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <li className={`flex ${fromMe ? 'justify-end' : 'justify-start'}`} data-from={fromMe ? 'me' : 'org'} data-testid={itemTestId}>
+      <div
+        className={`max-w-[85%] space-y-1 rounded-lg px-3 py-2 text-sm ${
+          fromMe ? 'bg-primary/10' : 'border border-border bg-muted/40'
+        } ${pending ? 'opacity-70' : ''}`}
+        aria-busy={pending || undefined}
+      >
+        <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+          <span className="font-medium text-foreground">{author}</span>{' '}
+          <span>· {when}</span>
+          {isNew ? (
+            <Badge tone="info" size="sm">
+              nova
+            </Badge>
+          ) : null}
+        </p>
+        <p className="whitespace-pre-line" data-testid={bodyTestId}>
+          {children}
+        </p>
+      </div>
     </li>
   );
 }
@@ -238,6 +311,8 @@ function ReplyForm({
         body,
         sentAtLabel: 'enviando…',
         authorName: 'Você',
+        fromMe: true,
+        isNew: false,
         pending: true,
       });
     }
@@ -253,13 +328,13 @@ function ReplyForm({
       <input type="hidden" name="messageId" value={messageId} />
 
       <label htmlFor={`reply-${messageId}`} className="text-xs font-medium">
-        Responder
+        Sua resposta
       </label>
       <textarea
         key={state?.attempt ?? 0}
         id={`reply-${messageId}`}
         name="body"
-        rows={2}
+        rows={3}
         maxLength={2000}
         required
         defaultValue={state?.draft ?? ''}

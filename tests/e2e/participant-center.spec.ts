@@ -240,6 +240,9 @@ test.describe('central do participante', () => {
     // ── 3. O recado sai da ficha ──────────────────────────────────────────────
     const subject = `Credenciamento do congresso ${RUN_ID}`;
 
+    /** Uma porta só para o recado: o botão do topo abre o formulário (`?novo=1`). */
+    await page.getByTestId('profile-new-message').click();
+    await expect(page.getByTestId('profile-messaging')).toBeVisible({ timeout: 20_000 });
     await page.getByTestId('message-subject').fill(subject);
     await page.getByTestId('message-body').fill('Traga o QR Code do crachá.\n\nEquipe da organização.');
     await page.getByTestId('message-send').click();

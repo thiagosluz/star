@@ -410,12 +410,22 @@ model ParticipantMessage {
   /// NULO no recado original; aponta para o recado raiz nas respostas.
   parentId  String?          @db.Uuid
 
+  /// ─── A CONVERSA TEM FIM ─────────────────────────────────────────────────────
+  /// Lidos só no RECADO RAIZ. `closedAt` é o "resolvida" da equipe (reabrir volta a
+  /// NULO); a conversa também se encerra sozinha por inatividade, mas isso é
+  /// DERIVADO na leitura (`conversationState`), não gravado — não há rotina para
+  /// esquecer de rodar. `allowReplies = false` é o aviso que não pede resposta.
+  closedAt     DateTime? @db.Timestamptz(6)
+  closedById   String?   @db.Uuid
+  allowReplies Boolean   @default(true)
+
   createdAt DateTime @default(now()) @db.Timestamptz(6)
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   user   User   @relation("ParticipantMessageRecipient", fields: [userId], references: [id], onDelete: Cascade)
   event  Event? @relation(fields: [eventId], references: [id], onDelete: SetNull)
   sentBy User?  @relation("ParticipantMessageSentBy", fields: [sentById], references: [id], onDelete: SetNull)
+  closedBy User? @relation("ParticipantMessageClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
 
   parent  ParticipantMessage?  @relation("ParticipantMessageThread", fields: [parentId], references: [id], onDelete: Cascade)
   replies ParticipantMessage[] @relation("ParticipantMessageThread")
@@ -427,6 +437,8 @@ model ParticipantMessage {
   @@index([tenantId, batchId])
   /// As respostas de uma conversa (a ficha e a caixa de saída leem por aqui).
   @@index([tenantId, parentId])
+  /// As respostas que a EQUIPE ainda não leu (sino e aba Conversas).
+  @@index([tenantId, direction, readAt])
   @@map("participant_messages")
 }
 
@@ -1404,6 +1416,7 @@ model User {
   participantMessages     ParticipantMessage[] @relation("ParticipantMessageRecipient")
   /// Recados que esta pessoa enviou como organização — FASE 32.
   participantMessagesSent ParticipantMessage[] @relation("ParticipantMessageSentBy")
+  participantMessagesClosed ParticipantMessage[] @relation("ParticipantMessageClosedBy")
   /// Denúncias que esta pessoa RECEBEU sobre o próprio perfil público — FASE 56 (E62).
   profileReportsAgainst   ProfileReport[]      @relation("ProfileReportReported")
   /// Denúncias que esta pessoa FEZ sobre o perfil de outra — FASE 56 (E62).

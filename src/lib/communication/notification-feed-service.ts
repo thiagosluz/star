@@ -7,6 +7,11 @@
  *  novos dentro da janela de 60 dias, e o domínio junta, ordena e conta
  *  (`notification-bell-rules.ts` explica por que 10 bastam para a contagem).
  *
+ *  A RESPOSTA na conversa entra pelos dois lados: a da organização chega à pessoa
+ *  como "a organização respondeu", e a da pessoa chega à EQUIPE (quem tem
+ *  `participant:message`) enquanto ninguém da equipe a leu — lida, ela sai do sino e
+ *  fica na aba Conversas.
+ *
  *  O que fica de fora, de propósito:
  *    • a RESPOSTA da própria pessoa num recado (`direction = INBOUND`): ela não é
  *      notícia para quem a escreveu;
@@ -30,6 +35,7 @@ import {
   isNewNotification,
   mergeNotificationFeed,
   missionReadyTitle,
+  replyNotificationTitle,
   notificationWindowStart,
   type NotificationItem,
 } from '@/domain/communication/notification-bell-rules';
@@ -45,6 +51,8 @@ function errorMessage(error: unknown): string {
 export async function readNotificationFeed(input: {
   tenantId: string;
   userId: string;
+  /** Quem pode responder aos participantes também é avisado das respostas deles. */
+  includeTeamReplies?: boolean;
   now?: Date;
 }): Promise<NotificationFeedResult> {
   const now = input.now ?? new Date();
@@ -54,16 +62,23 @@ export async function readNotificationFeed(input: {
 
   try {
     return await readTenant(tenantId, async (tx) => {
-      const [profile, messages, cards, certificates, decisions, missions] = await Promise.all([
+      const [profile, messages, cards, certificates, decisions, missions, teamReplies] = await Promise.all([
         tx.userTenantProfile.findFirst({
           where: { tenantId, userId },
           select: { notificationsSeenAt: true },
         }),
         tx.participantMessage.findMany({
-          where: { tenantId, userId, parentId: null, direction: 'OUTBOUND', sentAt: { gte: since } },
+          where: { tenantId, userId, direction: 'OUTBOUND', sentAt: { gte: since } },
           orderBy: [{ sentAt: 'desc' }, { id: 'desc' }],
           take,
-          select: { id: true, subject: true, dedupeKey: true, sentAt: true, event: { select: { title: true } } },
+          select: {
+            id: true,
+            subject: true,
+            dedupeKey: true,
+            sentAt: true,
+            parentId: true,
+            event: { select: { title: true } },
+          },
         }),
         tx.userCard.findMany({
           where: { tenantId, userId, grantedAt: { gte: since }, cardTemplate: { deletedAt: null } },
@@ -101,15 +116,49 @@ export async function readNotificationFeed(input: {
         listClaimableMissions(tx, { tenantId, userId, now }).then((rows) =>
           rows.filter((row) => (row.completedAt ?? now).getTime() >= since.getTime()).slice(0, take),
         ),
+        input.includeTeamReplies
+          ? tx.participantMessage.findMany({
+              where: { tenantId, direction: 'INBOUND', readAt: null, sentAt: { gte: since } },
+              orderBy: [{ sentAt: 'desc' }, { id: 'desc' }],
+              take,
+              select: {
+                id: true,
+                userId: true,
+                parentId: true,
+                sentAt: true,
+                parent: { select: { subject: true } },
+                user: { select: { name: true } },
+              },
+            })
+          : Promise.resolve([]),
       ]);
 
       const sources: NotificationItem[][] = [
-        messages.map((row) => ({
-          id: `recado:${row.id}`,
-          kind: classifyMessageKind(row.dedupeKey),
-          title: row.subject,
-          detail: row.event?.title ?? null,
-          path: '/minhas-mensagens',
+        messages.map((row) =>
+          row.parentId
+            ? {
+                id: `recado:${row.id}`,
+                kind: 'REPLY' as const,
+                title: replyNotificationTitle({ audience: 'PARTICIPANT' }),
+                detail: row.subject,
+                path: `/minhas-mensagens#recado-${row.parentId}`,
+                at: row.sentAt,
+              }
+            : {
+                id: `recado:${row.id}`,
+                kind: classifyMessageKind(row.dedupeKey),
+                title: row.subject,
+                detail: row.event?.title ?? null,
+                path: '/minhas-mensagens',
+                at: row.sentAt,
+              },
+        ),
+        teamReplies.map((row) => ({
+          id: `resposta:${row.id}`,
+          kind: 'REPLY' as const,
+          title: replyNotificationTitle({ audience: 'TEAM', personName: row.user.name }),
+          detail: row.parent?.subject ?? null,
+          path: `/participantes/${row.userId}#conversa-${row.parentId ?? row.id}`,
           at: row.sentAt,
         })),
         cards.map((row) => ({
