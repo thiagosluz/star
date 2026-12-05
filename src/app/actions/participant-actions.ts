@@ -33,8 +33,10 @@ import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import {
   markMessageRead,
+  replyAsTeam,
   replyToParticipantMessage,
   sendParticipantMessage,
+  setConversationResolved,
 } from '@/lib/participants/message-service';
 import { concordarPt } from '@/domain/shared/text-rules';
 
@@ -46,6 +48,8 @@ const messageSchema = z.object({
   subject: z.string().trim().min(3).max(140),
   body: z.string().trim().min(3).max(2000),
   eventId: z.string().uuid().optional(),
+  /** Ausente = o padrão do serviço (individual aceita resposta, em massa não). */
+  allowReplies: z.enum(['on', 'off']).optional(),
 });
 
 export async function sendParticipantMessageAction(
@@ -58,6 +62,16 @@ export async function sendParticipantMessageAction(
     subject: formData.get('subject'),
     body: formData.get('body'),
     eventId: (formData.get('eventId') as string) || undefined,
+    /**
+     * O formulário manda `allowReplies=off` num campo oculto e `on` na caixa marcada:
+     * caixa desmarcada não vai no POST, e sem o oculto o servidor não saberia se a
+     * pessoa desmarcou ou se o formulário nem tinha a opção.
+     */
+    allowReplies: formData.getAll('allowReplies').includes('on')
+      ? 'on'
+      : formData.getAll('allowReplies').includes('off')
+        ? 'off'
+        : undefined,
   });
 
   if (!parsed.success) {
@@ -92,6 +106,7 @@ export async function sendParticipantMessageAction(
     subject: parsed.data.subject,
     body: parsed.data.body,
     eventId: parsed.data.eventId ?? null,
+    allowReplies: parsed.data.allowReplies === undefined ? undefined : parsed.data.allowReplies === 'on',
     ipAddress,
     userAgent,
   });
@@ -239,6 +254,105 @@ export async function replyToParticipantMessageAction(
 
   return {
     ok: true,
-    message: 'Resposta enviada. A instituição recebe na ficha desta conversa.',
+    message: 'Resposta enviada. A organização é avisada e responde aqui mesmo.',
+  };
+}
+
+// ───────────────────────────────────────────────────────────────────────────────
+//  O LADO DA EQUIPE NA CONVERSA
+// ───────────────────────────────────────────────────────────────────────────────
+const teamReplySchema = z.object({
+  tenantSlug: z.string().trim().min(1).max(63),
+  messageId: z.string().uuid(),
+  participantId: z.string().uuid(),
+  body: z.string().trim().min(1).max(2000),
+});
+
+function revalidateConversation(tenantSlug: string, participantId: string) {
+  revalidatePath(tenantPath(tenantSlug, `/participantes/${participantId}`));
+  revalidatePath(tenantPath(tenantSlug, '/administracao/comunicacao'));
+  revalidatePath(tenantPath(tenantSlug, '/minhas-mensagens'));
+}
+
+/** A equipe responde dentro da conversa (`participant:message`, como o recado). */
+export async function replyAsTeamAction(
+  _prev: ParticipantActionState | null,
+  formData: FormData,
+): Promise<ParticipantActionState> {
+  const parsed = teamReplySchema.safeParse({
+    tenantSlug: formData.get('tenantSlug'),
+    messageId: formData.get('messageId'),
+    participantId: formData.get('participantId'),
+    body: formData.get('body'),
+  });
+  if (!parsed.success) {
+    return { ok: false, code: 'INVALID_INPUT', message: 'Escreva a resposta (até 2000 caracteres).' };
+  }
+
+  const auth = await guardAction({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.PARTICIPANT_MESSAGE });
+  if (!auth.ok) return auth.state;
+
+  const result = await replyAsTeam({
+    tenantId: auth.tenantId,
+    tenantSlug: parsed.data.tenantSlug,
+    actorId: auth.userId,
+    messageId: parsed.data.messageId,
+    body: parsed.data.body,
+    ipAddress: (await readRequestMeta()).ipAddress,
+  });
+  revalidateConversation(parsed.data.tenantSlug, parsed.data.participantId);
+
+  if (!result.ok) return { ok: false, code: result.code, message: result.message };
+
+  return {
+    ok: true,
+    message: result.queued
+      ? 'Resposta enviada: está na caixa da pessoa e o e-mail entrou na fila.'
+      : 'Resposta enviada para a caixa da pessoa. O e-mail não saiu — ela vê ao abrir a plataforma.',
+  };
+}
+
+const resolveSchema = z.object({
+  tenantSlug: z.string().trim().min(1).max(63),
+  messageId: z.string().uuid(),
+  participantId: z.string().uuid(),
+  resolved: z.enum(['on', 'off']),
+});
+
+/** Marcar a conversa como resolvida — ou reabrir. */
+export async function setConversationResolvedAction(
+  _prev: ParticipantActionState | null,
+  formData: FormData,
+): Promise<ParticipantActionState> {
+  const parsed = resolveSchema.safeParse({
+    tenantSlug: formData.get('tenantSlug'),
+    messageId: formData.get('messageId'),
+    participantId: formData.get('participantId'),
+    resolved: formData.get('resolved'),
+  });
+  if (!parsed.success) return { ok: false, code: 'INVALID_INPUT', message: 'Conversa inválida.' };
+
+  const auth = await guardAction({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.PARTICIPANT_MESSAGE });
+  if (!auth.ok) return auth.state;
+
+  const resolved = parsed.data.resolved === 'on';
+  const result = await setConversationResolved({
+    tenantId: auth.tenantId,
+    actorId: auth.userId,
+    messageId: parsed.data.messageId,
+    resolved,
+    ipAddress: (await readRequestMeta()).ipAddress,
+  });
+  revalidateConversation(parsed.data.tenantSlug, parsed.data.participantId);
+
+  if (!result.ok) return { ok: false, code: result.code, message: result.message };
+
+  return {
+    ok: true,
+    message: !result.changed
+      ? 'A conversa já estava assim.'
+      : resolved
+        ? 'Conversa marcada como resolvida. A pessoa não pode mais responder.'
+        : 'Conversa reaberta.',
   };
 }

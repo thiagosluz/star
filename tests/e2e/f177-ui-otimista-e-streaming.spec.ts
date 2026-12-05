@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
-import { RUN_ID, cleanupRun, createEvent, createTenant, e2eDb, grantRole, linkUser, signOut } from './helpers';
+import { RUN_ID, cleanupRun, createEvent, createTenant, e2eDb, grantRole, linkUser, openDetails, signOut } from './helpers';
 
 const PASSWORD = 'senha-forte-e2e-2026';
 
@@ -114,6 +114,7 @@ test('FASE 177: quadro e recados reagem antes da resposta do servidor', async ({
   });
 
   await page.goto(`/t/${tenant.slug}/minhas-mensagens`);
+  await openDetails(page, `inbox-reply-toggle-${recado.id}`);
   await page.getByTestId(`inbox-reply-body-${recado.id}`).fill('Retirei na terça.');
   await page.getByTestId(`inbox-reply-submit-${recado.id}`).click();
 

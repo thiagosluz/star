@@ -60,7 +60,7 @@ import {
 } from '@/domain/participants/participant-rules';
 import { logger } from '@/lib/observability/logger';
 
-export type ParticipantErrorCode = 'NOT_FOUND' | 'INVALID_INPUT' | 'INTERNAL';
+export type ParticipantErrorCode = 'NOT_FOUND' | 'INVALID_INPUT' | 'INTERNAL' | 'CONVERSATION_CLOSED';
 
 export type ParticipantResult<T> =
   | ({ ok: true } & T)
@@ -833,11 +833,15 @@ export interface ParticipantProfile {
     cards: number;
     xp: number;
     level: number;
+    /** Quantos lançamentos de XP a pessoa tem (a ficha lista só os recentes). */
+    xpEntries: number;
     messages: number;
     unreadMessages: number;
     emails: number;
     rate: AttendanceRate;
     coverage: number | null;
+    /** Eventos COM PRESENÇA em que a pessoa tem certificado emitido (≤ attendedEvents). */
+    certifiedAttendedEvents: number;
   };
   engagement: readonly EngagementTag[];
   /** Eventos, com a presença e os minutos da pessoa em cada um. */
@@ -869,6 +873,7 @@ export interface ParticipantProfile {
   }[];
   cards: readonly {
     id: string;
+    templateId: string;
     name: string;
     rarity: string;
     quantity: number;
@@ -947,6 +952,7 @@ export async function getParticipantProfile(input: {
         xpRows,
         messages,
         emails,
+        xpEntries,
       ] = await Promise.all([
         tx.user.findUniqueOrThrow({
           where: { id: input.userId },
@@ -999,6 +1005,7 @@ export async function getParticipantProfile(input: {
             validationCode: true,
             workloadMinutes: true,
             issuedAt: true,
+            eventId: true,
             event: { select: { title: true } },
             activity: { select: { title: true } },
           },
@@ -1011,6 +1018,7 @@ export async function getParticipantProfile(input: {
             quantity: true,
             isFoil: true,
             grantedAt: true,
+            cardTemplateId: true,
             cardTemplate: { select: { name: true, rarity: true } },
             event: { select: { title: true } },
           },
@@ -1064,6 +1072,8 @@ export async function getParticipantProfile(input: {
             error: true,
           },
         }),
+        /** A ficha mostra os 8 mais recentes e ANUNCIA quantos existem (o que a tela esconde, ela diz). */
+        tx.xpTransaction.count({ where: { tenantId: input.tenantId, userId: input.userId } }),
       ]);
 
       /**
@@ -1135,11 +1145,22 @@ export async function getParticipantProfile(input: {
             cards: cardCount,
             xp: xpProfile?.totalXp ?? 0,
             level: xpProfile?.level ?? 1,
+            xpEntries,
             messages: messages.length,
             unreadMessages: messages.filter((row) => row.readAt === null).length,
             emails: emails.length,
             rate: attendanceRate({ confirmed, attended }),
             coverage: certificateCoverage({ certificates: issuedCertificates, attendedEvents: attendanceByEvent.length }),
+            certifiedAttendedEvents: new Set(
+              certificates
+                .filter(
+                  (row) =>
+                    row.status === 'ISSUED' &&
+                    row.eventId !== null &&
+                    attendanceByEvent.some((attended) => attended.eventId === row.eventId),
+                )
+                .map((row) => row.eventId),
+            ).size,
           },
           engagement: engagementOf({
             events,
@@ -1185,6 +1206,7 @@ export async function getParticipantProfile(input: {
           })),
           cards: cards.map((row) => ({
             id: row.id,
+            templateId: row.cardTemplateId,
             name: row.cardTemplate.name,
             rarity: row.cardTemplate.rarity,
             quantity: row.quantity,

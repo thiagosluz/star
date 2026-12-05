@@ -6,6 +6,7 @@ import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { formatDateTimePtBr, formatShortDatePtBr } from '@/domain/shared/date-format';
 import { pluralPt } from '@/domain/shared/text-rules';
+import { conversationStateLabel } from '@/domain/communication/message-thread-rules';
 import { listOwnMessages } from '@/lib/participants/message-service';
 import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
@@ -59,12 +60,22 @@ export default async function MyMessagesPage({
           readAtLabel: row.readAt ? formatShortDatePtBr(row.readAt) : null,
           eventTitle: row.eventTitle,
           sentByName: row.sentByName,
-            replies: row.replies.map((reply) => ({
-              id: reply.id,
-              body: reply.body,
-              sentAtLabel: formatDateTimePtBr(reply.sentAt),
-              authorName: reply.authorName,
-            })),
+          replies: row.replies.map((reply) => ({
+            id: reply.id,
+            body: reply.body,
+            sentAtLabel: formatDateTimePtBr(reply.sentAt),
+            authorName: reply.authorName,
+            fromMe: reply.direction === 'INBOUND',
+            isNew: reply.direction === 'OUTBOUND' && reply.readAt === null,
+          })),
+          unread: row.unread,
+          canReply: row.canReply,
+          stateLabel: conversationStateLabel({
+            state: row.state,
+            audience: 'PARTICIPANT',
+            closedAtLabel: row.closedAt ? formatShortDatePtBr(row.closedAt) : null,
+            idleAtLabel: row.idleAt ? formatShortDatePtBr(row.idleAt) : null,
+          }),
         }))
       : [];
 
@@ -107,12 +118,12 @@ export default async function MyMessagesPage({
             {pluralPt(result.unread, 'não lida', 'não lidas')}
           </p>
 
-        <OwnInbox
-          entries={entries}
-          tenantSlug={tenantSlug}
-          action={markMessageReadAction}
-          replyAction={replyToParticipantMessageAction}
-        />
+          <OwnInbox
+            entries={entries}
+            tenantSlug={tenantSlug}
+            action={markMessageReadAction}
+            replyAction={replyToParticipantMessageAction}
+          />
         </>
       )}
     </main>

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Mail, Send } from 'lucide-react';
 
+import { ConversationsPanel, parseConversationFilter } from '@/components/communication/conversations-panel';
 import { OutboxPanel } from '@/components/communication/outbox-panel';
 import { SegmentsPanel } from '@/components/communication/segments-panel';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
@@ -28,6 +29,7 @@ export default async function CommunicationPage({
   const raw = await searchParams;
   const status = typeof raw.status === 'string' ? raw.status : null;
   const segmentTab = raw.aba === 'segmentos';
+  const conversationsTab = raw.aba === 'conversas';
 
   const { tenantId, tenantName, userId, principal } = await requirePagePermission({
     tenantSlug,
@@ -42,15 +44,11 @@ export default async function CommunicationPage({
   const sandbox = isSandboxSender(from);
 
   const tabs = [
-    { key: 'saida', label: 'Caixa de saída', href: basePath, active: !segmentTab },
+    { key: 'saida', label: 'Caixa de saída', href: basePath, active: !segmentTab && !conversationsTab },
     ...(canSend
       ? [
-          {
-            key: 'segmentos',
-            label: 'Campanhas e segmentos',
-            href: `${basePath}?aba=segmentos`,
-            active: segmentTab,
-          },
+          { key: 'conversas', label: 'Conversas', href: `${basePath}?aba=conversas`, active: conversationsTab },
+          { key: 'segmentos', label: 'Campanhas e segmentos', href: `${basePath}?aba=segmentos`, active: segmentTab },
         ]
       : []),
   ];
@@ -68,7 +66,7 @@ export default async function CommunicationPage({
           { label: 'Comunicação' },
         ]}
         actions={
-          !segmentTab && canSend ? (
+          !segmentTab && !conversationsTab && canSend ? (
             <Link
               href={`${basePath}?aba=segmentos`}
               className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90"
@@ -118,7 +116,9 @@ export default async function CommunicationPage({
         ))}
       </nav>
 
-      {segmentTab ? (
+      {conversationsTab && canSend ? (
+        <ConversationsPanel tenantSlug={tenantSlug} tenantId={tenantId} filter={parseConversationFilter(raw.filtro)} />
+      ) : segmentTab ? (
         canSend ? (
           <SegmentsPanel
             tenantSlug={tenantSlug}

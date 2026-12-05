@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Award, Bell, Gavel, Gift, Mail, Sparkles, Ticket, type LucideIcon } from 'lucide-react';
+import { Award, Bell, Gavel, Gift, Mail, MessagesSquare, Sparkles, Ticket, type LucideIcon } from 'lucide-react';
 
 import { loadNotificationFeedAction, markNotificationsSeenAction } from '@/app/actions/notification-actions';
 import { AppLink } from '@/components/ui/app-link';
@@ -21,6 +21,7 @@ export const NOTIFICATION_POLL_MS = 60_000;
 
 const KIND_ICONS: Readonly<Record<NotificationKind, LucideIcon>> = {
   MESSAGE: Mail,
+  REPLY: MessagesSquare,
   WAITLIST: Ticket,
   DECISION: Gavel,
   CARD: Sparkles,

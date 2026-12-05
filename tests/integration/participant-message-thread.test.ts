@@ -169,10 +169,12 @@ describe('a pessoa responde o recado (E45)', () => {
     expect(entry?.replies[0]?.body).toContain('Retirei sim');
 
     /**
-     * O recado da instituição continua sendo o ÚNICO não lido — a resposta da pessoa
-     * não pode aparecer para ela mesma como mensagem pendente.
+     * A resposta da pessoa não aparece para ela mesma como pendente — e responder é
+     * ler: o recado respondido sai de "não lida" (antes ficava pendente até ela
+     * clicar em "Marcar como lida" depois de já ter respondido).
      */
-    expect(inbox.unread).toBe(1);
+    expect(inbox.unread).toBe(0);
+    expect(entry?.unread).toBe(false);
   }, 60_000);
 
   it('responder a resposta mantém a conversa PLANA (o pai continua sendo a raiz)', async () => {

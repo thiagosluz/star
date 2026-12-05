@@ -22,7 +22,7 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 
-export type NotificationKind = 'MESSAGE' | 'WAITLIST' | 'DECISION' | 'CARD' | 'CERTIFICATE' | 'MISSION';
+export type NotificationKind = 'MESSAGE' | 'REPLY' | 'WAITLIST' | 'DECISION' | 'CARD' | 'CERTIFICATE' | 'MISSION';
 
 export interface NotificationItem {
   /** `<fonte>:<id>` — único no sino, estável entre leituras. */
@@ -69,6 +69,16 @@ export function classifyMessageKind(dedupeKey: string): NotificationKind {
  */
 export function missionReadyTitle(missionName: string): string {
   return `Missão concluída: resgate “${missionName}”`;
+}
+
+/**
+ * O título da resposta no sino. Para a pessoa, quem respondeu é "a organização"
+ * (o nome de quem digitou não importa a ela); para a equipe, é o NOME da pessoa —
+ * é ele que diz de quem é a pergunta esperando.
+ */
+export function replyNotificationTitle(input: { audience: 'PARTICIPANT' | 'TEAM'; personName?: string | null }): string {
+  if (input.audience === 'PARTICIPANT') return 'A organização respondeu ao seu recado';
+  return `${input.personName?.trim() || 'Um participante'} respondeu`;
 }
 
 /** Os status de submissão que são DECISÃO — os outros não entram no sino. */
@@ -163,6 +173,7 @@ export function relativeTimeLabel(at: Date, now: Date): string {
 /** Como o sino descreve cada tipo para leitor de tela (o ícone é decorativo). */
 export const NOTIFICATION_KIND_LABELS: Readonly<Record<NotificationKind, string>> = {
   MESSAGE: 'Recado',
+  REPLY: 'Resposta na conversa',
   WAITLIST: 'Lista de espera',
   DECISION: 'Decisão do comitê',
   CARD: 'Carta',
