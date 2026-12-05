@@ -312,11 +312,17 @@ export async function AppShell({
         *
         *  `data-nav` é o contrato do E2E — a régua que prende o estado, e não a
         *  largura em pixels.
+        *
+        *  `z-30`, como o topo do mobile: `sticky` SEMPRE cria contexto de
+        *  empilhamento, e sem z-index a barra inteira — e o painel do sino que
+        *  transborda dela, com o `z-50` preso aqui dentro — pinta ANTES do
+        *  `<main>`. Qualquer coisa com `transform` no conteúdo (a carta 3D do
+        *  álbum) passava por cima das notificações.
         */}
       <aside
         data-nav={navMode}
         className={cn(
-          'sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border bg-card transition-[width] duration-200 lg:flex',
+          'sticky top-0 z-30 hidden h-screen shrink-0 flex-col border-r border-border bg-card transition-[width] duration-200 lg:flex',
           recolhida ? 'w-[4.5rem]' : 'w-72',
         )}
       >
