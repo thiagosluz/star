@@ -89,6 +89,31 @@ test('FASE 180: coleção com bônus → troca de repetidas com nível → miss�
   await expect(colecao.getByTestId('collection-missing')).toContainText('Falta 1: Plenária Final');
   await expect(page.getByTestId(`album-card-tradable-${abertura.slug}`)).toBeVisible();
 
+  /**
+   * O painel do sino transborda da barra lateral sobre o álbum. Sem `z-30` na barra
+   * (`sticky` cria contexto de empilhamento), a carta 3D — que tem `transform` —
+   * pintava POR CIMA das notificações. Confere quem está no ponto onde os dois se
+   * sobrepõem, não só se o painel é "visível".
+   */
+  await page.setViewportSize({ width: 1280, height: 900 });
+  /** A carta no alto da tela, sob o painel — a barra lateral é `sticky` e o sino fica. */
+  await page.getByTestId(`album-card-link-${abertura.slug}`).evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await page.getByTestId('notification-bell-sidebar').click();
+  const painel = page.getByTestId('notification-bell-sidebar-panel');
+  await expect(painel).toBeVisible();
+  const caixaPainel = (await painel.boundingBox())!;
+  const caixaCarta = (await page.getByTestId(`album-card-link-${abertura.slug}`).boundingBox())!;
+  const x = Math.max(caixaPainel.x, caixaCarta.x) + 5;
+  const y = Math.max(caixaPainel.y, caixaCarta.y) + 5;
+  expect(x).toBeLessThan(caixaPainel.x + caixaPainel.width);
+  expect(y).toBeLessThan(caixaPainel.y + caixaPainel.height);
+  const noTopo = await page.evaluate(
+    ([px, py]) => Boolean(document.elementFromPoint(px!, py!)?.closest('[data-testid="notification-bell-sidebar-panel"]')),
+    [x, y],
+  );
+  expect(noTopo).toBe(true);
+  await page.keyboard.press('Escape');
+
   await dar(plenaria.id);
   await page.reload();
   await expect(colecao.getByTestId('collection-done')).toContainText('você ganhou Colecionador F180');
