@@ -5,6 +5,8 @@ import { requirePagePermission } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { listAdminEvents } from '@/lib/admin/catalog-service';
+import { listCardArtOptions } from '@/lib/admin/gamification-admin-service';
+import { withTenant } from '@/lib/db/tenant-client';
 import { AdminForm } from '@/components/admin/admin-form';
 import { saveCardTemplateAction } from '@/app/actions/admin-actions';
 import { PageHeader } from '@/components/ui';
@@ -26,7 +28,10 @@ export default async function NovaCartaPage({
     permission: PERMISSIONS.CARD_TEMPLATE_MANAGE,
   });
 
-  const events = await listAdminEvents(tenantId);
+  const { events, artOptions } = await withTenant(tenantId, async (tx) => ({
+    events: await listAdminEvents(tenantId, tx),
+    artOptions: await listCardArtOptions(tenantId, tx),
+  }));
 
   const eventOptions = [
     { value: '', label: 'Carta da instituição (qualquer evento)' },
@@ -34,17 +39,12 @@ export default async function NovaCartaPage({
   ];
 
   return (
-    <main className="max-w-4xl space-y-6">
+    <main className="max-w-5xl space-y-6">
       <PageHeader
         title="Nova carta colecionável"
         eyebrow={TENANT_NAV_GROUPS.operacao}
         icon={<Layers className="size-6 text-tier-epic" aria-hidden />}
-        description={
-          <>
-            Cadastre uma nova carta no catálogo da instituição com regras de conquista,
-            paleta de cores, arte personalizada e efeitos holográficos 3D.
-          </>
-        }
+        description="O que a pessoa faz para ganhar, com que chance, e como a carta aparece no álbum."
         breadcrumbs={[
           { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
           { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
@@ -89,6 +89,7 @@ export default async function NovaCartaPage({
           <CardFormFields
             triggerOptions={TRIGGER_OPTIONS}
             eventOptions={eventOptions}
+            artOptions={artOptions}
             structured
           />
         </AdminForm>

@@ -633,9 +633,13 @@ export interface AdminMissionRow {
   target: unknown;
   xpReward: number;
   rewardCardSlug: string | null;
+  /** O nome da carta de prêmio — o cockpit cita a carta pelo nome, não pelo slug (F178). */
+  rewardCardName: string | null;
   rewardCardTemplateId: string | null;
   eventId: string | null;
   repeatEveryHours: number;
+  startsAt: Date | null;
+  endsAt: Date | null;
   isActive: boolean;
   isVisible: boolean;
   displayOrder: number;
@@ -673,11 +677,13 @@ export async function listMissions(
         rewardCardTemplateId: true,
         eventId: true,
         repeatEveryHours: true,
+        startsAt: true,
+        endsAt: true,
         isActive: true,
         isVisible: true,
         displayOrder: true,
         deletedAt: true,
-        rewardCard: { select: { slug: true } },
+        rewardCard: { select: { slug: true, name: true } },
         progress: { select: { status: true } },
       },
     });
@@ -700,9 +706,12 @@ export async function listMissions(
       target: row.target,
       xpReward: row.xpReward,
       rewardCardSlug: row.rewardCard?.slug ?? null,
+      rewardCardName: row.rewardCard?.name ?? null,
       rewardCardTemplateId: row.rewardCardTemplateId,
       eventId: row.eventId ?? null,
       repeatEveryHours: row.repeatEveryHours,
+      startsAt: row.startsAt,
+      endsAt: row.endsAt,
       isActive: row.isActive,
       isVisible: row.isVisible,
       displayOrder: row.displayOrder,
@@ -713,6 +722,46 @@ export async function listMissions(
     }));
   };
 
+  return tx ? run(tx) : withTenant(tenantId, run);
+}
+
+/**
+ * As imagens do acervo que podem virar arte de carta (FASE 178): o formulário as
+ * sugere no campo da URL, em vez de pedir que o organizador copie um endereço.
+ */
+export async function listCardArtOptions(
+  tenantId: string,
+  tx?: TxClient,
+): Promise<{ value: string; label: string }[]> {
+  const run = async (client: TxClient) => {
+    const assets = await client.mediaAsset.findMany({
+      where: { tenantId, deletedAt: null, mimeType: { startsWith: 'image/' } },
+      orderBy: { createdAt: 'desc' },
+      take: 60,
+      select: { url: true, fileName: true },
+    });
+    return assets.map((asset) => ({ value: asset.url, label: asset.fileName }));
+  };
+  return tx ? run(tx) : withTenant(tenantId, run);
+}
+
+/**
+ * As trilhas que uma missão pode exigir (FASE 178), com o evento no rótulo — duas
+ * trilhas "Educação" em eventos diferentes são escolhas diferentes.
+ */
+export async function listMissionTrackOptions(
+  tenantId: string,
+  tx?: TxClient,
+): Promise<{ value: string; label: string }[]> {
+  const run = async (client: TxClient) => {
+    const tracks = await client.track.findMany({
+      where: { tenantId, deletedAt: null },
+      orderBy: [{ event: { startsAt: 'desc' } }, { name: 'asc' }],
+      take: 200,
+      select: { id: true, name: true, event: { select: { title: true } } },
+    });
+    return tracks.map((track) => ({ value: track.id, label: `${track.event.title} — ${track.name}` }));
+  };
   return tx ? run(tx) : withTenant(tenantId, run);
 }
 
@@ -743,11 +792,13 @@ export async function getMissionForEdit(
         rewardCardTemplateId: true,
         eventId: true,
         repeatEveryHours: true,
+        startsAt: true,
+        endsAt: true,
         isActive: true,
         isVisible: true,
         displayOrder: true,
         deletedAt: true,
-        rewardCard: { select: { slug: true } },
+        rewardCard: { select: { slug: true, name: true } },
         progress: { select: { status: true } },
       },
     });
@@ -764,9 +815,12 @@ export async function getMissionForEdit(
       target: row.target,
       xpReward: row.xpReward,
       rewardCardSlug: row.rewardCard?.slug ?? null,
+      rewardCardName: row.rewardCard?.name ?? null,
       rewardCardTemplateId: row.rewardCardTemplateId,
       eventId: row.eventId ?? null,
       repeatEveryHours: row.repeatEveryHours,
+      startsAt: row.startsAt,
+      endsAt: row.endsAt,
       isActive: row.isActive,
       isVisible: row.isVisible,
       displayOrder: row.displayOrder,

@@ -2,7 +2,7 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  *  O SINO DE NOTIFICAÇÕES — leitura dos fatos já existentes (FASE 176)
  *
- *  Quatro fontes, uma transação, sob RLS e filtradas pela POSSE: o `userId` vem
+ *  Cinco fontes (a quinta, missão pronta para resgate, desde a F178), uma transação, sob RLS e filtradas pela POSSE: o `userId` vem
  *  da sessão (a action), nunca do cliente. Cada fonte traz os seus 10 fatos mais
  *  novos dentro da janela de 60 dias, e o domínio junta, ordena e conta
  *  (`notification-bell-rules.ts` explica por que 10 bastam para a contagem).
@@ -28,6 +28,7 @@ import {
   decisionTitle,
   isNewNotification,
   mergeNotificationFeed,
+  missionReadyTitle,
   notificationWindowStart,
   type NotificationItem,
 } from '@/domain/communication/notification-bell-rules';
@@ -52,7 +53,7 @@ export async function readNotificationFeed(input: {
 
   try {
     return await readTenant(tenantId, async (tx) => {
-      const [profile, messages, cards, certificates, decisions] = await Promise.all([
+      const [profile, messages, cards, certificates, decisions, missions] = await Promise.all([
         tx.userTenantProfile.findFirst({
           where: { tenantId, userId },
           select: { notificationsSeenAt: true },
@@ -87,6 +88,22 @@ export async function readNotificationFeed(input: {
           orderBy: [{ decisionAt: 'desc' }, { id: 'desc' }],
           take,
           select: { id: true, title: true, status: true, decisionAt: true },
+        }),
+        /**
+         * Só o que ainda espera resgate (`COMPLETED`): resgatada sai do sino, e
+         * missão apagada ou desligada não pede ação a ninguém.
+         */
+        tx.userTaskProgress.findMany({
+          where: {
+            tenantId,
+            userId,
+            status: 'COMPLETED',
+            completedAt: { gte: since },
+            taskDefinition: { deletedAt: null, isActive: true, isVisible: true },
+          },
+          orderBy: [{ completedAt: 'desc' }, { id: 'desc' }],
+          take,
+          select: { id: true, completedAt: true, taskDefinition: { select: { name: true } } },
         }),
       ]);
 
@@ -123,6 +140,14 @@ export async function readNotificationFeed(input: {
           detail: row.title,
           path: `/submissoes/${row.id}`,
           at: row.decisionAt ?? now,
+        })),
+        missions.map((row) => ({
+          id: `missao:${row.id}`,
+          kind: 'MISSION' as const,
+          title: missionReadyTitle(row.taskDefinition.name),
+          detail: null,
+          path: '/conquistas#missoes',
+          at: row.completedAt ?? now,
         })),
       ];
 

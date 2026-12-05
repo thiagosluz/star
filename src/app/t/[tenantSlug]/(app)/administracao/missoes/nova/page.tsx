@@ -4,10 +4,8 @@ import { ArrowLeft, ListChecks } from 'lucide-react';
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
-import { XP_SOURCE_LABELS } from '@/domain/gamification/xp-rules';
-import { RETIRED_XP_SOURCE_KINDS } from '@/domain/gamification/types';
 import { withTenant } from '@/lib/db/tenant-client';
-import { listCardTemplates } from '@/lib/admin/gamification-admin-service';
+import { listCardTemplates, listMissionTrackOptions } from '@/lib/admin/gamification-admin-service';
 import { listAdminEvents } from '@/lib/admin/catalog-service';
 import { AdminForm } from '@/components/admin/admin-form';
 import { saveMissionAction } from '@/app/actions/admin-actions';
@@ -40,14 +38,16 @@ export default async function NovaMissaoPage({
     permission: PERMISSIONS.TASK_MANAGE,
   });
 
-  const { cards, events } = await withTenant(tenantId, async (tx) => {
+  const { cards, events, tracks, timezone } = await withTenant(tenantId, async (tx) => {
     const loadedCards = await listCardTemplates(tenantId, 'ATIVOS', tx);
     const loadedEvents = await listAdminEvents(tenantId, tx);
-    return { cards: loadedCards, events: loadedEvents };
+    const loadedTracks = await listMissionTrackOptions(tenantId, tx);
+    const tenant = await tx.tenant.findUnique({ where: { id: tenantId }, select: { timezone: true } });
+    return { cards: loadedCards, events: loadedEvents, tracks: loadedTracks, timezone: tenant?.timezone ?? 'UTC' };
   });
 
   const eventOptions = [
-    { value: '', label: 'Missão do tenant (qualquer evento)' },
+    { value: '', label: 'Missão da instituição (vale em qualquer evento)' },
     ...events.map((event) => ({ value: event.id, label: event.title })),
   ];
 
@@ -66,7 +66,7 @@ export default async function NovaMissaoPage({
         title="Nova missão"
         eyebrow={TENANT_NAV_GROUPS.operacao}
         icon={<ListChecks className="size-6 text-primary" aria-hidden />}
-        description="Configure o gatilho, a meta de progresso e a recompensa em XP ou carta colecionável."
+        description="O que a pessoa faz, quantas vezes, até quando — e o que ganha ao resgatar."
         breadcrumbs={[
           { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
           { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
@@ -95,12 +95,8 @@ export default async function NovaMissaoPage({
             Definição da missão
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            As origens{' '}
-            <strong>
-              {RETIRED_XP_SOURCE_KINDS.map((kind) => XP_SOURCE_LABELS[kind]).join(' e ')}
-            </strong>{' '}
-            saíram da lista: nenhum caminho do sistema as emite hoje, então uma missão com
-            elas nunca avançaria.
+            Escolha o que a pessoa precisa fazer, quantas vezes e o que ela ganha. A missão
+            aparece em Conquistas com um botão que leva até onde a ação acontece.
           </p>
         </div>
 
@@ -112,7 +108,12 @@ export default async function NovaMissaoPage({
           backLabel="Ver missões"
         >
           <input type="hidden" name="tenantSlug" value={tenantSlug} />
-          <MissionFormFields eventOptions={eventOptions} cardOptions={cardOptions} />
+          <MissionFormFields
+            eventOptions={eventOptions}
+            cardOptions={cardOptions}
+            trackOptions={tracks}
+            timezone={timezone}
+          />
         </AdminForm>
       </section>
     </main>

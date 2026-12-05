@@ -7,7 +7,7 @@ import { requireUuidParam } from '@/lib/validation/id';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { withTenant } from '@/lib/db/tenant-client';
-import { getCardTemplateForEdit } from '@/lib/admin/gamification-admin-service';
+import { getCardTemplateForEdit, listCardArtOptions } from '@/lib/admin/gamification-admin-service';
 import { listAdminEvents } from '@/lib/admin/catalog-service';
 import { AdminForm } from '@/components/admin/admin-form';
 import { saveCardTemplateAction } from '@/app/actions/admin-actions';
@@ -50,12 +50,13 @@ export default async function EditarCartaPage({
     if (!card) return null;
 
     const events = await listAdminEvents(tenantId, tx);
-    return { card, events };
+    const artOptions = await listCardArtOptions(tenantId, tx);
+    return { card, events, artOptions };
   });
 
   if (!data) notFound();
 
-  const { card, events } = data;
+  const { card, events, artOptions } = data;
 
   const eventOptions = [
     { value: '', label: 'Carta da instituição (qualquer evento)' },
@@ -63,17 +64,12 @@ export default async function EditarCartaPage({
   ];
 
   return (
-    <main className="max-w-4xl space-y-6">
+    <main className="max-w-5xl space-y-6">
       <PageHeader
         title={`Editar carta: ${card.name}`}
         eyebrow={TENANT_NAV_GROUPS.operacao}
         icon={<Layers className="size-6 text-tier-epic" aria-hidden />}
-        description={
-          <>
-            Atualize as regras de conquista, paleta de cores, arte personalizada e efeitos
-            holográficos 3D da carta <span className="code-data">{card.slug}</span>.
-          </>
-        }
+        description="O que a pessoa faz para ganhar, com que chance, e como a carta aparece no álbum."
         breadcrumbs={[
           { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
           { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
@@ -119,6 +115,7 @@ export default async function EditarCartaPage({
           <CardFormFields
             triggerOptions={TRIGGER_OPTIONS}
             eventOptions={eventOptions}
+            artOptions={artOptions}
             card={card}
             structured
           />

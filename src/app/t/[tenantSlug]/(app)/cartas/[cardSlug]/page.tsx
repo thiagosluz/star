@@ -91,6 +91,7 @@ export default async function CardPage({
   const back = cardBackContent({
     rarity: card.rarity,
     trigger: card.trigger,
+    earnedFrom: card.earnedFrom,
     description: card.description,
     lore: card.lore,
     quantity: card.quantity,

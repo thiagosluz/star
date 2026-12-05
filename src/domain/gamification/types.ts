@@ -15,6 +15,7 @@
  *  falha se alguém adicionar um valor só de um lado.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
+import { cardEarnedPhrase } from '@/domain/gamification/gamification-facts';
 
 /** O que gerou o crédito de XP. Espelha `enum XpSourceKind`. */
 export type XpSourceKind =
@@ -66,34 +67,19 @@ export const XP_SOURCE_KINDS: readonly XpSourceKind[] = [
 
 /**
  * ─────────────────────────────────────────────────────────────────────────────
- *  AS ORIGENS QUE O FORMULÁRIO DE MISSÃO PODE OFERECER (FASE 43)
+ *  AS ORIGENS QUE O FORMULÁRIO DE MISSÃO PODE OFERECER (FASE 43 → 178)
  * ─────────────────────────────────────────────────────────────────────────────
- *  Só entra aqui a origem que ALGUM caminho do sistema emite de verdade. O
- *  formulário oferecia `REFERRAL` ("Indique alguém") e `BONUS`, e nenhum dos dois
- *  tinha emissor: a missão nascia impossível de completar, e o organizador só
- *  descobria quando ninguém progredia. Os dois valores continuam no enum — há
- *  histórico gravado com eles —, mas deixaram de ser uma promessa na tela.
+ *  Só entra a origem que ALGUM caminho do sistema emite de verdade e que faz
+ *  sentido como conquista. Desde a FASE 178 a lista sai do catálogo de fatos
+ *  (`gamification-facts.ts`), na ordem da jornada: `BONUS` voltou (é a pesquisa de
+ *  satisfação, F153) e `ADMIN_ADJUSTMENT` saiu (correção de saldo não é conquista).
  *
- *  O teste `gamification-facts.test.ts` prende a regra: toda origem oferecida aqui
- *  tem um emissor declarado, e as duas aposentadas ficam de fora.
+ *  O teste `gamification-facts.test.ts` fecha a união: toda origem está em UMA das
+ *  três listas — oferecida, aposentada ou emitida-sem-missão.
  */
-export const MISSION_TRIGGER_KINDS: readonly XpSourceKind[] = [
-  'CHECKIN',
-  'ACTIVITY_ATTENDANCE',
-  'MINI_COURSE_COMPLETION',
-  'SUBMISSION_SUBMITTED',
-  'SUBMISSION_ACCEPTED',
-  'REVIEW_COMPLETED',
-  'TASK_COMPLETED',
-  'ADMIN_ADJUSTMENT',
-  'SPONSOR_QR',
-  'REGISTRATION_CONFIRMED',
-  'CERTIFICATE_ISSUED',
-  'RAFFLE_WON',
-];
-
+export { MISSION_TRIGGER_KINDS } from '@/domain/gamification/gamification-facts';
 /** Origens que existem no enum mas NÃO têm emissor: não viram missão. */
-export const RETIRED_XP_SOURCE_KINDS: readonly XpSourceKind[] = ['REFERRAL', 'BONUS'];
+export const RETIRED_XP_SOURCE_KINDS: readonly XpSourceKind[] = ['REFERRAL'];
 
 /**
  * ─────────────────────────────────────────────────────────────────────────────
@@ -108,7 +94,11 @@ export const RETIRED_XP_SOURCE_KINDS: readonly XpSourceKind[] = ['REFERRAL', 'BO
  *  esquecimento: sem ela, o estorno ficaria no limbo entre "aposentada" (mentira: tem
  *  emissor) e "sumida em silêncio" (era o defeito que o teste desta lista prendia).
  */
-export const NON_MISSION_XP_SOURCE_KINDS: readonly XpSourceKind[] = ['REGISTRATION_REVERTED'];
+export const NON_MISSION_XP_SOURCE_KINDS: readonly XpSourceKind[] = [
+  'REGISTRATION_REVERTED',
+  /** FASE 178 · ADR-626: a correção de saldo feita pela equipe não faz missão andar. */
+  'ADMIN_ADJUSTMENT',
+];
 
 /** Raridade da carta. Espelha `enum CardRarity`. */
 export type CardRarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY' | 'MYTHIC';
@@ -170,27 +160,12 @@ export const CARD_TRIGGERS: readonly CardTrigger[] = [
  * MESMA frase que a celebração na tela. Duas listas divergiriam na primeira vez que
  * alguém ajustasse uma delas.
  */
-export const CARD_TRIGGER_LABELS: Readonly<Record<CardTrigger, string>> = {
-  CHECKIN: 'Você fez o credenciamento no evento',
-  ACTIVITY_COMPLETION: 'Você participou de uma atividade',
-  MINI_COURSE_COMPLETION: 'Você concluiu um minicurso',
-  SUBMISSION_ACCEPTED: 'Seu trabalho foi aceito',
-  SUBMISSION_SUBMITTED: 'Você submeteu um trabalho',
-  REVIEW_COMPLETED: 'Você concluiu um parecer',
-  REVIEWER_TOP: 'Você foi destaque entre os revisores do evento',
-  XP_THRESHOLD: 'Você alcançou a meta de XP',
-  LEVEL_UP: 'Você subiu de nível',
-  MANUAL_GRANT: 'A organização concedeu esta carta a você',
-  STREAK: 'Você manteve a sequência de participação',
-  EVENT_ATTENDANCE_FULL: 'Você esteve em todas as atividades do evento',
-  SPONSOR_QR: 'Você visitou um patrocinador do evento',
-  REGISTRATION_CONFIRMED: 'Sua inscrição foi confirmada',
-  CERTIFICATE_ISSUED: 'Você emitiu um certificado',
-  RAFFLE_WON: 'Você foi sorteado numa rodada do evento',
-};
+export const CARD_TRIGGER_LABELS: Readonly<Record<CardTrigger, string>> = Object.fromEntries(
+  CARD_TRIGGERS.map((trigger) => [trigger, cardEarnedPhrase(trigger)]),
+) as Record<CardTrigger, string>;
 
 export function cardTriggerLabel(trigger: string): string {
-  return CARD_TRIGGER_LABELS[trigger as CardTrigger] ?? 'Conquista desbloqueada';
+  return cardEarnedPhrase(trigger);
 }
 
 /** Tipo de missão. Espelha `enum TaskKind`. */

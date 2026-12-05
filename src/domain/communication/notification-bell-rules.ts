@@ -22,7 +22,7 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 
-export type NotificationKind = 'MESSAGE' | 'WAITLIST' | 'DECISION' | 'CARD' | 'CERTIFICATE';
+export type NotificationKind = 'MESSAGE' | 'WAITLIST' | 'DECISION' | 'CARD' | 'CERTIFICATE' | 'MISSION';
 
 export interface NotificationItem {
   /** `<fonte>:<id>` — único no sino, estável entre leituras. */
@@ -60,6 +60,15 @@ export function classifyMessageKind(dedupeKey: string): NotificationKind {
   if (dedupeKey.startsWith('proposal-decided-')) return 'DECISION';
 
   return 'MESSAGE';
+}
+
+/**
+ * O título da missão pronta para resgate (FASE 178 · B3). O XP da missão só entra
+ * no RESGATE, e o resgate morava no fim da tela de conquistas: o seed mostrava
+ * missões concluídas por várias pessoas e resgatadas por nenhuma.
+ */
+export function missionReadyTitle(missionName: string): string {
+  return `Missão concluída: resgate “${missionName}”`;
 }
 
 /** Os status de submissão que são DECISÃO — os outros não entram no sino. */
@@ -158,6 +167,7 @@ export const NOTIFICATION_KIND_LABELS: Readonly<Record<NotificationKind, string>
   DECISION: 'Decisão do comitê',
   CARD: 'Carta',
   CERTIFICATE: 'Certificado',
+  MISSION: 'Missão para resgatar',
 };
 
 /** O que a rota devolve ao sino — datas em ISO, porque atravessam o JSON. */

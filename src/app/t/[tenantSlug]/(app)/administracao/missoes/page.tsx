@@ -6,7 +6,9 @@ import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { pluralPt } from '@/domain/shared/text-rules';
 import { TASK_KIND_LABELS, parseTaskTarget } from '@/domain/gamification/task-rules';
-import { XP_SOURCE_LABELS } from '@/domain/gamification/xp-rules';
+import { factForXpSource, missionInstruction } from '@/domain/gamification/gamification-facts';
+import { missionTriggerIsLegacy } from '@/domain/gamification/mission-form-rules';
+import { ACTIVITY_TYPE_LABELS } from '@/domain/events/activity-rules';
 import {
   CATALOG_SCOPE_LABELS,
   catalogScopeFromQuery,
@@ -59,14 +61,9 @@ export default async function AdminMissionsPage({
 
   const { missions, timezone } = await withTenant(tenantId, async (tx) => {
     const loadedMissions = await listMissions(tenantId, scope, tx);
-    const loadedTimezone = arquivando
-      ? ((
-          await tx.tenant.findUnique({
-            where: { id: tenantId },
-            select: { timezone: true },
-          })
-        )?.timezone ?? 'UTC')
-      : 'UTC';
+    /** O fuso serve às datas de arquivamento e ao prazo da missão (F178). */
+    const loadedTimezone =
+      (await tx.tenant.findUnique({ where: { id: tenantId }, select: { timezone: true } }))?.timezone ?? 'UTC';
 
     return { missions: loadedMissions, timezone: loadedTimezone };
   });
@@ -79,7 +76,7 @@ export default async function AdminMissionsPage({
         title="Missões"
         eyebrow={TENANT_NAV_GROUPS.operacao}
         icon={<ListChecks className="size-6 text-primary" aria-hidden />}
-        description="A missão avança quando o fato do gatilho acontece; o XP é creditado no RESGATE, feito pelo participante."
+        description="A missão avança sozinha quando a pessoa faz o que ela pede; o XP e a carta chegam quando a pessoa resgata, em Conquistas."
         breadcrumbs={[
           { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
           { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
@@ -167,14 +164,31 @@ export default async function AdminMissionsPage({
                         ({mission.slug})
                       </span>
                     </div>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-muted-foreground" data-testid={`admin-mission-summary-${mission.id}`}>
                       {TASK_KIND_LABELS[mission.kind as keyof typeof TASK_KIND_LABELS] ?? mission.kind} ·{' '}
-                      {XP_SOURCE_LABELS[mission.trigger as keyof typeof XP_SOURCE_LABELS] ?? mission.trigger} · meta{' '}
-                      {target.count}
-                      {target.activityType ? ` de ${target.activityType}` : ''}
-                      {target.minutes ? ` com ${target.minutes} min` : ''} · +{mission.xpReward} XP
-                      {mission.rewardCardSlug ? ` + carta ${mission.rewardCardSlug}` : ''}
+                      {missionInstruction({
+                        trigger: mission.trigger,
+                        count: target.count,
+                        activityTypeLabel: target.activityType
+                          ? (ACTIVITY_TYPE_LABELS[target.activityType as keyof typeof ACTIVITY_TYPE_LABELS] ??
+                            target.activityType)
+                          : null,
+                        minutes: target.minutes,
+                      })}{' '}
+                      · +{mission.xpReward} XP
+                      {mission.rewardCardName ? ` + carta “${mission.rewardCardName}”` : ''}
+                      {mission.endsAt ? ` · até ${formatZonedDateTime(mission.endsAt, timezone)}` : ''}
                     </p>
+                    {missionTriggerIsLegacy(mission.trigger) ? (
+                      <p
+                        className="text-xs font-medium text-warning-strong"
+                        data-testid={`admin-mission-legacy-${mission.id}`}
+                      >
+                        O gatilho “{factForXpSource(mission.trigger)?.label ?? mission.trigger}” não acontece
+                        por ação de quem participa: esta missão só avança se a equipe lançar o fato. Troque o
+                        gatilho para ela voltar a funcionar sozinha.
+                      </p>
+                    ) : null}
                     <p className="text-xs text-muted-foreground">
                       {pluralPt(mission.completions, 'conclusão', 'conclusões')} ·{' '}
                       {pluralPt(mission.claims, 'resgate', 'resgates')} ·{' '}

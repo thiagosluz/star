@@ -314,6 +314,7 @@ export function Field({
   min,
   max,
   step,
+  list,
 }: {
   label: string;
   name: string;
@@ -342,6 +343,8 @@ export function Field({
   min?: number | string;
   max?: number | string;
   step?: number | string;
+  /** `id` de um `<datalist>` com sugestões — o campo continua livre (FASE 178). */
+  list?: string;
 }) {
   return (
     <AdminFieldShell label={label} hint={hint} notice={notice}>
@@ -356,6 +359,7 @@ export function Field({
         min={min}
         max={max}
         step={step}
+        list={list}
       />
     </AdminFieldShell>
   );

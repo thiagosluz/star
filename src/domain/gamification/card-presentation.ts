@@ -17,8 +17,8 @@
  *  JavaScript, tela pequena) — o domínio só diz ONDE a carta vai parar.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
-import type { CardRarity, CardTrigger } from '@/domain/gamification/types';
-import { CARD_TRIGGER_LABELS } from '@/domain/gamification/types';
+import type { CardRarity } from '@/domain/gamification/types';
+import { cardEarnedPhrase } from '@/domain/gamification/gamification-facts';
 import type { CardAnimation, CardArt, CardParticle } from '@/domain/gamification/card-rules';
 import { RARITY_LABELS } from '@/domain/gamification/card-rules';
 import { round2 } from '@/domain/shared/number-rules';
@@ -167,6 +167,12 @@ export function tiltFromPointer(input: {
 export interface CardBackInput {
   rarity: CardRarity;
   trigger: string;
+  /**
+   * De onde ESTA cópia veio, quando se sabe (FASE 178 · ADR-625): "Prêmio da missão
+   * X". Sem isso, vale a frase do gatilho do modelo — e a carta-prêmio de missão,
+   * cujo modelo é de concessão manual, dizia que a organização a concedeu.
+   */
+  earnedFrom?: string | null;
   description: string | null;
   lore: string | null;
   quantity: number;
@@ -205,7 +211,7 @@ export interface CardBackContent {
  */
 export function cardBackContent(input: CardBackInput): CardBackContent {
   const lines: CardBackLine[] = [
-    { key: 'trigger', label: 'Como foi conquistada', value: triggerLabelOf(input.trigger) },
+    { key: 'trigger', label: 'Como foi conquistada', value: input.earnedFrom ?? cardEarnedPhrase(input.trigger) },
     { key: 'granted', label: 'Conquistada em', value: formatCardDate(input.grantedAt, input.timezone) },
     { key: 'variant', label: 'Variante', value: input.isFoil ? 'Holográfica (foil)' : 'Padrão' },
     { key: 'level', label: 'Nível da carta', value: String(Math.max(1, input.level)) },
@@ -226,14 +232,10 @@ export function cardBackContent(input: CardBackInput): CardBackContent {
 
   return {
     rarityLabel: RARITY_LABELS[input.rarity] ?? input.rarity,
-    triggerLabel: triggerLabelOf(input.trigger),
+    triggerLabel: input.earnedFrom ?? cardEarnedPhrase(input.trigger),
     lines,
     lore: input.lore,
   };
-}
-
-function triggerLabelOf(trigger: string): string {
-  return CARD_TRIGGER_LABELS[trigger as CardTrigger] ?? 'Conquista desbloqueada';
 }
 
 /**

@@ -23,7 +23,8 @@ import { restoreCardTemplateAction } from '@/app/actions/catalog-archive-actions
 import { grantCardAction } from '@/app/actions/gamification-actions';
 import { GetSearchForm, PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
-import { TRIGGER_LABELS } from '@/components/gamification/card-form-fields';
+import { cardTriggerLabel } from '@/components/gamification/card-form-fields';
+import { describeCardDistribution } from '@/domain/gamification/card-distribution-rules';
 
 export const metadata = { title: 'Cartas' };
 export const dynamic = 'force-dynamic';
@@ -131,12 +132,7 @@ export default async function AdminCardsPage({
         title="Cartas colecionáveis"
         eyebrow={TENANT_NAV_GROUPS.operacao}
         icon={<Layers className="size-6 text-tier-epic" aria-hidden />}
-        description={
-          <>
-            A paleta e a arte são validadas ao salvar: cores fora do formato (hex ou <span className="code-data">oklch()</span>)
-            e URLs não-http(s) são descartadas.
-          </>
-        }
+        description="Cada carta cai quando a pessoa faz o que o gatilho pede. Defina a chance e quantas cópias cada pessoa pode ter."
         breadcrumbs={[
           { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
           { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
@@ -256,12 +252,17 @@ export default async function AdminCardsPage({
                     <div className="min-w-0 space-y-1 text-xs">
                       <p className="text-sm font-medium text-foreground">{card.name}</p>
                       <p className="text-muted-foreground">
-                        {RARITY_LABELS[card.rarity]} · {TRIGGER_LABELS[card.trigger] ?? card.trigger}
+                        {RARITY_LABELS[card.rarity]} · {cardTriggerLabel(card.trigger)}
                       </p>
                       <p className="text-muted-foreground">
                         nível {card.levelRequired} · peso {card.dropWeight} ·{' '}
                         {card.maxSupply === 0 ? 'tiragem ilimitada' : `tiragem ${card.mintedCount}/${card.maxSupply}`}
                       </p>
+                      {describeCardDistribution({ condition: card.triggerCondition, maxSupply: card.maxSupply }) ? (
+                        <p className="text-muted-foreground" data-testid={`card-distribution-${card.id}`}>
+                          {describeCardDistribution({ condition: card.triggerCondition, maxSupply: card.maxSupply })}
+                        </p>
+                      ) : null}
                       <p className="text-muted-foreground">
                         {card.ownedBy} no álbum de participantes · {card.isActive ? 'ativa' : 'inativa'}
                         {card.isSecret ? ' · secreta' : ''}

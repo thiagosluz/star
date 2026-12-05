@@ -10,6 +10,7 @@ import { pluralPt } from '@/domain/shared/text-rules';
 import { withTenant } from '@/lib/db/tenant-client';
 import {
   getMissionForEdit,
+  listMissionTrackOptions,
   listCardTemplates,
 } from '@/lib/admin/gamification-admin-service';
 import { listAdminEvents } from '@/lib/admin/catalog-service';
@@ -56,15 +57,17 @@ export default async function EditarMissaoPage({
 
     const cards = await listCardTemplates(tenantId, 'ATIVOS', tx);
     const events = await listAdminEvents(tenantId, tx);
-    return { mission, cards, events };
+    const tracks = await listMissionTrackOptions(tenantId, tx);
+    const tenant = await tx.tenant.findUnique({ where: { id: tenantId }, select: { timezone: true } });
+    return { mission, cards, events, tracks, timezone: tenant?.timezone ?? 'UTC' };
   });
 
   if (!data) notFound();
 
-  const { mission, cards, events } = data;
+  const { mission, cards, events, tracks, timezone } = data;
 
   const eventOptions = [
-    { value: '', label: 'Missão do tenant (qualquer evento)' },
+    { value: '', label: 'Missão da instituição (vale em qualquer evento)' },
     ...events.map((event) => ({ value: event.id, label: event.title })),
   ];
 
@@ -83,12 +86,7 @@ export default async function EditarMissaoPage({
         title={`Editar missão: ${mission.name}`}
         eyebrow={TENANT_NAV_GROUPS.operacao}
         icon={<ListChecks className="size-6 text-primary" aria-hidden />}
-        description={
-          <>
-            Atualize o gatilho, a meta de progresso e a recompensa em XP ou carta da missão{' '}
-            <span className="code-data">{mission.slug}</span>.
-          </>
-        }
+        description="O que a pessoa faz, quantas vezes, até quando — e o que ganha ao resgatar."
         breadcrumbs={[
           { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
           { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
@@ -135,6 +133,8 @@ export default async function EditarMissaoPage({
           <MissionFormFields
             eventOptions={eventOptions}
             cardOptions={cardOptions}
+            trackOptions={tracks}
+            timezone={timezone}
             mission={mission}
           />
         </AdminForm>
