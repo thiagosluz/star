@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useState, useTransition } from 'reac
 import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Save, X } from 'lucide-react';
 
 import type { AdminActionState } from '@/app/actions/admin-actions';
-import { AppLink, Checkbox, Input, Select, SubmitButton as UiSubmitButton } from '@/components/ui';
+import { AppLink, Checkbox, Input, Select, Textarea, SubmitButton as UiSubmitButton } from '@/components/ui';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 
 /**
@@ -360,6 +360,44 @@ export function Field({
         max={max}
         step={step}
         list={list}
+      />
+    </AdminFieldShell>
+  );
+}
+
+/**
+ * Texto de várias linhas. Existe porque `<input>` DESCARTA a quebra de linha: os
+ * benefícios da cota ("um por linha") viravam uma linha só ao editar e salvar.
+ */
+export function TextareaField({
+  label,
+  name,
+  defaultValue,
+  placeholder,
+  hint,
+  rows = 4,
+  maxLength,
+  onChange,
+}: {
+  label: string;
+  name: string;
+  defaultValue?: string | null;
+  placeholder?: string;
+  hint?: string;
+  rows?: number;
+  maxLength?: number;
+  onChange?: React.ChangeEventHandler<HTMLTextAreaElement>;
+}) {
+  return (
+    <AdminFieldShell label={label} hint={hint}>
+      <Textarea
+        name={name}
+        aria-label={label}
+        defaultValue={defaultValue ?? undefined}
+        placeholder={placeholder}
+        rows={rows}
+        maxLength={maxLength}
+        onChange={onChange}
       />
     </AdminFieldShell>
   );

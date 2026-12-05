@@ -33,6 +33,7 @@ import {
   SPONSOR_LOGO_SCALES,
   SPONSOR_TIER_KEYS,
   parseBenefits,
+  parseReaisToCents,
   sponsorInputSchema,
   tierInputSchema,
   type SponsorTierKey,
@@ -106,19 +107,14 @@ const tierFormSchema = z.object({
  * ponto flutuante é erro clássico, e a conversão fica em UM lugar. O arredondamento
  * é para o centavo mais próximo — `Math.round(199.99 * 100)` dá 19999.
  */
-function reaisToCents(raw: FormDataEntryValue | null): number {
-  const text = nullable(raw);
-  if (!text) return 0;
-  const normalized = text.includes(',') ? text.replace(/\./g, '').replace(',', '.') : text;
-  const value = Number(normalized);
-  if (!Number.isFinite(value) || value < 0) return 0;
-  return Math.round(value * 100);
-}
-
 export async function saveTierAction(
   _prev: SponsorActionState | null,
   formData: FormData,
 ): Promise<SponsorActionState> {
+  const price = parseReaisToCents(nullable(formData.get('priceReais')));
+  if (!price.ok) {
+    return { ok: false, code: 'INVALID_INPUT', message: 'Verifique os dados da cota.', details: [price.message] };
+  }
   const parsed = tierFormSchema.safeParse({
     tenantSlug: formData.get('tenantSlug'),
     eventId: formData.get('eventId'),
@@ -129,7 +125,7 @@ export async function saveTierAction(
     color: nullable(formData.get('color')) ?? undefined,
     logoScale: formData.get('logoScale') || DEFAULT_SPONSOR_LOGO_SCALE,
     rank: formData.get('rank') || 0,
-    priceCents: reaisToCents(formData.get('priceReais')),
+    priceCents: price.cents,
     currency: formData.get('currency') || 'BRL',
     maxSponsors: formData.get('maxSponsors') || 0,
     benefits: typeof formData.get('benefits') === 'string' ? String(formData.get('benefits')) : undefined,
@@ -262,6 +258,10 @@ export async function saveSponsorAction(
   _prev: SponsorActionState | null,
   formData: FormData,
 ): Promise<SponsorActionState> {
+  const contract = parseReaisToCents(nullable(formData.get('contractValueReais')), 'Valor do contrato');
+  if (!contract.ok) {
+    return { ok: false, code: 'INVALID_INPUT', message: 'Verifique os dados do patrocinador.', details: [contract.message] };
+  }
   const parsed = sponsorFormSchema.safeParse({
     tenantSlug: formData.get('tenantSlug'),
     eventId: formData.get('eventId'),
@@ -300,7 +300,7 @@ export async function saveSponsorAction(
     contactEmail: data.contactEmail,
     contactPhone: data.contactPhone,
     taxId: data.taxId,
-    contractValueCents: reaisToCents(formData.get('contractValueReais')),
+    contractValueCents: contract.cents,
     contractStart: toDateOnly(formData.get('contractStart')),
     contractEnd: toDateOnly(formData.get('contractEnd')),
     displayOrder: data.displayOrder,
