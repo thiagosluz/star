@@ -27,6 +27,8 @@ import { saveTrackAction } from '@/app/actions/admin-actions';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
 import { AdminForm, CheckboxField, Field } from '@/components/admin/admin-form';
 import { RubricEditor } from '@/components/admin/rubric-editor';
+import { ColorField } from '@/components/ui';
+import { THEME_COLOR_PRESETS } from '@/domain/events/landing-page';
 import { concordarPt } from '@/domain/shared/text-rules';
 
 export interface TrackSectionProps {
@@ -97,7 +99,7 @@ export function TrackSection({ tenantSlug, eventId, tracks, reviewCounts }: Trac
     hint="Mudar o identificador muda o endereço público da trilha."
     />
     <Field label="Nome" name="name" required defaultValue={track.name} />
-    <Field label="Cor" name="color" defaultValue={track.color} hint="Hexadecimal ou oklch()" />
+    <ColorField label="Cor" name="color" defaultValue={track.color} placeholder="#1d4ed8" hint="Hexadecimal ou oklch()" suggestions={THEME_COLOR_PRESETS.primaryColor} testId={`track-color-${track.id}`} />
     <Field
     label="Limite por autor (0 = ilimitado)"
     name="maxSubmissionsPerAuthor"
@@ -162,7 +164,7 @@ export function TrackSection({ tenantSlug, eventId, tracks, reviewCounts }: Trac
     <div className="grid gap-3 sm:grid-cols-2">
     <Field label="Identificador" name="slug" required placeholder="tecnologia-educacional" />
     <Field label="Nome" name="name" required placeholder="Trilha de Tecnologia Educacional" />
-    <Field label="Cor" name="color" placeholder="#1d4ed8" hint="Hexadecimal ou oklch()" />
+    <ColorField label="Cor" name="color" placeholder="#1d4ed8" hint="Hexadecimal ou oklch()" suggestions={THEME_COLOR_PRESETS.primaryColor} testId="track-color-new" />
     <Field label="Limite por autor (0 = ilimitado)" name="maxSubmissionsPerAuthor" type="number" min={0} defaultValue={3} />
     <Field label="Pareceres exigidos" name="requiredReviews" type="number" min={1} defaultValue={2} />
     <Field label="Nota de aceite" name="acceptanceThreshold" type="number" min={0} max={100} defaultValue={70} />

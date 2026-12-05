@@ -489,3 +489,15 @@ export const XP_SOURCE_TO_CARD_TRIGGER: Readonly<Partial<Record<XpSourceKind, Ca
 export function cardTriggerForSource(source: XpSourceKind): CardTrigger | null {
   return XP_SOURCE_TO_CARD_TRIGGER[source] ?? null;
 }
+
+/**
+ * Sugestões de cor da carta, por papel: as cores que cada raridade já usa (campo de
+ * cor do formulário). Vêm de `DEFAULT_PALETTES`, e não de uma lista própria, para que
+ * escolher "Épica" no brilho dê exatamente o brilho de uma carta épica sem paleta.
+ */
+export function cardPaletteSuggestions(role: keyof CardPalette): { label: string; value: string }[] {
+  return (Object.keys(DEFAULT_PALETTES) as CardRarity[]).map((rarity) => ({
+    label: RARITY_LABELS[rarity],
+    value: DEFAULT_PALETTES[rarity][role],
+  }));
+}

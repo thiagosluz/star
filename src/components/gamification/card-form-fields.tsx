@@ -1,4 +1,4 @@
-import { RARITY_LABELS, resolveArt, resolvePalette } from '@/domain/gamification/card-rules';
+import { RARITY_LABELS, cardPaletteSuggestions, resolveArt, resolvePalette } from '@/domain/gamification/card-rules';
 import { CARD_RARITIES } from '@/domain/gamification/types';
 import { CARD_TRIGGER_ORDER, factForCardTrigger } from '@/domain/gamification/gamification-facts';
 import {
@@ -10,6 +10,7 @@ import {
 import type { AdminCardRow } from '@/lib/admin/gamification-admin-service';
 import { CheckboxField, Field, SelectField } from '@/components/admin/admin-form';
 import { CardLivePreview } from '@/components/gamification/card-live-preview';
+import { ColorField } from '@/components/ui';
 
 export const RARITY_OPTIONS = CARD_RARITIES.map((rarity) => ({
   value: rarity,
@@ -217,15 +218,34 @@ export function CardFormFields({
             </div>
           )}
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Cor primária" name="palettePrimary" placeholder="#7c3aed" defaultValue={palette?.primary} />
-            <Field
+            <ColorField
+              label="Cor primária"
+              name="palettePrimary"
+              placeholder="#7c3aed"
+              defaultValue={palette?.primary}
+              suggestions={cardPaletteSuggestions('primary')}
+            />
+            <ColorField
               label="Cor secundária"
               name="paletteSecondary"
               placeholder="#3b0764"
               defaultValue={palette?.secondary}
+              suggestions={cardPaletteSuggestions('secondary')}
             />
-            <Field label="Cor de brilho" name="paletteGlow" placeholder="#c084fc" defaultValue={palette?.glow} />
-            <Field label="Cor do texto" name="paletteText" placeholder="#faf5ff" defaultValue={palette?.text} />
+            <ColorField
+              label="Cor de brilho"
+              name="paletteGlow"
+              placeholder="#c084fc"
+              defaultValue={palette?.glow}
+              suggestions={cardPaletteSuggestions('glow')}
+            />
+            <ColorField
+              label="Cor do texto"
+              name="paletteText"
+              placeholder="#faf5ff"
+              defaultValue={palette?.text}
+              suggestions={cardPaletteSuggestions('text')}
+            />
             <Field
               label="URL da arte"
               name="artImageUrl"

@@ -15,7 +15,8 @@ import {
   confirmAssetUploadAction,
   requestAssetUploadAction,
 } from '@/app/actions/landing-actions';
-import { PageHeader } from '@/components/ui';
+import { ColorField, PageHeader } from '@/components/ui';
+import { THEME_COLOR_PRESETS } from '@/domain/events/landing-page';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import { toLocalInput } from '@/lib/events/activity-presentation';
 import { onlineRoomFieldVisibility } from '@/domain/events/event-form-defaults';
@@ -185,12 +186,13 @@ export default async function EventDataPage({
               min={0}
               defaultValue={event.capacity ?? ''}
             />
-            <Field
+            <ColorField
               label="Cor principal"
               name="primaryColor"
               defaultValue={event.primaryColor}
               placeholder="#1d4ed8"
               hint="Hexadecimal ou oklch()"
+              suggestions={THEME_COLOR_PRESETS.primaryColor}
             />
             <Field label="Inscrições abrem em" name="registrationOpensAt" type="datetime-local" defaultValue={toLocalInput(event.registrationOpensAt)} />
             <Field label="Inscrições fecham em" name="registrationClosesAt" type="datetime-local" defaultValue={toLocalInput(event.registrationClosesAt)} />
