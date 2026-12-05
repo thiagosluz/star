@@ -5,6 +5,7 @@ import { requirePagePermission } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { formatDateTimePtBr } from '@/domain/shared/date-format';
+import { Alert } from '@/components/ui';
 import { pluralPt } from '@/domain/shared/text-rules';
 import { TASK_KIND_LABELS, PROGRESS_STATUS_LABELS } from '@/domain/gamification/task-rules';
 import { XP_SOURCE_LABELS } from '@/domain/gamification/xp-rules';
@@ -57,6 +58,7 @@ export default async function AchievementsPage({
 
   const { profile } = profileResult;
   const missions = missionsResult.ok ? missionsResult.missions : [];
+  const timezone = missionsResult.ok ? missionsResult.timezone : 'UTC';
   const history = historyResult.ok ? historyResult.entries : [];
   const leaderboard = leaderboardResult.ok ? leaderboardResult.entries : [];
 
@@ -70,6 +72,22 @@ export default async function AchievementsPage({
         icon={<Trophy className="size-6 text-warning" aria-hidden />}
         description="Cada ação no evento vale XP. Missões concluídas precisam ser resgatadas por você."
       />
+
+      {/*
+        O resgate é o momento da recompensa (o XP só entra nele), e a lista de missões
+        fica abaixo do painel de XP: quem concluía não via o botão. A F178 trouxe o
+        aviso para o topo — e para o sino (B3).
+      */}
+      {claimable > 0 ? (
+        <Alert tone="warning" data-testid="claimable-count">
+          <span className="font-medium">
+            {pluralPt(claimable, 'recompensa', 'recompensas')} esperando resgate.
+          </span>{' '}
+          <a href="#missoes" className="font-medium underline underline-offset-4">
+            Ir para as missões
+          </a>
+        </Alert>
+      ) : null}
 
       <XpProgressPanel
         progress={profile.progress}
@@ -87,14 +105,6 @@ export default async function AchievementsPage({
           <h2 id="missoes" className="text-lg font-semibold tracking-tight">
             Missões
           </h2>
-          {claimable > 0 ? (
-            <p
-              className="rounded-full border border-warning/40 bg-warning-soft px-3 py-1 text-xs font-medium text-warning-strong"
-              data-testid="claimable-count"
-            >
-              {pluralPt(claimable, 'recompensa', 'recompensas')} esperando resgate
-            </p>
-          ) : null}
         </div>
 
         <MissionList
@@ -108,6 +118,11 @@ export default async function AchievementsPage({
             triggerLabel: mission.triggerLabel,
             xpReward: mission.xpReward,
             rewardCardSlug: mission.rewardCardSlug,
+            rewardCard: mission.rewardCard,
+            destination: mission.destination
+              ? { label: mission.destination.label, href: tenantPath(tenantSlug, mission.destination.path) }
+              : null,
+            deadlineLabel: mission.expiresAt ? `Até ${formatDateTimePtBr(mission.expiresAt, timezone)}` : null,
             progress: mission.progress,
             target: mission.target,
             ratio: mission.ratio,

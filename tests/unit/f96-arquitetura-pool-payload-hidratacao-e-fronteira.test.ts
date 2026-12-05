@@ -67,6 +67,7 @@ const getCardTemplateForEditMock = vi.fn().mockResolvedValue(CARD_FIXTURE);
 vi.mock('@/lib/admin/gamification-admin-service', () => ({
   listCardTemplates: (...args: unknown[]) => listCardTemplatesMock(...args),
   getCardTemplateForEdit: (...args: unknown[]) => getCardTemplateForEditMock(...args),
+  listCardArtOptions: async () => [],
 }));
 
 const listAdminEventsMock = vi.fn().mockResolvedValue([

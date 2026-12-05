@@ -332,10 +332,10 @@ export function rollRarity(
  * interpretado como "peso de queda"). Carta com peso 200 aparece o dobro de uma
  * com peso 100 dentro da mesma raridade.
  */
-export function pickCard(
-  candidates: readonly CardCandidate[],
+export function pickCard<C extends CardCandidate>(
+  candidates: readonly C[],
   input: { random: () => number; userLevel: number; now?: Date },
-): CardCandidate | null {
+): C | null {
   const now = input.now ?? new Date();
 
   const eligible = candidates.filter(
@@ -343,7 +343,7 @@ export function pickCard(
   );
   if (eligible.length === 0) return null;
 
-  const byRarity = new Map<CardRarity, CardCandidate[]>();
+  const byRarity = new Map<CardRarity, C[]>();
   for (const card of eligible) {
     const bucket = byRarity.get(card.rarity) ?? [];
     bucket.push(card);

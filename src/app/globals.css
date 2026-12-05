@@ -1129,3 +1129,41 @@
     animation: none;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+ *  CAMPOS QUE DEPENDEM DO GATILHO (FASE 178 · ADR-626)
+ * ═══════════════════════════════════════════════════════════════════════════════
+ *  O campo que não vale para o gatilho escolhido some — "Meta de XP" só aparece para
+ *  a carta de meta de XP, "Só na trilha" só para submissão e parecer. É CSS com
+ *  `:has()`, e não estado do React, para funcionar sem JavaScript: o seletor marcado
+ *  é a fonte. O servidor descarta o que ficou escondido (`normalizeMissionForm`,
+ *  `buildCardTriggerCondition`), porque campo escondido continua sendo enviado.
+ *
+ *  As listas de gatilhos daqui espelham `MISSION_FILTER_TRIGGERS` e a `condition` do
+ *  catálogo de fatos; uma catraca em `catracas-de-codigo.test.ts` confere.
+ */
+.mission-form [data-mission-field='activity'],
+.mission-form [data-mission-field='track'],
+.card-form [data-card-field] {
+  display: none;
+}
+
+.mission-form:has(
+    select[name='trigger'] option:is([value='ACTIVITY_ATTENDANCE'], [value='MINI_COURSE_COMPLETION']):checked
+  )
+  [data-mission-field='activity'],
+.mission-form:has(
+    select[name='trigger']
+      option:is([value='SUBMISSION_SUBMITTED'], [value='SUBMISSION_ACCEPTED'], [value='REVIEW_COMPLETED']):checked
+  )
+  [data-mission-field='track'],
+.card-form:has(select[name='trigger'] option[value='XP_THRESHOLD']:checked) [data-card-field='threshold'],
+.card-form:has(select[name='trigger'] option[value='STREAK']:checked) [data-card-field='streak'],
+.card-form:has(select[name='trigger'] option[value='LEVEL_UP']:checked) [data-card-field='level'],
+.card-form:has(select[name='distribution'] option[value='UP_TO']:checked) [data-card-field='per-user-max'] {
+  display: block;
+}
+
+.mission-form:has(select[name='kind'] option:is([value='DAILY'], [value='WEEKLY']):checked) [data-mission-field='repeat'] {
+  display: none;
+}

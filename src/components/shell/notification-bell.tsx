@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Award, Bell, Gavel, Mail, Sparkles, Ticket, type LucideIcon } from 'lucide-react';
+import { Award, Bell, Gavel, Gift, Mail, Sparkles, Ticket, type LucideIcon } from 'lucide-react';
 
 import { loadNotificationFeedAction, markNotificationsSeenAction } from '@/app/actions/notification-actions';
 import { AppLink } from '@/components/ui/app-link';
@@ -25,6 +25,7 @@ const KIND_ICONS: Readonly<Record<NotificationKind, LucideIcon>> = {
   DECISION: Gavel,
   CARD: Sparkles,
   CERTIFICATE: Award,
+  MISSION: Gift,
 };
 
 /**

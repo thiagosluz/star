@@ -50,6 +50,9 @@ import { invalidatePublicEventCacheBySlug } from '@/lib/cache/public-read-cache'
 import { DEFAULT_RUBRIC } from '@/domain/review/review-rules';
 import { buildRubricFromRows } from '@/domain/review/review-rules';
 import { CARD_RARITIES, CARD_TRIGGERS, TASK_KINDS, XP_SOURCE_KINDS } from '@/domain/gamification/types';
+import { normalizeMissionForm } from '@/domain/gamification/mission-form-rules';
+import { isValidTimeZone, zonedWallTimeToInstant } from '@/domain/events/scheduling-rules';
+import { buildCardTriggerCondition } from '@/domain/gamification/card-distribution-rules';
 import { DEFAULT_SHEEN, DEFAULT_TILT } from '@/domain/gamification/card-rules';
 import {
   deleteActivity,
@@ -834,16 +837,28 @@ export async function saveCardTemplateAction(
   }
 
   /**
-   * Condição extra do gatilho: limiar de XP, marco de ofensiva ou nível.
-   *
-   * Só é gravada quando o gatilho realmente usa condição — guardar um `threshold`
-   * em uma carta de check-in não faria mal, mas confundiria quem ler o cadastro
-   * depois.
+   * Condição do gatilho e regras de distribuição (FASE 178 · ADR-627). A montagem e a
+   * recusa moram no domínio: campo de limiar vazio não vira mais `0` — que fazia a
+   * carta nunca cair — e sim a mensagem no formulário.
    */
-  const condition: Record<string, unknown> = {};
-  if (trigger === 'XP_THRESHOLD') condition.threshold = toInt(formData.get('conditionThreshold'), 0);
-  if (trigger === 'STREAK') condition.streak = toInt(formData.get('conditionStreak'), 0);
-  if (trigger === 'LEVEL_UP') condition.level = toInt(formData.get('conditionLevel'), 1);
+  const built = buildCardTriggerCondition({
+    trigger,
+    threshold: nullable(formData.get('conditionThreshold')),
+    streak: nullable(formData.get('conditionStreak')),
+    level: nullable(formData.get('conditionLevel')),
+    chance: nullable(formData.get('dropChance')),
+    distribution: nullable(formData.get('distribution')),
+    perUserMax: nullable(formData.get('perUserMax')),
+  });
+  if (!built.ok) {
+    return {
+      ok: false,
+      code: 'INVALID_INPUT',
+      message: 'Revise as regras da carta.',
+      details: built.errors.map((error) => error.message),
+    };
+  }
+  const condition = built.condition;
 
   const result = await saveCardTemplate({
     tenantId: auth.tenantId,
@@ -920,6 +935,45 @@ export async function saveMissionAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Gatilho inválido.' };
   }
 
+  /**
+   * As datas chegam como hora de parede (`datetime-local`) no fuso da instituição —
+   * o mesmo contrato das chamadas (`call-actions.ts`). Fuso desconhecido vale UTC.
+   */
+  const rawTimezone = String(formData.get('timezone') ?? '');
+  const timezone = isValidTimeZone(rawTimezone) ? rawTimezone : 'UTC';
+  const invalidDates: ('startsAt' | 'endsAt')[] = [];
+  const readWallTime = (field: 'startsAt' | 'endsAt'): Date | null => {
+    const text = nullable(formData.get(field));
+    if (!text) return null;
+    const instant = zonedWallTimeToInstant(text, timezone);
+    if (!instant) invalidDates.push(field);
+    return instant;
+  };
+  const startsAt = readWallTime('startsAt');
+  const endsAt = readWallTime('endsAt');
+
+  const minutesText = nullable(formData.get('targetMinutes'));
+  const normalized = normalizeMissionForm({
+    kind,
+    trigger,
+    currentTrigger: nullable(formData.get('currentTrigger')),
+    repeatEveryHours: toInt(formData.get('repeatEveryHours'), 0),
+    activityType: nullable(formData.get('targetActivityType')),
+    minutes: minutesText ? toInt(minutesText) : null,
+    trackId: nullable(formData.get('targetTrackId')),
+    startsAt,
+    endsAt,
+    invalidDates,
+  });
+  if (!normalized.ok) {
+    return {
+      ok: false,
+      code: 'INVALID_INPUT',
+      message: 'Revise a missão.',
+      details: normalized.errors.map((error) => error.message),
+    };
+  }
+
   const result = await saveMission({
     tenantId: auth.tenantId,
     actorId: auth.userId,
@@ -932,12 +986,13 @@ export async function saveMissionAction(
     trigger: trigger as never,
     target: {
       count: Math.max(1, toInt(formData.get('targetCount'), 1)),
-      activityType: nullable(formData.get('targetActivityType')),
-      minutes: nullable(formData.get('targetMinutes')) ? toInt(formData.get('targetMinutes')) : null,
+      ...normalized.target,
     },
     xpReward: Math.max(0, toInt(formData.get('xpReward'), 0)),
     rewardCardTemplateId: nullable(formData.get('rewardCardTemplateId')),
-    repeatEveryHours: Math.max(0, toInt(formData.get('repeatEveryHours'), 0)),
+    startsAt,
+    endsAt,
+    repeatEveryHours: normalized.repeatEveryHours,
     isActive: formData.get('isActive') !== 'off',
     isVisible: formData.get('isVisible') !== 'off',
     displayOrder: toInt(formData.get('displayOrder'), 0),

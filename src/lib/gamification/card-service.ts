@@ -7,6 +7,12 @@
  *  Sem os buracos visíveis, colecionar vira só acumular.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
+import {
+  cardHowToEarn,
+  cardProvenance,
+  missionProgressIdFromSourceRef,
+} from '@/domain/gamification/gamification-facts';
+import { isUuid } from '@/domain/validation/id-rules';
 import { withTenant } from '@/lib/db/tenant-client';
 import { errorMessage } from '@/lib/db/prisma-errors';
 import {
@@ -49,6 +55,10 @@ export interface CardView {
   isActive: boolean;
   isSecret: boolean;
   trigger: CardTrigger;
+  /** Para quem ainda não tem: como ganhar ("Conclua um parecer", "Alcance 1000 XP"). */
+  howToEarn: string;
+  /** Para quem tem: de onde veio — o verso diz isto (FASE 178 · ADR-625). */
+  earnedFrom: string | null;
 
   /** Dados da carta no álbum DESTA pessoa. */
   userCardId: string | null;
@@ -112,6 +122,14 @@ export async function getAlbum(tenantId: string, userId: string): Promise<CardRe
             isActive: true,
             isSecret: true,
             trigger: true,
+            triggerCondition: true,
+            /** A carta-prêmio de missão visível tem a missão como caminho (A3). */
+            taskDefinitions: {
+              where: { deletedAt: null, isActive: true, isVisible: true },
+              select: { name: true },
+              orderBy: { displayOrder: 'asc' },
+              take: 1,
+            },
           },
         }),
         tx.userCard.findMany({
@@ -123,11 +141,29 @@ export async function getAlbum(tenantId: string, userId: string): Promise<CardRe
             isFoil: true,
             isPinned: true,
             grantedAt: true,
+            source: true,
+            sourceRef: true,
           },
         }),
       ]);
 
-      return { templates, owned };
+      /**
+       * A carta-prêmio guarda o progresso da missão (`task:<id>`); o nome da missão
+       * vem numa consulta só, para todas as cartas do álbum.
+       */
+      const progressIds = owned.flatMap((card) => {
+        const id = missionProgressIdFromSourceRef(card.sourceRef);
+        return id && isUuid(id) ? [id] : [];
+      });
+      const missionRows = progressIds.length
+        ? await tx.userTaskProgress.findMany({
+            where: { tenantId, userId, id: { in: progressIds } },
+            select: { id: true, taskDefinition: { select: { name: true } } },
+          })
+        : [];
+      const missionNames = new Map(missionRows.map((row) => [row.id, row.taskDefinition.name]));
+
+      return { templates, owned, missionNames };
     });
 
     /** Agrupa por template, preservando a variante foil como item separado. */
@@ -171,6 +207,18 @@ export async function getAlbum(tenantId: string, userId: string): Promise<CardRe
         isActive: template.isActive,
         isSecret: template.isSecret,
         trigger: template.trigger,
+        howToEarn: cardHowToEarn({
+          trigger: template.trigger,
+          condition: template.triggerCondition,
+          rewardOfMission: template.taskDefinitions[0]?.name ?? null,
+        }),
+        earnedFrom: main
+          ? cardProvenance({
+              source: main.source,
+              sourceRef: main.sourceRef,
+              missionName: data.missionNames.get(missionProgressIdFromSourceRef(main.sourceRef) ?? '') ?? null,
+            })
+          : null,
         userCardId: main?.id ?? null,
         owned: Boolean(main),
         quantity: (plain?.quantity ?? 0) + (foil?.quantity ?? 0),

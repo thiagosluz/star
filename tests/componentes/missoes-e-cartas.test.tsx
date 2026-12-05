@@ -1,0 +1,120 @@
+/**
+ * FASE 178 — missões e cartas como a pessoa as usa:
+ *  • a missão em andamento diz o que fazer, até quando, o que dá, e tem um botão que
+ *    leva até onde a ação acontece; completa, o botão vira "Resgatar";
+ *  • a prévia da carta acompanha o formulário enquanto o organizador digita, com a
+ *    frase "como ganhar" e a regra de distribuição que o álbum e o catálogo mostram.
+ */
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/t/ufba/conquistas',
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+}));
+vi.mock('@/components/gamification/celebration', () => ({ celebrate: vi.fn() }));
+
+import { MissionList, type MissionItem } from '@/components/gamification/mission-list';
+import { CardFormFields } from '@/components/gamification/card-form-fields';
+
+const PALETA = { primary: '#7c3aed', secondary: '#3b0764', glow: '#c084fc', text: '#faf5ff' };
+
+function missao(parcial: Partial<MissionItem>): MissionItem {
+  return {
+    taskDefinitionId: 'm1',
+    name: 'Três presenças',
+    description: null,
+    kindLabel: 'Única',
+    triggerLabel: 'Participe de 3 atividades',
+    xpReward: 50,
+    rewardCardSlug: 'veterano',
+    rewardCard: { name: 'Veterano do Evento', rarity: 'RARE', palette: PALETA },
+    destination: { label: 'Ver minha agenda', href: '/t/ufba/minha-agenda' },
+    deadlineLabel: 'Até 12/12/2026, 23:59',
+    progress: 1,
+    target: 3,
+    ratio: 1 / 3,
+    status: 'IN_PROGRESS',
+    claimable: false,
+    statusLabel: 'Em andamento',
+    ...parcial,
+  };
+}
+
+const naoResgata = vi.fn(async () => ({ ok: true as const, message: 'ok' }));
+
+describe('F178 · missão com caminho, prazo e prêmio', () => {
+  it('em andamento: instrução, prazo, carta pelo nome e o botão para ir fazer', () => {
+    render(<MissionList missions={[missao({})]} tenantSlug="ufba" action={naoResgata} />);
+
+    expect(screen.getByTestId('mission-instruction-m1')).toHaveTextContent('Participe de 3 atividades');
+    expect(screen.getByTestId('mission-deadline-m1')).toHaveTextContent('Até 12/12/2026, 23:59');
+    expect(screen.getByTestId('mission-reward-card-m1')).toHaveTextContent('+ carta Veterano do Evento');
+    expect(screen.getByText('1/3')).toBeInTheDocument();
+
+    const ir = screen.getByRole('link', { name: /Ver minha agenda/ });
+    expect(ir).toHaveAttribute('href', '/t/ufba/minha-agenda');
+  });
+
+  it('completa: some o "ir fazer" e aparece o resgate', () => {
+    render(
+      <MissionList
+        missions={[missao({ status: 'COMPLETED', claimable: true, progress: 3, ratio: 1, statusLabel: 'Concluída' })]}
+        tenantSlug="ufba"
+        action={naoResgata}
+      />,
+    );
+
+    expect(screen.queryByRole('link', { name: /Ver minha agenda/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Resgatar' })).toBeInTheDocument();
+  });
+
+  it('sem tela para a ação, não há botão — e sem prazo, não há prazo', () => {
+    render(
+      <MissionList missions={[missao({ destination: null, deadlineLabel: null })]} tenantSlug="ufba" action={naoResgata} />,
+    );
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryByTestId('mission-deadline-m1')).toBeNull();
+  });
+});
+
+describe('F178 · prévia da carta enquanto se edita', () => {
+  function abrirFormulario() {
+    render(
+      <form>
+        <CardFormFields eventOptions={[{ value: '', label: 'Qualquer evento' }]} />
+      </form>,
+    );
+    return screen.getByTestId('card-live-preview');
+  }
+
+  it('o nome digitado aparece na carta da prévia', () => {
+    const previa = abrirFormulario();
+    fireEvent.input(screen.getByLabelText('Nome'), { target: { value: 'Guardião do Método' } });
+    expect(previa).toHaveTextContent('Guardião do Método');
+  });
+
+  it('a meta de XP vira a frase do álbum, e "uma por pessoa" com tiragem vira "as N primeiras"', () => {
+    const previa = abrirFormulario();
+
+    fireEvent.change(screen.getByLabelText('Gatilho'), { target: { value: 'XP_THRESHOLD' } });
+    fireEvent.input(screen.getByLabelText('Meta de XP'), { target: { value: '1000' } });
+    expect(screen.getByTestId('card-preview-how-to')).toHaveTextContent('1000');
+
+    fireEvent.change(screen.getByLabelText('Quem pode ganhar'), { target: { value: 'ONCE' } });
+    fireEvent.input(screen.getByLabelText('Tiragem (0 = ilimitada)'), { target: { value: '10' } });
+    fireEvent.input(screen.getByLabelText('Chance de cair (%)'), { target: { value: '40' } });
+    expect(screen.getByTestId('card-preview-rules')).toHaveTextContent(
+      'cai em 40% das vezes · só as 10 primeiras pessoas',
+    );
+    expect(previa).toBeInTheDocument();
+  });
+
+  it('o gatilho aparece pelo nome do catálogo, sem nome interno', () => {
+    abrirFormulario();
+    const opcoes = Array.from((screen.getByLabelText('Gatilho') as HTMLSelectElement).options).map((o) => o.text);
+    expect(opcoes[0]).toBe('Inscrição confirmada');
+    expect(opcoes).toContain('Meta de XP');
+    for (const texto of opcoes) expect(texto).not.toMatch(/[A-Z]{2,}_[A-Z]/);
+  });
+});

@@ -37,6 +37,11 @@
  *  Gamificação é acessória; a submissão não é.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
+import {
+  isUnderPerUserLimit,
+  parseCardDropRules,
+  passesDropChance,
+} from '@/domain/gamification/card-distribution-rules';
 import { randomUUID } from 'node:crypto';
 
 import { withTenant, type TxClient } from '@/lib/db/tenant-client';
@@ -536,7 +541,10 @@ async function tryGrantCard(
 
   if (eligible.length === 0) return null;
 
-  return mintFromPool(tx, context, eligible, trigger);
+  const underLimit = await withinPerUserLimit(tx, context, eligible);
+  if (underLimit.length === 0) return null;
+
+  return mintFromPool(tx, context, underLimit, trigger, null, { applyChance: true });
 }
 
 /**
@@ -600,11 +608,18 @@ export async function grantCardForTrigger(input: {
         templateId: input.templateId,
       });
 
-      if (candidates.length === 0) {
+      const underLimit = await withinPerUserLimit(tx, context, candidates);
+      if (underLimit.length === 0) {
         return { ok: true as const, cards: [] };
       }
 
-      const minted = await mintFromPool(tx, context, candidates, input.trigger, input.sourceRef ?? null);
+      /**
+       * A chance de cair vale para o SORTEIO; a carta escolhida a dedo (brinde do
+       * organizador, prêmio de missão) é entregue — a escolha já foi feita.
+       */
+      const minted = await mintFromPool(tx, context, underLimit, input.trigger, input.sourceRef ?? null, {
+        applyChance: !input.templateId,
+      });
       return { ok: true as const, cards: minted ? [minted] : [] };
     });
 
@@ -678,6 +693,38 @@ async function loadCandidates(tx: TxClient, input: LoadCandidatesInput) {
   });
 }
 
+/** A candidata como sai de `loadCandidates`: a regra de distribuição vem junto. */
+type PoolCandidate = CardCandidate & { triggerCondition: unknown };
+
+/**
+ * Tira do sorteio as cartas que a pessoa já tem no limite — só para não gastar as
+ * três tentativas de `mintFromPool` com elas. A garantia é a conferência em
+ * `mintCard`, depois da trava.
+ */
+async function withinPerUserLimit<T extends PoolCandidate>(
+  tx: TxClient,
+  context: CardGrantContext,
+  candidates: readonly T[],
+): Promise<T[]> {
+  const limited = candidates.filter((candidate) => parseCardDropRules(candidate.triggerCondition).perUserLimit !== null);
+  if (limited.length === 0) return [...candidates];
+
+  const held = await tx.userCard.groupBy({
+    by: ['cardTemplateId'],
+    where: {
+      tenantId: context.input.tenantId,
+      userId: context.input.userId,
+      cardTemplateId: { in: limited.map((candidate) => candidate.id) },
+    },
+    _sum: { quantity: true },
+  });
+  const copies = new Map(held.map((row) => [row.cardTemplateId, row._sum.quantity ?? 0]));
+
+  return candidates.filter((candidate) =>
+    isUnderPerUserLimit(parseCardDropRules(candidate.triggerCondition), copies.get(candidate.id) ?? 0),
+  );
+}
+
 /**
  * Sorteia e registra UMA carta do conjunto informado.
  *
@@ -688,9 +735,10 @@ async function loadCandidates(tx: TxClient, input: LoadCandidatesInput) {
 async function mintFromPool(
   tx: TxClient,
   context: CardGrantContext,
-  candidates: readonly CardCandidate[],
+  candidates: readonly PoolCandidate[],
   trigger: CardTrigger,
   sourceRefOverride: string | null = null,
+  options: { applyChance: boolean } = { applyChance: false },
 ): Promise<GrantedCard | null> {
   const pool = [...candidates];
 
@@ -701,6 +749,20 @@ async function mintFromPool(
       now: context.now,
     });
     if (!picked) return null;
+
+    /**
+     * A chance é da carta SORTEADA (FASE 178 · ADR-627): a raridade escolhe qual
+     * carta, a chance diz se ela cai desta vez. Errar a chance não passa a vez para
+     * outra carta do mesmo gatilho — seria a chance de 25% virar 100% com duas cartas.
+     *
+     * A sorte só é tirada quando a carta TEM chance menor que 100%: tirar um número a
+     * mais deslocaria a sequência do sorteio da variante foil de toda carta antiga —
+     * a carta gravada antes da fase tem de cair exatamente como caía.
+     */
+    const dropRules = parseCardDropRules(picked.triggerCondition);
+    if (options.applyChance && dropRules.chancePercent < 100 && !passesDropChance(dropRules, context.random())) {
+      return null;
+    }
 
     const isFoil = shouldBeFoil(picked.rarity, context.random());
     const minted = await mintCard(tx, context, picked, isFoil, trigger, sourceRefOverride);
@@ -779,7 +841,7 @@ function toNumber(value: unknown): number | null {
 async function mintCard(
   tx: TxClient,
   context: CardGrantContext,
-  candidate: CardCandidate,
+  candidate: PoolCandidate,
   isFoil: boolean,
   trigger: CardTrigger,
   sourceRefOverride: string | null = null,
@@ -793,6 +855,35 @@ async function mintCard(
   `;
 
   if (reserved === 0) return null;
+
+  /**
+   * ─────────────────────────────────────────────────────────────────────────────
+   *  O LIMITE POR PESSOA É DECIDIDO DEPOIS DA TRAVA (FASE 178 · ADR-627)
+   * ─────────────────────────────────────────────────────────────────────────────
+   *  O `UPDATE` acima travou a linha da carta até o fim da transação. Duas leituras
+   *  simultâneas do mesmo crachá esperam uma pela outra AQUI, e a segunda, já com a
+   *  trava, conta as cópias que a primeira gravou (cada comando do READ COMMITTED vê
+   *  o que já foi confirmado). Contar ANTES da reserva — como faz `withinPerUserLimit`,
+   *  que só poupa tentativas — deixaria as duas passarem com "0 cópias".
+   *
+   *  Estourado o limite, a reserva é devolvida: a tiragem conta cartas entregues.
+   */
+  const limit = parseCardDropRules(candidate.triggerCondition).perUserLimit;
+  if (limit !== null) {
+    const held = await tx.$queryRaw<{ copies: number }[]>`
+      SELECT COALESCE(SUM("quantity"), 0)::int AS "copies"
+        FROM "user_cards"
+       WHERE "tenantId" = ${context.input.tenantId}::uuid
+         AND "userId" = ${context.input.userId}::uuid
+         AND "cardTemplateId" = ${candidate.id}::uuid
+    `;
+    if (!isUnderPerUserLimit({ chancePercent: 100, perUserLimit: limit }, Number(held[0]?.copies ?? 0))) {
+      await tx.$executeRaw`
+        UPDATE "card_templates" SET "mintedCount" = "mintedCount" - 1 WHERE "id" = ${candidate.id}::uuid
+      `;
+      return null;
+    }
+  }
 
   const rows = await tx.$queryRaw<{ quantity: number; isNew: boolean }[]>`
     INSERT INTO "user_cards" (

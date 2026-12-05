@@ -12,6 +12,7 @@ vi.mock('@/lib/auth/guard-page', () => ({
 }));
 
 vi.mock('@/lib/admin/gamification-admin-service', () => ({
+  listCardArtOptions: vi.fn().mockResolvedValue([]),
   listCardTemplates: vi.fn().mockResolvedValue([
     {
       id: 'card-1',

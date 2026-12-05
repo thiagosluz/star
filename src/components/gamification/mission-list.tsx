@@ -2,7 +2,12 @@
 
 import { useEffect, useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
-import { CheckCircle2, Gift, Loader2, Target } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Clock, Gift, Loader2, Target } from 'lucide-react';
+
+import type { CardPalette } from '@/domain/gamification/card-rules';
+import { RARITY_LABELS } from '@/domain/gamification/card-rules';
+import type { CardRarity } from '@/domain/gamification/types';
+import { AppLink } from '@/components/ui/app-link';
 
 import type { GamificationActionState } from '@/app/actions/gamification-actions';
 import { celebrate } from '@/components/gamification/celebration';
@@ -29,6 +34,12 @@ export interface MissionItem {
   triggerLabel: string;
   xpReward: number;
   rewardCardSlug: string | null;
+  /** A carta-prêmio com a cor dela: "+ carta Veterano do Evento" diz mais que um slug. */
+  rewardCard?: { name: string; rarity: CardRarity; palette: CardPalette } | null;
+  /** O botão "ir fazer" — `href` já completo, montado no servidor (FASE 178 · B4). */
+  destination?: { label: string; href: string } | null;
+  /** "Até 12/12, 23:59" — só quando a missão tem prazo. */
+  deadlineLabel?: string | null;
   progress: number;
   target: number;
   ratio: number;
@@ -77,6 +88,8 @@ function MissionRow({
   }, [state]);
 
   const percent = Math.round(mission.ratio * 100);
+  /** O botão de ir fazer só faz sentido enquanto a missão ainda pede algo. */
+  const open = mission.status === 'NOT_STARTED' || mission.status === 'IN_PROGRESS';
 
   return (
     <li
@@ -93,9 +106,16 @@ function MissionRow({
           {mission.description ? (
             <p className="text-xs text-muted-foreground">{mission.description}</p>
           ) : null}
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">
-            {mission.kindLabel} · {mission.triggerLabel}
+          <p className="text-xs text-muted-foreground" data-testid={`mission-instruction-${mission.taskDefinitionId}`}>
+            <span className="font-medium uppercase tracking-wide">{mission.kindLabel}</span> ·{' '}
+            {mission.triggerLabel}
           </p>
+          {mission.deadlineLabel && open ? (
+            <p className="flex items-center gap-1 text-xs text-muted-foreground" data-testid={`mission-deadline-${mission.taskDefinitionId}`}>
+              <Clock className="size-3" aria-hidden />
+              {mission.deadlineLabel}
+            </p>
+          ) : null}
         </div>
 
         <div className="flex shrink-0 items-center gap-3">
@@ -106,6 +126,23 @@ function MissionRow({
           {mission.xpReward > 0 ? (
             <span className="rounded-full border border-border px-2 py-0.5 text-xs font-medium">
               +{mission.xpReward} XP
+            </span>
+          ) : null}
+
+          {mission.rewardCard ? (
+            <span
+              className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-xs font-medium"
+              data-testid={`mission-reward-card-${mission.taskDefinitionId}`}
+              title={`Carta ${RARITY_LABELS[mission.rewardCard.rarity]}`}
+            >
+              <span
+                aria-hidden
+                className="inline-block size-3 rounded-sm"
+                style={{
+                  backgroundImage: `linear-gradient(160deg, ${mission.rewardCard.palette.secondary}, ${mission.rewardCard.palette.primary})`,
+                }}
+              />
+              + carta {mission.rewardCard.name}
             </span>
           ) : null}
 
@@ -138,6 +175,17 @@ function MissionRow({
           style={{ width: `${percent}%` }}
         />
       </div>
+
+      {open && mission.destination ? (
+        <AppLink
+          href={mission.destination.href}
+          className="inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-4 hover:underline"
+          data-testid={`mission-destination-${mission.taskDefinitionId}`}
+        >
+          {mission.destination.label}
+          <ArrowRight className="size-3" aria-hidden />
+        </AppLink>
+      ) : null}
 
       {state ? (
         <p

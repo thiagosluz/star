@@ -19,7 +19,8 @@
 // ───────────────────────────────────────────────────────────────────────────────
 //  Tabela de XP por origem
 // ───────────────────────────────────────────────────────────────────────────────
-import type { XpSourceKind } from '@/domain/gamification/types';
+import { XP_SOURCE_KINDS, type XpSourceKind } from '@/domain/gamification/types';
+import { factForXpSource } from '@/domain/gamification/gamification-facts';
 import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 /**
@@ -80,23 +81,14 @@ export const XP_SOURCES: Readonly<Record<XpSourceKind, number>> = {
 } as const;
 
 /** Rótulos em pt-BR para o extrato de XP. */
-export const XP_SOURCE_LABELS: Readonly<Record<XpSourceKind, string>> = {
-  CHECKIN: 'Credenciamento no evento',
-  ACTIVITY_ATTENDANCE: 'Presença em atividade',
-  MINI_COURSE_COMPLETION: 'Conclusão de minicurso',
-  SUBMISSION_SUBMITTED: 'Trabalho submetido',
-  SUBMISSION_ACCEPTED: 'Trabalho aceito',
-  REVIEW_COMPLETED: 'Parecer concluído',
-  TASK_COMPLETED: 'Missão concluída',
-  BONUS: 'Bônus',
-  ADMIN_ADJUSTMENT: 'Ajuste administrativo',
-  REFERRAL: 'Indicação',
-  SPONSOR_QR: 'Visita a patrocinador',
-  REGISTRATION_CONFIRMED: 'Inscrição confirmada',
-  CERTIFICATE_ISSUED: 'Certificado emitido',
-  RAFFLE_WON: 'Sorteio ganho',
-  REGISTRATION_REVERTED: 'Estorno de inscrição cancelada',
-};
+/**
+ * Nome de cada origem no extrato — sai do catálogo de fatos (FASE 178 · ADR-624), o
+ * mesmo que nomeia o gatilho no formulário de missão. Origem sem fato no catálogo
+ * mostraria o enum cru; o teste `gamification-facts` exige um fato para cada uma.
+ */
+export const XP_SOURCE_LABELS: Readonly<Record<XpSourceKind, string>> = Object.fromEntries(
+  XP_SOURCE_KINDS.map((source) => [source, factForXpSource(source)?.label ?? source]),
+) as Record<XpSourceKind, string>;
 
 // ───────────────────────────────────────────────────────────────────────────────
 //  Curva de níveis

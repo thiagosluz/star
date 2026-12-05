@@ -166,6 +166,7 @@ export default async function AlbumPage({
                     back={cardBackContent({
                       rarity: card.rarity,
                       trigger: card.trigger,
+                      earnedFrom: card.earnedFrom,
                       description: card.description,
                       lore: card.lore,
                       quantity: card.quantity,
@@ -223,10 +224,15 @@ export default async function AlbumPage({
                 ) : (
                   <li key={card.templateId} className="space-y-1">
                     <EmptyCardSlot rarity={card.rarity} />
-                    <p className="w-32 text-xs leading-tight text-muted-foreground">
-                      {card.isActive
-                        ? `Nível ${card.levelRequired} · ${card.trigger.toLowerCase().replace(/_/g, ' ')}`
-                        : 'Indisponível nesta edição'}
+                    <p className="w-32 text-xs leading-tight text-muted-foreground" data-testid={`album-how-to-${card.slug}`}>
+                      {card.isActive ? (
+                        <>
+                          <span className="font-medium text-foreground">Como ganhar:</span> {card.howToEarn}
+                          {card.levelRequired > 1 ? ` · a partir do nível ${card.levelRequired}` : null}
+                        </>
+                      ) : (
+                        'Indisponível nesta edição'
+                      )}
                     </p>
                   </li>
                 ),

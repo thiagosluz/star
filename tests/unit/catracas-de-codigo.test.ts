@@ -11,6 +11,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { GAMIFICATION_FACTS } from '@/domain/gamification/gamification-facts';
+import { MISSION_FILTER_TRIGGERS } from '@/domain/gamification/mission-form-rules';
+
 const RAIZ = process.cwd();
 
 function arquivosDe(pasta: string): string[] {
@@ -98,5 +101,38 @@ describe('F175 · catracas de código', () => {
     expect(doCracha, 'falta o bloco de movimento reduzido do crachá').toBeDefined();
     expect(doCracha).toMatch(/^\s*\{\s*\.badge-flip-card\s*\{[^}]*transition:\s*none/);
     expect(doCracha).toMatch(/\.badge-flip-card\[data-flipped='true'\]\s*\{[^}]*transform:\s*none/);
+  });
+
+  // FASE 178 · ADR-626 — "Pesquisa de satisfação respondida" é gatilho de missão porque a
+  // pesquisa é o ÚNICO emissor de XP com a origem BONUS. Um segundo emissor faria a missão
+  // "responda à pesquisa" avançar com outro fato. (O motor usa BONUS como rótulo do
+  // contexto "só carta", que não avança missão — por isso ele está na lista.)
+  it('só a pesquisa emite XP com a origem BONUS', () => {
+    const emissores = FONTES.filter(
+      ({ rel, texto }) => rel.startsWith('src/lib/') && /source:\s*'BONUS'/.test(texto),
+    ).map(({ rel }) => rel);
+    expect(emissores.sort()).toEqual(['src/lib/gamification/reward-engine.ts', 'src/lib/surveys/survey-service.ts']);
+  });
+
+  // FASE 178 · ADR-626 — os campos que dependem do gatilho somem por CSS (sem JavaScript).
+  // A lista de gatilhos do CSS tem de ser a mesma do domínio, senão o campo aparece onde o
+  // servidor o descarta (ou some onde ele valeria).
+  it('o CSS dos campos condicionais usa os mesmos gatilhos do domínio', () => {
+    const css = readFileSync(join(RAIZ, 'src/app/globals.css'), 'utf8').replace(/\s+/g, ' ');
+    const regraDe = (campo: string) => {
+      const fim = css.indexOf(`[data-mission-field='${campo}'],`, css.indexOf('display: none; } .mission-form:has('));
+      const inicio = css.lastIndexOf('.mission-form:has(', fim);
+      return css.slice(inicio, fim);
+    };
+    const gatilhosNoCss = (trecho: string) => [...trecho.matchAll(/\[value='([A-Z_]+)'\]/g)].map((m) => m[1]).sort();
+
+    expect(gatilhosNoCss(regraDe('activity'))).toEqual([...MISSION_FILTER_TRIGGERS.activityType].sort());
+    expect(gatilhosNoCss(regraDe('track'))).toEqual([...MISSION_FILTER_TRIGGERS.trackId].sort());
+
+    for (const fato of GAMIFICATION_FACTS.filter((f) => f.condition !== null)) {
+      expect(css).toContain(
+        `.card-form:has(select[name='trigger'] option[value='${fato.cardTrigger}']:checked) [data-card-field='${fato.condition}']`,
+      );
+    }
   });
 });

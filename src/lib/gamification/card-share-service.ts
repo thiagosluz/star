@@ -41,6 +41,7 @@
  *      para o log. Ninguém deixa de ver a conquista porque um contador falhou.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
+import { cardProvenance } from '@/domain/gamification/gamification-facts';
 import { recordAudit } from '@/lib/admin/audit';
 import { withTenant } from '@/lib/db/tenant-client';
 import { publicBaseUrl } from '@/lib/public-url';
@@ -665,6 +666,8 @@ export async function readSharedCard(input: {
               quantity: true,
               level: true,
               grantedAt: true,
+              source: true,
+              sourceRef: true,
               user: {
                 select: { ...SHARE_NAME_SELECT, image: true, profileAudiences: true },
               },
@@ -751,6 +754,8 @@ export async function readSharedCard(input: {
       back: cardBackContent({
         rarity: template.rarity,
         trigger: template.trigger,
+        /** O link é público: a origem vai sem o nome da missão (só "Prêmio de uma missão"). */
+        earnedFrom: cardProvenance({ source: userCard.source, sourceRef: userCard.sourceRef }),
         description: template.description,
         lore: template.lore,
         quantity: userCard.quantity,

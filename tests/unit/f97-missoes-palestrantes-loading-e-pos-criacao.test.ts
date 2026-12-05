@@ -177,6 +177,7 @@ vi.mock('@/lib/admin/gamification-admin-service', () => ({
   getMissionForEdit: (tenantId: string, missionId: string) =>
     getMissionForEditMock(tenantId, missionId),
   listCardTemplates: (...args: unknown[]) => listCardTemplatesMock(...args),
+  listMissionTrackOptions: async () => [],
 }));
 
 vi.mock('@/lib/admin/catalog-service', () => ({

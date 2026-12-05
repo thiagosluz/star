@@ -20,13 +20,17 @@ import { withTenant } from '@/lib/db/tenant-client';
 import { errorMessage } from '@/lib/db/prisma-errors';
 import {
   canClaim,
+  parseTaskTarget,
   progressRatio,
   taskExpiry,
   taskPeriodKey,
   withExpiry,
   type ProgressState,
 } from '@/domain/gamification/task-rules';
-import type { TaskKind, TaskProgressStatus, XpSourceKind } from '@/domain/gamification/types';
+import type { CardRarity, TaskKind, TaskProgressStatus } from '@/domain/gamification/types';
+import { missionDestination, missionInstruction } from '@/domain/gamification/gamification-facts';
+import { resolveArt, resolvePalette, type CardPalette } from '@/domain/gamification/card-rules';
+import { ACTIVITY_TYPE_LABELS } from '@/domain/events/activity-rules';
 import {
   awardForEvent,
   grantCardForTrigger,
@@ -54,6 +58,10 @@ export interface MissionView {
   triggerLabel: string;
   xpReward: number;
   rewardCardSlug: string | null;
+  /** A carta-prêmio como a pessoa vai vê-la (FASE 178 · B4): a arte, não o identificador. */
+  rewardCard: { slug: string; name: string; rarity: CardRarity; palette: CardPalette; imageUrl: string | null } | null;
+  /** Onde a pessoa faz o que a missão pede — `null` quando não há tela (FASE 178 · B4). */
+  destination: { label: string; path: string } | null;
   progress: number;
   target: number;
   ratio: number;
@@ -65,37 +73,6 @@ export interface MissionView {
   displayOrder: number;
 }
 
-/**
- * O que a PESSOA lê na missão: uma instrução, não o nome do evento interno.
- *
- * O tipo é fechado (`Record<XpSourceKind, string>`) de propósito. Com
- * `Record<string, string>`, a FASE 42 acrescentou `SPONSOR_QR` às origens de XP e a
- * missão passou a mostrar o enum CRU para o participante — o `?? definition.trigger`
- * escondia a falta. Fechado, origem nova sem frase **não compila**.
- */
-const TRIGGER_LABELS: Readonly<Record<XpSourceKind, string>> = {
-  CHECKIN: 'Faça o credenciamento no evento',
-  ACTIVITY_ATTENDANCE: 'Participe de uma atividade',
-  MINI_COURSE_COMPLETION: 'Conclua um minicurso',
-  SUBMISSION_SUBMITTED: 'Submeta um trabalho',
-  SUBMISSION_ACCEPTED: 'Tenha um trabalho aceito',
-  REVIEW_COMPLETED: 'Conclua um parecer',
-  TASK_COMPLETED: 'Resgate missões',
-  BONUS: 'Bônus',
-  ADMIN_ADJUSTMENT: 'Ajuste da organização',
-  REFERRAL: 'Indique alguém',
-  SPONSOR_QR: 'Visite o estande de um patrocinador',
-  REGISTRATION_CONFIRMED: 'Confirme sua inscrição',
-  /**
-   * ESTORNO (FASE 50 · dívida E59): a frase existe porque o mapa é FECHADO de
-   * propósito, e o formulário de missão só oferece `MISSION_TRIGGER_KINDS` — o estorno
-   * não está lá, então esta frase nunca vira missão. Ela está aqui para que acrescentar
-   * origem nova continue sendo uma decisão consciente, e não um `?? trigger` silencioso.
-   */
-  REGISTRATION_REVERTED: 'Estorno de inscrição cancelada',
-  CERTIFICATE_ISSUED: 'Emita um certificado',
-  RAFFLE_WON: 'Seja sorteado numa rodada',
-};
 
 /**
  * Missões do participante, com o progresso da JANELA CORRENTE.
@@ -108,7 +85,7 @@ export async function listMissions(
   tenantId: string,
   userId: string,
   options: { now?: Date; includeHidden?: boolean } = {},
-): Promise<TaskResult<{ missions: MissionView[] }>> {
+): Promise<TaskResult<{ missions: MissionView[]; timezone: string }>> {
   try {
     const now = options.now ?? new Date();
 
@@ -134,7 +111,8 @@ export async function listMissions(
             startsAt: true,
             endsAt: true,
             displayOrder: true,
-            rewardCard: { select: { slug: true } },
+            rewardCard: { select: { slug: true, name: true, rarity: true, palette: true, art: true } },
+            event: { select: { slug: true } },
           },
         }),
         tx.tenant.findUnique({ where: { id: tenantId }, select: { timezone: true } }),
@@ -198,9 +176,15 @@ export async function listMissions(
 
       const row = progressByKey.get(`${definition.id}:${periodKey}`);
 
+      /**
+       * Sem progresso gravado, a meta vem da DEFINIÇÃO (FASE 178 · A1). Era `1` fixo:
+       * a "Presença tripla" aparecia como 0/1 até a primeira presença, e a pessoa
+       * achava que uma bastava.
+       */
+      const { target: goal } = parseTaskTarget(definition.target);
       const base: ProgressState = row
         ? { progress: row.progress, target: row.target, status: row.status }
-        : { progress: 0, target: 1, status: 'NOT_STARTED' };
+        : { progress: 0, target: goal.count, status: 'NOT_STARTED' };
 
       const expiresAt = taskExpiry(
         {
@@ -222,9 +206,24 @@ export async function listMissions(
         name: definition.name,
         description: definition.description,
         kind: definition.kind,
-        triggerLabel: TRIGGER_LABELS[definition.trigger] ?? definition.trigger,
+        triggerLabel: missionInstruction({
+          trigger: definition.trigger,
+          count: state.target,
+          activityTypeLabel: goal.activityType ? (ACTIVITY_TYPE_LABELS[goal.activityType] ?? null) : null,
+          minutes: goal.minutes,
+        }),
         xpReward: definition.xpReward,
         rewardCardSlug: definition.rewardCard?.slug ?? null,
+        rewardCard: definition.rewardCard
+          ? {
+              slug: definition.rewardCard.slug,
+              name: definition.rewardCard.name,
+              rarity: definition.rewardCard.rarity,
+              palette: resolvePalette(definition.rewardCard.palette, definition.rewardCard.rarity),
+              imageUrl: resolveArt(definition.rewardCard.art).imageUrl,
+            }
+          : null,
+        destination: missionDestination(definition.trigger, definition.event?.slug ?? null),
         progress: state.progress,
         target: state.target,
         ratio: progressRatio(state),
@@ -237,7 +236,7 @@ export async function listMissions(
       };
     });
 
-    return { ok: true as const, missions };
+    return { ok: true as const, missions, timezone: data.timezone };
   } catch (error) {
     logger.error(`[gamification] falha ao listar missões: ${errorMessage(error)}`);
     return { ok: false as const, code: 'INTERNAL', message: 'Não foi possível carregar as missões.' };
