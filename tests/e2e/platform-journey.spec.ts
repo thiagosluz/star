@@ -26,6 +26,7 @@ import { randomUUID } from 'node:crypto';
 
 import { RUN_ID, cleanupRun, createTenant, e2eDb, grantRole, linkUser,
   signOut,
+  openDetails,
 } from './helpers';
 
 const PASSWORD = 'senha-forte-e2e-2026';
@@ -216,7 +217,8 @@ test.describe('jornada completa da plataforma', () => {
     await page.goto(`/t/${tenant.slug}/administracao/eventos/${event.id}/chamadas`);
 
     const tracksSection = page.getByTestId('tracks-section');
-    await tracksSection.locator('summary').click();
+    await tracksSection.locator('summary').first().click();
+    await openDetails(page, 'track-create');
 
     const createTrack = page.getByTestId('create-track');
     await createTrack.getByLabel('Identificador').fill('trilha-plataforma');

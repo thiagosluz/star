@@ -34,6 +34,7 @@ import { randomUUID } from 'node:crypto';
 
 import { RUN_ID, cleanupRun, createTenant, e2eDb, grantRole, linkUser,
   signOut,
+  openDetails,
 } from './helpers';
 
 const PASSWORD = 'senha-forte-e2e-2026';
@@ -324,8 +325,10 @@ test.describe('chamadas de propostas', () => {
      */
     await page.goto(callsUrl());
 
+    /** Cartão e propostas podem nascer abertos (há decisão pendente): abrir só se fechados. */
+    await openDetails(page, `call-details-${await callIdBySlug()}`);
+    await openDetails(page, `call-proposals-${await callIdBySlug()}`);
     const section = page.getByTestId(`call-proposals-${await callIdBySlug()}`);
-    await section.locator('summary').click();
 
     await expect(section).toContainText(PROPOSAL_TITLE);
     await section.getByRole('link', { name: /Analisar e aceitar/ }).click();

@@ -214,13 +214,13 @@ export function callResultLimitLabel(limit: number): string {
  */
 export const CALL_RESULT_TEXT_HINT = `Até ${callResultLimitLabel(
   CALL_RESULT_TEXT_MAX,
-)} caracteres. O texto aparece no público exatamente como estiver escrito aqui.`;
+)} caracteres, publicado como está escrito.`;
 
 /** O teto visível dos próximos passos (uma instrução, não um capítulo). */
 export const CALL_RESULT_NEXT_STEPS_HINT = `Até ${callResultLimitLabel(
   CALL_RESULT_NEXT_STEPS_MAX,
-)} caracteres. É a parte da página que diz o que a pessoa precisa fazer agora.`;
+)} caracteres: o que a pessoa precisa fazer agora.`;
 
 /** O que o seletor é, e de onde a pré-marcação vem — dito acima da lista. */
 export const CALL_RESULT_SELECTOR_HELP =
-  'A decisão do comitê aparece ao lado de cada trabalho. As aceitas já vêm marcadas no primeiro ato; depois, a escolha é sua, e desmarcar uma aceita continua valendo.';
+  'As aceitas pelo comitê já vêm marcadas; você pode desmarcar ou incluir outras.';

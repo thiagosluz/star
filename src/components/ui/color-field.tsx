@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { Palette } from 'lucide-react';
 
 import { colorFieldMessage, isPaintableColor, toPickerHex, type ColorSuggestion } from '@/domain/ui/color-field-rules';
 import { Input } from './form';
@@ -81,9 +82,17 @@ export function ColorField({
         <label
           title="Clique para escolher a cor"
           data-testid={`${prefix}-swatch`}
-          className="relative flex size-9 shrink-0 cursor-pointer overflow-hidden rounded-sm border border-border transition hover:ring-2 hover:ring-ring/40"
+          className={`relative flex size-9 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-sm border transition hover:ring-2 hover:ring-ring/40 ${
+            paintable ? 'border-border' : 'border-dashed border-muted-foreground/50 bg-muted text-muted-foreground'
+          }`}
           style={{ backgroundColor: paintable ? value.trim() : undefined }}
+          data-empty={paintable ? undefined : 'true'}
         >
+          {/**
+           * Sem cor válida o quadrado ficava em branco e parecia um campo quebrado.
+           * Tracejado com a paleta diz "nenhuma cor escolhida — vale o padrão".
+           */}
+          {paintable ? null : <Palette className="size-4" aria-hidden />}
           <input
             type="color"
             aria-label="Escolher no seletor visual"

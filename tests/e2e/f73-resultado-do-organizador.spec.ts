@@ -55,6 +55,7 @@ import {
   linkUser,
   trackTestUser,
   signOut,
+  openDetails,
 } from './helpers';
 import { saveCall, setCallPublished } from '../../src/lib/proposals/call-service';
 import { readCallResult, type CallResult } from '../../src/domain/proposals/call-result-rules';
@@ -343,6 +344,7 @@ test('1. a jornada: publicar parcial → prévia com texto e lista → final tra
 
   await signInAs(page, adminEmail);
   await page.goto(urlDaTela());
+  await openDetails(page, `call-details-${callId}`);
 
   const painel = page.getByTestId(cartao(callId));
   await expect(painel).toBeVisible();
@@ -379,6 +381,11 @@ test('1. a jornada: publicar parcial → prévia com texto e lista → final tra
     .getByTestId(`call-result-option-${subEmAvaliacao}`)
     .getByRole('checkbox');
 
+  /**
+   * O que não foi aceito fica no grupo recolhido "não aceitas" — e `getByRole` não
+   * enxerga o que está recolhido: abrir é o gesto que o organizador faz.
+   */
+  await openDetails(page, `call-result-others-${callId}`);
   await expect(caixaAceita).toBeChecked();
   await expect(caixaEmAvaliacao).not.toBeChecked();
 
@@ -438,7 +445,12 @@ test('1. a jornada: publicar parcial → prévia com texto e lista → final tra
   await expect(acao('PUBLICAR_FINAL')).toHaveCount(0);
   await expect(painel.getByTestId(`call-result-locked-note-${callId}`)).toBeVisible();
 
-  /** O conteúdo está travado de verdade: o campo é de leitura, e o público segue vendo. */
+  /**
+   * O conteúdo está travado de verdade: o campo é de leitura, e o público segue vendo.
+   * No final os campos ficam recolhidos (a prévia já mostra o conteúdo); abrir é o
+   * gesto de quem quer conferir.
+   */
+  await openDetails(page, `call-result-locked-fields-${callId}`);
   await expect(painel.getByTestId(`call-result-text-${callId}`)).toHaveAttribute('readonly', '');
   await expect(
     painel.getByTestId(`call-result-option-${subAceita}`).getByRole('checkbox'),
@@ -506,6 +518,7 @@ test('2. SEM JavaScript: escrever, escolher e PUBLICAR de verdade', async ({ bro
   try {
     await signInAs(page, adminEmail);
     await page.goto(urlDaTela());
+    await openDetails(page, `call-details-${callSemJsId}`);
 
     const painel = page.getByTestId(cartao(callSemJsId));
     await expect(painel).toBeVisible();

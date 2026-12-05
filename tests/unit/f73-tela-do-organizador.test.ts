@@ -271,7 +271,8 @@ describe('catraca do cartão do resultado', () => {
      * Caixa `disabled` não é enviada pelo HTML. Sem o campo oculto, REABRIR gravaria
      * uma lista VAZIA — o reabrir despublicaria os trabalhos sem ninguém pedir.
      */
-    expect(codigo).toContain('disabled={screen.locked}');
+    expect(codigo).toContain('locked={screen.locked}');
+    expect(codigo).toContain('disabled={locked}');
     expect(codigo).toContain('type="hidden" name="publicados"');
   });
 
@@ -293,7 +294,7 @@ describe('catraca da página de chamadas', () => {
 
     expect(codigo).toContain('getCallResultPanel');
     expect(codigo).toContain('CallResultCard');
-    expect(codigo).toContain('resultPanel.panel.acoesDisponiveis');
+    expect(codigo).toContain('acoesDisponiveis={panel.acoesDisponiveis}');
     expect(codigo).toContain('formatZonedDateTime');
   });
 });

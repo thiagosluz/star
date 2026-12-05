@@ -29,6 +29,7 @@ import { expect, test } from '@playwright/test';
 
 import { RUN_ID, cleanupRun, createTenant, e2eDb, grantRole, linkUser,
   signOut,
+  openDetails,
 } from './helpers';
 
 const PASSWORD = 'senha-forte-e2e-2026';
@@ -127,6 +128,8 @@ async function submitUntil(
 /** Abre a seção "Chamada de trabalhos" e o formulário de criação. */
 async function openTracksSection(page: import('@playwright/test').Page): Promise<void> {
   await page.getByTestId('tracks-section').locator('summary').first().click();
+  /** Com trilhas já criadas, o formulário fica atrás de "Nova trilha". */
+  await openDetails(page, 'track-create');
 }
 
 test.beforeAll(async ({ playwright, baseURL }) => {
