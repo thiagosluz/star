@@ -21,13 +21,14 @@
  *  contagens de parecer prontas (quem lê é a tela), e usa a MESMA action de sempre.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
-import { FileText } from 'lucide-react';
+import { FileText, Plus } from 'lucide-react';
 
 import { saveTrackAction } from '@/app/actions/admin-actions';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
 import { AdminForm, CheckboxField, Field } from '@/components/admin/admin-form';
 import { RubricEditor } from '@/components/admin/rubric-editor';
 import { ColorField } from '@/components/ui';
+import { Disclosure } from '@/components/ui/disclosure';
 import { THEME_COLOR_PRESETS } from '@/domain/events/landing-page';
 import { concordarPt } from '@/domain/shared/text-rules';
 
@@ -157,13 +158,26 @@ export function TrackSection({ tenantSlug, eventId, tracks, reviewCounts }: Trac
     <p className="text-sm text-muted-foreground">Nenhuma trilha criada.</p>
     )}
 
+    {/**
+    * O formulário de criação fica atrás de "+ Nova trilha": com trilhas já
+    * criadas, ele ocupava a seção inteira abaixo da lista, e a lista é o que se
+    * consulta. Sem nenhuma trilha, ele nasce aberto — é o único passo possível.
+    */}
+    <Disclosure
+    initialOpen={tracks.length === 0}
+    testId="track-create"
+    className="rounded-lg border border-dashed border-border p-3"
+    summaryClassName="inline-flex items-center gap-1.5 text-sm font-medium text-primary-text hover:underline"
+    summary={<><Plus className="size-4" aria-hidden />Nova trilha</>}
+    >
+    <div className="pt-3">
     <AdminForm action={saveTrackAction} submitLabel="Criar trilha" testId="create-track" compact>
     <input type="hidden" name="tenantSlug" value={tenantSlug} />
     <input type="hidden" name="eventId" value={eventId} />
 
     <div className="grid gap-3 sm:grid-cols-2">
-    <Field label="Identificador" name="slug" required placeholder="tecnologia-educacional" />
-    <Field label="Nome" name="name" required placeholder="Trilha de Tecnologia Educacional" />
+    <Field label="Identificador" name="slug" required placeholder="ex.: tecnologia-educacional" />
+    <Field label="Nome" name="name" required placeholder="ex.: Tecnologia Educacional" />
     <ColorField label="Cor" name="color" placeholder="#1d4ed8" hint="Hexadecimal ou oklch()" suggestions={THEME_COLOR_PRESETS.primaryColor} testId="track-color-new" />
     <Field label="Limite por autor (0 = ilimitado)" name="maxSubmissionsPerAuthor" type="number" min={0} defaultValue={3} />
     <Field label="Pareceres exigidos" name="requiredReviews" type="number" min={1} defaultValue={2} />
@@ -189,6 +203,8 @@ export function TrackSection({ tenantSlug, eventId, tracks, reviewCounts }: Trac
     testId="track-rubric"
     />
     </AdminForm>
+    </div>
+    </Disclosure>
     </div>
     </details>
   );

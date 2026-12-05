@@ -1,13 +1,13 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { CalendarClock, FileText, Megaphone, Mic } from 'lucide-react';
+import { CalendarClock, ChevronRight, FileText, Megaphone, Mic, Pencil } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
-import { listCallProposals, listCalls } from '@/lib/proposals/call-service';
+import { listCallProposals, listCalls, type CallProposalRow } from '@/lib/proposals/call-service';
 import { getCallResultPanel } from '@/lib/proposals/call-result-service';
 import { formatZonedDateTime } from '@/domain/events/scheduling-rules';
 import { toDatetimeLocalInput as toLocalInput } from '@/domain/shared/date-format';
@@ -17,7 +17,19 @@ import {
   PROPOSAL_KINDS,
   PROPOSAL_KIND_LABELS,
   PROPOSAL_KIND_SHORT_LABELS,
+  type CallState,
 } from '@/domain/proposals/call-rules';
+import {
+  CALL_FILTER_LABELS,
+  callFilterOf,
+  callPanelStatus,
+  callPanelSummary,
+  callWindowShortLabel,
+  countPendingDecisions,
+  groupCallProposals,
+  parseCallFilter,
+  type CallFilter,
+} from '@/domain/proposals/call-panel-rules';
 import {
   inProgressDraftsLabel,
   receivedProposalsLabel,
@@ -27,8 +39,8 @@ import {
   saveCallAction,
   setCallPublishedAction,
 } from '@/app/actions/call-actions';
-import { SectionHeading } from '@/components/ui';
-import { PageHeader } from '@/components/ui';
+import { Badge, PageHeader, SectionHeading, buttonClasses, type BadgeTone } from '@/components/ui';
+import { Disclosure } from '@/components/ui/disclosure';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import { AdminForm, Field, SelectField } from '@/components/admin/admin-form';
 import { InlineActionForm } from '@/components/admin/inline-action-form';
@@ -68,10 +80,13 @@ export const dynamic = 'force-dynamic';
  */
 export default async function EventCallsPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ tenantSlug: string; eventId: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const resolvedParams = await params;
+  const resolvedSearchParams = (await searchParams) ?? {};
   const eventId = requireUuidParam(resolvedParams, 'eventId');
   const { tenantSlug } = resolvedParams;
 
@@ -186,13 +201,47 @@ export default async function EventCallsPage({
     '“Herdar da trilha” deixa a chamada sem opinião: é o que faz uma trilha cega valer ' +
     'aqui — sem trilha, volta o padrão do tipo.';
 
+  /**
+   * ───────────────────────────────────────────────────────────────────────────────
+   *  EM QUE PÉ CADA CHAMADA ESTÁ
+   * ───────────────────────────────────────────────────────────────────────────────
+   *  O próximo passo sai do domínio (`callPanelStatus`) com o que a tela JÁ leu: o
+   *  estado da chamada, as propostas e o estado do resultado. A tela não decide nada
+   *  — ela abre o cartão de quem pede ação e recolhe o resto.
+   */
+  const panels = calls.map((call) => {
+    const proposals = proposalsByCall.get(call.id) ?? [];
+    const pendingDecisions = countPendingDecisions(proposals);
+    const status = callPanelStatus({
+      state: call.state,
+      isPublished: call.isPublished,
+      proposals: call.proposals,
+      pendingDecisions,
+      resultState: call.resultState ?? null,
+      countdown: call.countdown,
+    });
+    return { call, proposals, status, filter: callFilterOf(call) };
+  });
+
+  const filter = parseCallFilter(
+    typeof resolvedSearchParams.situacao === 'string' ? resolvedSearchParams.situacao : null,
+  );
+  const visible = filter === 'todas' ? panels : panels.filter((panel) => panel.filter === filter);
+  const filterCounts: Record<CallFilter, number> = {
+    todas: panels.length,
+    abertas: panels.filter((panel) => panel.filter === 'abertas').length,
+    encerradas: panels.filter((panel) => panel.filter === 'encerradas').length,
+    rascunhos: panels.filter((panel) => panel.filter === 'rascunhos').length,
+  };
+  const callsPath = `/administracao/eventos/${eventId}/chamadas`;
+
   return (
     <main className="max-w-5xl space-y-8" data-testid="calls-panel">
       <PageHeader
         title="Chamadas de propostas"
         eyebrow={TENANT_NAV_GROUPS.operacao}
         icon={<Megaphone className="size-6 text-primary" aria-hidden />}
-        description="Cada chamada é um convite com tipo próprio: artigo, palestrante, minicurso, oficina, mesa-redonda ou outra atividade. Publicar a chamada é o que a torna visível — e o bloco “Chamadas de propostas” da página pública é onde você escolhe exibi-la."
+        description="Cada chamada é um convite com tipo próprio (artigo, palestrante, minicurso…). Publicar a torna visível; o bloco “Chamadas de propostas” da página pública decide onde ela aparece."
         breadcrumbs={[
           { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
           { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
@@ -223,9 +272,45 @@ export default async function EventCallsPage({
 
       {/* ── Chamadas do evento ───────────────────────────────────────────── */}
       <section className="space-y-4" aria-labelledby="lista-chamadas">
-        <h2 id="lista-chamadas" className="text-lg font-semibold tracking-tight">
-          Chamadas deste evento ({calls.length})
-        </h2>
+        <div className="space-y-2">
+          <h2 id="lista-chamadas" className="text-lg font-semibold tracking-tight">
+            Chamadas deste evento ({calls.length})
+          </h2>
+          {calls.length > 0 ? (
+            <>
+              <p className="text-sm text-muted-foreground" data-testid="calls-summary">
+                {callPanelSummary(panels.map((panel) => ({ ...panel.call, status: panel.status })))}
+              </p>
+              {/**
+               * O filtro é LINK (GET), não estado de cliente: funciona sem JavaScript,
+               * volta com o botão do navegador e pode ser compartilhado.
+               */}
+              <nav aria-label="Filtrar chamadas por situação" className="flex flex-wrap gap-2" data-testid="calls-filter">
+                {CALL_FILTERS.map((option) => {
+                  const active = option === filter;
+                  return (
+                    <Link
+                      key={option}
+                      href={tenantPath(
+                        tenantSlug,
+                        option === 'todas' ? callsPath : `${callsPath}?situacao=${option}`,
+                      )}
+                      aria-current={active ? 'page' : undefined}
+                      className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                        active
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-border bg-card text-muted-foreground hover:text-foreground'
+                      }`}
+                      data-testid={`calls-filter-${option}`}
+                    >
+                      {CALL_FILTER_LABELS[option]} ({filterCounts[option]})
+                    </Link>
+                  );
+                })}
+              </nav>
+            </>
+          ) : null}
+        </div>
 
         {calls.length === 0 ? (
           <div
@@ -250,43 +335,68 @@ export default async function EventCallsPage({
               </Link>
             </div>
           </div>
+        ) : visible.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground" data-testid="calls-filter-empty">
+            Nenhuma chamada nesta situação.{' '}
+            <Link href={tenantPath(tenantSlug, callsPath)} className="underline underline-offset-4">
+              Ver todas
+            </Link>
+          </p>
         ) : (
-          <ul className="space-y-6" data-testid="calls-list">
-            {calls.map((call) => {
+          <ul className="space-y-4" data-testid="calls-list">
+            {visible.map(({ call, proposals, status }) => {
               const resultPanel = resultPanels.get(call.id);
+              const groups = groupCallProposals(proposals);
+              /**
+               * Abre sozinho o cartão que pede algo da organização (ou o único da
+               * lista). O resto nasce recolhido: a pessoa lê a linha do próximo passo
+               * e só abre o que vai trabalhar.
+               */
+              const initialOpen =
+                visible.length === 1 || status.actionable || status.next === 'AWAIT_DECISIONS';
 
               return (
                 <li
                   key={call.id}
-                  className="space-y-5 rounded-xl border border-border bg-card p-6 shadow-sm"
+                  className="space-y-3 rounded-xl border border-border bg-card p-5 shadow-sm"
                   data-testid={`call-row-${call.id}`}
                   data-call-state={call.state}
                   data-call-published={String(call.isPublished)}
+                  data-call-next={status.next}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0 space-y-1">
+                    <div className="min-w-0 space-y-1.5">
                       <p className="flex flex-wrap items-center gap-2 font-medium">
                         {call.title}
-                        <span className="inline-flex items-center rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">{CALL_STATE_LABELS[call.state]}</span>
-                        <span className="text-xs text-muted-foreground">
+                        <Badge tone={STATE_TONE[call.state]} size="sm">
+                          {CALL_STATE_LABELS[call.state]}
+                        </Badge>
+                        <span className="text-xs font-normal text-muted-foreground">
                           {PROPOSAL_KIND_SHORT_LABELS[call.kind]}
                         </span>
                       </p>
-                      <p className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                        <span className="flex items-center gap-1.5">
+
+                      <p
+                        className={`text-sm ${status.actionable ? 'font-medium text-primary-text' : 'text-foreground'}`}
+                        data-testid={`call-next-${call.id}`}
+                      >
+                        {status.nextLabel}
+                      </p>
+
+                      <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
+                        <span className="flex items-center gap-1.5" title={call.windowLabel}>
                           <CalendarClock className="size-3" aria-hidden />
-                          {call.windowLabel}
+                          {callWindowShortLabel({
+                            opensAt: call.opensAt,
+                            closesAt: call.closesAt,
+                            timeZone: event.timezone,
+                          })}
                         </span>
-                        {call.countdown ? <span>{call.countdown}</span> : null}
                         {/**
                         * ── O SELO FALA DE PROPOSTA RECEBIDA, E SÓ DISSO (F74) ────
                         *  O número e a frase saem da MESMA régua da lista logo
                         *  abaixo (`proposal-receipt-rules`), então o selo não pode
-                        *  anunciar uma proposta que a lista não mostra. Rascunho de
-                        *  tentativa que falhou não entra; rascunho COM arquivo é
-                        *  trabalho em andamento e ganha frase própria — o
-                        *  organizador mantém a visão de quem começou e parou sem
-                        *  chamar de "recebido" o que ninguém enviou.
+                        *  anunciar uma proposta que a lista não mostra.
                         */}
                         <span data-testid={`call-proposals-selo-${call.id}`}>
                           {receivedProposalsLabel(call.proposals)} ·{' '}
@@ -297,17 +407,13 @@ export default async function EventCallsPage({
                             {inProgressDraftsLabel(call.proposalsInProgress)}
                           </span>
                         ) : null}
-                        {call.trackName ? <span>Trilha: {call.trackName}</span> : null}
+                        {call.trackName ? <Chip>Trilha: {call.trackName}</Chip> : null}
                         {/**
                         * A frase diz o que VALE, e quando a chamada herda ela diz de
-                        * quem: "Herdar da trilha (cega)" é informação diferente de
-                        * "Revisão cega" — a segunda é uma decisão da chamada, a
-                        * primeira é uma decisão da trilha que a chamada aceitou
-                        * (FASE 74 · fatia 5). Sem trilha apontada, "herdar" não tem de
-                        * quem herdar e quem decide é o tipo: dizer "herdar da trilha"
-                        * ali seria prometer uma trilha que não existe.
+                        * quem (FASE 74 · fatia 5). Sem trilha apontada, "herdar" não
+                        * tem de quem herdar e quem decide é o tipo.
                         */}
-                        <span data-testid={`call-blind-${call.id}`}>
+                        <Chip testId={`call-blind-${call.id}`}>
                           {call.requiresBlindReview === null
                             ? call.trackId === null
                               ? `Sem trilha — padrão do tipo (${call.effectiveRequiresBlindReview ? 'cega' : 'aberta'})`
@@ -315,24 +421,37 @@ export default async function EventCallsPage({
                             : call.effectiveRequiresBlindReview
                               ? 'Revisão cega'
                               : 'Revisão aberta'}
-                        </span>
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        Endereço público:{' '}
+                        </Chip>
                         <Link
                           href={tenantPath(tenantSlug, `/eventos/${event.slug}/chamada/${call.slug}`)}
                           className="underline underline-offset-4"
                           data-testid={`call-public-link-${call.id}`}
+                          title="Endereço público da chamada"
                         >
                           /eventos/{event.slug}/chamada/{call.slug}
                         </Link>
                       </p>
                     </div>
 
+                    {/**
+                     * Publicar é o passo que destrava o resto, e por isso é o botão
+                     * cheio enquanto a chamada é rascunho; depois vira secundário
+                     * (despublicar é exceção). Excluir mora DENTRO da edição: é raro,
+                     * irreversível e não deve ficar ao lado do clique do dia a dia.
+                     */}
                     <div className="flex flex-wrap items-start gap-2">
+                      <a
+                        href={`#call-edit-${call.id}`}
+                        className={buttonClasses({ variant: 'outline', size: 'sm' })}
+                        data-testid={`call-edit-link-${call.id}`}
+                      >
+                        <Pencil className="size-3.5" aria-hidden />
+                        Editar
+                      </a>
                       <InlineActionForm
                         action={setCallPublishedAction}
                         submitLabel={call.isPublished ? 'Despublicar' : 'Publicar'}
+                        variant={call.isPublished ? 'outline' : 'primary'}
                         testId={`publish-call-${call.id}`}
                         quietSuccess
                       >
@@ -346,237 +465,242 @@ export default async function EventCallsPage({
                           value={call.isPublished ? 'off' : 'on'}
                         />
                       </InlineActionForm>
-
-                      <InlineActionForm
-                        action={deleteCallAction}
-                        submitLabel="Excluir"
-                        variant="destructive"
-                        testId={`delete-call-${call.id}`}
-                        confirm={{
-                          title: `Excluir a chamada “${call.title}”?`,
-                          description:
-                            call.proposals > 0
-                              ? 'Esta chamada já recebeu propostas: a exclusão será recusada e a resposta dirá para despublicar em vez de excluir.'
-                              : /**
-                               * A tela só conhece as propostas RECEBIDAS; um rascunho
-                               * de tentativa que falhou não aparece aqui e mesmo assim
-                               * impede a exclusão (ele é o caminho de volta do autor).
-                               * Por isso o texto não promete que a exclusão passa.
-                               */
-                              'A chamada sai do painel e da página pública. Se houver rascunho de proposta ainda não enviado, a exclusão é recusada e a resposta diz o caminho.',
-                          confirmLabel: 'Excluir chamada',
-                        }}
-                      >
-                        <input type="hidden" name="tenantSlug" value={tenantSlug} />
-                        <input type="hidden" name="eventId" value={eventId} />
-                        <input type="hidden" name="eventSlug" value={event.slug} />
-                        <input type="hidden" name="callId" value={call.id} />
-                      </InlineActionForm>
                     </div>
                   </div>
 
-                  {call.summary ? (
-                    <p className="text-sm text-muted-foreground">{call.summary}</p>
-                  ) : null}
+                  <Disclosure
+                    initialOpen={initialOpen}
+                    testId={`call-details-${call.id}`}
+                    className="group/call"
+                    summaryClassName="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                    summary={
+                      <>
+                        <ChevronRight className="size-3.5 transition group-open/call:rotate-90" aria-hidden />
+                        Propostas, resultado e edição
+                      </>
+                    }
+                  >
+                    <div className="mt-3 space-y-4">
+                      {call.summary ? (
+                        <p className="text-sm text-muted-foreground">{call.summary}</p>
+                      ) : null}
 
-                  {/* ── Resultado publicado (FASE 73 · fatia 3) ────────────────── */}
-                  {/**
-                 *  O cartão fica ANTES da edição da chamada e das propostas: publicar o
-                 *  resultado é o ato que o organizador vem fazer nesta tela, e ele não
-                 *  deve depender de abrir uma sanfona para achar o formulário.
-                 *
-                 *  O painel inteiro vem do serviço (`getCallResultPanel`), que já
-                 *  derivou `acoesDisponiveis` da tabela do domínio e montou a prévia com
-                 *  a MESMA projeção da página pública. A tela não recalcula nada.
-                 */}
-                  {resultPanel?.ok ? (
-                    <CallResultCard
-                      tenantSlug={tenantSlug}
-                      callId={call.id}
-                      callTitle={call.title}
-                      resultado={resultPanel.panel.resultado}
-                      acoesDisponiveis={resultPanel.panel.acoesDisponiveis}
-                      seletor={resultPanel.panel.seletor}
-                      publico={resultPanel.panel.publico}
-                      problems={resultPanel.panel.problems}
-                      publicadoEmLabel={
-                        resultPanel.panel.resultado.publicadoEm
-                          ? formatZonedDateTime(
-                            new Date(resultPanel.panel.resultado.publicadoEm),
-                            event.timezone,
-                          )
-                          : null
-                      }
-                    />
-                  ) : (
-                    <p
-                      role="status"
-                      className="rounded-md border border-warning bg-warning-soft p-3 text-xs text-warning-strong"
-                      data-testid={`call-result-unavailable-${call.id}`}
-                    >
-                      Não foi possível carregar o resultado desta chamada agora. A chamada e as
-                      propostas continuam funcionando; recarregue a página para ver o formulário do
-                      resultado.
-                    </p>
-                  )}
-
-                  {/* ── Edição ───────────────────────────────────────────────── */}
-                  <details className="rounded-md border border-border p-3">
-                    <summary className="cursor-pointer text-xs font-medium">Editar chamada</summary>
-                    <div className="pt-3">
-                      <AdminForm
-                        action={saveCallAction}
-                        submitLabel="Salvar chamada"
-                        testId={`call-form-${call.id}`}
-                        compact
-                      >
-                        <input type="hidden" name="tenantSlug" value={tenantSlug} />
-                        <input type="hidden" name="eventId" value={eventId} />
-                        <input type="hidden" name="eventSlug" value={event.slug} />
-                        <input type="hidden" name="eventTimezone" value={event.timezone} />
-                        <input type="hidden" name="callId" value={call.id} />
-
-                        <div className="grid gap-3 sm:grid-cols-2">
-                          <SelectField
-                            label="Tipo de proposta"
-                            name="kind"
-                            options={kindOptions}
-                            defaultValue={call.kind}
-                            hint={
-                              call.proposals > 0
-                                ? 'Esta chamada já tem propostas: o tipo não pode mais mudar.'
-                                : undefined
-                            }
-                          />
-                          <Field
-                            label="Identificador na URL"
-                            name="slug"
-                            required
-                            defaultValue={call.slug}
-                            hint="Mudar o endereço quebra links já divulgados."
-                          />
-                          <Field label="Título da chamada" name="title" required defaultValue={call.title} />
-                          <Field label="Resumo" name="summary" defaultValue={call.summary} />
-                          <Field
-                            label="Orientações ao proponente"
-                            name="instructions"
-                            defaultValue={call.instructions}
-                          />
-                          <Field
-                            label="Abre em"
-                            name="opensAt"
-                            type="datetime-local"
-                            defaultValue={toLocalInput(call.opensAt)}
-                            hint={`No fuso do evento (${event.timezone}).`}
-                          />
-                          <Field
-                            label="Encerra em"
-                            name="closesAt"
-                            type="datetime-local"
-                            defaultValue={toLocalInput(call.closesAt)}
-                            hint={`No fuso do evento (${event.timezone}).`}
-                          />
-                          <SelectField
-                            label="Revisão cega"
-                            name="requiresBlindReview"
-                            options={blindOptions}
-                            defaultValue={blindOptionValue(call.requiresBlindReview)}
-                            hint={blindHint}
-                          />
-                          <Field
-                            label="Propostas por autor"
-                            name="maxSubmissionsPerAuthor"
-                            type="number"
-                            min={0}
-                            defaultValue={call.maxSubmissionsPerAuthor}
-                            hint="0 = sem limite."
-                          />
-                          <SelectField
-                            label="Trilha"
-                            name="trackId"
-                            options={trackOptions}
-                            defaultValue={call.trackId ?? ''}
-                          />
-                          <RubricEditor
-                            criteria={call.reviewRubric}
-                            scope="CALL"
-                            scopeLabel={call.title}
-                            frozen={{ reviews: callReviewCounts[call.id] ?? 0 }}
-                            testId={`call-rubric-${call.id}`}
-                          />
-                        </div>
-                      </AdminForm>
-                    </div>
-                  </details>
-
-                  {/* ── Propostas recebidas ──────────────────────────────────── */}
-                  {call.proposals > 0 ? (
-                    <details className="rounded-md border border-border p-3" data-testid={`call-proposals-${call.id}`}>
-                      <summary className="cursor-pointer text-xs font-medium">
-                        Propostas recebidas ({call.proposals})
-                      </summary>
-
-                      <ul className="mt-3 space-y-2">
-                        {(proposalsByCall.get(call.id) ?? []).map((proposal) => (
-                          <li
-                            key={proposal.id}
-                            className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-border px-3 py-2"
-                            data-testid={`call-proposal-${proposal.id}`}
-                          >
-                            <div className="min-w-0 space-y-0.5">
-                              <p className="text-sm">
-                                <span className="code-data text-xs text-muted-foreground">
-                                  {proposal.protocol}
-                                </span>{' '}
-                                {proposal.title}
-                              </p>
-                              <p className="text-xs text-muted-foreground">
-                                {proposal.authorName ?? 'Autoria não informada'}
-                                {proposal.authorEmail ? ` · ${proposal.authorEmail}` : ''} ·{' '}
-                                {/**
-                                * O STATUS NA LINHA, EM PORTUGUÊS (FASE 74 · fatia 6).
-                                *  A lista mostra o que foi ENVIADO — inclusive a
-                                *  retirada, a cancelada e a recusada —, e é este
-                                *  rótulo que diz o desfecho. Antes o painel escondia
-                                *  essas três linhas e o organizador perdia a
-                                *  informação de que a proposta existiu; agora ele vê
-                                *  o que chegou e em que pé está. O texto vem do
-                                *  serviço (domínio `SUBMISSION_STATUS_LABELS`), não
-                                *  do enum cru do banco.
-                                */}
-                                <span data-testid={`call-proposal-status-${proposal.id}`}>
-                                  {proposal.statusLabel}
-                                </span>
-                                {proposal.finalScore !== null
-                                  ? ` · nota ${proposal.finalScore.toFixed(1)}`
-                                  : ''}
-                              </p>
-                              {proposal.data.length > 0 ? (
-                                <p className="text-xs text-muted-foreground">
-                                  {proposal.data.map((field) => `${field.label}: ${field.value}`).join(' · ')}
+                      {/* ── 1. Propostas recebidas ─────────────────────────────── */}
+                      {call.proposals > 0 ? (
+                        <Disclosure
+                          initialOpen
+                          className="rounded-md border border-border p-3"
+                          testId={`call-proposals-${call.id}`}
+                          summaryClassName="text-sm font-medium"
+                          summary={<>Propostas recebidas ({call.proposals})</>}
+                        >
+                          <div className="mt-3 space-y-4">
+                            {groups.map((group) => (
+                              <div key={group.key} className="space-y-2" data-testid={`call-proposals-group-${group.key}-${call.id}`}>
+                                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                  {group.label} ({group.items.length})
                                 </p>
-                              ) : null}
+                                <ul className="space-y-2">
+                                  {group.items.map((proposal) => (
+                                    <ProposalRow key={proposal.id} proposal={proposal} tenantSlug={tenantSlug} />
+                                  ))}
+                                </ul>
+                              </div>
+                            ))}
+
+                            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                              <Mic className="size-3" aria-hidden />
+                              Aceitar (com atividade e convite ao palestrante) é feito no painel do comitê de cada proposta.
+                            </p>
+                          </div>
+                        </Disclosure>
+                      ) : null}
+
+                      {/* ── 2. Resultado (FASE 73 · fatia 3) ───────────────────── */}
+                      {/**
+                       *  O painel inteiro vem do serviço (`getCallResultPanel`), que já
+                       *  derivou `acoesDisponiveis` da tabela do domínio e montou a prévia
+                       *  com a MESMA projeção da página pública. A tela não recalcula nada.
+                       *
+                       *  Sem proposta e sem resultado não há o que publicar: o editor
+                       *  inteiro ocupava a tela para nada. Ele continua a um clique (um
+                       *  aviso sem lista é possível), mas não é o que o cartão mostra.
+                       */}
+                      {resultPanel?.ok ? (
+                        status.showResultEditor ? (
+                          <CallResultPanelCard
+                            tenantSlug={tenantSlug}
+                            call={call}
+                            panel={resultPanel.panel}
+                            timeZone={event.timezone}
+                          />
+                        ) : (
+                          <Disclosure
+                            initialOpen={false}
+                            className="rounded-md border border-dashed border-border p-3"
+                            testId={`call-result-write-${call.id}`}
+                            summaryClassName="text-xs text-muted-foreground"
+                            summary={
+                              <>
+                                Sem propostas, não há resultado a publicar.{' '}
+                                <span className="font-medium text-foreground underline underline-offset-4">
+                                  Escrever um aviso mesmo assim
+                                </span>
+                              </>
+                            }
+                          >
+                            <div className="mt-3">
+                              <CallResultPanelCard
+                                tenantSlug={tenantSlug}
+                                call={call}
+                                panel={resultPanel.panel}
+                                timeZone={event.timezone}
+                              />
                             </div>
+                          </Disclosure>
+                        )
+                      ) : (
+                        <p
+                          role="status"
+                          className="rounded-md border border-warning bg-warning-soft p-3 text-xs text-warning-strong"
+                          data-testid={`call-result-unavailable-${call.id}`}
+                        >
+                          Não foi possível carregar o resultado desta chamada agora. A chamada e as
+                          propostas continuam funcionando; recarregue a página para ver o formulário do
+                          resultado.
+                        </p>
+                      )}
 
-                            <Link
-                              href={tenantPath(tenantSlug, `/comite/${proposal.id}`)}
-                              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition hover:bg-primary-hover"
-                              data-testid={`call-proposal-review-${proposal.id}`}
+                      {/* ── 3. Edição (e a exclusão, que é rara) ───────────────── */}
+                      {/**
+                       * A âncora do botão "Editar" fica no CONTEÚDO, não no `<details>`: o
+                       * navegador abre sozinho os `<details>` que CONTÊM o alvo do link —
+                       * apontar para o próprio `<details>` abria o cartão e deixava a
+                       * edição fechada. Funciona sem JavaScript.
+                       */}
+                      <details
+                        className="rounded-md border border-border p-3"
+                        data-testid={`call-edit-${call.id}`}
+                      >
+                        <summary className="cursor-pointer text-sm font-medium">Editar chamada</summary>
+                        <div id={`call-edit-${call.id}`} className="scroll-mt-24 space-y-4 pt-3">
+                          <AdminForm
+                            action={saveCallAction}
+                            submitLabel="Salvar chamada"
+                            testId={`call-form-${call.id}`}
+                            compact
+                          >
+                            <input type="hidden" name="tenantSlug" value={tenantSlug} />
+                            <input type="hidden" name="eventId" value={eventId} />
+                            <input type="hidden" name="eventSlug" value={event.slug} />
+                            <input type="hidden" name="eventTimezone" value={event.timezone} />
+                            <input type="hidden" name="callId" value={call.id} />
+
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              <SelectField
+                                label="Tipo de proposta"
+                                name="kind"
+                                options={kindOptions}
+                                defaultValue={call.kind}
+                                hint={
+                                  call.proposals > 0
+                                    ? 'Esta chamada já tem propostas: o tipo não pode mais mudar.'
+                                    : undefined
+                                }
+                              />
+                              <Field
+                                label="Identificador na URL"
+                                name="slug"
+                                required
+                                defaultValue={call.slug}
+                                hint="Mudar o endereço quebra links já divulgados."
+                              />
+                              <Field label="Título da chamada" name="title" required defaultValue={call.title} />
+                              <Field label="Resumo" name="summary" defaultValue={call.summary} />
+                              <Field
+                                label="Orientações ao proponente"
+                                name="instructions"
+                                defaultValue={call.instructions}
+                              />
+                              <Field
+                                label="Abre em"
+                                name="opensAt"
+                                type="datetime-local"
+                                defaultValue={toLocalInput(call.opensAt)}
+                                hint={`No fuso do evento (${event.timezone}).`}
+                              />
+                              <Field
+                                label="Encerra em"
+                                name="closesAt"
+                                type="datetime-local"
+                                defaultValue={toLocalInput(call.closesAt)}
+                                hint={`No fuso do evento (${event.timezone}).`}
+                              />
+                              <SelectField
+                                label="Revisão cega"
+                                name="requiresBlindReview"
+                                options={blindOptions}
+                                defaultValue={blindOptionValue(call.requiresBlindReview)}
+                                hint={blindHint}
+                              />
+                              <Field
+                                label="Propostas por autor"
+                                name="maxSubmissionsPerAuthor"
+                                type="number"
+                                min={0}
+                                defaultValue={call.maxSubmissionsPerAuthor}
+                                hint="0 = sem limite."
+                              />
+                              <SelectField
+                                label="Trilha"
+                                name="trackId"
+                                options={trackOptions}
+                                defaultValue={call.trackId ?? ''}
+                              />
+                              <RubricEditor
+                                criteria={call.reviewRubric}
+                                scope="CALL"
+                                scopeLabel={call.title}
+                                frozen={{ reviews: callReviewCounts[call.id] ?? 0 }}
+                                testId={`call-rubric-${call.id}`}
+                              />
+                            </div>
+                          </AdminForm>
+
+                          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+                            <p className="text-xs text-muted-foreground">
+                              Excluir tira a chamada do painel e da página pública.
+                            </p>
+                            <InlineActionForm
+                              action={deleteCallAction}
+                              submitLabel="Excluir chamada"
+                              variant="destructive"
+                              testId={`delete-call-${call.id}`}
+                              confirm={{
+                                title: `Excluir a chamada “${call.title}”?`,
+                                description:
+                                  call.proposals > 0
+                                    ? 'Esta chamada já recebeu propostas: a exclusão será recusada e a resposta dirá para despublicar em vez de excluir.'
+                                    : /**
+                                     * A tela só conhece as propostas RECEBIDAS; um rascunho
+                                     * de tentativa que falhou não aparece aqui e mesmo assim
+                                     * impede a exclusão (ele é o caminho de volta do autor).
+                                     * Por isso o texto não promete que a exclusão passa.
+                                     */
+                                    'A chamada sai do painel e da página pública. Se houver rascunho de proposta ainda não enviado, a exclusão é recusada e a resposta diz o caminho.',
+                                confirmLabel: 'Excluir chamada',
+                              }}
                             >
-                              <FileText className="size-3.5" aria-hidden />
-                              Analisar e aceitar
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-
-                      <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <Mic className="size-3" aria-hidden />
-                        O aceite com criação de atividade e convite do palestrante fica no painel do
-                        comitê de cada proposta.
-                      </p>
-                    </details>
-                  ) : null}
+                              <input type="hidden" name="tenantSlug" value={tenantSlug} />
+                              <input type="hidden" name="eventId" value={eventId} />
+                              <input type="hidden" name="eventSlug" value={event.slug} />
+                              <input type="hidden" name="callId" value={call.id} />
+                            </InlineActionForm>
+                          </div>
+                        </div>
+                      </details>
+                    </div>
+                  </Disclosure>
                 </li>
               );
             })}
@@ -587,11 +711,9 @@ export default async function EventCallsPage({
        * ─────────────────────────────────────────────────────────────────────────
        *  AS TRILHAS MORAVAM NA TELA DO EVENTO ATÉ A FASE 53
        * ─────────────────────────────────────────────────────────────────────────
-       *  O organizador tinha DOIS lugares para o mesmo assunto: as trilhas (com as suas
-       *  rubricas) na tela do evento, e as chamadas aqui. A trilha é o eixo temático que
-       *  a CHAMADA usa para classificar a submissão — separá-las obrigava a adivinhar
-       *  onde criar cada uma. Agora as duas ficam na mesma tela, nesta ordem: primeiro
-       *  a chamada (o convite), depois a trilha (como a submissão é classificada).
+       *  A trilha é o eixo temático que a CHAMADA usa para classificar a submissão —
+       *  separá-las obrigava a adivinhar onde criar cada uma. Agora as duas ficam na
+       *  mesma tela, nesta ordem: primeiro a chamada (o convite), depois a trilha.
        */}
       <SectionHeading
         title="Trilhas do evento"
@@ -608,6 +730,99 @@ export default async function EventCallsPage({
   );
 }
 
+const CALL_FILTERS: readonly CallFilter[] = ['todas', 'abertas', 'encerradas', 'rascunhos'];
+
+/** O tom do selo do estado da chamada — apresentação; o rótulo vem do domínio. */
+const STATE_TONE: Readonly<Record<CallState, BadgeTone>> = {
+  DRAFT: 'neutral',
+  SCHEDULED: 'info',
+  OPEN: 'success',
+  CLOSED: 'neutral',
+};
+
+function Chip({ children, testId }: { children: React.ReactNode; testId?: string }) {
+  return (
+    <span
+      className="inline-flex items-center rounded-full border border-border bg-muted px-2 py-0.5 text-xs text-muted-foreground"
+      data-testid={testId}
+    >
+      {children}
+    </span>
+  );
+}
+
+function ProposalRow({ proposal, tenantSlug }: { proposal: CallProposalRow; tenantSlug: string }) {
+  return (
+    <li
+      className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-border px-3 py-2"
+      data-testid={`call-proposal-${proposal.id}`}
+    >
+      <div className="min-w-0 space-y-0.5">
+        <p className="text-sm">
+          <span className="code-data text-xs text-muted-foreground">{proposal.protocol}</span>{' '}
+          {proposal.title}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          {proposal.authorName ?? 'Autoria não informada'}
+          {proposal.authorEmail ? ` · ${proposal.authorEmail}` : ''} ·{' '}
+          {/**
+           * O status em português vem do serviço (domínio `SUBMISSION_STATUS_LABELS`),
+           * não do enum cru do banco (FASE 74 · fatia 6).
+           */}
+          <span data-testid={`call-proposal-status-${proposal.id}`}>{proposal.statusLabel}</span>
+          {proposal.finalScore !== null ? ` · nota ${proposal.finalScore.toFixed(1)}` : ''}
+        </p>
+        {proposal.data.length > 0 ? (
+          <p className="text-xs text-muted-foreground">
+            {proposal.data.map((field) => `${field.label}: ${field.value}`).join(' · ')}
+          </p>
+        ) : null}
+      </div>
+
+      <Link
+        href={tenantPath(tenantSlug, `/comite/${proposal.id}`)}
+        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition hover:bg-primary-hover"
+        data-testid={`call-proposal-review-${proposal.id}`}
+      >
+        <FileText className="size-3.5" aria-hidden />
+        Analisar e aceitar
+      </Link>
+    </li>
+  );
+}
+
+type CallResultPanelOk = Extract<Awaited<ReturnType<typeof getCallResultPanel>>, { ok: true }>['panel'];
+
+function CallResultPanelCard({
+  tenantSlug,
+  call,
+  panel,
+  timeZone,
+}: {
+  tenantSlug: string;
+  call: { id: string; title: string };
+  panel: CallResultPanelOk;
+  timeZone: string;
+}) {
+  return (
+    <CallResultCard
+      tenantSlug={tenantSlug}
+      callId={call.id}
+      callTitle={call.title}
+      resultado={panel.resultado}
+      acoesDisponiveis={panel.acoesDisponiveis}
+      seletor={panel.seletor}
+      publico={panel.publico}
+      problems={panel.problems}
+      publicadoEmLabel={
+        panel.resultado.publicadoEm
+          ? formatZonedDateTime(new Date(panel.resultado.publicadoEm), timeZone)
+          : null
+      }
+    />
+  );
+}
+
 /**
  * O valor do `<select>` de cegueira que representa o estado GRAVADO (FASE 74 · fatia 5).
  *
@@ -621,4 +836,5 @@ function blindOptionValue(value: boolean | null): string {
 
   return value ? 'on' : 'off';
 }
-
+
+

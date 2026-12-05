@@ -43,6 +43,7 @@ import {
   linkUser,
   trackTestUser,
   signOut,
+  openDetails,
 } from './helpers';
 import { saveCall, setCallPublished } from '../../src/lib/proposals/call-service';
 import { applyCallResultAction } from '../../src/lib/proposals/call-result-service';
@@ -439,6 +440,7 @@ test('1. o organizador publica e o visitante lê o resultado — sem a avaliaç�
 
   await signInAs(page, adminEmail);
   await page.goto(urlDaTelaDeChamadas());
+  await openDetails(page, `call-details-${chamadaDaJornadaId}`);
 
   const painel = page.getByTestId(`call-result-${chamadaDaJornadaId}`);
   await expect(painel).toBeVisible();
@@ -543,6 +545,7 @@ test('2. salvar rascunho esconde a seção do público — e o selo da landing',
     // ── O ORGANIZADOR SALVA RASCUNHO PELA TELA (o caminho da fatia 3) ───────────
     await signInAs(page, adminEmail);
     await page.goto(urlDaTelaDeChamadas());
+    await openDetails(page, `call-details-${chamadaDoRascunhoId}`);
 
     const painel = page.getByTestId(`call-result-${chamadaDoRascunhoId}`);
     await expect(painel).toHaveAttribute('data-result-state', 'PARCIAL');

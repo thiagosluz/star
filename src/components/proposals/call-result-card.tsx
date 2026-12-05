@@ -76,6 +76,7 @@ import {
 import { Badge, Button, Field, Textarea, fieldAria, type BadgeTone } from '@/components/ui';
 import { CheckboxField } from '@/components/admin/admin-form';
 import { CallResultPublicView } from '@/components/proposals/call-result-public-view';
+import { Disclosure } from '@/components/ui/disclosure';
 
 export interface CallResultCardProps {
   tenantSlug: string;
@@ -174,6 +175,10 @@ export function CallResultCard({
     (acao): acao is GestoDoResultado => acao !== 'REABRIR',
   );
 
+  /** Aceitas em cima; o resto recolhido (a decisão vem do domínio, não da tela). */
+  const aceitas = seletor.filter((opcao) => opcao.decisao === 'ACCEPTED');
+  const outras = seletor.filter((opcao) => opcao.decisao !== 'ACCEPTED');
+
   const acoesDoGesto: Readonly<Record<GestoDoResultado, (formData: FormData) => void>> = {
     SALVAR_RASCUNHO: salvarFormAction,
     PUBLICAR_PARCIAL: parcialFormAction,
@@ -259,6 +264,7 @@ export function CallResultCard({
         <input type="hidden" name="tenantSlug" value={tenantSlug} />
         <input type="hidden" name="callId" value={callId} />
 
+        <LockedContent locked={screen.locked} callId={callId}>
         <Field name={textoField} label="Texto público" hint={CALL_RESULT_TEXT_HINT}>
           <Textarea
             {...fieldAria(textoField, { hint: CALL_RESULT_TEXT_HINT })}
@@ -290,74 +296,50 @@ export function CallResultCard({
 
           {seletor.length === 0 ? (
             <p className="text-xs text-muted-foreground" data-testid={`call-result-selector-empty-${callId}`}>
-              Esta chamada ainda não recebeu propostas. O texto e os próximos passos podem ser
-              publicados sem lista.
+              Sem propostas: o texto e os próximos passos podem ser publicados sem lista.
             </p>
           ) : (
-            <ul className="space-y-2" data-testid={`call-result-selector-${callId}`}>
-              {seletor.map((opcao) => (
-                <li
-                  key={opcao.id}
-                  className="rounded-sm border border-border px-3 py-2"
-                  data-testid={`call-result-option-${opcao.id}`}
-                  data-decisao={opcao.decisao}
+            <>
+              {aceitas.length > 0 ? (
+                <ul className="space-y-2" data-testid={`call-result-selector-${callId}`}>
+                  {aceitas.map((opcao) => (
+                    <SelectorOption key={opcao.id} opcao={opcao} locked={screen.locked} noAr={publico !== null} />
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs text-muted-foreground" data-testid={`call-result-selector-${callId}`}>
+                  Nenhuma proposta aceita ainda.
+                </p>
+              )}
+
+              {/**
+               * O que não foi aceito fica recolhido: raramente entra na lista, e dez
+               * caixas desmarcadas escondiam as que importam. Abre sozinho quando algo
+               * dali JÁ está marcado — esconder uma escolha feita seria pior.
+               */}
+              {outras.length > 0 ? (
+                <Disclosure
+                  initialOpen={outras.some((opcao) => opcao.marcada || opcao.jaPublicada)}
+                  testId={`call-result-others-${callId}`}
+                  className="rounded-sm border border-dashed border-border px-3 py-2"
+                  summaryClassName="text-xs font-medium text-muted-foreground hover:text-foreground"
+                  summary={<>Mostrar {outras.length === 1 ? '1 não aceita' : `${outras.length} não aceitas`}</>}
                 >
-                  {/**
-                   * ── NO FINAL, A CAIXA TRAVA — MAS O VALOR VAI NO POST ────────────
-                   *
-                   *  O resultado final está travado também na LISTA: uma caixa editável
-                   *  ao lado de um texto de leitura deixaria o organizador "mudar" a
-                   *  seleção e só descobrir no reabrir que aquilo virou a lista nova.
-                   *
-                   *  Caixa `disabled` NÃO é enviada pelo formulário (regra do HTML), e o
-                   *  REABRIR precisa do conteúdo atual para não gravar uma lista vazia.
-                   *  Daí o campo oculto com o id que está publicado: o valor viaja, a
-                   *  edição não.
-                   */}
-                  {screen.locked && opcao.jaPublicada ? (
-                    <input type="hidden" name="publicados" value={opcao.id} />
-                  ) : null}
-
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    {/**
-                     * `defaultChecked` (e não estado controlado) mantém o gesto nativo:
-                     * com o bundle desligado a caixa funciona e o POST leva
-                     * `publicados=<id>` (o nome repetido é lido por `getAll` na action).
-                     */}
-                    <CheckboxField
-                      name="publicados"
-                      value={opcao.id}
-                      defaultChecked={opcao.marcada}
-                      disabled={screen.locked}
-                      label={opcao.titulo}
-                      hint={`${SUBMISSION_STATUS_LABELS[opcao.decisao]} · ${opcao.tipo}${
-                        opcao.autores.length > 0 ? ` · ${opcao.autores.join(', ')}` : ''
-                      }`}
-                    />
-
-                    {/**
-                     * O selo diz que o item está na VERSÃO NO AR — e não apenas na lista
-                     * salva. Depois de salvar um rascunho de um parcial, `publicados`
-                     * continua gravado, mas nada está no público: sem o `publico !== null`,
-                     * o selo "já publicada" mentiria ao lado de uma prévia vazia.
-                     */}
-                    {publico !== null && opcao.jaPublicada ? (
-                      <Badge tone="success" size="sm" withDot>
-                        já publicada
-                      </Badge>
-                    ) : null}
-                  </div>
-                </li>
-              ))}
-            </ul>
+                  <ul className="mt-2 space-y-2">
+                    {outras.map((opcao) => (
+                      <SelectorOption key={opcao.id} opcao={opcao} locked={screen.locked} noAr={publico !== null} />
+                    ))}
+                  </ul>
+                </Disclosure>
+              ) : null}
+            </>
           )}
 
           <p className="text-xs text-muted-foreground">
-            A lista mostra o nome completo da autoria, inclusive de quem se oculta no perfil
-            público: a lista de aprovados é documento público — é a exceção declarada da régua de
-            ocultação.
+            A lista é documento público: mostra o nome completo da autoria, mesmo de quem se oculta no perfil.
           </p>
         </fieldset>
+        </LockedContent>
 
         {/**
          * ── OS GESTOS, E O QUE CADA UM FAZ ────────────────────────────────────────
@@ -381,12 +363,13 @@ export function CallResultCard({
             </div>
           ) : (
             <p className="text-xs text-muted-foreground" data-testid={`call-result-locked-note-${callId}`}>
-              O resultado final está travado: não há botão de salvar nem de publicar. Para mudar,
-              reabra o resultado ao lado.
+              Resultado final travado. Para mudar, reabra o resultado abaixo.
             </p>
           )}
 
-          <p className="text-xs text-muted-foreground">{CALL_RESULT_PUBLISH_NOTICE}</p>
+          {gestos.some((acao) => acao !== 'SALVAR_RASCUNHO') ? (
+            <p className="text-xs text-muted-foreground">{CALL_RESULT_PUBLISH_NOTICE}</p>
+          ) : null}
 
           {/**
            * ── REABRIR: CONFIRMAÇÃO NATIVA, SEM MODAL DE JAVASCRIPT ────────────────
@@ -518,5 +501,85 @@ function GestoButton({
 
       <p className="text-xs text-muted-foreground">{copy.description}</p>
     </div>
+  );
+}
+
+/**
+ * Uma caixa da lista do resultado.
+ *
+ * ── NO FINAL, A CAIXA TRAVA — MAS O VALOR VAI NO POST ────────────────────────
+ *  Uma caixa editável ao lado de um texto de leitura deixaria o organizador "mudar"
+ *  a seleção e só descobrir no reabrir que aquilo virou a lista nova. Caixa
+ *  `disabled` NÃO é enviada (regra do HTML), e o REABRIR precisa do conteúdo atual
+ *  para não gravar uma lista vazia: daí o campo oculto com o id publicado.
+ *
+ *  `defaultChecked` (e não estado controlado) mantém o gesto nativo: sem bundle o
+ *  POST leva `publicados=<id>` (o nome repetido é lido por `getAll` na action).
+ */
+function SelectorOption({
+  opcao,
+  locked,
+  noAr,
+}: {
+  opcao: CallResultSelectorOption;
+  locked: boolean;
+  /** Há versão no ar — sem ela, o selo "já publicada" mentiria ao lado de uma prévia vazia. */
+  noAr: boolean;
+}) {
+  return (
+    <li
+      className="rounded-sm border border-border px-3 py-2"
+      data-testid={`call-result-option-${opcao.id}`}
+      data-decisao={opcao.decisao}
+    >
+      {locked && opcao.jaPublicada ? <input type="hidden" name="publicados" value={opcao.id} /> : null}
+
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <CheckboxField
+          name="publicados"
+          value={opcao.id}
+          defaultChecked={opcao.marcada}
+          disabled={locked}
+          label={opcao.titulo}
+          hint={`${SUBMISSION_STATUS_LABELS[opcao.decisao]} · ${opcao.tipo}${
+            opcao.autores.length > 0 ? ` · ${opcao.autores.join(', ')}` : ''
+          }`}
+        />
+
+        {noAr && opcao.jaPublicada ? (
+          <Badge tone="success" size="sm" withDot>
+            já publicada
+          </Badge>
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
+/**
+ * O conteúdo do formulário, recolhido quando o resultado está TRAVADO.
+ *
+ * No final a prévia logo abaixo já mostra o texto e a lista; repetir tudo em campos
+ * desabilitados era ler duas vezes a mesma coisa. Continua no DOM (e no POST: o
+ * reabrir precisa do conteúdo atual) dentro de um `<details>` nativo, que abre sem
+ * JavaScript para quem quiser conferir os campos.
+ */
+function LockedContent({
+  locked,
+  callId,
+  children,
+}: {
+  locked: boolean;
+  callId: string;
+  children: React.ReactNode;
+}) {
+  if (!locked) return <>{children}</>;
+  return (
+    <details className="rounded-sm border border-border px-3 py-2" data-testid={`call-result-locked-fields-${callId}`}>
+      <summary className="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground">
+        Ver os campos travados (texto, próximos passos e lista)
+      </summary>
+      <div className="space-y-4 pt-3">{children}</div>
+    </details>
   );
 }

@@ -193,7 +193,7 @@ export function RubricEditor({
               <Input
                 name="rubricLabel"
                 defaultValue={criterion?.label ?? ''}
-                placeholder={index === 0 ? 'Originalidade' : 'Rótulo do critério'}
+                placeholder={index === 0 ? 'ex.: Originalidade' : 'ex.: Clareza'}
                 maxLength={120}
                 aria-label={`${labelPrefix}: rótulo do critério ${index + 1}`}
                 data-testid={`${testId}-label-${index}`}
@@ -264,7 +264,7 @@ export function RubricEditor({
                 <span className="block text-muted-foreground">Critério {index + 1}</span>
                 <Input
                   name="rubricLabel"
-                  placeholder="Rótulo do critério"
+                  placeholder="ex.: Clareza"
                   maxLength={120}
                   aria-label={`${labelPrefix}: rótulo do critério ${index + 1}`}
                 />

@@ -59,6 +59,7 @@ import {
   grantRole,
   linkUser,
   signOut,
+  openDetails,
 } from './helpers';
 import { createDemand } from '../../src/lib/events/demand-service';
 import { applyRegistrationFormOperationOnEvent } from '../../src/lib/admin/registration-form-service';
@@ -2921,6 +2922,9 @@ test.describe('telas autenticadas', () => {
      * desmontado e passaria sem medir o que a fase entregou.
      */
     await page.goto(`/t/${tenantSlug}/administracao/eventos/${eventId}/chamadas`);
+    /** A chamada com resultado final nasce recolhida (não pede ação): abrir as duas. */
+    await openDetails(page, `call-details-${chamadaParcialId}`);
+    await openDetails(page, `call-details-${chamadaFinalId}`);
 
     const cartaoParcial = page.getByTestId(`call-result-${chamadaParcialId}`);
     const cartaoFinal = page.getByTestId(`call-result-${chamadaFinalId}`);
