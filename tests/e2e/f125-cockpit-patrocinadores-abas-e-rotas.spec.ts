@@ -6,6 +6,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 
 import {
+  openDetails,
   cleanupRun,
   createTenant,
   e2eDb,
@@ -127,7 +128,7 @@ test.describe('FASE 125 — Cockpit de Patrocinadores por Abas e Rotas Dedicadas
 
     const createTier = page.getByTestId('create-tier');
     await createTier.getByLabel('Nome da cota').fill(`Diamante F125 ${RUN_ID}`);
-    await createTier.getByLabel('Valor comercial (R$)').fill('12000,00');
+    await createTier.getByLabel('Valor comercial').fill('12000,00');
     await createTier.getByTestId('tier-style-new-swatch-azul').click();
     await createTier.getByTestId('admin-submit').click();
     await expect(createTier.getByTestId('create-tier-feedback')).toContainText(/cota criada/i, {
@@ -189,10 +190,10 @@ test.describe('FASE 125 — Cockpit de Patrocinadores por Abas e Rotas Dedicadas
     await expect(page).toHaveURL(new RegExp(`\\?aba=estandes&patrocinador=${sponsorId}$`));
     await expect(page.getByTestId('sponsor-experience-filter-banner')).toContainText(sponsorName);
 
-    // E-mail do contato vem pré-preenchido em Convidar ou vincular pessoa
-    await page.getByTestId('sponsor-experience').getByText('Convidar ou vincular pessoa').click();
+    // Filtrado, o patrocinador já abre; o e-mail do contato vem pré-preenchido em "Dar acesso"
+    await openDetails(page, `sponsor-access-toggle-${sponsorId}`);
     await expect(
-      page.getByTestId(`sponsor-invite-${sponsorId}`).getByLabel('E-mail do contato'),
+      page.getByTestId(`sponsor-access-${sponsorId}`).getByLabel('E-mail de quem vai acessar'),
     ).toHaveValue('contato@f125.example.com');
   });
 });

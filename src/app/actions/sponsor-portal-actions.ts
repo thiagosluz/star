@@ -203,7 +203,7 @@ export async function deleteSponsorQrAction(
 // ═══════════════════════════════════════════════════════════════════════════════
 //  Vínculo (organização)
 // ═══════════════════════════════════════════════════════════════════════════════
-export async function inviteSponsorUserAction(
+async function inviteSponsorUserAction(
   _prev: SponsorPortalActionState | null,
   formData: FormData,
 ): Promise<SponsorPortalActionState> {
@@ -261,7 +261,7 @@ export async function inviteSponsorUserAction(
   };
 }
 
-export async function linkSponsorUserAction(
+async function linkSponsorUserAction(
   _prev: SponsorPortalActionState | null,
   formData: FormData,
 ): Promise<SponsorPortalActionState> {
@@ -298,6 +298,32 @@ export async function linkSponsorUserAction(
   revalidateSponsorArea(parsed.data.tenantSlug, parsed.data.eventId);
 
   return { ok: true, message: `${result.name} agora tem acesso a este patrocinador.` };
+}
+
+/**
+ * ─────────────────────────────────────────────────────────────────────────────
+ *  "DAR ACESSO": UM CAMPO SÓ, E O SISTEMA DECIDE ENTRE VINCULAR E CONVIDAR
+ * ─────────────────────────────────────────────────────────────────────────────
+ *  A tela pedia que o organizador soubesse se a pessoa já tinha conta na
+ *  instituição — dois campos de e-mail, dois botões, e a regra explicada no rodapé.
+ *  Quem sabe disso é o banco: tenta o VÍNCULO direto (mesmo serviço de antes) e, só
+ *  quando a resposta é `NO_ACCOUNT`, gera o CONVITE (que prova a posse do e-mail).
+ *  As duas ações antigas continuam existindo para quem as chama; nenhuma regra de
+ *  segurança mudou — só quem escolhe o caminho.
+ */
+export async function grantSponsorAccessAction(
+  prev: SponsorPortalActionState | null,
+  formData: FormData,
+): Promise<SponsorPortalActionState> {
+  const linked = await linkSponsorUserAction(prev, formData);
+  if (linked.ok || linked.code !== 'NO_ACCOUNT') return linked;
+
+  const invited = await inviteSponsorUserAction(prev, formData);
+  if (!invited.ok) return invited;
+  return {
+    ...invited,
+    message: `Essa pessoa ainda não tem conta na instituição, então geramos um convite. ${invited.message}`,
+  };
 }
 
 export async function removeSponsorUserAction(
