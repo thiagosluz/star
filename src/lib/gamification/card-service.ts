@@ -8,6 +8,12 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import {
+  COLLECTION_BONUS_TRIGGER,
+  collectionMissingLabel,
+  collectionProgress,
+  type CollectionProgress,
+} from '@/domain/gamification/card-collection-rules';
+import {
   cardHowToEarn,
   cardProvenance,
   missionProgressIdFromSourceRef,
@@ -66,6 +72,13 @@ export interface CardView {
   quantity: number;
   isFoil: boolean;
   isPinned: boolean;
+  /**
+   * O nível da carta — sobe a cada troca de repetidas (F180 · ADR-635). Vive na cópia
+   * COMUM, que é a que troca; quem só tem a holográfica está no nível 1.
+   */
+  level: number;
+  /** Cópias da versão comum: é delas que sai a troca (a primeira nunca entra). */
+  plainQuantity: number;
   /** Quando esta pessoa a conquistou — o verso da carta mostra esta data (FASE 48). */
   grantedAt: Date | null;
   animation: CardAnimation;
@@ -80,6 +93,17 @@ export interface AlbumView {
   recent: CardView[];
   /** Cartas secretas ainda não obtidas (não aparecem no álbum, só no aviso). */
   hiddenSecrets: number;
+  /** As coleções de evento que têm carta-bônus — o objetivo do álbum (F180 · ADR-634). */
+  collections: AlbumCollection[];
+}
+
+export interface AlbumCollection {
+  eventId: string;
+  eventTitle: string;
+  progress: CollectionProgress;
+  missingLabel: string | null;
+  bonusNames: string[];
+  bonusOwned: boolean;
 }
 
 /**
@@ -123,6 +147,9 @@ export async function getAlbum(tenantId: string, userId: string): Promise<CardRe
             isSecret: true,
             trigger: true,
             triggerCondition: true,
+            eventId: true,
+            deletedAt: true,
+            event: { select: { title: true } },
             /** A carta-prêmio de missão visível tem a missão como caminho (A3). */
             taskDefinitions: {
               where: { deletedAt: null, isActive: true, isVisible: true },
@@ -138,6 +165,7 @@ export async function getAlbum(tenantId: string, userId: string): Promise<CardRe
             id: true,
             cardTemplateId: true,
             quantity: true,
+            level: true,
             isFoil: true,
             isPinned: true,
             grantedAt: true,
@@ -224,11 +252,15 @@ export async function getAlbum(tenantId: string, userId: string): Promise<CardRe
         quantity: (plain?.quantity ?? 0) + (foil?.quantity ?? 0),
         isFoil: Boolean(foil),
         isPinned: mine.some((card) => card.isPinned),
+        level: plain?.level ?? 1,
+        plainQuantity: plain?.quantity ?? 0,
         grantedAt: main?.grantedAt ?? null,
         animation: art.animation,
         particle: art.particle,
       });
     }
+
+    const collections = buildCollections(data.templates, ownedByTemplate);
 
     const albumEntries: AlbumEntry[] = cards.map((card) => ({
       templateId: card.templateId,
@@ -238,7 +270,7 @@ export async function getAlbum(tenantId: string, userId: string): Promise<CardRe
       owned: card.owned,
       isFoil: card.isFoil,
       quantity: card.quantity,
-      level: 1,
+      level: card.level,
       isPinned: card.isPinned,
       secret: card.isSecret,
     }));
@@ -257,11 +289,52 @@ export async function getAlbum(tenantId: string, userId: string): Promise<CardRe
       hiddenSecrets: data.templates.filter(
         (template) => template.isSecret && !ownedByTemplate.has(template.id),
       ).length,
+      collections,
     };
   } catch (error) {
     logger.error(`[gamification] falha ao carregar álbum: ${errorMessage(error)}`);
     return { ok: false as const, code: 'INTERNAL', message: 'Não foi possível carregar o álbum.' };
   }
+}
+
+/**
+ * Uma coleção por evento que tem carta-bônus ativa. Evento sem bônus não vira
+ * coleção na tela: "complete o conjunto" sem prêmio seria objetivo sem motivo.
+ */
+function buildCollections(
+  templates: readonly {
+    id: string;
+    name: string;
+    isSecret: boolean;
+    isActive: boolean;
+    deletedAt: Date | null;
+    trigger: CardTrigger;
+    eventId: string | null;
+    event: { title: string } | null;
+  }[],
+  ownedByTemplate: ReadonlyMap<string, unknown>,
+): AlbumCollection[] {
+  const live = templates.filter((template) => template.isActive && template.deletedAt === null && template.eventId);
+  const eventIds = [...new Set(live.filter((t) => t.trigger === COLLECTION_BONUS_TRIGGER).map((t) => t.eventId!))];
+  const ownedIds = new Set(ownedByTemplate.keys());
+
+  return eventIds.flatMap((eventId) => {
+    const ofEvent = live.filter((template) => template.eventId === eventId);
+    const bonuses = ofEvent.filter((template) => template.trigger === COLLECTION_BONUS_TRIGGER);
+    const members = ofEvent.filter((template) => template.trigger !== COLLECTION_BONUS_TRIGGER);
+    if (members.length === 0) return [];
+    const progress = collectionProgress(members, ownedIds);
+    return [
+      {
+        eventId,
+        eventTitle: ofEvent[0]?.event?.title ?? 'Evento',
+        progress,
+        missingLabel: collectionMissingLabel(progress),
+        bonusNames: bonuses.filter((bonus) => !bonus.isSecret).map((bonus) => bonus.name),
+        bonusOwned: bonuses.some((bonus) => ownedIds.has(bonus.id)),
+      },
+    ];
+  });
 }
 
 // ───────────────────────────────────────────────────────────────────────────────

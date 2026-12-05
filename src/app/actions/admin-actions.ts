@@ -53,6 +53,7 @@ import { CARD_RARITIES, CARD_TRIGGERS, TASK_KINDS, XP_SOURCE_KINDS } from '@/dom
 import { normalizeMissionForm } from '@/domain/gamification/mission-form-rules';
 import { isValidTimeZone, zonedWallTimeToInstant } from '@/domain/events/scheduling-rules';
 import { buildCardTriggerCondition } from '@/domain/gamification/card-distribution-rules';
+import { collectionBonusError } from '@/domain/gamification/card-collection-rules';
 import { DEFAULT_SHEEN, DEFAULT_TILT } from '@/domain/gamification/card-rules';
 import {
   deleteActivity,
@@ -858,7 +859,12 @@ export async function saveCardTemplateAction(
       details: built.errors.map((error) => error.message),
     };
   }
-  const condition = built.condition;
+  const bonusError = collectionBonusError({ trigger, eventId: nullable(formData.get('eventId')) });
+  if (bonusError) {
+    return { ok: false, code: 'INVALID_INPUT', message: 'Revise as regras da carta.', details: [bonusError] };
+  }
+  /** A carta-bônus é uma por pessoa, qualquer que seja a distribuição escolhida (ADR-634). */
+  const condition = trigger === 'COLLECTION_COMPLETE' ? { ...built.condition, perUser: 1 } : built.condition;
 
   const result = await saveCardTemplate({
     tenantId: auth.tenantId,
@@ -996,6 +1002,10 @@ export async function saveMissionAction(
     isActive: formData.get('isActive') !== 'off',
     isVisible: formData.get('isVisible') !== 'off',
     displayOrder: toInt(formData.get('displayOrder'), 0),
+    /** Caixa desmarcada não vai no formulário: o marcador `autoClaimField` diz que o campo existia. */
+    autoClaim: formData.has('autoClaimField') ? formData.get('autoClaim') === 'on' : undefined,
+    /** Campo ausente (formulário antigo) não apaga a sequência gravada; vazio é "sem anterior". */
+    prerequisiteTaskId: formData.has('prerequisiteTaskId') ? nullable(formData.get('prerequisiteTaskId')) : undefined,
   });
 
   revalidateTenantArea(tenantSlug, TENANT_CACHE_AREAS.missoes);

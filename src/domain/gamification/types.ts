@@ -45,7 +45,13 @@ export type XpSourceKind =
    * "ajuste administrativo" esconderia a causa. E não é gatilho de carta nem de missão:
    * ninguém ganha nada por cancelar.
    */
-  | 'REGISTRATION_REVERTED';
+  | 'REGISTRATION_REVERTED'
+  /**
+   * Troca de três cópias repetidas de uma carta por XP (FASE 180 · ADR-635). Origem
+   * própria para o extrato dizer de onde o XP veio; o valor é explícito (depende da
+   * raridade da carta trocada).
+   */
+  | 'CARD_TRADE';
 
 export const XP_SOURCE_KINDS: readonly XpSourceKind[] = [
   'CHECKIN',
@@ -63,6 +69,7 @@ export const XP_SOURCE_KINDS: readonly XpSourceKind[] = [
   'CERTIFICATE_ISSUED',
   'RAFFLE_WON',
   'REGISTRATION_REVERTED',
+  'CARD_TRADE',
 ];
 
 /**
@@ -98,6 +105,11 @@ export const NON_MISSION_XP_SOURCE_KINDS: readonly XpSourceKind[] = [
   'REGISTRATION_REVERTED',
   /** FASE 178 · ADR-626: a correção de saldo feita pela equipe não faz missão andar. */
   'ADMIN_ADJUSTMENT',
+  /**
+   * FASE 180 · ADR-635: trocar repetidas é gastar o que já se ganhou. Missão que
+   * andasse com a troca pagaria duas vezes pela mesma carta.
+   */
+  'CARD_TRADE',
 ];
 
 /** Raridade da carta. Espelha `enum CardRarity`. */
@@ -132,7 +144,9 @@ export type CardTrigger =
   /** Certificado emitido (FASE 43). */
   | 'CERTIFICATE_ISSUED'
   /** Posição premiada numa rodada de sorteio (FASE 43). */
-  | 'RAFFLE_WON';
+  | 'RAFFLE_WON'
+  /** Carta-bônus de quem tem todas as cartas do evento (FASE 180 · ADR-634). */
+  | 'COLLECTION_COMPLETE';
 
 export const CARD_TRIGGERS: readonly CardTrigger[] = [
   'CHECKIN',
@@ -151,6 +165,7 @@ export const CARD_TRIGGERS: readonly CardTrigger[] = [
   'REGISTRATION_CONFIRMED',
   'CERTIFICATE_ISSUED',
   'RAFFLE_WON',
+  'COLLECTION_COMPLETE',
 ];
 
 /**

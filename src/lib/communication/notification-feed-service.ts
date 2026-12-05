@@ -17,6 +17,7 @@
  *      tela de destino não mostraria.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
+import { listClaimableMissions } from '@/lib/gamification/claimable-missions';
 import { readTenant } from '@/lib/db/read-batch';
 import { withTenant } from '@/lib/db/tenant-client';
 import { logger } from '@/lib/observability/logger';
@@ -93,18 +94,13 @@ export async function readNotificationFeed(input: {
          * Só o que ainda espera resgate (`COMPLETED`): resgatada sai do sino, e
          * missão apagada ou desligada não pede ação a ninguém.
          */
-        tx.userTaskProgress.findMany({
-          where: {
-            tenantId,
-            userId,
-            status: 'COMPLETED',
-            completedAt: { gte: since },
-            taskDefinition: { deletedAt: null, isActive: true, isVisible: true },
-          },
-          orderBy: [{ completedAt: 'desc' }, { id: 'desc' }],
-          take,
-          select: { id: true, completedAt: true, taskDefinition: { select: { name: true } } },
-        }),
+        /**
+         * A régua de "pronta para resgatar" é a do painel e de Conquistas (F179 ·
+         * ADR-629): a diária de ontem concluída não é mais resgatável e não chama.
+         */
+        listClaimableMissions(tx, { tenantId, userId, now }).then((rows) =>
+          rows.filter((row) => (row.completedAt ?? now).getTime() >= since.getTime()).slice(0, take),
+        ),
       ]);
 
       const sources: NotificationItem[][] = [
@@ -142,9 +138,9 @@ export async function readNotificationFeed(input: {
           at: row.decisionAt ?? now,
         })),
         missions.map((row) => ({
-          id: `missao:${row.id}`,
+          id: `missao:${row.progressId}`,
           kind: 'MISSION' as const,
-          title: missionReadyTitle(row.taskDefinition.name),
+          title: missionReadyTitle(row.name),
           detail: null,
           path: '/conquistas#missoes',
           at: row.completedAt ?? now,

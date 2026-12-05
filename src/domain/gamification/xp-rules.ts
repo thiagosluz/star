@@ -46,6 +46,8 @@ export const XP_SOURCES: Readonly<Record<XpSourceKind, number>> = {
   BONUS: 0,
   ADMIN_ADJUSTMENT: 0,
   REFERRAL: 250,
+  /** O valor da troca depende da raridade da carta (`cardTradeXp`, FASE 180): sempre explícito. */
+  CARD_TRADE: 0,
   /**
    * A visita ao estande vale 0 por PADRÃO porque o valor é do QR (`xpAmount`): o
    * patrocinador Diamante pode valer mais que o Prata, e um padrão aqui somaria

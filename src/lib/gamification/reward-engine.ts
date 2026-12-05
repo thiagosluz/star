@@ -37,6 +37,8 @@
  *  Gamificação é acessória; a submissão não é.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
+import { isMissionUnlocked } from '@/domain/gamification/mission-sequence-rules';
+import { loadCompletedPrerequisites } from './mission-sequence';
 import {
   isUnderPerUserLimit,
   parseCardDropRules,
@@ -70,6 +72,12 @@ import {
   type TaskTarget,
 } from '@/domain/gamification/task-rules';
 import { secureRandom } from '@/lib/gamification/random';
+import { parseMissionOptions } from '@/domain/gamification/mission-options-rules';
+import {
+  COLLECTION_BONUS_TRIGGER,
+  collectionProgress,
+  collectionSourceRef,
+} from '@/domain/gamification/card-collection-rules';
 import { logger } from '@/lib/observability/logger';
 import { concordarPt } from '@/domain/shared/text-rules';
 
@@ -125,6 +133,14 @@ export interface RewardEventInput {
   occurredAt?: Date;
 
   /**
+   * Profundidade do resgate automático (F179 · ADR-630). O resgate credita
+   * `TASK_COMPLETED`, que pode concluir outra missão de resgate automático: a
+   * cadeia é finita (o resgate é idempotente), mas o teto a deixa CURTA por
+   * construção, em vez de por argumento.
+   */
+  autoClaimDepth?: number;
+
+  /**
    * Fonte de aleatoriedade do sorteio de cartas. Injetável para que os testes
    * sejam determinísticos — em produção usa `secureRandom`.
    */
@@ -155,6 +171,8 @@ export interface MissionUpdate {
   status: ProgressState['status'];
   completed: boolean;
   xpReward: number;
+  /** A missão se resgata sozinha ao concluir (`metadata.autoClaim`, F179). */
+  autoClaim: boolean;
 }
 
 export interface RewardOutcome {
@@ -198,200 +216,10 @@ function emptyOutcome(overrides: Partial<RewardOutcome> = {}): RewardOutcome {
 // ───────────────────────────────────────────────────────────────────────────────
 export async function awardForEvent(input: RewardEventInput): Promise<RewardResult<RewardOutcome>> {
   try {
-    const amount = resolveAmount(input);
-    const now = input.occurredAt ?? new Date();
-    const random = input.random ?? secureRandom;
+    const result = await withTenant(input.tenantId, (tx) => applyRewardInTx(tx, input));
 
-    return await withTenant(input.tenantId, async (tx) => {
-      // ── Caminho rápido de idempotência ──────────────────────────────────────
-      const existing = await tx.xpTransaction.findUnique({
-        where: { idempotencyKey: input.idempotencyKey },
-        select: { id: true },
-      });
-
-      if (existing) {
-        const profile = await tx.userXpProfile.findUnique({
-          where: { tenantId_userId: { tenantId: input.tenantId, userId: input.userId } },
-          select: {
-            totalXp: true,
-            level: true,
-            prestigeLevel: true,
-            currentStreak: true,
-            longestStreak: true,
-          },
-        });
-
-        return {
-          ok: true as const,
-          ...emptyOutcome({
-            totalXp: profile?.totalXp ?? 0,
-            levelBefore: profile?.level ?? 1,
-            levelAfter: profile?.level ?? 1,
-            prestigeBefore: profile?.prestigeLevel ?? 0,
-            prestigeAfter: profile?.prestigeLevel ?? 0,
-            currentStreak: profile?.currentStreak ?? 0,
-            longestStreak: profile?.longestStreak ?? 0,
-          }),
-        };
-      }
-
-      const timezone = await loadTenantTimezone(tx, input.tenantId);
-
-      const profile = await tx.userXpProfile.findUnique({
-        where: { tenantId_userId: { tenantId: input.tenantId, userId: input.userId } },
-        select: {
-          id: true,
-          totalXp: true,
-          seasonXp: true,
-          seasonKey: true,
-          currentStreak: true,
-          longestStreak: true,
-          lastActivityAt: true,
-        },
-      });
-
-      // ── Ofensiva e bônus ────────────────────────────────────────────────────
-      const streak = applyStreak({
-        currentStreak: profile?.currentStreak ?? 0,
-        longestStreak: profile?.longestStreak ?? 0,
-        lastActivityAt: profile?.lastActivityAt ?? null,
-        now,
-        timeZone: timezone,
-      });
-
-      // O bônus só entra em dia NOVO: várias ações no mesmo dia não multiplicam XP.
-      const bonus = streak.isNewDay ? streakBonusXp(streak.currentStreak) : 0;
-      const credited = amount + bonus;
-
-      const totalBefore = profile?.totalXp ?? 0;
-      const progressBefore = resolveXpProgress(totalBefore);
-      const totalAfter = totalBefore + credited;
-      const progressAfter = resolveXpProgress(totalAfter);
-
-      // ── 1. Livro-razão (append-only) ────────────────────────────────────────
-      await tx.xpTransaction.create({
-        data: {
-          id: randomUUID(),
-          tenantId: input.tenantId,
-          userId: input.userId,
-          eventId: input.eventId ?? null,
-          amount: credited,
-          source: input.source,
-          reason: buildReason(input, amount, bonus, streak.currentStreak),
-          activityId: input.activityId ?? null,
-          submissionId: input.submissionId ?? null,
-          reviewId: input.reviewId ?? null,
-          registrationId: input.registrationId ?? null,
-          balanceAfter: totalAfter,
-          idempotencyKey: input.idempotencyKey,
-          createdById: input.createdById ?? null,
-          createdAt: now,
-        },
-      });
-
-      // ── 2. Perfil: incremento atômico + campos derivados ────────────────────
-      const season = seasonKey(now, timezone);
-      const seasonRolled = profile?.seasonKey !== season;
-
-      const derived = {
-        seasonKey: season,
-        currentStreak: streak.currentStreak,
-        longestStreak: streak.longestStreak,
-        lastActivityAt: now,
-        level: progressAfter.level,
-        prestigeLevel: progressAfter.prestigeLevel,
-      };
-
-      /**
-       * `increment` é resolvido pelo BANCO: dois créditos simultâneos não se
-       * perdem (um read-modify-write perderia um deles). Nível e prestígio são
-       * gravados a partir do total JÁ SOMADO e reconferidos logo abaixo.
-       */
-      const savedProfile = profile
-        ? await tx.userXpProfile.update({
-            where: { id: profile.id },
-            data: {
-              totalXp: { increment: credited },
-              // Virada de temporada zera o acumulado do trimestre.
-              seasonXp: seasonRolled ? credited : { increment: credited },
-              ...derived,
-            },
-            select: { id: true, totalXp: true, level: true, prestigeLevel: true },
-          })
-        : await tx.userXpProfile.create({
-            data: {
-              id: randomUUID(),
-              tenantId: input.tenantId,
-              userId: input.userId,
-              totalXp: credited,
-              seasonXp: credited,
-              ...derived,
-            },
-            select: { id: true, totalXp: true, level: true, prestigeLevel: true },
-          });
-
-      /**
-       * Segundo ajuste: se OUTRA transação creditou entre a leitura e a escrita,
-       * o incremento somou os dois e o nível persistido precisa refletir o total
-       * real. Aqui o perfil converge para a função pura do saldo.
-       */
-      const finalProgress = resolveXpProgress(savedProfile.totalXp);
-      if (
-        finalProgress.level !== savedProfile.level ||
-        finalProgress.prestigeLevel !== savedProfile.prestigeLevel
-      ) {
-        await tx.userXpProfile.update({
-          where: { id: savedProfile.id },
-          data: { level: finalProgress.level, prestigeLevel: finalProgress.prestigeLevel },
-        });
-      }
-
-      // ── 3. Cartas ───────────────────────────────────────────────────────────
-      const cards = await grantCardsForEvent(tx, {
-        input,
-        random,
-        now,
-        eventId: input.eventId ?? null,
-        totalBefore,
-        totalAfter,
-        levelAfter: finalProgress.level,
-        prestigeAfter: finalProgress.prestigeLevel,
-        streakBefore: profile?.currentStreak ?? 0,
-        streakAfter: streak.currentStreak,
-        leveledUp: finalProgress.level > progressBefore.level,
-        prestiged: finalProgress.prestigeLevel > progressBefore.prestigeLevel,
-      });
-
-      // ── 4. Missões ──────────────────────────────────────────────────────────
-      const missions = await advanceMissions(tx, {
-        tenantId: input.tenantId,
-        userId: input.userId,
-        source: input.source,
-        eventId: input.eventId ?? null,
-        activityType: input.activityType ?? null,
-        trackId: input.trackId ?? null,
-        minutes: input.minutes ?? null,
-        now,
-        timezone,
-      });
-
-      return {
-        ok: true as const,
-        duplicate: false,
-        xpAwarded: credited,
-        totalXp: savedProfile.totalXp,
-        levelBefore: progressBefore.level,
-        levelAfter: finalProgress.level,
-        prestigeBefore: progressBefore.prestigeLevel,
-        prestigeAfter: finalProgress.prestigeLevel,
-        leveledUp: finalProgress.level > progressBefore.level,
-        prestiged: finalProgress.prestigeLevel > progressBefore.prestigeLevel,
-        currentStreak: streak.currentStreak,
-        longestStreak: streak.longestStreak,
-        cards,
-        missions,
-      };
-    });
+    await autoClaimCompletedMissions(input, result.missions);
+    return result;
   } catch (error) {
     /**
      * Corrida de idempotência: outra transação lançou a MESMA chave primeiro.
@@ -416,12 +244,279 @@ export async function awardForEvent(input: RewardEventInput): Promise<RewardResu
 }
 
 // ───────────────────────────────────────────────────────────────────────────────
+//  O crédito, dentro de uma transação que já existe (FASE 180 · ADR-635)
+// ───────────────────────────────────────────────────────────────────────────────
+/**
+ * O corpo de `awardForEvent`, sem abrir transação. Existe para quem precisa que o XP
+ * e OUTRA escrita sejam um fato só — a troca de cartas repetidas: tirar as 3 cópias
+ * e creditar o XP em transações separadas deixaria uma janela em que a falha do
+ * crédito consome as cartas sem pagar nada.
+ *
+ * Quem chama assume o que `awardForEvent` faz em volta: tratar a violação de
+ * unicidade da chave e NÃO há resgate automático depois do commit (a troca não
+ * avança missão nenhuma — `CARD_TRADE` é fonte fora de missão).
+ */
+/** Fontes que creditam XP sem contar como dia de atividade na ofensiva. */
+const NON_ACTIVITY_SOURCES: ReadonlySet<XpSourceKind> = new Set<XpSourceKind>(['CARD_TRADE']);
+
+export async function applyRewardInTx(
+  tx: TxClient,
+  input: RewardEventInput,
+): Promise<{ ok: true } & RewardOutcome> {
+  const amount = resolveAmount(input);
+  const now = input.occurredAt ?? new Date();
+  const random = input.random ?? secureRandom;
+
+    // ── Caminho rápido de idempotência ──────────────────────────────────────
+    const existing = await tx.xpTransaction.findUnique({
+      where: { idempotencyKey: input.idempotencyKey },
+      select: { id: true },
+    });
+
+    if (existing) {
+      const profile = await tx.userXpProfile.findUnique({
+        where: { tenantId_userId: { tenantId: input.tenantId, userId: input.userId } },
+        select: {
+          totalXp: true,
+          level: true,
+          prestigeLevel: true,
+          currentStreak: true,
+          longestStreak: true,
+        },
+      });
+
+      return {
+        ok: true as const,
+        ...emptyOutcome({
+          totalXp: profile?.totalXp ?? 0,
+          levelBefore: profile?.level ?? 1,
+          levelAfter: profile?.level ?? 1,
+          prestigeBefore: profile?.prestigeLevel ?? 0,
+          prestigeAfter: profile?.prestigeLevel ?? 0,
+          currentStreak: profile?.currentStreak ?? 0,
+          longestStreak: profile?.longestStreak ?? 0,
+        }),
+      };
+    }
+
+    const timezone = await loadTenantTimezone(tx, input.tenantId);
+
+    const profile = await tx.userXpProfile.findUnique({
+      where: { tenantId_userId: { tenantId: input.tenantId, userId: input.userId } },
+      select: {
+        id: true,
+        totalXp: true,
+        seasonXp: true,
+        seasonKey: true,
+        currentStreak: true,
+        longestStreak: true,
+        lastActivityAt: true,
+      },
+    });
+
+    // ── Ofensiva e bônus ────────────────────────────────────────────────────
+    /**
+     * Trocar repetidas não é participar do evento: se contasse, trocar uma vez por
+     * dia manteria a ofensiva viva sem a pessoa aparecer (F180 · ADR-635).
+     */
+    const countsAsActivity = !NON_ACTIVITY_SOURCES.has(input.source);
+    const streak = countsAsActivity
+      ? applyStreak({
+          currentStreak: profile?.currentStreak ?? 0,
+          longestStreak: profile?.longestStreak ?? 0,
+          lastActivityAt: profile?.lastActivityAt ?? null,
+          now,
+          timeZone: timezone,
+        })
+      : {
+          currentStreak: profile?.currentStreak ?? 0,
+          longestStreak: profile?.longestStreak ?? 0,
+          isNewDay: false,
+        };
+
+    // O bônus só entra em dia NOVO: várias ações no mesmo dia não multiplicam XP.
+    const bonus = streak.isNewDay ? streakBonusXp(streak.currentStreak) : 0;
+    const credited = amount + bonus;
+
+    const totalBefore = profile?.totalXp ?? 0;
+    const progressBefore = resolveXpProgress(totalBefore);
+    const totalAfter = totalBefore + credited;
+    const progressAfter = resolveXpProgress(totalAfter);
+
+    // ── 1. Livro-razão (append-only) ────────────────────────────────────────
+    await tx.xpTransaction.create({
+      data: {
+        id: randomUUID(),
+        tenantId: input.tenantId,
+        userId: input.userId,
+        eventId: input.eventId ?? null,
+        amount: credited,
+        source: input.source,
+        reason: buildReason(input, amount, bonus, streak.currentStreak),
+        activityId: input.activityId ?? null,
+        submissionId: input.submissionId ?? null,
+        reviewId: input.reviewId ?? null,
+        registrationId: input.registrationId ?? null,
+        balanceAfter: totalAfter,
+        idempotencyKey: input.idempotencyKey,
+        createdById: input.createdById ?? null,
+        createdAt: now,
+      },
+    });
+
+    // ── 2. Perfil: incremento atômico + campos derivados ────────────────────
+    const season = seasonKey(now, timezone);
+    const seasonRolled = profile?.seasonKey !== season;
+
+    const derived = {
+      seasonKey: season,
+      currentStreak: streak.currentStreak,
+      longestStreak: streak.longestStreak,
+      lastActivityAt: countsAsActivity ? now : (profile?.lastActivityAt ?? null),
+      level: progressAfter.level,
+      prestigeLevel: progressAfter.prestigeLevel,
+    };
+
+    /**
+     * `increment` é resolvido pelo BANCO: dois créditos simultâneos não se
+     * perdem (um read-modify-write perderia um deles). Nível e prestígio são
+     * gravados a partir do total JÁ SOMADO e reconferidos logo abaixo.
+     */
+    const savedProfile = profile
+      ? await tx.userXpProfile.update({
+          where: { id: profile.id },
+          data: {
+            totalXp: { increment: credited },
+            // Virada de temporada zera o acumulado do trimestre.
+            seasonXp: seasonRolled ? credited : { increment: credited },
+            ...derived,
+          },
+          select: { id: true, totalXp: true, level: true, prestigeLevel: true },
+        })
+      : await tx.userXpProfile.create({
+          data: {
+            id: randomUUID(),
+            tenantId: input.tenantId,
+            userId: input.userId,
+            totalXp: credited,
+            seasonXp: credited,
+            ...derived,
+          },
+          select: { id: true, totalXp: true, level: true, prestigeLevel: true },
+        });
+
+    /**
+     * Segundo ajuste: se OUTRA transação creditou entre a leitura e a escrita,
+     * o incremento somou os dois e o nível persistido precisa refletir o total
+     * real. Aqui o perfil converge para a função pura do saldo.
+     */
+    const finalProgress = resolveXpProgress(savedProfile.totalXp);
+    if (
+      finalProgress.level !== savedProfile.level ||
+      finalProgress.prestigeLevel !== savedProfile.prestigeLevel
+    ) {
+      await tx.userXpProfile.update({
+        where: { id: savedProfile.id },
+        data: { level: finalProgress.level, prestigeLevel: finalProgress.prestigeLevel },
+      });
+    }
+
+    // ── 3. Cartas ───────────────────────────────────────────────────────────
+    const cardContext: CardGrantContext = {
+      input,
+      random,
+      now,
+      eventId: input.eventId ?? null,
+      totalBefore,
+      totalAfter,
+      levelAfter: finalProgress.level,
+      prestigeAfter: finalProgress.prestigeLevel,
+      streakBefore: profile?.currentStreak ?? 0,
+      streakAfter: streak.currentStreak,
+      leveledUp: finalProgress.level > progressBefore.level,
+      prestiged: finalProgress.prestigeLevel > progressBefore.prestigeLevel,
+      bonuses: [],
+    };
+    const cards = [...(await grantCardsForEvent(tx, cardContext)), ...(cardContext.bonuses ?? [])];
+
+    // ── 4. Missões ──────────────────────────────────────────────────────────
+    const missions = await advanceMissions(tx, {
+      tenantId: input.tenantId,
+      userId: input.userId,
+      source: input.source,
+      eventId: input.eventId ?? null,
+      activityType: input.activityType ?? null,
+      trackId: input.trackId ?? null,
+      minutes: input.minutes ?? null,
+      now,
+      timezone,
+    });
+
+    return {
+      ok: true as const,
+      duplicate: false,
+      xpAwarded: credited,
+      totalXp: savedProfile.totalXp,
+      levelBefore: progressBefore.level,
+      levelAfter: finalProgress.level,
+      prestigeBefore: progressBefore.prestigeLevel,
+      prestigeAfter: finalProgress.prestigeLevel,
+      leveledUp: finalProgress.level > progressBefore.level,
+      prestiged: finalProgress.prestigeLevel > progressBefore.prestigeLevel,
+      currentStreak: streak.currentStreak,
+      longestStreak: streak.longestStreak,
+      cards,
+      missions,
+    };
+}
+
+// ───────────────────────────────────────────────────────────────────────────────
+//  Resgate automático (FASE 179 · ADR-630)
+// ───────────────────────────────────────────────────────────────────────────────
+const AUTO_CLAIM_MAX_DEPTH = 3;
+
+/**
+ * Resgata, DEPOIS do commit, as missões de resgate automático que este fato
+ * concluiu. Depois, e não dentro: `claimMission` abre as próprias transações (e
+ * credita por este mesmo motor) — dentro da transação do fato, ela não enxergaria
+ * o progresso que ainda não foi gravado.
+ *
+ * Usa o MESMO `claimMission` do botão, então XP, carta e marcação seguem o mesmo
+ * caminho e a mesma idempotência. Falha aqui não desfaz o fato (invariante 8): a
+ * missão fica concluída, e o botão de resgatar continua lá.
+ */
+async function autoClaimCompletedMissions(input: RewardEventInput, missions: MissionUpdate[]): Promise<void> {
+  const depth = input.autoClaimDepth ?? 0;
+  const pending = missions.filter((mission) => mission.completed && mission.autoClaim);
+  if (pending.length === 0 || depth >= AUTO_CLAIM_MAX_DEPTH) return;
+
+  try {
+    /** Import dinâmico: `task-service` importa este módulo (ciclo). */
+    const { claimMission } = await import('@/lib/gamification/task-service');
+    for (const mission of pending) {
+      const claimed = await claimMission({
+        tenantId: input.tenantId,
+        userId: input.userId,
+        taskDefinitionId: mission.taskDefinitionId,
+        now: input.occurredAt,
+        autoClaimDepth: depth + 1,
+      });
+      if (!claimed.ok) {
+        logger.warn(`[gamification] resgate automático não concluído (${claimed.code}): ${claimed.message}`);
+      }
+    }
+  } catch (error) {
+    logger.error(`[gamification] falha no resgate automático: ${errorMessage(error)}`);
+  }
+}
+
+// ───────────────────────────────────────────────────────────────────────────────
 //  Valor
 // ───────────────────────────────────────────────────────────────────────────────
 function resolveAmount(input: RewardEventInput): number {
   const explicit = input.amount;
 
-  if (input.source === 'BONUS' || input.source === 'ADMIN_ADJUSTMENT') {
+  if (input.source === 'BONUS' || input.source === 'ADMIN_ADJUSTMENT' || input.source === 'CARD_TRADE') {
     if (explicit === undefined) {
       throw new RewardError('INVALID_AMOUNT', `A origem ${input.source} exige \`amount\` explícito.`);
     }
@@ -487,6 +582,12 @@ interface CardGrantContext {
   streakAfter: number;
   leveledUp: boolean;
   prestiged: boolean;
+  /**
+   * Cartas-bônus de coleção concedidas nesta transação (FASE 180 · ADR-634). Ficam
+   * fora do retorno de `mintCard` — a carta do fato é uma, o bônus é consequência — e
+   * quem chamou as junta às cartas do resultado.
+   */
+  bonuses?: GrantedCard[];
 }
 
 /**
@@ -599,6 +700,7 @@ export async function grantCardForTrigger(input: {
         streakAfter: 0,
         leveledUp: false,
         prestiged: false,
+        bonuses: [],
       };
 
       const candidates = await loadCandidates(tx, {
@@ -620,7 +722,7 @@ export async function grantCardForTrigger(input: {
       const minted = await mintFromPool(tx, context, underLimit, input.trigger, input.sourceRef ?? null, {
         applyChance: !input.templateId,
       });
-      return { ok: true as const, cards: minted ? [minted] : [] };
+      return { ok: true as const, cards: [...(minted ? [minted] : []), ...(context.bonuses ?? [])] };
     });
 
     /**
@@ -631,15 +733,14 @@ export async function grantCardForTrigger(input: {
      * `isNew` filtra a DUPLICATA: sortear de novo a carta que já está no álbum aumenta
      * a quantidade e não é conquista — anunciar "você conquistou" seria mentira.
      */
-    if (granted.ok && granted.cards.length > 0 && granted.cards[0]?.isNew) {
-      const card = granted.cards[0];
-
+    /** A carta-bônus de coleção também é conquista nova e também é avisada (F180). */
+    for (const card of granted.ok ? granted.cards.filter((entry) => entry.isNew) : []) {
       await notifyCardGranted({
         tenantId: input.tenantId,
         userId: input.userId,
         cardName: card.name,
         rarity: card.rarity,
-        triggerLabel: cardTriggerLabel(input.trigger),
+        triggerLabel: cardTriggerLabel(card.trigger),
         eventId: input.eventId ?? null,
         actorId: input.actorId ?? null,
       });
@@ -689,12 +790,13 @@ async function loadCandidates(tx: TxClient, input: LoadCandidatesInput) {
       availableUntil: true,
       isActive: true,
       triggerCondition: true,
+      eventId: true,
     },
   });
 }
 
 /** A candidata como sai de `loadCandidates`: a regra de distribuição vem junto. */
-type PoolCandidate = CardCandidate & { triggerCondition: unknown };
+type PoolCandidate = CardCandidate & { triggerCondition: unknown; eventId?: string | null };
 
 /**
  * Tira do sorteio as cartas que a pessoa já tem no limite — só para não gastar as
@@ -921,6 +1023,15 @@ async function mintCard(
     });
   }
 
+  /**
+   * Toda carta de um evento — nova OU repetida — confere a coleção dele (F180 ·
+   * ADR-634). Só a nova a FECHA; a repetida entrega o bônus a quem completou o
+   * conjunto ANTES de a carta-bônus existir, que de outro modo não o receberia nunca.
+   */
+  if (candidate.eventId && trigger !== COLLECTION_BONUS_TRIGGER) {
+    await grantCollectionBonus(tx, context, candidate.eventId);
+  }
+
   return {
     templateId: candidate.id,
     slug: candidate.slug,
@@ -931,6 +1042,74 @@ async function mintCard(
     quantity: Number(row.quantity),
     trigger,
   };
+}
+
+// ───────────────────────────────────────────────────────────────────────────────
+//  Coleção do evento (FASE 180 · ADR-634)
+// ───────────────────────────────────────────────────────────────────────────────
+/**
+ * Concede a carta-bônus quando a carta recém-registrada fecha a coleção do evento.
+ *
+ * ─────────────────────────────────────────────────────────────────────────────
+ *  POR QUE UMA TRAVA POR PESSOA × EVENTO
+ * ─────────────────────────────────────────────────────────────────────────────
+ *  Faltando duas cartas, a pessoa pode ganhar as duas AO MESMO TEMPO (o crachá lido
+ *  na portaria enquanto o resgate de uma missão entrega a outra). Cada transação
+ *  enxerga só a sua carta — a da outra ainda não foi confirmada — e as duas concluem
+ *  "falta uma": o bônus não cairia nunca. A trava de transação (`pg_advisory_xact_lock`,
+ *  liberada no commit — compatível com o PgBouncer em modo transação, ao contrário da
+ *  trava de sessão que a ADR-183 recusou) faz a segunda esperar a primeira confirmar;
+ *  a contagem dela, feita DEPOIS da trava, vê as duas cartas.
+ *
+ *  O bônus é uma por pessoa sempre, qualquer que seja a regra gravada na carta: a
+ *  conferência de `mintCard`, depois da trava da carta, recebe `perUser: 1`.
+ */
+async function grantCollectionBonus(tx: TxClient, context: CardGrantContext, eventId: string): Promise<void> {
+  const { tenantId, userId } = context.input;
+
+  const bonuses = await tx.cardTemplate.findMany({
+    where: { tenantId, eventId, trigger: COLLECTION_BONUS_TRIGGER, isActive: true, deletedAt: null },
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      rarity: true,
+      levelRequired: true,
+      dropWeight: true,
+      maxSupply: true,
+      mintedCount: true,
+      availableUntil: true,
+      isActive: true,
+      triggerCondition: true,
+    },
+  });
+  if (bonuses.length === 0) return;
+
+  await tx.$executeRaw`
+    SELECT pg_advisory_xact_lock(hashtextextended(${`colecao:${tenantId}:${userId}:${eventId}`}::text, 0))
+  `;
+
+  const members = await tx.cardTemplate.findMany({
+    where: { tenantId, eventId, isActive: true, deletedAt: null, trigger: { not: COLLECTION_BONUS_TRIGGER } },
+    select: { id: true, name: true, isSecret: true },
+  });
+  const owned = await tx.userCard.findMany({
+    where: { tenantId, userId, cardTemplateId: { in: [...members.map((m) => m.id), ...bonuses.map((b) => b.id)] }, quantity: { gt: 0 } },
+    select: { cardTemplateId: true },
+  });
+  const ownedIds = new Set(owned.map((card) => card.cardTemplateId));
+
+  if (!collectionProgress(members, ownedIds).complete) return;
+
+  for (const bonus of bonuses) {
+    if (ownedIds.has(bonus.id)) continue;
+    const onePerPerson = {
+      ...bonus,
+      triggerCondition: { ...((bonus.triggerCondition as Record<string, unknown> | null) ?? {}), perUser: 1 },
+    };
+    const minted = await mintCard(tx, context, onePerPerson, false, COLLECTION_BONUS_TRIGGER, collectionSourceRef(eventId));
+    if (minted) (context.bonuses ??= []).push(minted);
+  }
 }
 
 function buildSourceRef(input: RewardEventInput): string | null {
@@ -982,12 +1161,26 @@ async function advanceMissions(tx: TxClient, context: MissionContext): Promise<M
       endsAt: true,
       target: true,
       xpReward: true,
+      metadata: true,
+      prerequisite: { select: { id: true, name: true, isActive: true, deletedAt: true } },
     },
+  });
+
+  /**
+   * Lido ANTES do laço (F180 · ADR-636): o fato que conclui a anterior não conta
+   * para a próxima — ela começa do zero, no fato seguinte.
+   */
+  const completedPrerequisites = await loadCompletedPrerequisites(tx, {
+    tenantId: context.tenantId,
+    userId: context.userId,
+    prerequisiteIds: definitions.flatMap((definition) => (definition.prerequisite ? [definition.prerequisite.id] : [])),
   });
 
   const updates: MissionUpdate[] = [];
 
   for (const definition of definitions) {
+    if (!isMissionUnlocked(definition.prerequisite, completedPrerequisites)) continue;
+
     const schedule = {
       kind: definition.kind,
       repeatEveryHours: definition.repeatEveryHours,
@@ -1060,6 +1253,7 @@ async function advanceMissions(tx: TxClient, context: MissionContext): Promise<M
       status: after.status,
       completed: after.status === 'COMPLETED',
       xpReward: definition.xpReward,
+      autoClaim: parseMissionOptions(definition.metadata).autoClaim,
     });
   }
 

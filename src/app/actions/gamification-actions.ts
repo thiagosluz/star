@@ -19,6 +19,8 @@ import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { claimMission } from '@/lib/gamification/task-service';
 import { setCardPinned } from '@/lib/gamification/card-service';
+import { tradeDuplicates } from '@/lib/gamification/card-trade-service';
+import { CARD_TRADE_MODES } from '@/domain/gamification/card-trade-rules';
 import { revokeCardShareLink } from '@/lib/gamification/card-share-service';
 import { grantCardForTrigger } from '@/lib/gamification/reward-engine';
 import { awardTopReviewers } from '@/lib/gamification/achievement-service';
@@ -132,6 +134,54 @@ export async function pinCardAction(
     message: parsed.data.isPinned ? 'Carta destacada no seu perfil.' : 'Carta removida do destaque.',
     data: { pinnedCount: result.pinnedCount },
   };
+}
+
+// ───────────────────────────────────────────────────────────────────────────────
+//  Trocar repetidas (FASE 180 · ADR-635)
+// ───────────────────────────────────────────────────────────────────────────────
+const tradeSchema = z.object({
+  tenantSlug: z.string().min(1),
+  userCardId: z.string().uuid(),
+  cardSlug: z.string().min(1).max(120),
+  mode: z.enum(CARD_TRADE_MODES as unknown as [string, ...string[]]).transform((value) => value as 'XP' | 'FOIL'),
+});
+
+/**
+ * Mesma permissão de destacar a carta: é um ato sobre o PRÓPRIO álbum. A posse é
+ * conferida no serviço (a linha precisa ser do usuário da sessão) e o `UPDATE`
+ * condicional decide a corrida — esconder o botão não impede a chamada.
+ */
+export async function tradeCardsAction(
+  _prev: GamificationActionState | null,
+  formData: FormData,
+): Promise<GamificationActionState> {
+  const parsed = tradeSchema.safeParse({
+    tenantSlug: formData.get('tenantSlug'),
+    userCardId: formData.get('userCardId'),
+    cardSlug: formData.get('cardSlug'),
+    mode: formData.get('mode'),
+  });
+  if (!parsed.success) {
+    return { ok: false, code: 'INVALID_INPUT', message: 'Escolha o que receber pela troca.' };
+  }
+
+  const auth = await guardAction<GamificationActionState>({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.CARD_READ_OWN,
+  });
+  if (!auth.ok) return auth.state;
+
+  const result = await tradeDuplicates({
+    tenantId: auth.tenantId,
+    userId: auth.userId,
+    userCardId: parsed.data.userCardId,
+    mode: parsed.data.mode,
+  });
+  if (!result.ok) return { ok: false, code: result.code, message: result.message };
+
+  revalidatePath(tenantPath(parsed.data.tenantSlug, '/cartas'));
+  revalidatePath(tenantPath(parsed.data.tenantSlug, `/cartas/${parsed.data.cardSlug}`));
+  return { ok: true, message: result.message, data: { level: result.levelAfter, xp: result.xp } };
 }
 
 /**

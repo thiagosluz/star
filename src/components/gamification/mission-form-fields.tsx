@@ -27,12 +27,15 @@ export function MissionFormFields({
   eventOptions,
   cardOptions,
   trackOptions,
+  prerequisiteOptions = [],
   timezone,
   mission,
 }: {
   eventOptions: { value: string; label: string }[];
   cardOptions: { value: string; label: string }[];
   trackOptions: { value: string; label: string }[];
+  /** As missões que podem vir antes desta (F180 · ADR-636). */
+  prerequisiteOptions?: { value: string; label: string }[];
   timezone: string;
   mission?: AdminMissionRow;
 }) {
@@ -178,6 +181,13 @@ export function MissionFormFields({
             defaultValue={mission?.rewardCardTemplateId ?? ''}
           />
           <Field label="Ordem na lista" name="displayOrder" type="number" defaultValue={mission?.displayOrder ?? 0} />
+          <SelectField
+            label="Libera depois de"
+            name="prerequisiteTaskId"
+            options={[{ value: '', label: 'Nenhuma — vale desde já' }, ...prerequisiteOptions]}
+            hint="A missão aparece travada até a pessoa concluir a anterior, e começa a contar do zero depois dela."
+            defaultValue={mission?.prerequisiteTaskId ?? ''}
+          />
         </div>
       </fieldset>
 
@@ -187,6 +197,18 @@ export function MissionFormFields({
           label="Visível para quem participa"
           name="isVisible"
           defaultChecked={mission?.isVisible ?? true}
+        />
+        {/**
+         * O resgate explícito é o padrão — é o momento da recompensa. Esta opção é
+         * para o marco que ninguém precisa resgatar à mão (F179 · ADR-630). O campo
+         * oculto diz ao servidor que a caixa existia: desmarcada, ela não é enviada.
+         */}
+        <input type="hidden" name="autoClaimField" value="1" />
+        <CheckboxField
+          label="Resgatar sozinha ao concluir"
+          name="autoClaim"
+          defaultChecked={mission?.autoClaim ?? false}
+          hint="O XP e a carta entram na hora; a pessoa não precisa apertar Resgatar."
         />
       </div>
     </div>

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArchiveRestore, ListChecks, Pencil, Plus } from 'lucide-react';
+import { ArchiveRestore, BarChart3, ListChecks, Pencil, Plus } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -22,6 +22,7 @@ import { deleteMissionAction } from '@/app/actions/admin-actions';
 import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import { restoreMissionAction } from '@/app/actions/catalog-archive-actions';
+import { GamificationPackSection } from '@/components/gamification/gamification-pack-section';
 
 export const metadata = { title: 'Missões' };
 export const dynamic = 'force-dynamic';
@@ -59,13 +60,22 @@ export default async function AdminMissionsPage({
     permission: PERMISSIONS.TASK_MANAGE,
   });
 
-  const { missions, timezone } = await withTenant(tenantId, async (tx) => {
+  const { missions, timezone, events } = await withTenant(tenantId, async (tx) => {
     const loadedMissions = await listMissions(tenantId, scope, tx);
+    /** Os eventos do seletor do pacote (F179): os mais recentes primeiro. */
+    const loadedEvents = arquivando
+      ? []
+      : await tx.event.findMany({
+          where: { tenantId, deletedAt: null },
+          orderBy: [{ startsAt: 'desc' }],
+          take: 50,
+          select: { id: true, title: true },
+        });
     /** O fuso serve às datas de arquivamento e ao prazo da missão (F178). */
     const loadedTimezone =
       (await tx.tenant.findUnique({ where: { id: tenantId }, select: { timezone: true } }))?.timezone ?? 'UTC';
 
-    return { missions: loadedMissions, timezone: loadedTimezone };
+    return { missions: loadedMissions, timezone: loadedTimezone, events: loadedEvents };
   });
 
   const novaMissaoUrl = tenantPath(tenantSlug, '/administracao/missoes/nova');
@@ -114,7 +124,20 @@ export default async function AdminMissionsPage({
         <span className="text-xs text-muted-foreground" data-testid="missions-scope-label">
           {CATALOG_SCOPE_LABELS[scope]}
         </span>
+        {/* As contagens abaixo são de janelas; o funil conta pessoas (F179 · ADR-631). */}
+        <Link
+          href={tenantPath(tenantSlug, '/administracao/missoes/engajamento')}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 py-2 font-medium shadow-xs transition-colors hover:bg-muted"
+          data-testid="missions-engagement-link"
+        >
+          <BarChart3 className="size-4" aria-hidden />
+          Ver engajamento
+        </Link>
       </nav>
+
+      {arquivando ? null : (
+        <GamificationPackSection tenantSlug={tenantSlug} events={events} open={missions.length === 0} />
+      )}
 
       <section className="space-y-4" aria-labelledby="lista-missoes">
         <div className="flex items-center justify-between gap-2">
@@ -178,6 +201,7 @@ export default async function AdminMissionsPage({
                       · +{mission.xpReward} XP
                       {mission.rewardCardName ? ` + carta “${mission.rewardCardName}”` : ''}
                       {mission.endsAt ? ` · até ${formatZonedDateTime(mission.endsAt, timezone)}` : ''}
+                      {mission.prerequisiteName ? ` · depois de “${mission.prerequisiteName}”` : ''}
                     </p>
                     {missionTriggerIsLegacy(mission.trigger) ? (
                       <p

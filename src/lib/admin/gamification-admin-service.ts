@@ -15,6 +15,8 @@
  *  participante abre o álbum.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
+import { missionSequenceError } from '@/domain/gamification/mission-sequence-rules';
+import { mergeMissionOptions, parseMissionOptions } from '@/domain/gamification/mission-options-rules';
 import { randomUUID } from 'node:crypto';
 
 import { withTenant, type TxClient } from '@/lib/db/tenant-client';
@@ -526,6 +528,10 @@ export interface MissionInput {
   isActive: boolean;
   isVisible: boolean;
   displayOrder: number;
+  /** Resgatar sozinha ao concluir (F179). Ausente = não mexe no que estava gravado. */
+  autoClaim?: boolean;
+  /** A missão anterior da sequência (F180 · ADR-636). Ausente = não mexe; `null` = sem anterior. */
+  prerequisiteTaskId?: string | null;
 }
 
 export async function saveMission(input: MissionInput): Promise<AdminResult<{ taskDefinitionId: string; created: boolean }>> {
@@ -546,6 +552,25 @@ export async function saveMission(input: MissionInput): Promise<AdminResult<{ ta
     }
 
     return await withTenant(input.tenantId, async (tx) => {
+      /**
+       * A ordem é conferida contra o catálogo INTEIRO da instituição, dentro da mesma
+       * transação: a anterior precisa existir (a RLS já restringe à instituição) e o
+       * caminho a partir dela não pode voltar a esta missão (ADR-636).
+       */
+      if (input.prerequisiteTaskId) {
+        const links = await tx.taskDefinition.findMany({
+          where: { tenantId: input.tenantId, deletedAt: null },
+          select: { id: true, prerequisiteTaskId: true },
+        });
+        const sequenceError = missionSequenceError(
+          { id: input.taskDefinitionId ?? null, prerequisiteTaskId: input.prerequisiteTaskId },
+          links,
+        );
+        if (sequenceError) {
+          return { ok: false as const, code: 'INVALID_INPUT' as const, message: sequenceError };
+        }
+      }
+
       const data = {
         eventId: input.eventId ?? null,
         slug: input.slug,
@@ -562,19 +587,29 @@ export async function saveMission(input: MissionInput): Promise<AdminResult<{ ta
         isActive: input.isActive,
         isVisible: input.isVisible,
         displayOrder: input.displayOrder,
+        ...(input.prerequisiteTaskId !== undefined ? { prerequisiteTaskId: input.prerequisiteTaskId } : {}),
       };
 
       if (input.taskDefinitionId) {
         const before = await tx.taskDefinition.findFirst({
           where: { id: input.taskDefinitionId, deletedAt: null },
-          select: { id: true, name: true, kind: true, trigger: true, xpReward: true, isActive: true },
+          select: { id: true, name: true, kind: true, trigger: true, xpReward: true, isActive: true, metadata: true },
         });
 
         if (!before) {
           return { ok: false as const, code: 'NOT_FOUND' as const, message: 'Missão não encontrada.' };
         }
 
-        await tx.taskDefinition.update({ where: { id: before.id }, data });
+        /** Funde no `metadata` que já existe: a coluna tem outros donos (ADR-630). */
+        const metadata =
+          input.autoClaim === undefined
+            ? undefined
+            : (mergeMissionOptions(before.metadata, { autoClaim: input.autoClaim }) as object);
+
+        await tx.taskDefinition.update({
+          where: { id: before.id },
+          data: { ...data, ...(metadata ? { metadata } : {}) },
+        });
 
         await recordAudit(
           {
@@ -593,7 +628,14 @@ export async function saveMission(input: MissionInput): Promise<AdminResult<{ ta
 
       const id = randomUUID();
 
-      await tx.taskDefinition.create({ data: { id, tenantId: input.tenantId, ...data } });
+      await tx.taskDefinition.create({
+        data: {
+          id,
+          tenantId: input.tenantId,
+          ...data,
+          ...(input.autoClaim ? { metadata: mergeMissionOptions(null, { autoClaim: true }) as object } : {}),
+        },
+      });
 
       await recordAudit(
         {
@@ -643,6 +685,11 @@ export interface AdminMissionRow {
   isActive: boolean;
   isVisible: boolean;
   displayOrder: number;
+  /** Resgata sozinha ao concluir (F179 · ADR-630). */
+  autoClaim: boolean;
+  /** A missão anterior da sequência, e o nome dela para o cockpit (F180 · ADR-636). */
+  prerequisiteTaskId: string | null;
+  prerequisiteName: string | null;
   completions: number;
   claims: number;
   /** Quando e por quem a missão foi arquivada (FASE 51 · dívida E58) — `null` se ativa. */
@@ -683,7 +730,10 @@ export async function listMissions(
         isVisible: true,
         displayOrder: true,
         deletedAt: true,
+        metadata: true,
         rewardCard: { select: { slug: true, name: true } },
+        prerequisiteTaskId: true,
+        prerequisite: { select: { name: true } },
         progress: { select: { status: true } },
       },
     });
@@ -715,6 +765,9 @@ export async function listMissions(
       isActive: row.isActive,
       isVisible: row.isVisible,
       displayOrder: row.displayOrder,
+      autoClaim: parseMissionOptions(row.metadata).autoClaim,
+      prerequisiteTaskId: row.prerequisiteTaskId,
+      prerequisiteName: row.prerequisite?.name ?? null,
       completions: row.progress.filter((entry) => entry.status === 'COMPLETED' || entry.status === 'CLAIMED').length,
       claims: row.progress.filter((entry) => entry.status === 'CLAIMED').length,
       archivedAt: row.deletedAt,
@@ -741,6 +794,27 @@ export async function listCardArtOptions(
       select: { url: true, fileName: true },
     });
     return assets.map((asset) => ({ value: asset.url, label: asset.fileName }));
+  };
+  return tx ? run(tx) : withTenant(tenantId, run);
+}
+
+/**
+ * As missões que podem vir ANTES de outra (F180 · ADR-636). A própria missão fica de
+ * fora; o ciclo mais longo (A → B → A) é recusado ao salvar, com o motivo.
+ */
+export async function listMissionPrerequisiteOptions(
+  tenantId: string,
+  excludeId: string | null,
+  tx?: TxClient,
+): Promise<{ value: string; label: string }[]> {
+  const run = async (client: TxClient) => {
+    const missions = await client.taskDefinition.findMany({
+      where: { tenantId, deletedAt: null, ...(excludeId ? { id: { not: excludeId } } : {}) },
+      orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }],
+      take: 200,
+      select: { id: true, name: true },
+    });
+    return missions.map((mission) => ({ value: mission.id, label: mission.name }));
   };
   return tx ? run(tx) : withTenant(tenantId, run);
 }
@@ -798,7 +872,10 @@ export async function getMissionForEdit(
         isVisible: true,
         displayOrder: true,
         deletedAt: true,
+        metadata: true,
         rewardCard: { select: { slug: true, name: true } },
+        prerequisiteTaskId: true,
+        prerequisite: { select: { name: true } },
         progress: { select: { status: true } },
       },
     });
@@ -824,6 +901,9 @@ export async function getMissionForEdit(
       isActive: row.isActive,
       isVisible: row.isVisible,
       displayOrder: row.displayOrder,
+      autoClaim: parseMissionOptions(row.metadata).autoClaim,
+      prerequisiteTaskId: row.prerequisiteTaskId,
+      prerequisiteName: row.prerequisite?.name ?? null,
       completions: row.progress.filter((entry) => entry.status === 'COMPLETED' || entry.status === 'CLAIMED').length,
       claims: row.progress.filter((entry) => entry.status === 'CLAIMED').length,
       archivedAt: null,

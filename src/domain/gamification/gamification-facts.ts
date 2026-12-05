@@ -269,6 +269,34 @@ export const GAMIFICATION_FACTS: readonly GamificationFact[] = [
     condition: 'threshold',
     destination: null,
   },
+  /**
+   * A coleção do evento (FASE 180 · ADR-634): a carta-bônus cai sozinha quando a
+   * pessoa passa a ter todas as cartas do evento da carta. Não é missão — a meta é o
+   * álbum, e o álbum já mostra quanto falta.
+   */
+  {
+    id: 'collection-complete',
+    label: 'Coleção do evento completa',
+    instruction: { one: 'Complete a coleção de cartas do evento', many: 'Complete {n} coleções de cartas' },
+    earned: 'Você completou a coleção de cartas do evento',
+    xpSource: null,
+    missionEligible: false,
+    cardTrigger: 'COLLECTION_COMPLETE',
+    condition: null,
+    destination: { label: 'Ver meu álbum', path: '/cartas' },
+  },
+  /** Repetidas viram XP (FASE 180 · ADR-635): aparece no extrato; não é gatilho de nada. */
+  {
+    id: 'card-trade',
+    label: 'Troca de cartas repetidas',
+    instruction: { one: 'Troque cartas repetidas', many: 'Troque cartas repetidas {n} vezes' },
+    earned: null,
+    xpSource: 'CARD_TRADE',
+    missionEligible: false,
+    cardTrigger: null,
+    condition: null,
+    destination: { label: 'Ver meu álbum', path: '/cartas' },
+  },
   {
     id: 'manual-grant',
     label: 'Concessão pela organização',
@@ -432,11 +460,17 @@ export function missionProgressIdFromSourceRef(sourceRef: string | null | undefi
   return id.length > 0 ? id : null;
 }
 
+/** A holográfica que veio de 3 repetidas (F180 · ADR-635): `sourceRef = "troca:<id>"`. */
+export const CARD_TRADE_SOURCE_REF_PREFIX = 'troca:';
+
 export function cardProvenance(input: {
   source: string;
   sourceRef?: string | null;
   missionName?: string | null;
 }): string {
+  if (input.sourceRef?.startsWith(CARD_TRADE_SOURCE_REF_PREFIX)) {
+    return 'Trocada por 3 cópias repetidas';
+  }
   if (missionProgressIdFromSourceRef(input.sourceRef)) {
     return input.missionName ? `Prêmio da missão “${input.missionName}”` : 'Prêmio de uma missão';
   }

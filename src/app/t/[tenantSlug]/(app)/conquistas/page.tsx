@@ -1,3 +1,4 @@
+import { missionLockedLabel } from '@/domain/gamification/mission-sequence-rules';
 import Link from 'next/link';
 import { Medal, Sparkles, Trophy } from 'lucide-react';
 
@@ -9,7 +10,14 @@ import { Alert } from '@/components/ui';
 import { pluralPt } from '@/domain/shared/text-rules';
 import { TASK_KIND_LABELS, PROGRESS_STATUS_LABELS } from '@/domain/gamification/task-rules';
 import { XP_SOURCE_LABELS } from '@/domain/gamification/xp-rules';
-import { getXpProfile, getLeaderboard, listXpHistory } from '@/lib/gamification/xp-service';
+import {
+  getEventLeaderboard,
+  getLeaderboard,
+  getXpProfile,
+  listRankingEvents,
+  listXpHistory,
+} from '@/lib/gamification/xp-service';
+import { resolveRankingEvent } from '@/domain/gamification/leaderboard-rules';
 import { listMissions } from '@/lib/gamification/task-service';
 import { XpProgressPanel } from '@/components/gamification/xp-progress';
 import { MissionList } from '@/components/gamification/mission-list';
@@ -29,21 +37,37 @@ export const dynamic = 'force-dynamic';
  */
 export default async function AchievementsPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ tenantSlug: string }>;
+  searchParams: Promise<{ ranking?: string }>;
 }) {
   const { tenantSlug } = await params;
+  const { ranking } = await searchParams;
 
   const { tenantId, userId } = await requirePagePermission({
     tenantSlug,
     permission: PERMISSIONS.XP_READ_OWN,
   });
 
+  /**
+   * O ranking do evento só é oferecido para evento em que a pessoa pontuou
+   * (F179 · ADR-633); o `?ranking=` fora dessa lista cai no da instituição.
+   */
+  const rankingEvents = await listRankingEvents(tenantId, userId);
+  const rankingEventId = resolveRankingEvent(
+    ranking,
+    rankingEvents.map((event) => event.id),
+  );
+  const rankingEvent = rankingEvents.find((event) => event.id === rankingEventId) ?? null;
+
   const [profileResult, missionsResult, historyResult, leaderboardResult] = await Promise.all([
     getXpProfile(tenantId, userId),
     listMissions(tenantId, userId),
     listXpHistory(tenantId, userId, 12),
-    getLeaderboard(tenantId, { limit: 8, currentUserId: userId }),
+    rankingEventId
+      ? getEventLeaderboard(tenantId, rankingEventId, { limit: 8, currentUserId: userId })
+      : getLeaderboard(tenantId, { limit: 8, currentUserId: userId }),
   ]);
 
   if (!profileResult.ok) {
@@ -129,6 +153,7 @@ export default async function AchievementsPage({
             status: mission.status,
             claimable: mission.claimable,
             statusLabel: PROGRESS_STATUS_LABELS[mission.status] ?? mission.status,
+            lockedLabel: mission.lockedBy ? missionLockedLabel(mission.lockedBy) : null,
           }))}
         />
       </section>
@@ -181,12 +206,35 @@ export default async function AchievementsPage({
         <section className="space-y-3" aria-labelledby="ranking">
           <h2 id="ranking" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
             <Medal className="size-4 text-warning" aria-hidden />
-            Ranking da instituição
+            {rankingEvent ? `Ranking de ${rankingEvent.title}` : 'Ranking da instituição'}
           </h2>
+
+          {rankingEvents.length > 0 ? (
+            <nav className="flex flex-wrap gap-2 text-xs" aria-label="Escolher o ranking" data-testid="ranking-tabs">
+              <Link
+                href={`${tenantPath(tenantSlug, '/conquistas')}#ranking`}
+                aria-current={rankingEvent ? undefined : 'page'}
+                className="rounded-full border border-border px-3 py-1 aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
+              >
+                Instituição
+              </Link>
+              {rankingEvents.map((event) => (
+                <Link
+                  key={event.id}
+                  href={`${tenantPath(tenantSlug, '/conquistas')}?ranking=${event.id}#ranking`}
+                  aria-current={rankingEvent?.id === event.id ? 'page' : undefined}
+                  className="max-w-[16rem] truncate rounded-full border border-border px-3 py-1 aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
+                  data-testid={`ranking-tab-${event.id}`}
+                >
+                  {event.title}
+                </Link>
+              ))}
+            </nav>
+          ) : null}
 
           {leaderboard.length === 0 ? (
             <p className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground">
-              Ninguém pontuou ainda nesta instituição.
+              {rankingEvent ? 'Ninguém pontuou ainda neste evento.' : 'Ninguém pontuou ainda nesta instituição.'}
             </p>
           ) : (
             <ol className="divide-y divide-border rounded-lg border border-border bg-card" data-testid="leaderboard">
@@ -222,7 +270,9 @@ export default async function AchievementsPage({
 
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Sparkles className="size-3.5" aria-hidden />
-            O ranking mostra apenas nome, título e XP — nunca dados de contato.
+            {rankingEvent
+              ? 'O XP aqui é só o deste evento. O ranking mostra apenas nome, título e XP — nunca dados de contato.'
+              : 'O ranking mostra apenas nome, título e XP — nunca dados de contato.'}
           </p>
         </section>
       </div>
