@@ -172,14 +172,46 @@ export function PublicEventList({
   tenantName,
   page,
   events,
+  identity = null,
 }: {
   tenantSlug: string;
   tenantName: string;
   page: PublicEventsPage;
   events: readonly PublicEventSummary[];
+  /**
+   * F183: na RAIZ da instituição sem página publicada, a lista vinha crua — "Eventos ·
+   * 1 evento disponível", sem logotipo nem apresentação, embora o cadastro tivesse os
+   * dois. O mínimo honesto é mostrar quem é a instituição acima da lista. Em
+   * `/eventos` a identidade não vem: lá a pessoa já sabe onde está.
+   */
+  identity?: { logoUrl: string | null; description: string | null } | null;
 }) {
   return (
     <>
+      {identity ? (
+        <section
+          className="flex items-start gap-4 rounded-xl border border-border bg-card p-5"
+          aria-label={`Sobre ${tenantName}`}
+          data-testid="tenant-identity-fallback"
+        >
+          {identity.logoUrl ? (
+            <MediaImage
+              src={identity.logoUrl}
+              alt={`Logotipo de ${tenantName}`}
+              width={56}
+              height={56}
+              className="size-14 shrink-0 rounded-lg object-contain"
+            />
+          ) : null}
+          <div className="min-w-0 space-y-1">
+            <p className="text-lg font-semibold text-foreground">{tenantName}</p>
+            {identity.description ? (
+              <p className="text-sm leading-relaxed text-muted-foreground">{identity.description}</p>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
+
       <PageHeader
         title="Eventos"
         description={

@@ -17,17 +17,6 @@ import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 export const metadata: Metadata = { title: 'Novo evento' };
 export const dynamic = 'force-dynamic';
 
-const STATUS_LABELS = [
-  { value: 'DRAFT', label: 'Rascunho' },
-  { value: 'PUBLISHED', label: 'Publicado' },
-  { value: 'REGISTRATION_OPEN', label: 'Inscrições abertas' },
-  { value: 'REGISTRATION_CLOSED', label: 'Inscrições encerradas' },
-  { value: 'IN_PROGRESS', label: 'Em andamento' },
-  { value: 'FINISHED', label: 'Encerrado' },
-  { value: 'CANCELED', label: 'Cancelado' },
-  { value: 'ARCHIVED', label: 'Arquivado' },
-];
-
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
  *  CADASTRO DE NOVO EVENTO — `/t/<slug>/administracao/eventos/novo` (FASE 90)
@@ -70,7 +59,7 @@ export default async function NewAdminEventPage({
         title="Cadastrar novo evento"
         eyebrow={TENANT_NAV_GROUPS.operacao}
         icon={<CalendarPlus className="size-6 text-primary" aria-hidden />}
-        description="Defina as informações básicas do evento. Após a criação, você poderá configurar a programação, salas, palestrantes, formulários e certificados."
+        description="Escolha um ponto de partida e as informações básicas. O evento nasce em rascunho: nada aparece ao público até você abrir as inscrições pelo guia do evento."
         breadcrumbs={[
           { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
           { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
@@ -98,14 +87,17 @@ export default async function NewAdminEventPage({
         >
           <input type="hidden" name="tenantSlug" value={tenantSlug} />
 
-          <EventCreateFields
-            defaultStartLocal={toLocalInput(defaultStart, timeZone)}
-            defaultEndLocal={toLocalInput(defaultEnd, timeZone)}
-            defaultTimeZone={timeZone}
-            statusOptions={STATUS_LABELS}
-          />
-
-          <EventModulesCreateFields />
+          {/**
+            * F183 (ADR-646): o template abre a tela e os campos entram no meio. O
+            * evento nasce RASCUNHO — quem o põe no ar é o guia de partida da raiz.
+            */}
+          <EventModulesCreateFields>
+            <EventCreateFields
+              defaultStartLocal={toLocalInput(defaultStart, timeZone)}
+              defaultEndLocal={toLocalInput(defaultEnd, timeZone)}
+              defaultTimeZone={timeZone}
+            />
+          </EventModulesCreateFields>
         </AdminForm>
       </section>
     </main>

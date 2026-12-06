@@ -40,6 +40,8 @@ import {
   StatCard,
 } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantPageAdminNotice } from '@/domain/tenancy/tenant-page-editor';
+import { getAdminTenantPage } from '@/lib/tenancy/tenant-public-page-view';
 
 export const metadata = { title: 'Administração' };
 export const dynamic = 'force-dynamic';
@@ -82,11 +84,17 @@ export default async function AdminHomePage({
     permission: PERMISSIONS.TENANT_MEMBER_INVITE,
   });
 
-  const [overview, audit, storage] = await Promise.all([
+  /** A página da instituição só é lida para quem pode editá-la — é a quem o aviso serve. */
+  const podeEditarPagina = can(principal, PERMISSIONS.PAGE_MANAGE, { scope: 'TENANT' });
+
+  const [overview, audit, storage, tenantPage] = await Promise.all([
     getAdminOverview(tenantId),
     listAuditLog(tenantId, { limit: 15 }),
     storageUsage(tenantId),
+    podeEditarPagina ? getAdminTenantPage(tenantId) : Promise.resolve(null),
   ]);
+
+  const avisoDaPagina = podeEditarPagina ? tenantPageAdminNotice(tenantPage?.publication ?? null) : null;
 
   const areas = [
     {
@@ -174,6 +182,18 @@ export default async function AdminHomePage({
         description="Toda alteração feita aqui é registrada na trilha de auditoria com autor e horário."
         breadcrumbs={[{ label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') }, { label: 'Administração' }]}
       />
+
+      {avisoDaPagina ? (
+        <Alert tone="warning" title={avisoDaPagina.title} data-testid="admin-tenant-page-notice">
+          {avisoDaPagina.detail}{' '}
+          <Link
+            href={tenantPath(tenantSlug, '/administracao/pagina')}
+            className="font-medium underline underline-offset-4"
+          >
+            Montar a página
+          </Link>
+        </Alert>
+      ) : null}
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="admin-stats">
         <StatCard

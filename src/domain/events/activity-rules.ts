@@ -85,6 +85,49 @@ export const ACTIVITY_STATUS_LABELS: Record<ActivityStatus, string> = {
 export const ACTIVITY_TYPES = Object.keys(ACTIVITY_TYPE_LABELS) as ActivityType[];
 export const ACTIVITY_STATUSES = Object.keys(ACTIVITY_STATUS_LABELS) as ActivityStatus[];
 
+// ─── A SITUAÇÃO DA ATIVIDADE: A INTENÇÃO É ESCOLHIDA, O ESTADO É CALCULADO ─────────
+// (FASE 183 · ADR-649). O formulário oferecia seis situações, e "Lotada" e "Em
+// andamento" eram escolhidas À MÃO — o mesmo defeito que a F181 resolveu para o
+// evento: a atividade continuava "Programada" com 30 de 30 vagas, ou "Em andamento"
+// na semana seguinte. Quem organiza escolhe só a INTENÇÃO (rascunho, publicada,
+// cancelada); lotada, em andamento e concluída saem das vagas e do relógio.
+
+/** As três situações que se escolhem; o resto é consequência. */
+export const ACTIVITY_STATUS_CHOICES: readonly { value: 'DRAFT' | 'SCHEDULED' | 'CANCELED'; label: string }[] = [
+  { value: 'DRAFT', label: 'Rascunho (só a equipe vê)' },
+  { value: 'SCHEDULED', label: 'Programada (aparece na programação)' },
+  { value: 'CANCELED', label: 'Cancelada' },
+];
+
+export type ActivityStatusChoice = (typeof ACTIVITY_STATUS_CHOICES)[number]['value'];
+
+/**
+ * A escolha que o formulário mostra para o valor gravado. Atividade gravada como
+ * Lotada, Em andamento ou Concluída (escolha manual de antes da F183) estava no ar,
+ * então volta como "Programada" — e o estado real continua aparecendo, calculado.
+ */
+export function activityStatusForForm(stored: string): ActivityStatusChoice {
+  if (stored === 'DRAFT' || stored === 'CANCELED') return stored;
+  return 'SCHEDULED';
+}
+
+/** O estado da atividade AGORA, pela intenção gravada, pelas vagas e pelo relógio. */
+export function activityLiveStatus(input: {
+  status: string;
+  startsAt: Date;
+  endsAt: Date;
+  capacity: number | null;
+  confirmedCount: number;
+  now: Date;
+}): ActivityStatus {
+  if (input.status === 'DRAFT' || input.status === 'CANCELED') return input.status;
+  const agora = input.now.getTime();
+  if (agora >= input.endsAt.getTime()) return 'COMPLETED';
+  if (agora >= input.startsAt.getTime()) return 'IN_PROGRESS';
+  if (input.capacity !== null && input.capacity > 0 && input.confirmedCount >= input.capacity) return 'FULL';
+  return 'SCHEDULED';
+}
+
 /** Rótulo do tipo, tolerante a valor desconhecido vindo do banco. */
 export function activityTypeLabel(type: string): string {
   return ACTIVITY_TYPE_LABELS[type as ActivityType] ?? 'Atividade';

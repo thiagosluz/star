@@ -164,6 +164,7 @@ export default async function TenantPublicHomePage({
             <PublicEventList
               tenantSlug={tenantSlug}
               tenantName={tenant.name}
+              identity={{ logoUrl: tenant.logoUrl, description: tenant.description }}
               page={events}
               events={events.events.filter((event) => isPubliclyVisible(event.status))}
             />

@@ -153,8 +153,13 @@ test.describe('painel de prontidão e áreas do evento', () => {
 
     expect(yConfigurar).toBeLessThan(yVitrine);
 
-    /** Nenhuma `<details>` sobrou na raiz: o que se edita mora em página própria. */
-    await expect(page.locator('main details')).toHaveCount(0);
+    /**
+     * Nenhuma ÁREA virou sanfona: o que se edita mora em página própria (ADR-301). Os
+     * dois recolhidos da raiz são leitura de apoio, fora dos grupos — gráficos e
+     * exportação (F183 · ADR-647).
+     */
+    await expect(page.locator('[data-testid^="event-areas-"] details')).toHaveCount(0);
+    await expect(page.locator('main details')).toHaveCount(2);
 
 
     /** E existe UM lugar para ver o resultado público, com o verbo no rótulo. */

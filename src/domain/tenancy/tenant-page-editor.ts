@@ -98,6 +98,24 @@ export function tenantPageStatus(input: {
   }
 }
 
+/**
+ * ─── O AVISO DA ADMINISTRAÇÃO (FASE 183 · ADR-651) ─────────────────────────────
+ *  A página da instituição podia nunca ir ao ar sem que ninguém percebesse: nada no
+ *  painel nem no guia dizia que ela estava em rascunho, e a UFBA de demonstração nunca
+ *  publicou. O aviso aparece SÓ quando a página não está no ar — página no ar com
+ *  alteração pendente não é pendência da instituição, é trabalho em curso no editor.
+ */
+export function tenantPageAdminNotice(
+  publication: TenantPagePublication | null,
+): { title: string; detail: string } | null {
+  if (publication !== null && publication.state !== 'NEVER_PUBLISHED') return null;
+  return {
+    title: 'A página da sua instituição ainda não está no ar',
+    detail:
+      'Quem abre o endereço da instituição vê só a lista de eventos. Monte a apresentação, o contato e os destaques e publique quando estiver pronta.',
+  };
+}
+
 // ───────────────────────────────────────────────────────────────────────────────
 //  A lista de blocos
 // ───────────────────────────────────────────────────────────────────────────────

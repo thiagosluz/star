@@ -116,12 +116,13 @@ test.describe('jornada completa da plataforma', () => {
     const startsAt = localInput(1, 8);
     const endsAt = localInput(4, 18);
 
+    /** F183 (ADR-646): o identificador da URL fica em "Avançado". */
+    await createEvent.getByTestId('event-create-advanced').locator('summary').click();
     await createEvent.getByLabel('Identificador (URL)').fill(eventSlug);
     await createEvent.getByLabel('Título').fill(title);
     await createEvent.getByLabel('Resumo').fill('Evento criado inteiramente pelo painel administrativo.');
     await createEvent.getByLabel('Início').fill(startsAt);
     await createEvent.getByLabel('Término').fill(endsAt);
-    await createEvent.getByLabel('Situação').selectOption('REGISTRATION_OPEN');
     await createEvent.getByTestId('admin-submit').click();
 
     await expect(createEvent.getByTestId('create-event-feedback')).toContainText(/criado/i, {
@@ -142,7 +143,17 @@ test.describe('jornada completa da plataforma', () => {
      */
     await page.getByTestId('event-area-dados').click();
     await expect(page.getByTestId('event-details')).toBeVisible();
-    await expect(page.getByTestId('edit-event')).toBeVisible();
+    const editEvent = page.getByTestId('edit-event');
+    await expect(editEvent).toBeVisible();
+    /**
+     * F183 (ADR-646): o evento nasce rascunho. A jornada abre as inscrições pela
+     * situação em Dados do evento — o caminho de quem já sabe o que quer.
+     */
+    await editEvent.getByLabel('Situação').selectOption('REGISTRATION_OPEN');
+    await editEvent.getByTestId('admin-submit').click();
+    await expect(editEvent.getByTestId('edit-event-feedback')).toContainText(/salvo|atualizado/i, {
+      timeout: 30_000,
+    });
     await page.goBack();
 
     const event = await e2eDb.event.findFirstOrThrow({
@@ -177,7 +188,7 @@ test.describe('jornada completa da plataforma', () => {
     await createActivity.getByLabel('Sala').selectOption({ label: 'Auditório Principal (100 lugares)' });
     await createActivity.getByLabel('Início').fill(localInput(1, 9));
     await createActivity.getByLabel('Término').fill(localInput(1, 11));
-    await createActivity.getByLabel('Carga horária (min)').fill('120');
+    await createActivity.getByLabel('Carga horária (horas)').fill('2');
     await createActivity.getByLabel('Vagas').fill('80');
     await createActivity.getByTestId('admin-submit').click();
 
@@ -202,7 +213,7 @@ test.describe('jornada completa da plataforma', () => {
     await conflicting.getByLabel('Sala').selectOption({ label: 'Auditório Principal (100 lugares)' });
     await conflicting.getByLabel('Início').fill(localInput(1, 10));
     await conflicting.getByLabel('Término').fill(localInput(1, 12));
-    await conflicting.getByLabel('Carga horária (min)').fill('60');
+    await conflicting.getByLabel('Carga horária (horas)').fill('1');
     await conflicting.getByTestId('admin-submit').click();
 
     await expect(conflicting.getByTestId('create-activity-feedback')).toContainText(

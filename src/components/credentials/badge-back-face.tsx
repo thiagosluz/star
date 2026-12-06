@@ -5,7 +5,7 @@
  *  UI — Verso Personalizado do Crachá Virtual (FASE 163 · ADR-573)
  *
  *  Renderizador único compartilhado entre o crachá do participante (`/meu-cracha`)
- *  e a prévia ao vivo do organizador (`/administracao/eventos/[id]/dados#cracha-verso`).
+ *  e a prévia ao vivo do organizador (`/administracao/eventos/[id]/cracha-verso`).
  *  Usa apenas tokens semânticos do design system + `<MediaImage />` e `<CopyButton />`.
  * ═══════════════════════════════════════════════════════════════════════════════
  */

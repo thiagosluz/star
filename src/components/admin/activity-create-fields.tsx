@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 import { CheckboxField, Field, SelectField, TextareaField } from '@/components/admin/admin-form';
-import { ACTIVITY_DESCRIPTION_MAX } from '@/domain/events/activity-rules';
+import { ACTIVITY_DESCRIPTION_MAX, ACTIVITY_STATUS_CHOICES } from '@/domain/events/activity-rules';
 import { ConfirmationFields } from '@/components/admin/confirmation-fields';
 import { AppLink } from '@/components/ui';
 import {
@@ -13,7 +13,9 @@ import {
 import { onlineRoomFieldVisibility } from '@/domain/events/event-form-defaults';
 import {
   computeDurationMinutes,
+  formatWorkloadHoursInput,
   formatWorkloadHuman,
+  parseWorkloadHours,
   slugifyTitle,
 } from '@/domain/events/schedule-ux-rules';
 
@@ -34,7 +36,6 @@ const DICA_SALA_ONLINE_DA_ATIVIDADE =
  */
 export function ActivityCreateFields({
   activityTypes,
-  activityStatus,
   roomOptions,
   hasRooms,
   roomsHref,
@@ -42,7 +43,6 @@ export function ActivityCreateFields({
   defaultEndLocal,
 }: {
   activityTypes: readonly OptionItem[];
-  activityStatus: readonly OptionItem[];
   roomOptions: readonly OptionItem[];
   hasRooms: boolean;
   roomsHref: string;
@@ -55,8 +55,9 @@ export function ActivityCreateFields({
   const [modality, setModality] = useState<EventModalityValue>('IN_PERSON');
   const [startsAt, setStartsAt] = useState(defaultStartLocal);
   const [endsAt, setEndsAt] = useState(defaultEndLocal);
+  // F183 (ADR-649): o campo é em HORAS; a action converte para minutos.
   const [workload, setWorkload] = useState(
-    String(computeDurationMinutes(defaultStartLocal, defaultEndLocal) ?? 60),
+    formatWorkloadHoursInput(computeDurationMinutes(defaultStartLocal, defaultEndLocal) ?? 60),
   );
   const [workloadTouched, setWorkloadTouched] = useState(false);
 
@@ -69,11 +70,11 @@ export function ActivityCreateFields({
     if (workloadTouched) return;
     const computed = computeDurationMinutes(nextStart, nextEnd);
     if (computed !== null) {
-      setWorkload(String(computed));
+      setWorkload(formatWorkloadHoursInput(computed));
     }
   };
 
-  const parsedWorkload = Number(workload);
+  const parsedWorkload = parseWorkloadHours(workload);
 
   return (
     <div className="space-y-6">
@@ -122,7 +123,13 @@ export function ActivityCreateFields({
           </div>
 
           <SelectField label="Tipo" name="type" options={[...activityTypes]} defaultValue="LECTURE" />
-          <SelectField label="Situação" name="status" options={[...activityStatus]} defaultValue="SCHEDULED" />
+          <SelectField
+            label="Situação"
+            name="status"
+            options={ACTIVITY_STATUS_CHOICES}
+            defaultValue="SCHEDULED"
+            hint="Lotada, em andamento e concluída são calculadas pelas vagas e pelo horário."
+          />
 
           <SelectField
             label="Modalidade"
@@ -190,10 +197,8 @@ export function ActivityCreateFields({
 
           <div className="space-y-1">
             <Field
-              label="Carga horária (min)"
-              name="workloadMinutes"
-              type="number"
-              min={1}
+              label="Carga horária (horas)"
+              name="workloadHours"
               required
               value={workload}
               onChange={(event) => {
@@ -202,7 +207,13 @@ export function ActivityCreateFields({
               }}
             />
             <span className="block text-xs text-muted-foreground" data-testid="activity-workload-human">
-              Equivale a <strong>{formatWorkloadHuman(parsedWorkload)}</strong> (calculado automaticamente pelo horário).
+              {parsedWorkload === null ? (
+                <>Escreva em horas: 4, 1,5 ou 1h30.</>
+              ) : (
+                <>
+                  Equivale a <strong>{formatWorkloadHuman(parsedWorkload)}</strong> (calculado pelo horário; vai no certificado).
+                </>
+              )}
             </span>
           </div>
 

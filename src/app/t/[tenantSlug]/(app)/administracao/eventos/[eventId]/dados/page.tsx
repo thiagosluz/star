@@ -1,20 +1,14 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Calendar, CalendarRange } from 'lucide-react';
+import { Calendar, CalendarRange, IdCard } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
-import { withTenant } from '@/lib/db/tenant-client';
 import { saveEventAction } from '@/app/actions/admin-actions';
 import { saveEventModulesAction } from '@/app/actions/event-modules-actions';
-import { saveEventBadgeBackAction } from '@/app/actions/badge-back-actions';
-import {
-  confirmAssetUploadAction,
-  requestAssetUploadAction,
-} from '@/app/actions/landing-actions';
 import { ColorField, PageHeader } from '@/components/ui';
 import { THEME_COLOR_PRESETS } from '@/domain/events/landing-page';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
@@ -24,7 +18,7 @@ import { EVENT_MODALITY_OPTIONS } from '@/domain/events/event-modality-rules';
 import { EVENT_CATEGORY_OPTIONS } from '@/domain/events/event-category-rules';
 import { AdminForm, CheckboxField, Field, SelectField } from '@/components/admin/admin-form';
 import { EventModulesPanel } from '@/components/admin/event-modules-panel';
-import { EventBadgeBackPanel } from '@/components/admin/event-badge-back-panel';
+import { timeZoneOptionsFor } from '@/domain/shared/time-zone-options';
 
 /**
  * A lista `MODALITY` que morava AQUI virou a fonte única do domínio (FASE 69):
@@ -76,26 +70,12 @@ export default async function EventDataPage({
   const eventId = requireUuidParam(resolvedParams, 'eventId');
   const { tenantSlug } = resolvedParams;
 
-  const { tenantId, tenantName } = await requirePagePermission({
+  const { tenantId } = await requirePagePermission({
     tenantSlug,
     permission: PERMISSIONS.EVENT_UPDATE,
   });
 
-  const [event, eventSponsors] = await Promise.all([
-    getAdminEvent(tenantId, eventId),
-    withTenant(tenantId, (tx) =>
-      tx.sponsor.findMany({
-        where: { tenantId, eventId, isActive: true },
-        orderBy: { name: 'asc' },
-        select: {
-          id: true,
-          name: true,
-          logoUrl: true,
-          tier: { select: { name: true } },
-        },
-      }),
-    ),
-  ]);
+  const event = await getAdminEvent(tenantId, eventId);
   if (!event) notFound();
 
   /**
@@ -151,7 +131,6 @@ export default async function EventDataPage({
           <input type="hidden" name="eventId" value={event.id} />
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Identificador (URL)" name="slug" required defaultValue={event.slug} />
             <Field label="Título" name="title" required defaultValue={event.title} />
             <Field label="Resumo" name="summary" defaultValue={event.summary} placeholder="Uma linha sobre o evento" />
             <Field label="Local" name="venueName" defaultValue={event.venueName} placeholder="Centro de Convenções" />
@@ -178,7 +157,13 @@ export default async function EventDataPage({
             <Field label="UF" name="state" defaultValue={event.state} placeholder="BA" />
             <Field label="Início" name="startsAt" type="datetime-local" required defaultValue={toLocalInput(event.startsAt, event.timezone)} />
             <Field label="Término" name="endsAt" type="datetime-local" required defaultValue={toLocalInput(event.endsAt, event.timezone)} />
-            <Field label="Fuso horário" name="timezone" required defaultValue={event.timezone} />
+            {/* F183 (ADR-648): fuso por lista; o valor gravado fora dela continua como opção. */}
+            <SelectField
+              label="Fuso horário"
+              name="timezone"
+              options={timeZoneOptionsFor(event.timezone)}
+              defaultValue={event.timezone}
+            />
             <Field
               label="Vagas (vazio = ilimitado)"
               name="capacity"
@@ -228,6 +213,27 @@ export default async function EventDataPage({
               defaultChecked={event.registrationRequiresMembership}
             />
           </div>
+
+          {/**
+            * F183: o identificador vinha ANTES do título, como se fosse a primeira
+            * coisa a decidir. Ele muda o endereço público (links já compartilhados
+            * deixam de abrir), então fica recolhido — sem JavaScript o `<details>`
+            * continua enviando o campo, aberto ou fechado.
+            */}
+          <details className="rounded-lg border border-border bg-surface-low/50 p-4" data-testid="event-data-advanced">
+            <summary className="cursor-pointer text-sm font-medium text-foreground">
+              Avançado: endereço do evento
+            </summary>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <Field
+                label="Identificador (URL)"
+                name="slug"
+                required
+                defaultValue={event.slug}
+                hint="Mudar o endereço quebra os links que já foram compartilhados."
+              />
+            </div>
+          </details>
         </AdminForm>
       </section>
 
@@ -255,42 +261,20 @@ export default async function EventDataPage({
         />
       </section>
 
-      <section
-        id="cracha-verso"
-        className="space-y-4 rounded-xl border border-border bg-card p-6 shadow-sm"
-        data-testid="event-badge-back-section"
-        aria-labelledby="cracha-verso-titulo"
-      >
-        <div className="space-y-1">
-          <h2
-            id="cracha-verso-titulo"
-            className="text-base font-semibold tracking-tight text-foreground"
-          >
-            Verso do crachá virtual
-          </h2>
-          <p className="text-xs text-muted-foreground">
-            Personalize o verso giratório do crachá no celular do participante com arte, efeito
-            foil, Wi-Fi do evento, avisos rápidos e patrocinador master.
-          </p>
-        </div>
+      {/* F183: o verso do crachá mudou para a área de Credenciamento, em tela própria. */}
+      <p className="flex items-center gap-2 text-xs text-muted-foreground">
+        <IdCard className="size-3.5 shrink-0" aria-hidden />
+        O verso do crachá virtual fica em{' '}
+        <Link
+          href={tenantPath(tenantSlug, `/administracao/eventos/${eventId}/cracha-verso`)}
+          className="underline underline-offset-4"
+          data-testid="event-data-badge-back-link"
+        >
+          Verso do crachá
+        </Link>
+        .
+      </p>
 
-        <EventBadgeBackPanel
-          tenantSlug={tenantSlug}
-          eventId={event.id}
-          eventTitle={event.title}
-          tenantName={tenantName}
-          initialConfig={event.badgeBack}
-          sponsors={eventSponsors.map((sponsor) => ({
-            id: sponsor.id,
-            name: sponsor.name,
-            logoUrl: sponsor.logoUrl,
-            tierName: sponsor.tier?.name ?? null,
-          }))}
-          action={saveEventBadgeBackAction}
-          requestUploadAction={requestAssetUploadAction}
-          confirmUploadAction={confirmAssetUploadAction}
-        />
-      </section>
 
       <p className="flex items-center gap-2 text-xs text-muted-foreground">
         <CalendarRange className="size-3.5 shrink-0" aria-hidden />

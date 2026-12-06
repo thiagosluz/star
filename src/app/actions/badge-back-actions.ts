@@ -61,7 +61,7 @@ export async function saveEventBadgeBackAction(
     return { ok: false, code: result.code, message: result.message };
   }
 
-  revalidatePath(tenantPath(tenantSlug, `/administracao/eventos/${eventId}/dados`));
+  revalidatePath(tenantPath(tenantSlug, `/administracao/eventos/${eventId}/cracha-verso`));
   revalidatePath(tenantPath(tenantSlug, '/meu-cracha'));
 
   return {

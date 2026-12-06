@@ -7,9 +7,17 @@ import { requireUuidParam } from '@/lib/validation/id';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
-import { activityStatusLabel, activityTypeLabel } from '@/domain/events/activity-rules';
+import {
+  ACTIVITY_DESCRIPTION_MAX,
+  ACTIVITY_STATUS_CHOICES,
+  activityLiveStatus,
+  activityStatusForForm,
+  activityStatusLabel,
+  activityTypeLabel,
+} from '@/domain/events/activity-rules';
 import { roomCapacityLabel } from '@/domain/events/event-rules';
 import {
+  formatWorkloadHoursInput,
   formatWorkloadHuman,
   groupActivitiesByDay,
   summarizeSchedule,
@@ -25,7 +33,6 @@ import { deleteActivityAction, saveActivityAction } from '@/app/actions/admin-ac
 import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import { AdminForm, CheckboxField, Field, SelectField, TextareaField } from '@/components/admin/admin-form';
-import { ACTIVITY_DESCRIPTION_MAX } from '@/domain/events/activity-rules';
 import { onlineRoomFieldVisibility } from '@/domain/events/event-form-defaults';
 import { EVENT_MODALITY_OPTIONS } from '@/domain/events/event-modality-rules';
 import { ConfirmationFields } from '@/components/admin/confirmation-fields';
@@ -41,15 +48,6 @@ const ACTIVITY_TYPES = [
   { value: 'ORAL_PRESENTATION', label: 'Apresentação oral' },
   { value: 'CULTURAL', label: 'Atividade cultural' },
   { value: 'OTHER', label: 'Outra' },
-];
-
-const ACTIVITY_STATUS = [
-  { value: 'DRAFT', label: 'Rascunho' },
-  { value: 'SCHEDULED', label: 'Programada' },
-  { value: 'FULL', label: 'Lotada' },
-  { value: 'IN_PROGRESS', label: 'Em andamento' },
-  { value: 'COMPLETED', label: 'Concluída' },
-  { value: 'CANCELED', label: 'Cancelada' },
 ];
 
 /**
@@ -125,6 +123,8 @@ export default async function EventSchedulePage({
 
   const scheduleSummary = summarizeSchedule(event.activities);
   const scheduleDays = groupActivitiesByDay(event.activities, event.timezone);
+  /** A situação mostrada é a de AGORA (ADR-649): um relógio só para a lista inteira. */
+  const agora = new Date();
   const totalPendingConfirmations = event.activities.reduce(
     (sum, item) => sum + item.pendingConfirmations,
     0,
@@ -238,7 +238,16 @@ export default async function EventSchedulePage({
                               <p className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
                                 <span>{activity.title}</span>
                                 <span className="rounded-full border border-border bg-muted/50 px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                                  {activityStatusLabel(activity.status)}
+                                  {activityStatusLabel(
+                                    activityLiveStatus({
+                                      status: activity.status,
+                                      startsAt: activity.startsAt,
+                                      endsAt: activity.endsAt,
+                                      capacity: activity.capacity,
+                                      confirmedCount: activity.confirmedCount,
+                                      now: agora,
+                                    }),
+                                  )}
                                 </span>
                                 {!activity.requiresRegistration ? (
                                   <span
@@ -268,7 +277,7 @@ export default async function EventSchedulePage({
                                 </span>
                                 <span>·</span>
                                 <span>
-                                  {formatWorkloadHuman(activity.workloadMinutes)} ({activity.workloadMinutes} min)
+                                  {formatWorkloadHuman(activity.workloadMinutes)}
                                 </span>
                                 <span>·</span>
                                 <span>{activity.roomName ?? 'Sem sala'}</span>
@@ -357,7 +366,13 @@ export default async function EventSchedulePage({
                           <Field label="Título" name="title" required defaultValue={activity.title} />
                           <Field label="Identificador" name="slug" required defaultValue={activity.slug} />
                           <SelectField label="Tipo" name="type" options={ACTIVITY_TYPES} defaultValue={activity.type} />
-                          <SelectField label="Situação" name="status" options={ACTIVITY_STATUS} defaultValue={activity.status} />
+                          <SelectField
+                            label="Situação"
+                            name="status"
+                            options={ACTIVITY_STATUS_CHOICES}
+                            defaultValue={activityStatusForForm(activity.status)}
+                            hint="Lotada, em andamento e concluída são calculadas pelas vagas e pelo horário."
+                          />
                           <SelectField label="Modalidade" name="modality" options={EVENT_MODALITY_OPTIONS} defaultValue={activity.modality} />
                           <SelectField label="Sala" name="roomId" options={roomOptions} defaultValue={activity.roomId ?? ''} />
                           {/**
@@ -418,12 +433,11 @@ export default async function EventSchedulePage({
                             defaultValue={toLocalInput(activity.endsAt, event.timezone)}
                           />
                           <Field
-                            label="Carga horária (min)"
-                            name="workloadMinutes"
-                            type="number"
-                            min={1}
+                            label="Carga horária (horas)"
+                            name="workloadHours"
                             required
-                            defaultValue={activity.workloadMinutes}
+                            defaultValue={formatWorkloadHoursInput(activity.workloadMinutes)}
+                            hint="Ex.: 4, 1,5 ou 1h30. É a carga que vai no certificado."
                           />
                           <Field
                             label="Vagas"

@@ -11,15 +11,15 @@ import {
 } from '@/domain/events/event-modality-rules';
 import { onlineRoomFieldVisibility } from '@/domain/events/event-form-defaults';
 import { slugifyTitle } from '@/domain/events/schedule-ux-rules';
-
-interface OptionItem {
-  value: string;
-  label: string;
-}
+import { timeZoneOptionsFor } from '@/domain/shared/time-zone-options';
 
 /**
- * Campos progressivos de criação de evento (FASE 135 · ADR-527):
- *  - Título primeiro + auto-geração do slug (sem sobrescrever edição manual);
+ * Campos progressivos de criação de evento (FASE 135 · ADR-527, revistos na F183):
+ *  - Título primeiro + auto-geração do slug (sem sobrescrever edição manual); o
+ *    identificador mora no "Avançado" — quase ninguém precisa mexer nele;
+ *  - SEM "Situação": o evento nasce rascunho, e quem o põe no ar é o guia de partida
+ *    (ADR-646). Oferecer "Encerrado" ou "Arquivado" a um evento que nem existe era ruído;
+ *  - Fuso por lista (ADR-648);
  *  - Modalidade reativa revelando o endereço da sala online quando Online/Híbrido;
  *  - Configurações avançadas (fuso, cor, janela de inscrição, trabalhos) recolhidas
  *    em `<details>` quando interativo e abertas sem JS.
@@ -28,13 +28,11 @@ export function EventCreateFields({
   defaultStartLocal,
   defaultEndLocal,
   defaultTimeZone,
-  statusOptions,
 }: {
   defaultStartLocal: string;
   defaultEndLocal: string;
   /** O fuso da instituição: as datas acima já vêm nele, e a ação as lê no que ficar aqui. */
   defaultTimeZone: string;
-  statusOptions: readonly OptionItem[];
 }) {
   const interactive = useIsInteractive();
   const [title, setTitle] = useState('');
@@ -48,9 +46,21 @@ export function EventCreateFields({
     <div className="grid gap-3 sm:grid-cols-2">
       <Field label="Vagas (vazio = ilimitado)" name="capacity" type="number" min={0} />
       <Field
+        label="Identificador (URL)"
+        name="slug"
+        required
+        value={slug}
+        onChange={(event) => {
+          setSlug(event.target.value);
+          setSlugTouched(true);
+        }}
+        placeholder="congresso-2027"
+        hint="Preenchido automaticamente pelo título. Mude só se quiser outro endereço."
+      />
+      <SelectField
         label="Fuso horário"
         name="timezone"
-        required
+        options={timeZoneOptionsFor(defaultTimeZone)}
         defaultValue={defaultTimeZone}
         hint="As datas e horas deste formulário são lidas neste fuso."
       />
@@ -81,7 +91,7 @@ export function EventCreateFields({
     <div className="space-y-6">
       <div className="space-y-3">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          1. Identidade do evento
+          2. Identidade do evento
         </h3>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field
@@ -97,19 +107,6 @@ export function EventCreateFields({
               }
             }}
             placeholder="Congresso de Tecnologia 2027"
-          />
-
-          <Field
-            label="Identificador (URL)"
-            name="slug"
-            required
-            value={slug}
-            onChange={(event) => {
-              setSlug(event.target.value);
-              setSlugTouched(true);
-            }}
-            placeholder="congresso-2027"
-            hint="Preenchido automaticamente pelo título. Você pode personalizar o endereço."
           />
 
           <Field label="Resumo" name="summary" placeholder="Uma linha sobre o evento" />
@@ -128,14 +125,12 @@ export function EventCreateFields({
             value={modality}
             onChange={(event) => setModality(event.target.value as EventModalityValue)}
           />
-
-          <SelectField label="Situação" name="status" options={[...statusOptions]} defaultValue="DRAFT" />
         </div>
       </div>
 
       <div className="space-y-3 border-t border-border pt-4">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          2. Datas e local
+          3. Datas e local
         </h3>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field
@@ -175,7 +170,7 @@ export function EventCreateFields({
           data-testid="event-create-advanced"
         >
           <summary className="cursor-pointer text-sm font-medium text-foreground">
-            Configurações adicionais (vagas, janela de inscrição, fuso, cor e trabalhos)
+            Avançado: endereço, vagas, fuso, janela de inscrição, cor e trabalhos
           </summary>
           <div className="mt-4">{advancedFields}</div>
         </details>

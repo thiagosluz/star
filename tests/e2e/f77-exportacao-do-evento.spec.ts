@@ -288,10 +288,11 @@ test.describe('a exportação na raiz do evento', () => {
     await page.goto(painelUrl(eventPublicadoId));
 
     /**
-     * O painel está DENTRO de "Operar" e depois dos quatro cartões do grupo: os 17
-     * cartões do mapa continuam onde estavam. A prova de posição é a do DOM — o
-     * `event-export` vem depois do último `ul[data-testid^="event-area"]` do grupo.
+     * F183 (ADR-647): o painel saiu do meio dos cartões e fica recolhido no fim da
+     * raiz. Fechado, ele não aparece; aberto, é o mesmo painel.
      */
+    await expect(page.getByTestId('event-export')).toBeHidden();
+    await page.getByTestId('event-export-details').locator('summary').click();
     const painel = page.getByTestId('event-export');
     await expect(painel).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId('event-export-notice')).toContainText('24 horas');
@@ -360,11 +361,13 @@ test.describe('a exportação na raiz do evento', () => {
 
     /** Primeiro uma exportação do evento PUBLICADO — ela não pode aparecer no outro. */
     await page.goto(painelUrl(eventPublicadoId));
+    await page.getByTestId('event-export-details').locator('summary').click();
     await page.getByTestId('event-export-create-participantes').click();
     await expect(page.getByTestId('event-export-ready')).toBeVisible({ timeout: 30_000 });
 
     /** Agora o RASCUNHO: o painel existe, a lista de recentes está vazia. */
     await page.goto(painelUrl(eventRascunhoId));
+    await page.getByTestId('event-export-details').locator('summary').click();
 
     const painel = page.getByTestId('event-export');
     await expect(painel).toBeVisible({ timeout: 30_000 });
@@ -411,6 +414,7 @@ test.describe('a exportação na raiz do evento', () => {
     /** O pedido é criado pela ADMINISTRADORA — o arquivo existe e é dela. */
     await signInAs(page, adminEmail);
     await page.goto(painelUrl(eventPublicadoId));
+    await page.getByTestId('event-export-details').locator('summary').click();
     await page.getByTestId('event-export-create-participantes').click();
 
     const href = await page

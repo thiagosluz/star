@@ -1,0 +1,54 @@
+/**
+ * ═══════════════════════════════════════════════════════════════════════════════
+ *  O FUSO POR LISTA, NÃO POR TEXTO (FASE 183 · ADR-648)
+ * ═══════════════════════════════════════════════════════════════════════════════
+ *  O campo "Fuso horário" era texto livre: quem organiza precisava saber que o nome
+ *  é `America/Bahia`. Desde a F182 o fuso decide em que hora a data digitada cai, então
+ *  um erro de digitação aqui desloca o evento inteiro.
+ *
+ *  A lista cobre os fusos do Brasil, cada um pelo NOME de uma cidade que a pessoa
+ *  reconhece e com o deslocamento escrito. O deslocamento é fixo no texto porque o
+ *  Brasil não tem horário de verão desde 2019; se voltar a ter, o rótulo é o único
+ *  lugar a mudar.
+ *
+ *  Um fuso já gravado que não está na lista (evento no exterior, dado antigo) entra
+ *  como opção própria, e a tela nunca troca o valor em silêncio.
+ */
+
+export interface TimeZoneOption {
+  value: string;
+  label: string;
+}
+
+export const BRAZIL_TIME_ZONES: readonly TimeZoneOption[] = [
+  { value: 'America/Sao_Paulo', label: 'Brasília, São Paulo, Rio, Sul e Sudeste (UTC−3)' },
+  { value: 'America/Bahia', label: 'Salvador, Bahia (UTC−3)' },
+  { value: 'America/Recife', label: 'Recife, Pernambuco e Paraíba (UTC−3)' },
+  { value: 'America/Fortaleza', label: 'Fortaleza, Ceará, Piauí, Maranhão e Rio Grande do Norte (UTC−3)' },
+  { value: 'America/Maceio', label: 'Maceió, Alagoas e Sergipe (UTC−3)' },
+  { value: 'America/Belem', label: 'Belém, Pará e Amapá (UTC−3)' },
+  { value: 'America/Santarem', label: 'Santarém, oeste do Pará (UTC−3)' },
+  { value: 'America/Araguaina', label: 'Palmas, Tocantins (UTC−3)' },
+  { value: 'America/Noronha', label: 'Fernando de Noronha (UTC−2)' },
+  { value: 'America/Manaus', label: 'Manaus, Amazonas (UTC−4)' },
+  { value: 'America/Cuiaba', label: 'Cuiabá, Mato Grosso (UTC−4)' },
+  { value: 'America/Campo_Grande', label: 'Campo Grande, Mato Grosso do Sul (UTC−4)' },
+  { value: 'America/Porto_Velho', label: 'Porto Velho, Rondônia (UTC−4)' },
+  { value: 'America/Boa_Vista', label: 'Boa Vista, Roraima (UTC−4)' },
+  { value: 'America/Rio_Branco', label: 'Rio Branco, Acre (UTC−5)' },
+  { value: 'America/Eirunepe', label: 'Eirunepé, sudoeste do Amazonas (UTC−5)' },
+];
+
+/** As opções do campo, garantindo que o valor atual esteja entre elas. */
+export function timeZoneOptionsFor(current: string | null | undefined): TimeZoneOption[] {
+  const valor = current?.trim();
+  if (!valor || BRAZIL_TIME_ZONES.some((option) => option.value === valor)) {
+    return [...BRAZIL_TIME_ZONES];
+  }
+  return [{ value: valor, label: `${valor} (fuso gravado)` }, ...BRAZIL_TIME_ZONES];
+}
+
+/** O nome que a pessoa entende ("Salvador, Bahia (UTC−3)") ou o identificador cru. */
+export function timeZoneLabel(value: string): string {
+  return BRAZIL_TIME_ZONES.find((option) => option.value === value)?.label ?? value;
+}

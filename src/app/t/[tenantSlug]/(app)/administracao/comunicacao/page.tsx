@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Mail, Send } from 'lucide-react';
 
 import { ConversationsPanel, parseConversationFilter } from '@/components/communication/conversations-panel';
+import { EmailDeliveryNotice } from '@/components/communication/email-delivery-notice';
 import { OutboxPanel } from '@/components/communication/outbox-panel';
 import { SegmentsPanel } from '@/components/communication/segments-panel';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
@@ -78,25 +79,7 @@ export default async function CommunicationPage({
         }
       />
 
-      {driver === 'log' ? (
-        <Alert tone="warning" title="Envio real desligado" data-testid="communication-driver-notice">
-          O driver de e-mail deste ambiente é <strong className="font-medium">log</strong>: as mensagens são
-          registradas aqui e <strong className="font-medium">não saem</strong> para o provedor. É o
-          comportamento esperado em desenvolvimento e nos testes. Para enviar de verdade, defina{' '}
-          <code className="code-data">EMAIL_DRIVER=resend</code> e{' '}
-          <code className="code-data">RESEND_API_KEY</code>.
-        </Alert>
-      ) : null}
-
-      {driver === 'resend' && sandbox ? (
-        <Alert tone="warning" title="Remetente de teste do Resend" data-testid="communication-sandbox-notice">
-          O envio está ligado, mas o remetente é <code className="code-data">{from}</code> — o endereço de teste
-          do Resend. Enquanto não houver um domínio verificado no provedor, o Resend{' '}
-          <strong className="font-medium">só entrega</strong> para o endereço dono da conta: os demais
-          destinatários voltam com erro e aparecem em <strong className="font-medium">Falhas</strong>. Verifique
-          um domínio em resend.com/domains e troque <code className="code-data">EMAIL_FROM</code>.
-        </Alert>
-      ) : null}
+      <EmailDeliveryNotice driver={driver} sandbox={sandbox} from={from} />
 
       <nav className="flex flex-wrap gap-1 border-b border-border" aria-label="Seções da comunicação">
         {tabs.map((tab) => (
@@ -134,7 +117,13 @@ export default async function CommunicationPage({
           </Alert>
         )
       ) : (
-        <OutboxPanel tenantSlug={tenantSlug} tenantId={tenantId} status={status} driver={driver} />
+        <OutboxPanel
+          tenantSlug={tenantSlug}
+          tenantId={tenantId}
+          status={status}
+          driver={driver}
+          page={typeof raw.pagina === 'string' ? Number(raw.pagina) : 1}
+        />
       )}
     </main>
   );

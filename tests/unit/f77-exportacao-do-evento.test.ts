@@ -11,7 +11,7 @@
  *  • o painel NÃO existe para quem não tem `participant:read` no TENANT (o mesmo
  *    gate que a Server Action aplica), e existe com DOIS botões para quem tem;
  *  • a raiz do evento continua com CINCO `<section>` e o mapa continua com 17
- *    cartões — o painel entra como bloco dentro de "Operar", depois dos cartões;
+ *    cartões — o painel entra recolhido no fim da raiz, fora dos grupos (F183);
  *  • o formato longo das presenças: uma linha por SESSÃO, com as ausências ditas
  *    ("(sem atividade)", "(em aberto)") em vez de sumirem;
  *  • o teto de 5.000 linhas.
@@ -226,15 +226,19 @@ describe('a raiz do evento não ganha a 6ª seção e o mapa não se move', () =
     expect((pagina.match(/<section/g) ?? []).length).toBe(2);
   });
 
-  it('o painel entra em "Operar" e DEPOIS dos cartões — a posição do mapa não muda', () => {
-    expect(pagina).toContain("grupo.group === 'OPERAR' ? painelDeExportacao : undefined");
-
-    /** `{extra}` vem depois do `</ul>` dos cartões: os 17 cartões ficam onde estão. */
-    const fimDosCartoes = pagina.indexOf('</ul>');
-    const posicaoDoExtra = pagina.indexOf('{extra}');
-
-    expect(fimDosCartoes).toBeGreaterThan(0);
-    expect(posicaoDoExtra).toBeGreaterThan(fimDosCartoes);
+  it('o painel fica recolhido no fim da raiz, fora dos grupos — a posição do mapa não muda (F183 · ADR-647)', () => {
+    /**
+     * Até a F182 o painel entrava em "Operar", no meio da grade, e empurrava os
+     * cartões de "Resultado" para baixo. Agora é um `<details>` depois dos grupos,
+     * aberto sozinho só quando há pedido ou erro para mostrar.
+     */
+    expect(pagina).not.toContain("grupo.group === 'OPERAR' ? painelDeExportacao");
+    const fimDosGrupos = pagina.lastIndexOf('</ul>');
+    const recolhido = pagina.indexOf('data-testid="event-export-details"');
+    expect(fimDosGrupos).toBeGreaterThan(0);
+    expect(recolhido).toBeGreaterThan(fimDosGrupos);
+    expect(pagina).toContain('open={Boolean(exportacao || erro)}');
+    expect(pagina).toContain('{painelDeExportacao}');
   });
 
   it('o painel é renderizado como `div` e não como uma seção nova', () => {

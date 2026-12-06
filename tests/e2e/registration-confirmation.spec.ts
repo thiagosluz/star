@@ -255,7 +255,7 @@ test.describe('confirmação de vaga com prazo', () => {
     await form.getByLabel('Tipo', { exact: true }).selectOption('WORKSHOP');
     await form.getByLabel('Início').fill(localInput(21, 8));
     await form.getByLabel('Término').fill(localInput(21, 11));
-    await form.getByLabel('Carga horária (min)').fill('180');
+    await form.getByLabel('Carga horária (horas)').fill('3');
     await form.getByLabel('Vagas').fill('25');
 
     /**

@@ -256,9 +256,11 @@ describe('catraca — todo `page.tsx` do produto usa o topo único (FASE 78)', (
      * a FASE 125 acrescentou 3 telas dedicadas de patrocínio (/cotas/nova,
      * /cotas/[tierId]/editar e /[sponsorId]/editar), todas com `PageHeader` e `eyebrow={TENANT_NAV_GROUPS.operacao}`.
      * a FASE 179 acrescentou /administracao/missoes/engajamento (`PageHeader`, `eyebrow={TENANT_NAV_GROUPS.operacao}`).
+     * a FASE 183 acrescentou /administracao/eventos/[eventId]/cracha-verso (o verso do crachá saiu de
+     * Dados do evento), com `PageHeader` e `eyebrow={TENANT_NAV_GROUPS.operacao}`.
      */
-    expect(PAGINAS.length).toBe(135);
-    expect(MIGRADAS.length).toBe(118);
+    expect(PAGINAS.length).toBe(136);
+    expect(MIGRADAS.length).toBe(119);
     expect(Object.keys(ALLOWLIST)).toHaveLength(17);
     expect(Object.keys(TOPO_COMPARTILHADO)).toHaveLength(1);
   });

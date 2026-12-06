@@ -37,6 +37,11 @@ import {
   requestCertificate,
 } from '../src/lib/certificates/certificate-service';
 import { saveCertificateTemplate } from '../src/lib/certificates/certificate-template-service';
+import {
+  publishTenantPublicPage,
+  saveTenantPublicPageDraft,
+} from '../src/lib/tenancy/tenant-public-page-write-service';
+import { UFBA_TENANT_PAGE } from './seed-tenant-page';
 import { createRaffle, drawRaffle } from '../src/lib/raffles/raffle-service';
 import { issueCredentials } from '../src/lib/events/credential-service';
 import {
@@ -1537,6 +1542,28 @@ async function main() {
   });
 
   console.log(`  ✓ conteúdo e mídia: ${versoesDemo} versão(ões) no histórico · simpósio ${agendamentoDemo}`);
+
+  /**
+   * ─────────────────────────────────────────────────────────────────────────────
+   *  A PÁGINA DA INSTITUIÇÃO NO AR (FASE 183)
+   * ─────────────────────────────────────────────────────────────────────────────
+   *  É a primeira coisa que o piloto vê, e a UFBA de demonstração nunca a tinha
+   *  publicado: o endereço mostrava só "Eventos · 1 evento disponível". Rascunho e
+   *  publicação passam pelos MESMOS serviços do editor.
+   */
+  const paginaUfba = await saveTenantPublicPageDraft({
+    tenantId: ufbaId,
+    actorId: ana,
+    ...UFBA_TENANT_PAGE,
+  });
+  const paginaUfbaNoAr = paginaUfba.ok
+    ? await publishTenantPublicPage({ tenantId: ufbaId, actorId: ana })
+    : paginaUfba;
+  console.log(
+    paginaUfbaNoAr.ok
+      ? '  ✓ página da instituição publicada (Sobre, Edições anteriores, Contato)'
+      : `  ✗ página da instituição: ${paginaUfbaNoAr.message}`,
+  );
 
   /**
    * ─────────────────────────────────────────────────────────────────────────────

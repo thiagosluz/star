@@ -170,7 +170,8 @@ describe('FASE 91 · Separação do cadastro de atividade (/programacao/nova) e 
       expect(html).toContain('data-field="title"');
       expect(html).toContain('data-field="startsAt"');
       expect(html).toContain('data-field="endsAt"');
-      expect(html).toContain('data-field="workloadMinutes"');
+      /** F183 · ADR-649: a carga horária é digitada em horas. */
+      expect(html).toContain('data-field="workloadHours"');
       expect(html).toContain('data-field="capacity"');
       expect(html).toContain('data-select="type"');
       expect(html).toContain('data-select="status"');

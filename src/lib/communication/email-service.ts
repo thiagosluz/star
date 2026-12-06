@@ -435,18 +435,23 @@ export async function listEmailMessages(input: {
   tenantId: string;
   status?: string | null;
   limit?: number;
-}): Promise<{ rows: EmailOutboxRow[]; summary: EmailOutboxSummary }> {
+  /** Quantas pular — a caixa de saída pagina de 20 em 20 desde a F183. */
+  offset?: number;
+}): Promise<{ rows: EmailOutboxRow[]; summary: EmailOutboxSummary; total: number }> {
   const limit = Math.min(Math.max(input.limit ?? 50, 1), 200);
+  const offset = Math.max(Math.trunc(input.offset ?? 0), 0);
   const statusFilter =
     input.status && ['QUEUED', 'SENT', 'FAILED', 'SKIPPED'].includes(input.status)
       ? (input.status as 'QUEUED' | 'SENT' | 'FAILED' | 'SKIPPED')
       : null;
 
   return withTenant(input.tenantId, async (tx) => {
-    const [rows, grouped] = await Promise.all([
+    const where = statusFilter ? { status: statusFilter } : {};
+    const [rows, grouped, total] = await Promise.all([
       tx.emailMessage.findMany({
-        where: statusFilter ? { status: statusFilter } : {},
-        orderBy: { createdAt: 'desc' },
+        where,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: offset,
         take: limit,
         select: {
           id: true,
@@ -462,6 +467,7 @@ export async function listEmailMessages(input: {
         },
       }),
       tx.emailMessage.groupBy({ by: ['status'], _count: { _all: true } }),
+      tx.emailMessage.count({ where }),
     ]);
 
     const summary: EmailOutboxSummary = { queued: 0, sent: 0, failed: 0 };
@@ -473,6 +479,6 @@ export async function listEmailMessages(input: {
       if (entry.status === 'FAILED') summary.failed = count;
     }
 
-    return { rows, summary };
+    return { rows, summary, total };
   });
 }

@@ -270,7 +270,7 @@ test.describe('portal do palestrante', () => {
      */
     await createActivity.getByLabel('Início').fill(localInput(31, 9));
     await createActivity.getByLabel('Término').fill(localInput(31, 12));
-    await createActivity.getByLabel('Carga horária (min)').fill(String(WORKLOAD_MINUTES));
+    await createActivity.getByLabel('Carga horária (horas)').fill(String(WORKLOAD_MINUTES / 60));
     await createActivity.getByLabel('Vagas').fill('30');
     await createActivity.getByTestId('admin-submit').click();
 

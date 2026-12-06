@@ -134,6 +134,7 @@ test('FASE 145 — pós-criação de evento oferece CTA direto "Configurar event
   await page.goto(`/t/${tenantSlug}/administracao/eventos/novo`);
   const form = page.getByTestId('create-event');
   await form.locator('input[name="title"]').fill(`Semana F145 ${RUN_ID}`);
+  await form.getByTestId('event-create-advanced').locator('summary').click();
   await form.locator('input[name="slug"]').fill(`semana-f145-${RUN_ID}`);
   await form.getByTestId('admin-submit').click();
 
