@@ -25,6 +25,7 @@ import { readNotificationFeed } from '../../src/lib/communication/notification-f
 import {
   listOwnMessages,
   listTeamConversations,
+  markAllMessagesRead,
   readParticipantConversations,
   replyAsTeam,
   replyToParticipantMessage,
@@ -261,5 +262,22 @@ describe('a conversa tem fim', () => {
     const rootId = await rootOf(outraId, 'Pesquisa rápida');
     const reply = await replyToParticipantMessage({ tenantId, userId: outraId, messageId: rootId, body: 'Manhã' });
     expect(reply.ok).toBe(true);
+  }, 60_000);
+
+  it('"marcar todas como lidas" só toca o que a organização escreveu', async () => {
+    const before = await listOwnMessages({ tenantId, userId: outraId });
+    expect(before.ok && before.unread).toBeGreaterThan(0);
+
+    const marked = await markAllMessagesRead({ tenantId, userId: outraId });
+    expect(marked.ok && marked.marked).toBeGreaterThan(0);
+
+    const after = await listOwnMessages({ tenantId, userId: outraId });
+    expect(after.ok && after.unread).toBe(0);
+
+    /** As respostas da própria pessoa continuam não lidas PARA A EQUIPE. */
+    const inbound = await withTenant(tenantId, (tx) =>
+      tx.participantMessage.count({ where: { tenantId, userId: outraId, direction: 'INBOUND', readAt: null } }),
+    );
+    expect(inbound).toBe(1);
   }, 60_000);
 });

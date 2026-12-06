@@ -35,7 +35,7 @@ const commonEmail = `f36.comum.${RUN_ID}.${randomUUID().slice(0, 6)}@example.tes
  * A lista é escrita aqui de propósito (e não lida do `JOB_CATALOG`): se a tela passar a
  * montar a própria lista a partir do domínio, um erro de digitação no catálogo não
  * apareceria. A contrapartida é esta linha a mais sempre que uma rotina nasce — a
- * FASE 38 acrescentou `demand-due`.
+ * FASE 38 acrescentou `demand-due`; a FASE 181, `event-status`.
  */
 const JOB_KEYS = [
   'review-deadlines',
@@ -45,6 +45,7 @@ const JOB_KEYS = [
   'file-scan',
   'audit-partitions',
   'backup',
+  'event-status',
 ] as const;
 
 async function signUp(api: APIRequestContext, name: string, email: string): Promise<string> {
@@ -118,7 +119,7 @@ test.describe('rotinas automáticas', () => {
     await expect(page.getByTestId('platform-jobs')).toHaveCount(0);
   });
 
-  test('2. o operador vê as sete rotinas, com cadência, saúde e histórico', async ({ page }) => {
+  test('2. o operador vê as oito rotinas, com cadência, saúde e histórico', async ({ page }) => {
     await signInAs(page, operatorEmail);
 
     const response = await page.goto('/superadmin/rotinas');

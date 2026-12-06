@@ -316,6 +316,7 @@ export interface InboxMessage {
   body: string;
   sentAt: Date;
   readAt: Date | null;
+  eventId: string | null;
   eventTitle: string | null;
   sentByName: string | null;
   /**
@@ -365,6 +366,7 @@ export async function listOwnMessages(input: {
             body: true,
             sentAt: true,
             readAt: true,
+            eventId: true,
             event: { select: { title: true } },
             sentBy: { select: { name: true } },
             closedAt: true,
@@ -422,6 +424,7 @@ export async function listOwnMessages(input: {
             body: row.body,
             sentAt: row.sentAt,
             readAt: row.readAt,
+            eventId: row.eventId,
             eventTitle: row.event?.title ?? null,
             sentByName: row.sentBy?.name ?? null,
             replies: row.replies.map((reply) => ({
@@ -492,6 +495,30 @@ export async function markMessageRead(input: {
     logger.error(`[participants] falha ao marcar a mensagem como lida: ${errorMessage(error)}`);
 
     return { ok: false, code: 'INTERNAL', message: 'Não foi possível marcar a mensagem como lida.' };
+  }
+}
+
+/**
+ * Marca TODOS os recados da pessoa como lidos — com doze avisos novos, um clique
+ * por recado é trabalho que a caixa não deveria pedir. Mesma regra de posse e o
+ * mesmo cuidado de `markMessageRead`: só o que a ORGANIZAÇÃO escreveu (as respostas
+ * da própria pessoa têm o `readAt` da equipe).
+ */
+export async function markAllMessagesRead(input: {
+  tenantId: string;
+  userId: string;
+}): Promise<ParticipantResult<{ marked: number }>> {
+  try {
+    return await withTenant(input.tenantId, async (tx) => {
+      const result = await tx.participantMessage.updateMany({
+        where: { tenantId: input.tenantId, userId: input.userId, direction: 'OUTBOUND', readAt: null },
+        data: { readAt: new Date() },
+      });
+      return { ok: true as const, marked: result.count };
+    });
+  } catch (error) {
+    logger.error(`[participants] falha ao marcar todas como lidas: ${errorMessage(error)}`);
+    return { ok: false, code: 'INTERNAL', message: 'Não foi possível marcar as mensagens como lidas.' };
   }
 }
 

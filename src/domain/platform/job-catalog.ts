@@ -24,6 +24,7 @@ export const JOB_KEYS = [
   'file-scan',
   'audit-partitions',
   'backup',
+  'event-status',
 ] as const;
 
 export type JobKey = (typeof JOB_KEYS)[number];
@@ -113,6 +114,15 @@ export const JOB_CATALOG: Record<JobKey, JobDefinition> = {
     itemsLabel: 'arquivos novos copiados',
     external: true,
     lateAfterMinutes: BACKUP_STALE_AFTER_MINUTES,
+  },
+  'event-status': {
+    key: 'event-status',
+    label: 'Situação dos eventos',
+    description:
+      'Avança a situação gravada pelo relógio (inscrições abertas, encerradas, em andamento, encerrado) — só para a frente, sem tocar em rascunho, cancelado ou arquivado.',
+    pattern: '*/15 * * * *',
+    cadenceLabel: 'de 15 em 15 minutos',
+    itemsLabel: 'eventos atualizados',
   },
 };
 
