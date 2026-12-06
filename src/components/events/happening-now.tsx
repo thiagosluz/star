@@ -3,6 +3,7 @@ import { ArrowRight, CalendarClock, IdCard, MapPin, Mic, ScanLine, Video } from 
 
 import { tenantPath } from '@/domain/tenancy/resolution';
 import type { HappeningNowView, NowItem } from '@/domain/agenda/now-rules';
+import { timeZoneShortLabel } from '@/domain/shared/time-zone-options';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -299,7 +300,7 @@ export function HappeningNowSection({
           {view.totalItems === 1
             ? '1 atividade em curso neste momento'
             : `${view.totalItems} atividades em curso neste momento`}{' '}
-          · horários em {view.timezone}
+          · {timeZoneShortLabel(view.timezone)}
         </p>
       </div>
 

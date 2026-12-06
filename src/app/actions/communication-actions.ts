@@ -40,6 +40,7 @@ import {
   acceptInvitation,
   inviteMember,
   reissueInvitation,
+  resendOwnInvitation,
   revokeInvitation,
 } from '@/lib/communication/invitation-service';
 import { retryEmailMessage, queueEmail } from '@/lib/communication/email-service';
@@ -294,7 +295,50 @@ export async function acceptInvitationAction(
    */
   revalidatePath(tenantPath(parsed.data.tenantSlug), 'layout');
 
-  redirect(tenantPath(parsed.data.tenantSlug, '/dashboard'));
+  /**
+   * F184 (ADR-652): o painel recebe o papel aceito e dá as boas-vindas — o que o
+   * papel faz aqui e onde aparece. O valor é só um rótulo; o painel confere que a
+   * pessoa tem mesmo o papel antes de mostrar.
+   */
+  redirect(`${tenantPath(parsed.data.tenantSlug, '/dashboard')}?boas-vindas=${encodeURIComponent(result.role)}`);
+}
+
+// ───────────────────────────────────────────────────────────────────────────────
+//  O convidado pede o convite de novo (F184 · ADR-652)
+// ───────────────────────────────────────────────────────────────────────────────
+export async function resendOwnInvitationAction(
+  _prev: CommunicationActionState | null,
+  formData: FormData,
+): Promise<CommunicationActionState> {
+  const parsed = z
+    .object({ tenantSlug: z.string().trim().toLowerCase().min(1).max(63) })
+    .safeParse({ tenantSlug: formData.get('tenantSlug') });
+  if (!parsed.success) {
+    return { ok: false, code: 'INVALID_INPUT', message: 'Instituição não informada.' };
+  }
+
+  const user = await getAuthenticatedUser();
+  if (!user) {
+    return { ok: false, code: 'NOT_AUTHENTICATED', message: 'Entre na sua conta para pedir o convite de novo.' };
+  }
+
+  const operational = await resolveOperationalTenant(parsed.data.tenantSlug);
+  if (!operational.ok) {
+    return { ok: false, code: operational.code, message: operational.message };
+  }
+
+  const result = await resendOwnInvitation({
+    tenantId: operational.tenant.id,
+    userId: user.id,
+    email: user.email,
+  });
+  if (!result.ok) {
+    return { ok: false, code: result.code, message: result.message };
+  }
+  return {
+    ok: true,
+    message: `Enviamos um convite novo para ${result.email}. O link anterior deixou de valer.`,
+  };
 }
 
 // ───────────────────────────────────────────────────────────────────────────────

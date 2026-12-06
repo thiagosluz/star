@@ -8,6 +8,7 @@
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 
+import { invalidatePublicEventCache } from '@/lib/cache/public-read-cache';
 import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
@@ -26,6 +27,18 @@ function revalidateProceedingsPaths(tenantSlug: string, eventId: string) {
   revalidatePath(tenantPath(tenantSlug, `/administracao/eventos/${eventId}`));
   revalidatePath(tenantPath(tenantSlug, '/comite'));
   revalidatePath(tenantPath(tenantSlug, '/eventos'));
+}
+
+// ─── O link "Anais publicados" vive na página PÚBLICA do evento, que é lida pelo cache
+// versionado (Redis + tag) — `revalidatePath` não o alcança. Sem invalidar, publicar (ou
+// despublicar) os anais deixava a página do evento com o estado anterior até o cache
+// expirar: o E2E da F111 falhava ou passava conforme o que estava no Redis (F184).
+async function invalidatePublicProceedingsLink(tenantId: string): Promise<void> {
+  try {
+    await invalidatePublicEventCache({ tenantId });
+  } catch {
+    // A publicação já aconteceu; o cache expira sozinho.
+  }
 }
 
 const volumeSchema = z.object({
@@ -249,6 +262,7 @@ export async function publishProceedingsAction(
   }
 
   revalidateProceedingsPaths(data.tenantSlug, data.eventId);
+  await invalidatePublicProceedingsLink(context.tenantId);
   return {
     ok: true,
     message: `Anais publicados com ${result.publishedCount} ${result.publishedCount === 1 ? 'trabalho indexado' : 'trabalhos indexados'}.`,
@@ -285,5 +299,6 @@ export async function unpublishProceedingsAction(
   }
 
   revalidateProceedingsPaths(data.tenantSlug, data.eventId);
+  await invalidatePublicProceedingsLink(context.tenantId);
   return { ok: true, message: 'Anais retirados da vitrine pública (retornados para rascunho).' };
 }

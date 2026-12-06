@@ -136,7 +136,8 @@ export default async function MemberInvitePage({
             </dl>
 
             <p className="text-sm text-muted-foreground">
-              Ao aceitar, você terá {invitationConsequence(invite.role, invite.eventTitle)}.
+              {/* F184: "você terá avaliação dos trabalhos" não concordava com metade dos papéis. */}
+              Ao aceitar, seu papel inclui: {invitationConsequence(invite.role, invite.eventTitle)}.
             </p>
 
             {invite.message ? (
@@ -198,9 +199,16 @@ export default async function MemberInvitePage({
             </div>
           ) : emailMatches ? (
             <div className="space-y-3 rounded-xl border border-border bg-card p-5">
+              {/**
+                * F184: no `flex` com `gap`, o ponto final virava um item próprio e
+                * ficava solto depois do e-mail ("para ana@… ."). O texto mora num
+                * `<span>` só, e o ícone é o único outro item.
+                */}
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                <ShieldCheck className="size-4" aria-hidden />
-                Convite conferido para <strong className="font-medium text-foreground">{user.email}</strong>.
+                <ShieldCheck className="size-4 shrink-0" aria-hidden />
+                <span>
+                  Convite conferido para <strong className="font-medium text-foreground">{user.email}</strong>.
+                </span>
               </p>
               <AcceptInvitationForm tenantSlug={tenantSlug} token={token} />
             </div>

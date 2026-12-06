@@ -6,9 +6,10 @@ import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { can } from '@/domain/rbac/authorization';
 import { getRequestContext } from '@/lib/auth/session';
 import { tenantPath } from '@/domain/tenancy/resolution';
-import { CERTIFICATE_KIND_LABELS, CERTIFICATE_KINDS } from '@/domain/certificates/certificate-rules';
+import { CERTIFICATE_KIND_LABELS } from '@/domain/certificates/certificate-rules';
 import { evaluateCertificateSurveyGate } from '@/domain/surveys/survey-rules';
 import { listCertificates } from '@/lib/certificates/certificate-service';
+import { listRequestableCertificates } from '@/lib/certificates/certificate-requestable-service';
 import { getUserEventSurveyGates } from '@/lib/surveys/survey-service';
 import { withTenant } from '@/lib/db/tenant-client';
 import { RequestCertificateForm } from '@/components/certificates/request-form';
@@ -60,24 +61,28 @@ export default async function CertificatesPage({
   const context = await getRequestContext();
   const canRevoke = can(context?.principal, PERMISSIONS.CERTIFICATE_REVOKE, { scope: 'TENANT' });
 
-  const [mineResult, events] = await Promise.all([
+  const [mineResult, requestable, registeredEventIds] = await Promise.all([
     listCertificates({ tenantId, userId }),
-    withTenant(tenantId, (tx) =>
-      tx.event.findMany({
-        where: { tenantId, deletedAt: null, status: { not: 'DRAFT' } },
-        orderBy: { startsAt: 'desc' },
-        take: 30,
-        select: { id: true, title: true },
-      }),
+    listRequestableCertificates({ tenantId, userId }),
+    /**
+     * F184 (P4): a pesquisa "Como foi o evento?" saía para os 30 eventos da casa —
+     * inclusive para quem tinha 0 inscrições. Ela pergunta a quem ESTEVE lá: entra
+     * só o evento com inscrição confirmada (ou com certificado, logo abaixo).
+     */
+    withTenant(tenantId, async (tx) =>
+      (
+        await tx.registration.findMany({
+          where: { tenantId, userId, deletedAt: null, status: { in: ['CONFIRMED', 'ATTENDED'] } },
+          distinct: ['eventId'],
+          select: { eventId: true },
+        })
+      ).map((row) => row.eventId),
     ),
   ]);
 
   const certificates = mineResult.ok ? mineResult.certificates : [];
 
-  const surveyEventIds = [
-    ...certificates.map((c) => c.eventId),
-    ...events.map((e) => e.id),
-  ];
+  const surveyEventIds = [...new Set([...certificates.map((c) => c.eventId), ...registeredEventIds])];
   const surveyGates = await getUserEventSurveyGates(tenantId, userId, surveyEventIds);
   const softPromptSurveys = Array.from(surveyGates.values()).filter(
     (s) =>
@@ -88,10 +93,20 @@ export default async function CertificatesPage({
       }) === 'SOFT_PROMPT',
   );
 
-  const kindOptions = CERTIFICATE_KINDS.filter((kind) => kind !== 'MERIT').map((kind) => ({
+  /**
+   * O formulário oferece só o que a emissão aceitaria (ADR-656): os eventos com algo
+   * a emitir e, neles, os tipos possíveis. Com um evento só — o caso comum — a lista
+   * de tipos é exatamente a dele; com vários, é a união, e a recusa do servidor
+   * continua explicando o motivo se a combinação não servir.
+   */
+  const requestableEvents = [
+    ...new Map(requestable.map((item) => [item.eventId, { id: item.eventId, title: item.eventTitle }])).values(),
+  ];
+  const kindOptions = [...new Set(requestable.map((item) => item.kind))].map((kind) => ({
     value: kind,
     label: CERTIFICATE_KIND_LABELS[kind],
   }));
+  const hasReady = certificates.some((certificate) => certificate.hasFile && !certificate.revokedAt);
 
   return (
     <main className="max-w-5xl space-y-8">
@@ -141,17 +156,6 @@ export default async function CertificatesPage({
         </section>
       ) : null}
 
-      <section className="space-y-3" aria-labelledby="emitir">
-        <h2 id="emitir" className="text-lg font-semibold tracking-tight">
-          Emitir um certificado
-        </h2>
-        <RequestCertificateForm
-          tenantSlug={tenantSlug}
-          events={events}
-          kinds={kindOptions}
-          action={requestMyCertificateAction}
-        />
-      </section>
 
       <section className="space-y-3" aria-labelledby="lista">
         <h2 id="lista" className="text-lg font-semibold tracking-tight">
@@ -163,14 +167,16 @@ export default async function CertificatesPage({
             data-testid="certificates-empty"
             icon={Award}
             title="Nenhum certificado emitido ainda"
-            description="Você ainda não tem certificados. Faça o credenciamento no evento (a presença precisa atingir 75 % da carga da atividade) e emita no formulário acima."
+            description="Você ainda não tem certificados. Faça o credenciamento no evento (a presença precisa atingir 75 % da carga da atividade) e emita no formulário abaixo."
             action={
+              requestableEvents.length === 0 ? undefined : (
               <a
                 href="#emitir"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-muted"
               >
-                Emitir um certificado acima
+                Emitir um certificado abaixo
               </a>
+              )
             }
           />
         ) : (
@@ -286,6 +292,31 @@ export default async function CertificatesPage({
           </ul>
         )}
       </section>
+
+      {/**
+        * ── O FORMULÁRIO É A EXCEÇÃO (F184 · P3) ─────────────────────────────────────
+        *  O participante espera ENCONTRAR o certificado, não emiti-lo. Com documento
+        *  pronto, o pedido fica recolhido abaixo da lista; sem nenhum, ele vem aberto
+        *  — é o único caminho que a pessoa tem.
+        */}
+      <details
+        className="group rounded-lg border border-border bg-card p-4"
+        open={!hasReady}
+        data-testid="certificate-request"
+      >
+        <summary className="cursor-pointer text-sm font-semibold" id="emitir">
+          {hasReady ? 'Falta algum? Emitir outro certificado' : 'Emitir um certificado'}
+        </summary>
+        <div className="mt-3">
+          <RequestCertificateForm
+            tenantSlug={tenantSlug}
+            events={requestableEvents}
+            kinds={kindOptions}
+            action={requestMyCertificateAction}
+            emptyMessage="Nada a emitir agora. O certificado fica disponível quando a presença atinge a carga exigida pelo evento (75 % da atividade, por padrão) ou quando o evento termina."
+          />
+        </div>
+      </details>
 
       <nav className="text-sm">
         <Link

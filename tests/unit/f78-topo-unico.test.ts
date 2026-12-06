@@ -151,6 +151,12 @@ const TOPO_COMPARTILHADO: Readonly<Record<string, { modulo: string; motivo: stri
       'A lista é UMA e tem dois pontos de montagem (a página e o fallback da página da casa, ' +
       'F64): o topo mora no componente para não existirem dois cabeçalhos para a mesma lista.',
   },
+  'src/app/t/[tenantSlug]/(app)/explorar/page.tsx': {
+    modulo: 'src/components/tenancy/public-event-list.tsx',
+    motivo:
+      'F184: a MESMA lista montada dentro da conta ("Eventos" no menu), com o eyebrow do grupo ' +
+      'Geral — um terceiro ponto de montagem, não um segundo cabeçalho.',
+  },
 };
 
 /** Varre `src/app` e devolve os `page.tsx`, em caminho relativo com `/`. */
@@ -255,14 +261,15 @@ describe('catraca — todo `page.tsx` do produto usa o topo único (FASE 78)', (
      * com `PageHeader` e `eyebrow={TENANT_NAV_GROUPS.operacao}`;
      * a FASE 125 acrescentou 3 telas dedicadas de patrocínio (/cotas/nova,
      * /cotas/[tierId]/editar e /[sponsorId]/editar), todas com `PageHeader` e `eyebrow={TENANT_NAV_GROUPS.operacao}`.
+     * a FASE 184 acrescentou /explorar (topo compartilhado com a lista pública, eyebrow Geral);
      * a FASE 179 acrescentou /administracao/missoes/engajamento (`PageHeader`, `eyebrow={TENANT_NAV_GROUPS.operacao}`).
      * a FASE 183 acrescentou /administracao/eventos/[eventId]/cracha-verso (o verso do crachá saiu de
      * Dados do evento), com `PageHeader` e `eyebrow={TENANT_NAV_GROUPS.operacao}`.
      */
-    expect(PAGINAS.length).toBe(136);
-    expect(MIGRADAS.length).toBe(119);
+    expect(PAGINAS.length).toBe(137);
+    expect(MIGRADAS.length).toBe(120);
     expect(Object.keys(ALLOWLIST)).toHaveLength(17);
-    expect(Object.keys(TOPO_COMPARTILHADO)).toHaveLength(1);
+    expect(Object.keys(TOPO_COMPARTILHADO)).toHaveLength(2);
   });
 
   it('nenhuma tela migrada desenha o próprio `<h1>`', () => {

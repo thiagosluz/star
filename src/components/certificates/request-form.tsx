@@ -45,6 +45,7 @@ export function RequestCertificateForm({
   events,
   kinds,
   action,
+  emptyMessage = 'Nenhum evento publicado nesta instituição ainda.',
 }: {
   tenantSlug: string;
   events: readonly { id: string; title: string }[];
@@ -53,14 +54,32 @@ export function RequestCertificateForm({
     prev: CertificateActionState | null,
     formData: FormData,
   ) => Promise<CertificateActionState>;
+  /** O que dizer quando não há evento a oferecer. */
+  emptyMessage?: string;
 }) {
   const [state, formAction] = useActionState<CertificateActionState | null, FormData>(action, null);
 
+  /**
+   * F184: a lista oferece só o que ainda dá para emitir, então o certificado recém-
+   * pedido SAI dela na revalidação. O componente continua montado nesse caso — se a
+   * página trocasse o formulário por um texto, a resposta "emitido" sumiria junto.
+   */
   if (events.length === 0) {
     return (
-      <p className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground">
-        Nenhum evento publicado nesta instituição ainda.
-      </p>
+      <div className="space-y-3">
+        <p className="text-sm text-muted-foreground" data-testid="certificate-request-none">
+          {emptyMessage}
+        </p>
+        {state ? (
+          <p
+            role={state.ok ? 'status' : 'alert'}
+            data-testid="certificate-feedback"
+            className={`text-sm ${state.ok ? 'text-success-strong' : 'text-destructive'}`}
+          >
+            {state.message}
+          </p>
+        ) : null}
+      </div>
     );
   }
 

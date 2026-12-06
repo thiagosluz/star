@@ -150,6 +150,28 @@ export interface RequestContext {
 const PRIVILEGED = new Set(['OWNER', 'ADMIN', 'ORGANIZER']);
 
 /**
+ * As instituições onde o vínculo está SUSPENSO (FASE 184 · ADR-652).
+ *
+ * `loadMemberships` não as traz — o seletor só oferece onde dá para entrar. Sem
+ * esta leitura, a tela de quem foi suspenso dizia "sua conta não está ligada a
+ * nenhuma instituição", que é falso. Só o NOME sai daqui: o motivo é da
+ * instituição, e a tela não o expõe.
+ */
+export async function loadSuspendedTenantNames(userId: string): Promise<string[]> {
+  const rows = await adminPrisma.userTenantProfile.findMany({
+    where: {
+      userId,
+      status: 'SUSPENDED',
+      deletedAt: null,
+      tenant: { deletedAt: null, status: { in: ['ACTIVE', 'PENDING'] } },
+    },
+    select: { tenant: { select: { name: true } } },
+    orderBy: { tenant: { name: 'asc' } },
+  });
+  return rows.map((row) => row.tenant.name);
+}
+
+/**
  * Carrega todos os vínculos ativos do usuário, com os papéis de cada um.
  *
  * Esta consulta atravessa tenants por natureza ("a quais instituições pertenço?"),

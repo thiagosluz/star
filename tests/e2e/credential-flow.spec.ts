@@ -274,6 +274,8 @@ test.describe('credenciamento e frequência por crachá', () => {
     await expect(console_).toBeVisible();
 
     // ── 1. Portaria: registra a CHEGADA ─────────────────────────────────────
+    // F184: contexto, sentido e fechamento moram em "Configurar balcão".
+    await page.getByTestId('monitor-settings').evaluate((el) => { (el as HTMLDetailsElement).open = true; });
     await page.getByTestId('monitor-context-kind').selectOption('EVENT');
     await page.getByTestId('monitor-code').fill(badge.code);
     await page.getByTestId('presence-submit').click();
@@ -284,6 +286,8 @@ test.describe('credenciamento e frequência por crachá', () => {
     await expect(feedback).toHaveAttribute('data-action', 'CHECKED_IN');
 
     // ── 2. Atividade: registra a FREQUÊNCIA ─────────────────────────────────
+    // F184: contexto, sentido e fechamento moram em "Configurar balcão".
+    await page.getByTestId('monitor-settings').evaluate((el) => { (el as HTMLDetailsElement).open = true; });
     await page.getByTestId('monitor-context-kind').selectOption('ACTIVITY');
     await page.getByTestId('monitor-activity').selectOption(openActivityId);
 
@@ -295,6 +299,8 @@ test.describe('credenciamento e frequência por crachá', () => {
 
     // A saída fecha a sessão e diz os minutos.
     await page.getByTestId('monitor-code').fill(badge.code);
+    // F184: contexto, sentido e fechamento moram em "Configurar balcão".
+    await page.getByTestId('monitor-settings').evaluate((el) => { (el as HTMLDetailsElement).open = true; });
     await page.getByTestId('monitor-checkout').click();
 
     await expect(feedback).toContainText(/Saída registrada/i, { timeout: 20_000 });
@@ -339,6 +345,8 @@ test.describe('credenciamento e frequência por crachá', () => {
 
     await page.goto(`/t/${TENANT_LABEL}-${RUN_ID}/credenciamento?evento=${eventId}`);
 
+    // F184: contexto, sentido e fechamento moram em "Configurar balcão".
+    await page.getByTestId('monitor-settings').evaluate((el) => { (el as HTMLDetailsElement).open = true; });
     await page.getByTestId('monitor-context-kind').selectOption('ACTIVITY');
     await page.getByTestId('monitor-activity').selectOption(closedActivityId);
     await page.getByTestId('monitor-code').fill(badge.code);
@@ -415,6 +423,8 @@ test.describe('credenciamento e frequência por crachá', () => {
 
     // O monitor continua identificando a pessoa (o balcão precisa resolver)...
     await page.goto(`/t/${TENANT_LABEL}-${RUN_ID}/credenciamento?evento=${eventId}`);
+    // F184: contexto, sentido e fechamento moram em "Configurar balcão".
+    await page.getByTestId('monitor-settings').evaluate((el) => { (el as HTMLDetailsElement).open = true; });
     await page.getByTestId('monitor-context-kind').selectOption('EVENT');
     await page.getByTestId('monitor-code').fill(badge.code);
     await page.getByTestId('presence-submit').click();

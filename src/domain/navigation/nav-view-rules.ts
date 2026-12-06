@@ -16,14 +16,27 @@ export function navViewFromValue(value: unknown): NavView | null {
   return value === 'organizador' || value === 'participante' ? value : null;
 }
 
-/** Quem administra começa na gestão; os demais, na própria participação. */
+/**
+ * O modo inicial nasce do papel mais OPERACIONAL (F184 · ADR-654). Até a F183 só
+ * quem administrava começava na gestão: a equipe da portaria e a presidente do
+ * comitê entravam em "Participante", num menu sem Credenciamento nem Comitê — o
+ * trabalho delas ficava escondido atrás de um cartão do painel. Revisor continua
+ * no próprio lado: "Minhas revisões" é tarefa dele, não gestão.
+ */
+export const OPERATIONAL_ROLES: readonly string[] = ['OWNER', 'ADMIN', 'ORGANIZER', 'STAFF', 'CHAIR', 'FINANCE'];
+
 export function defaultNavView(principal: Pick<Principal, 'assignments'>): NavView {
-  return principal.assignments.some((assignment) =>
-    ['OWNER', 'ADMIN', 'ORGANIZER'].includes(assignment.role),
-  )
+  return principal.assignments.some((assignment) => OPERATIONAL_ROLES.includes(assignment.role))
     ? 'organizador'
     : 'participante';
 }
+
+/**
+ * O nome do lado da gestão no alternador. "Organizador" não descreve o voluntário
+ * da portaria nem a revisora que preside o comitê; "Equipe" serve a todos. O valor
+ * guardado no cookie continua `organizador` — só o rótulo mudou.
+ */
+export const NAV_VIEW_LABELS: Readonly<Record<NavView, string>> = { organizador: 'Equipe', participante: 'Participante' };
 
 export interface NavViewSpec {
   /** `false` = só um dos lados tem conteúdo; a pessoa vê o menu inteiro e nenhum alternador. */

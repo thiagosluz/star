@@ -26,6 +26,7 @@ export function ActivityRegistrationSidebar({
   alreadyRegistered,
   myRegistrationId,
   loginHref,
+  priorConsent = null,
 }: {
   tenantSlug: string;
   tenantName: string;
@@ -46,6 +47,7 @@ export function ActivityRegistrationSidebar({
   alreadyRegistered: 'PENDING' | 'CONFIRMED' | 'WAITLISTED' | null;
   myRegistrationId: string | null;
   loginHref: string;
+  priorConsent?: { consentImage: boolean } | null;
 }) {
   return (
     <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
@@ -160,6 +162,7 @@ export function ActivityRegistrationSidebar({
             activitySlug={activitySlug}
             isWaitlist={isFull && waitlistEnabled}
             alreadyRegistered={alreadyRegistered}
+            priorConsent={priorConsent}
           />
         </>
       )}

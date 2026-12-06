@@ -301,6 +301,8 @@ test.describe('jornada completa da plataforma', () => {
      * contexto é dito em voz alta — a atividade criada acima é no futuro, mas depender
      * do palpite do padrão seria medir outra coisa se a heurística mudar.
      */
+    // F184: contexto, sentido e fechamento moram em "Configurar balcão".
+    await page.getByTestId('monitor-settings').evaluate((el) => { (el as HTMLDetailsElement).open = true; });
     await page.getByTestId('monitor-context-kind').selectOption('EVENT');
     await expect(page.getByTestId('monitor-context-label')).toContainText(/portaria/i);
 

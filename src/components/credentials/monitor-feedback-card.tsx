@@ -31,11 +31,11 @@ export function MonitorFeedbackCard({
       role={feedback.ok ? 'status' : 'alert'}
       data-testid={testId}
       data-action={outcomeAction ?? (feedback.ok ? 'OK' : 'ERRO')}
-      className={`space-y-1 rounded-xl border p-4 ${
+      className={`space-y-1 rounded-xl border p-5 ${
         feedback.ok ? 'border-success/40 bg-success-soft' : 'border-destructive/40 bg-destructive-soft'
       }`}
     >
-      <p className="flex items-center gap-2 text-xl font-semibold tracking-tight">
+      <p className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
         {feedback.ok ? (
           outcomeAction === 'CHECKED_OUT' ? (
             <CheckCircle2 className="size-6 text-success-strong" aria-hidden />

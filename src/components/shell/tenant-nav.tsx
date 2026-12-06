@@ -247,7 +247,7 @@ export function buildTenantNav(input: {
       items: [
         { href: href('/dashboard'), label: 'Painel', icon: <Gauge className="size-4" aria-hidden />, exact: true },
         {
-          href: href('/eventos'),
+          href: href('/explorar'),
           label: 'Eventos',
           icon: <CalendarDays className="size-4" aria-hidden />,
           permission: PERMISSIONS.EVENT_READ,

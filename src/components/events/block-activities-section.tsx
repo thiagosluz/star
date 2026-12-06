@@ -154,6 +154,7 @@ function ActivityCard({
             description={activity.description}
             icsHref={activityIcsUrl({ tenantSlug, activityId: activity.id })}
             variant="tema"
+            collapsed
           />
 
           {choques.length > 0 ? (

@@ -34,6 +34,7 @@ import type {
 import { Badge } from '@/components/ui/badge';
 import { buttonClasses } from '@/components/ui/button';
 import { MediaImage } from '@/components/ui/media-image';
+import { timeZoneShortLabel } from '@/domain/shared/time-zone-options';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -856,7 +857,7 @@ export function TenantPublicPage({ page, preview, landmark = 'main' }: TenantPag
       <footer className="border-t border-border px-6 py-8">
         <div className="mx-auto w-full max-w-5xl text-xs text-muted-foreground">
           <p>
-            {page.identity.name} · horários em {page.events.timeZone}
+            {page.identity.name} · {timeZoneShortLabel(page.events.timeZone)}
           </p>
         </div>
       </footer>

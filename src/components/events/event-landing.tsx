@@ -29,6 +29,7 @@ import {
   type ViewerEventRegistrationStatus,
 } from '@/domain/events/journey-cta-rules';
 import { MediaImage } from '@/components/ui/media-image';
+import { timeZoneShortLabel } from '@/domain/shared/time-zone-options';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -584,7 +585,7 @@ export function EventLanding({
             </p>
             <p className="flex items-center gap-1.5">
               <Clock className="size-3" aria-hidden />
-              Horários em {event.timezone}
+              {timeZoneShortLabel(event.timezone, true)}
             </p>
           </div>
         </footer>

@@ -126,7 +126,7 @@ function MissionRow({
           ) : null}
         </div>
 
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <span className="code-data text-muted-foreground">
             {mission.progress}/{mission.target}
           </span>

@@ -1,4 +1,4 @@
-import { CalendarPlus, Download } from 'lucide-react';
+import { CalendarPlus, Download, MoreHorizontal } from 'lucide-react';
 
 import { googleCalendarUrl, type CalendarItem } from '@/lib/calendar/ics';
 
@@ -67,6 +67,7 @@ export function ActivityExportLinks({
   description,
   icsHref,
   variant = 'painel',
+  collapsed = false,
 }: {
   activityId: string;
   title: string;
@@ -79,6 +80,13 @@ export function ActivityExportLinks({
   /** O endereço do `.ics` desta atividade — montado por `activityIcsUrl`. */
   icsHref: string;
   variant?: 'painel' | 'tema';
+  /**
+   * F184 (P7 · ADR-657): na vitrine o cartão da atividade tinha QUATRO ações lado a
+   * lado — inscrever-se, marcar na agenda, Google e `.ics` — e a pessoa via um
+   * conceito só onde havia dois. Recolhido, o calendário fica atrás de "⋯" e a
+   * inscrição é o único botão principal. É `<details>`: abre sem JavaScript.
+   */
+  collapsed?: boolean;
 }) {
   /**
    * O `UID` do `VEVENT` sai do ID DA ATIVIDADE e de mais nada (ver o gerador): é ele
@@ -97,8 +105,8 @@ export function ActivityExportLinks({
 
   const linkClass = linkClassFor(variant);
 
-  return (
-    <div className="flex flex-wrap items-center gap-2" data-testid={`exportacao-${activityId}`}>
+  const links = (
+    <>
       <a
         href={googleCalendarUrl(item)}
         target="_blank"
@@ -120,7 +128,29 @@ export function ActivityExportLinks({
         <Download className="size-3.5 shrink-0" aria-hidden />
         Baixar .ics
       </a>
-    </div>
+    </>
+  );
+
+  if (!collapsed) {
+    return (
+      <div className="flex flex-wrap items-center gap-2" data-testid={`exportacao-${activityId}`}>
+        {links}
+      </div>
+    );
+  }
+
+  return (
+    <details className="group" data-testid={`exportacao-${activityId}`}>
+      <summary
+        className={`${linkClass} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
+        aria-label={`Adicionar ao calendário: ${title}`}
+        data-testid={`exportacao-abrir-${activityId}`}
+      >
+        <MoreHorizontal className="size-3.5 shrink-0" aria-hidden />
+        <span>Calendário</span>
+      </summary>
+      <div className="mt-2 flex flex-wrap items-center gap-2">{links}</div>
+    </details>
   );
 }
 

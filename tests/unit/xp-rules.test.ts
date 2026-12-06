@@ -198,7 +198,10 @@ describe('resolveXpProgress()', () => {
 describe('títulos', () => {
   it('sobe por faixas', () => {
     expect(levelTitle(1)).toBe('Iniciante');
-    expect(levelTitle(4)).toBe('Iniciante');
+    expect(levelTitle(2)).toBe('Aprendiz');
+    expect(levelTitle(3)).toBe('Aprendiz');
+    // F184: o nome acompanha o número no começo, onde a subida é frequente.
+    expect(levelTitle(4)).toBe('Entusiasta');
     expect(levelTitle(5)).toBe('Explorador');
     expect(levelTitle(10)).toBe('Veterano');
     expect(levelTitle(20)).toBe('Especialista');
