@@ -100,6 +100,53 @@ export interface AdminTenantPageView {
 }
 
 /**
+ * Os eventos que a página da instituição lista — a MESMA consulta para a página
+ * pública e para a prévia do editor (F183). A prévia mostrava "Nenhum evento" a quem
+ * nunca publicou, com o Congresso em andamento: o comentário dizia que os eventos
+ * "vêm de uma leitura pública", e o código não fazia essa leitura.
+ */
+type TenantClient = Parameters<Parameters<typeof withTenant>[1]>[0];
+
+async function readPublicEventCards(tx: TenantClient) {
+  const rows = await tx.event.findMany({
+    where: {
+      status: { in: [...PUBLICLY_VISIBLE_EVENT_STATUSES] },
+      deletedAt: null,
+    },
+    orderBy: { startsAt: 'asc' },
+    select: {
+      id: true,
+      slug: true,
+      title: true,
+      subtitle: true,
+      summary: true,
+      status: true,
+      modality: true,
+      startsAt: true,
+      endsAt: true,
+      city: true,
+      state: true,
+      venueName: true,
+      coverImageUrl: true,
+      primaryColor: true,
+      capacity: true,
+      confirmedCount: true,
+    },
+  });
+
+  return rows.map(toEventCardInput);
+}
+
+/** Os grupos de eventos da instituição, como a página pública os mostra (prévia, F183). */
+export async function getTenantEventGroupsForPreview(
+  identity: TenantPublicIdentity,
+  options: { now?: Date } = {},
+): Promise<TenantPublicEventGroups> {
+  const events = await withTenant(identity.tenantId, (tx) => readPublicEventCards(tx));
+  return groupTenantEvents(events, { now: options.now ?? new Date(), timeZone: identity.timezone });
+}
+
+/**
  * A leitura PÚBLICA.
  *
  * Devolve `null` — e a fatia 2 responde 404 — em três casos, todos com a MESMA
@@ -127,33 +174,7 @@ export async function getPublicTenantPage(
       return { row, published, events: [] as (PublicTenantEventCard & { status: EventStatus })[] };
     }
 
-    const rows = await tx.event.findMany({
-      where: {
-        status: { in: [...PUBLICLY_VISIBLE_EVENT_STATUSES] },
-        deletedAt: null,
-      },
-      orderBy: { startsAt: 'asc' },
-      select: {
-        id: true,
-        slug: true,
-        title: true,
-        subtitle: true,
-        summary: true,
-        status: true,
-        modality: true,
-        startsAt: true,
-        endsAt: true,
-        city: true,
-        state: true,
-        venueName: true,
-        coverImageUrl: true,
-        primaryColor: true,
-        capacity: true,
-        confirmedCount: true,
-      },
-    });
-
-    return { row, published, events: rows.map(toEventCardInput) };
+    return { row, published, events: await readPublicEventCards(tx) };
   });
 
   if (!result.row || result.published === null) return null;

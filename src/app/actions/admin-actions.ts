@@ -53,6 +53,7 @@ import { CARD_RARITIES, CARD_TRIGGERS, TASK_KINDS, XP_SOURCE_KINDS } from '@/dom
 import { normalizeMissionForm } from '@/domain/gamification/mission-form-rules';
 import { isValidTimeZone, zonedWallTimeToInstant } from '@/domain/events/scheduling-rules';
 import { ACTIVITY_DESCRIPTION_MAX } from '@/domain/events/activity-rules';
+import { parseWorkloadHours } from '@/domain/events/schedule-ux-rules';
 import { buildCardTriggerCondition } from '@/domain/gamification/card-distribution-rules';
 import { collectionBonusError } from '@/domain/gamification/card-collection-rules';
 import { DEFAULT_SHEEN, DEFAULT_TILT } from '@/domain/gamification/card-rules';
@@ -141,7 +142,12 @@ export async function saveEventAction(
     eventId: nullable(formData.get('eventId')) ?? undefined,
     slug: formData.get('slug'),
     title: formData.get('title'),
-    status: formData.get('status'),
+    /**
+     * F183 (ADR-646): evento NOVO nasce rascunho, venha o que vier no formulário. O
+     * campo saiu da tela de criação, e o servidor não confia na ausência dele: um
+     * formulário forjado com `status=REGISTRATION_OPEN` não pula o guia de partida.
+     */
+    status: nullable(formData.get('eventId')) ? formData.get('status') : 'DRAFT',
     modality: formData.get('modality'),
     timezone: formData.get('timezone'),
     startsAt: formData.get('startsAt'),
@@ -428,6 +434,8 @@ function readConfirmationRequirements(
   return rows;
 }
 
+const CARGA_ILEGIVEL = 'Informe a carga horária em horas: 4, 1,5 ou 1h30.';
+
 const activitySchema = z.object({
   tenantSlug: z.string().trim().min(1).max(63),
   eventId: z.string().uuid(),
@@ -450,12 +458,34 @@ const activitySchema = z.object({
     'CULTURAL',
     'OTHER',
   ]),
-  status: z.enum(['DRAFT', 'SCHEDULED', 'FULL', 'IN_PROGRESS', 'COMPLETED', 'CANCELED']),
+  /**
+   * F183 (ADR-649): só a INTENÇÃO se escolhe. Lotada, em andamento e concluída são
+   * calculadas (`activityLiveStatus`) — gravá-las à mão era o que deixava a atividade
+   * "Em andamento" na semana seguinte.
+   */
+  status: z.enum(['DRAFT', 'SCHEDULED', 'CANCELED'], {
+    message: 'Escolha Rascunho, Programada ou Cancelada.',
+  }),
   modality: z.enum(['IN_PERSON', 'ONLINE', 'HYBRID']),
   startsAt: z.string().min(1),
   endsAt: z.string().min(1),
-  workloadMinutes: z.coerce.number().int().min(1).max(10_000),
+  workloadMinutes: z.coerce
+    .number({ message: CARGA_ILEGIVEL })
+    .int(CARGA_ILEGIVEL)
+    .min(1, CARGA_ILEGIVEL)
+    .max(10_000, CARGA_ILEGIVEL),
 });
+
+/**
+ * A carga chega em HORAS do formulário (`workloadHours`, F183) e em minutos de quem
+ * chama a action por fora (`workloadMinutes`). O texto ilegível NÃO vira 60 em silêncio:
+ * vira `undefined`, e o zod recusa com a mensagem do campo.
+ */
+function readWorkloadMinutes(formData: FormData): unknown {
+  const horas = formData.get('workloadHours');
+  if (typeof horas === 'string') return parseWorkloadHours(horas) ?? undefined;
+  return formData.get('workloadMinutes') ?? 60;
+}
 
 export async function saveActivityAction(
   _prev: AdminActionState | null,
@@ -472,7 +502,7 @@ export async function saveActivityAction(
     modality: formData.get('modality'),
     startsAt: formData.get('startsAt'),
     endsAt: formData.get('endsAt'),
-    workloadMinutes: formData.get('workloadMinutes') ?? 60,
+    workloadMinutes: readWorkloadMinutes(formData),
   });
 
   if (!parsed.success) {

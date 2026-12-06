@@ -1,14 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Layers, Sparkles } from 'lucide-react';
 
 import {
   DEFAULT_EVENT_MODULES,
   EVENT_MODULE_CATALOG,
   EVENT_MODULE_KEYS,
-  EVENT_MODULE_PRESETS,
-  detectEventModulePreset,
   type EventModuleKey,
   type EventModulesConfig,
 } from '@/domain/events/event-modules-rules';
@@ -20,15 +18,25 @@ import { EVENT_TEMPLATES, type EventTemplateId } from '@/domain/events/event-tem
  * Emite campos ocultos `modulesConfigured=1` e `module_<key>=true|false` dentro
  * do `<AdminForm>` de `/administracao/eventos/novo` para que o evento já nasça
  * com o painel limpo e ajustado ao porte escolhido (FASE 158).
+ *
+ * ─── O TEMPLATE É A PRIMEIRA ESCOLHA (FASE 183 · ADR-646) ─────────────────────
+ *  A tela tinha dois seletores para a mesma ideia: "Comece por um template" (Em
+ *  branco, Simpósio, Semana, Workshop) e, logo abaixo, "Perfis prontos em 1 clique"
+ *  (Workshop, Simpósio, Congresso) — nomes parecidos, efeitos diferentes, e o template
+ *  vinha DEPOIS dos campos. Agora o template abre a tela, os campos do evento entram
+ *  como `children` no meio, e os módulos viram "Ajustar módulos", recolhido: o template
+ *  já os marcou. Os perfis seguem existindo em Dados do evento, para quem muda depois.
  */
 export function EventModulesCreateFields({
   initialModules = DEFAULT_EVENT_MODULES,
+  children,
 }: {
   initialModules?: EventModulesConfig;
+  /** Os campos do evento, que ficam entre o template e o ajuste dos módulos. */
+  children?: ReactNode;
 }) {
   const [modules, setModules] = useState<EventModulesConfig>(initialModules);
   const [templateId, setTemplateId] = useState<EventTemplateId | ''>('');
-  const activePreset = detectEventModulePreset(modules);
 
   /**
    * Escolher um template PRÉ-MARCA os módulos dele — a pessoa continua podendo
@@ -47,10 +55,7 @@ export function EventModulesCreateFields({
   }
 
   return (
-    <div
-      className="space-y-4 border-t border-border pt-5"
-      data-testid="event-create-modules-section"
-    >
+    <div className="space-y-6" data-testid="event-create-modules-section">
       <input type="hidden" name="modulesConfigured" value="1" />
       {EVENT_MODULE_KEYS.map((key) => (
         <input key={key} type="hidden" name={`module_${key}`} value={String(modules[key])} />
@@ -59,7 +64,7 @@ export function EventModulesCreateFields({
       <fieldset className="space-y-2" data-testid="event-create-templates">
         <legend className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
           <Sparkles className="size-4 text-primary" aria-hidden />
-          Comece por um template
+          1. Comece por um template
         </legend>
         <p className="text-xs text-muted-foreground">
           O template liga os módulos certos e, depois de criar o evento, monta a página em
@@ -107,74 +112,47 @@ export function EventModulesCreateFields({
         </div>
       </fieldset>
 
-      <div className="space-y-1">
-        <h3 className="text-sm font-semibold text-foreground">Módulos ativos do evento</h3>
-        <p className="text-xs text-muted-foreground">
-          Escolha um perfil pronto ou ligue apenas o que este evento utiliza para já nascer com o
-          painel limpo e focado.
-        </p>
-      </div>
+      {children}
 
-      <div className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Perfis prontos em 1 clique
-        </p>
-        <div className="grid gap-2.5 sm:grid-cols-3">
-          {EVENT_MODULE_PRESETS.map((preset) => {
-            const isSelected = activePreset === preset.id;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                data-testid={`event-create-preset-${preset.id.toLowerCase()}`}
-                onClick={() => setModules({ ...preset.modules })}
-                className={`rounded-lg border p-3 text-left transition ${
-                  isSelected
-                    ? 'border-brand bg-primary-soft/40'
-                    : 'border-border bg-background hover:bg-muted/40'
-                }`}
+      <details className="rounded-lg border border-border bg-surface-low/50 p-4" data-testid="event-create-modules-adjust">
+        <summary className="cursor-pointer text-sm font-medium text-foreground">
+          Ajustar módulos
+          <span className="ml-2 text-xs font-normal text-muted-foreground">
+            o template já marcou os do porte escolhido
+          </span>
+        </summary>
+        <div className="mt-4 space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Módulos opcionais visíveis no painel do evento
+          </p>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {EVENT_MODULE_CATALOG.map((mod) => (
+              <label
+                key={mod.key}
+                className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border bg-background p-3 transition hover:border-primary/40"
               >
-                <p className="text-xs font-semibold text-foreground">{preset.label}</p>
-                <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
-                  {preset.description}
-                </p>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Módulos opcionais visíveis no painel do evento
-        </p>
-        <div className="grid gap-2.5 sm:grid-cols-2">
-          {EVENT_MODULE_CATALOG.map((mod) => (
-            <label
-              key={mod.key}
-              className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border bg-background p-3 transition hover:border-primary/40"
-            >
-              <input
-                type="checkbox"
-                checked={modules[mod.key]}
-                onChange={(e) => toggleModule(mod.key, e.target.checked)}
-                className="mt-0.5 accent-brand"
-                data-testid={`event-create-module-${mod.key}`}
-              />
-              <span className="min-w-0 space-y-0.5">
-                <span className="block text-xs font-semibold text-foreground">{mod.label}</span>
-                <span className="block text-xs text-muted-foreground leading-relaxed">
-                  {mod.description}
+                <input
+                  type="checkbox"
+                  checked={modules[mod.key]}
+                  onChange={(e) => toggleModule(mod.key, e.target.checked)}
+                  className="mt-0.5 accent-brand"
+                  data-testid={`event-create-module-${mod.key}`}
+                />
+                <span className="min-w-0 space-y-0.5">
+                  <span className="block text-xs font-semibold text-foreground">{mod.label}</span>
+                  <span className="block text-xs text-muted-foreground leading-relaxed">
+                    {mod.description}
+                  </span>
                 </span>
-              </span>
-            </label>
-          ))}
+              </label>
+            ))}
+          </div>
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Layers className="size-3.5 shrink-0" aria-hidden />
+            Você pode ligar ou desligar qualquer módulo depois em Dados do evento sem perder dados.
+          </p>
         </div>
-        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Layers className="size-3.5 shrink-0" aria-hidden />
-          Você pode ligar ou desligar qualquer módulo depois em Dados do evento sem perder dados.
-        </p>
-      </div>
+      </details>
     </div>
   );
 }

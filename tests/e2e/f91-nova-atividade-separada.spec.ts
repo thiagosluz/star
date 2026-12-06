@@ -186,7 +186,7 @@ test.describe('FASE 91 · Separação do cadastro de atividade (/programacao/nov
     await formNova.getByLabel('Tipo').selectOption('LECTURE');
     await formNova.getByLabel('Início').fill(localInput(11, 9));
     await formNova.getByLabel('Término').fill(localInput(11, 11));
-    await formNova.getByLabel('Carga horária (min)').fill('90');
+    await formNova.getByLabel('Carga horária (horas)').fill('1,5');
     await formNova.getByLabel('Vagas').fill('150');
 
     await formNova.getByTestId('admin-submit').click();
@@ -208,7 +208,8 @@ test.describe('FASE 91 · Separação do cadastro de atividade (/programacao/nov
     const listaAtividades = page.getByTestId('activity-list');
     await expect(listaAtividades).toBeVisible();
     await expect(listaAtividades).toContainText(activityTitle);
-    await expect(listaAtividades).toContainText('90 min');
+    /** F183 (ADR-649): a carga aparece em horas. */
+    await expect(listaAtividades).toContainText('1h30');
   });
 });
 

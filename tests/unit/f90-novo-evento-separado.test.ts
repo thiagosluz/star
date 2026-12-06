@@ -120,7 +120,9 @@ describe('FASE 90 · Separação do cadastro de evento (/eventos/novo) e listage
       expect(html).toContain('data-field="startsAt"');
       expect(html).toContain('data-field="endsAt"');
       expect(html).toContain('data-select="modality"');
-      expect(html).toContain('data-select="status"');
+      /** F183 · ADR-646: o evento nasce em rascunho — a criação não pergunta a situação. */
+      expect(html).not.toContain('data-select="status"');
+      expect(html).toContain('data-select="timezone"');
       expect(html).toContain('data-checkbox="usesCall"');
       expect(html).toContain('data-checkbox="registrationRequiresMembership"');
     });

@@ -43,6 +43,7 @@ test('FASE 176: template no cadastro, guia de 4 passos e sino de notificações'
   await page.goto(`/t/${tenant.slug}/administracao/eventos/novo`);
   const form = page.getByTestId('create-event');
   await form.locator('input[name="title"]').fill(`Oficina F176 ${RUN_ID}`);
+  await form.getByTestId('event-create-advanced').locator('summary').click();
   await form.locator('input[name="slug"]').fill(`oficina-f176-${RUN_ID}`);
   await page.getByTestId('event-create-template-workshop_rapido').click();
   /** O template pré-marca os módulos dele: o Workshop não tem o científico. */

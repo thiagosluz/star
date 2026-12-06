@@ -38,20 +38,45 @@ const FILTERS = [
   { value: 'FAILED', label: 'Falhas' },
 ] as const;
 
+/**
+ * F183: a caixa trazia as 50 últimas numa tabela de cinco colunas espremida em 375 px
+ * — cada assunto quebrava em uma palavra por linha, e a tela passava de 11 mil px.
+ * Agora são 20 por página, e a tabela tem largura mínima: no celular ela rola de lado
+ * em vez de virar uma coluna de palavras.
+ */
+const PAGE_SIZE = 20;
+
 /** Aba 1 de Comunicação: métricas, filtros por situação e fila/outbox com reprocessamento. */
 export async function OutboxPanel({
   tenantSlug,
   tenantId,
   status,
   driver,
+  page = 1,
 }: {
   tenantSlug: string;
   tenantId: string;
   status: string | null;
   driver: string;
+  /** Página da lista, começando em 1 (`?pagina=`). */
+  page?: number;
 }) {
-  const { rows, summary } = await listEmailMessages({ tenantId, status });
+  const pagina = Number.isInteger(page) && page > 0 ? page : 1;
+  const { rows, summary, total } = await listEmailMessages({
+    tenantId,
+    status,
+    limit: PAGE_SIZE,
+    offset: (pagina - 1) * PAGE_SIZE,
+  });
   const basePath = tenantPath(tenantSlug, '/administracao/comunicacao');
+  const pageCount = Math.max(Math.ceil(total / PAGE_SIZE), 1);
+  const pageHref = (target: number) => {
+    const query = new URLSearchParams();
+    if (status) query.set('status', status);
+    if (target > 1) query.set('pagina', String(target));
+    const text = query.toString();
+    return text ? `${basePath}?${text}` : basePath;
+  };
   const totalCount = summary.sent + summary.queued + summary.failed;
   const filterCounts: Record<string, number> = {
     ALL: totalCount,
@@ -129,7 +154,7 @@ export async function OutboxPanel({
         ) : (
           <Card className="overflow-hidden">
             <TableWrapper>
-              <Table>
+              <Table className="min-w-[44rem]">
                 <THead>
                   <TR>
                     <TH>Mensagem</TH>
@@ -188,6 +213,34 @@ export async function OutboxPanel({
             </TableWrapper>
           </Card>
         )}
+
+        {total > PAGE_SIZE ? (
+          <nav
+            className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"
+            aria-label="Páginas da caixa de saída"
+            data-testid="communication-pagination"
+          >
+            <span>
+              Mostrando {(pagina - 1) * PAGE_SIZE + 1}–{Math.min(pagina * PAGE_SIZE, total)} de {total}
+            </span>
+            <span className="flex gap-1.5">
+              {pagina > 1 ? (
+                <Link href={pageHref(pagina - 1)} className={buttonClasses({ variant: 'outline', size: 'sm' })}>
+                  Anteriores
+                </Link>
+              ) : null}
+              {pagina < pageCount ? (
+                <Link
+                  href={pageHref(pagina + 1)}
+                  className={buttonClasses({ variant: 'outline', size: 'sm' })}
+                  data-testid="communication-next-page"
+                >
+                  Mais antigas
+                </Link>
+              ) : null}
+            </span>
+          </nav>
+        ) : null}
       </section>
 
       <details className="rounded-xl border border-border bg-card px-4 py-3 text-xs text-muted-foreground">

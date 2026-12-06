@@ -58,7 +58,7 @@ describe('FASE 161 — Domínio do Command Palette (command-palette-rules)', () 
     );
     expect(cmds).toHaveLength(13);
     expect(cmds[0]?.group).toBe('Evento atual');
-    expect(cmds.some((c) => c.href.endsWith('/dados#cracha-verso'))).toBe(true);
+    expect(cmds.some((c) => c.href.endsWith('/cracha-verso'))).toBe(true);
     expect(cmds.some((c) => c.href.endsWith('/midiakit'))).toBe(true);
     expect(cmds.some((c) => c.href.endsWith('/financeiro'))).toBe(true);
     expect(cmds.some((c) => c.href.endsWith('/pesquisa'))).toBe(true);

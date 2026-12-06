@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import type { ReactNode } from 'react';
 import {
   AlertTriangle,
   Award,
@@ -369,20 +368,19 @@ export default async function AdminEventDetailPage({
    *  programação, reconhecimento) entram logo depois do grupo "Configurar", que é o
    *  grupo a que elas pertencem.
    *
-   *  `extra` é o conteúdo que entra DEPOIS dos cartões do grupo, dentro da mesma
-   *  seção — hoje só o painel de exportação em "Operar". Ele não vira um cartão (o
-   *  mapa continua com 17) nem uma seção nova: a raiz tem CINCO `<section>` e o
-   *  painel entra como um bloco de `div` dentro da quarta.
-   *
-   *  O parâmetro é OPCIONAL e as chamadas passam uma função explícita: `.map(funcao)`
-   *  passaria o ÍNDICE como segundo argumento, e o React renderizaria "0"/"1"/"2"
-   *  no meio da página.
+   *  O painel de exportação morava DENTRO de "Operar" (parâmetro `extra`); desde a
+   *  F183 ele fica recolhido no fim da raiz, e a função voltou a ter um parâmetro só.
    */
-  const grupoDeAreas = (grupo: EventAreaGroupView, extra?: ReactNode) => (
+  const grupoDeAreas = (grupo: EventAreaGroupView) => (
         <section key={grupo.group} className="space-y-4" aria-labelledby={`areas-${grupo.group}`}>
           <SectionHeading title={grupo.label} description={grupo.hint} />
 
-          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-testid={`event-areas-${grupo.group}`}>
+          {/**
+            * F183: o cartão encolheu. No celular, duas colunas e só o nome + o selo — a
+            * frase do propósito aparece a partir de `sm`. A raiz tinha 5.494 px a 375 px,
+            * e quase metade era a mesma moldura repetida 21 vezes.
+            */}
+          <ul className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-3" data-testid={`event-areas-${grupo.group}`}>
             {grupo.areas.map((area) => {
               const Icone = AREA_ICONS[area.id] ?? Settings2;
               const selo = eventAreaMetric(area.id, contagens);
@@ -397,8 +395,8 @@ export default async function AdminEventDetailPage({
                     className="block h-full"
                   >
                     <Card className="h-full transition-colors hover:border-primary/50">
-                      <CardContent className="flex gap-3">
-                        <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                      <CardContent className="flex gap-2 p-3 sm:gap-3 sm:p-4">
+                        <span className="hidden size-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary sm:flex">
                           <Icone className="size-5" aria-hidden />
                         </span>
                         <span className="min-w-0 space-y-1">
@@ -408,7 +406,7 @@ export default async function AdminEventDetailPage({
                               <ExternalLink className="ml-1 inline size-3.5 align-[-2px]" aria-hidden />
                             ) : null}
                           </span>
-                          <span className="block text-xs text-muted-foreground">{area.purpose}</span>
+                          <span className="hidden text-xs text-muted-foreground sm:block">{area.purpose}</span>
                           {selo ? (
                             <span className="label-caps block pt-1" data-testid={`event-area-metric-${area.id}`}>
                               {selo}
@@ -422,8 +420,6 @@ export default async function AdminEventDetailPage({
               );
             })}
           </ul>
-
-          {extra}
         </section>
   );
 
@@ -601,11 +597,43 @@ export default async function AdminEventDetailPage({
        * A ordem dos grupos é do MOMENTO (F172); o painel de exportação fecha "Operar", depois dos
        * cartões, para o mapa não se mover.
        */}
-      {gruposDeAreas.map((grupo) =>
-        grupoDeAreas(grupo, grupo.group === 'OPERAR' ? painelDeExportacao : undefined),
-      )}
+      {gruposDeAreas.map((grupo) => grupoDeAreas(grupo))}
 
-      <EventOverviewCharts tenantSlug={tenantSlug} eventId={event.id} summary={overviewSummary} />
+      {/**
+       * ═══════════════════════════════════════════════════════════════════════
+       *  O QUE SE CONSULTA DE VEZ EM QUANDO FICA RECOLHIDO (FASE 183 · ADR-647)
+       * ═══════════════════════════════════════════════════════════════════════
+       *  O funil repetia os números de cima ("2 presentes · 67%") e o histórico de
+       *  exportações ("baixado por… +7 downloads") morava no meio do grupo Operar. Os
+       *  dois continuam na raiz — a exportação PRECISA ficar no evento, porque o
+       *  diretório de Participantes esconde rascunho e a F77 existe para exportar o
+       *  rascunho —, mas fechados no fim. Abrem sozinhos quando a tela volta de um
+       *  pedido de exportação (`?exportacao=` ou `?erro=`).
+       */}
+      <details className="group rounded-xl border border-border bg-card" data-testid="event-charts-details">
+        <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium text-foreground marker:hidden">
+          Gráficos do evento
+          <span className="ml-2 text-xs font-normal text-muted-foreground">
+            funil de participação, ocupação da programação e caixa
+          </span>
+        </summary>
+        <div className="border-t border-border p-4">
+          <EventOverviewCharts tenantSlug={tenantSlug} eventId={event.id} summary={overviewSummary} />
+        </div>
+      </details>
+
+      {podeExportarDados ? (
+        <details
+          className="group rounded-xl border border-border bg-card"
+          data-testid="event-export-details"
+          open={Boolean(exportacao || erro)}
+        >
+          <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium text-foreground marker:hidden">
+            Exportar inscritos e presenças (CSV)
+          </summary>
+          <div className="border-t border-border p-4">{painelDeExportacao}</div>
+        </details>
+      ) : null}
 
       {disabledModulesCount > 0 ? (
         <div

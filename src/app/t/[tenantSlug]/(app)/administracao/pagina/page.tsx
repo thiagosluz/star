@@ -32,10 +32,6 @@ import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { resolveTheme } from '@/domain/events/landing-page';
 import {
-  TENANT_GROUP_DEFAULT_LIMIT,
-  type TenantEventGroupView,
-} from '@/domain/tenancy/tenant-event-groups';
-import {
   TENANT_BLOCK_DESCRIPTIONS,
   TENANT_BLOCK_LABELS,
   TENANT_MAX_PAGE_BLOCKS,
@@ -49,11 +45,10 @@ import { readThemeMode } from '@/lib/theme/theme-mode-server';
 import { Badge, PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import { getAdminTenantPage } from '@/lib/tenancy/tenant-public-page-view';
-import { getPublicTenantPage } from '@/lib/tenancy/tenant-public-page-view';
-import type {
-  PublicTenantEventCard,
-  TenantPublicEventGroups,
-  PublicTenantPageView,
+import {
+  getPublicTenantPage,
+  getTenantEventGroupsForPreview,
+  type PublicTenantPageView,
 } from '@/lib/tenancy/tenant-public-page-view';
 import { TenantPublicPage } from '@/components/tenancy/tenant-page';
 
@@ -142,6 +137,8 @@ export default async function TenantPageEditor({
    * que só precisa do contexto: os eventos são do sistema, não do snapshot.
    */
   const published = await getPublicTenantPage(identity);
+  /** F183: sem página publicada, os eventos vêm da MESMA consulta da página pública. */
+  const previewEvents = published?.events ?? (await getTenantEventGroupsForPreview(identity));
 
   const preview: PublicTenantPageView = {
     pageId: page?.pageId ?? 'rascunho',
@@ -165,7 +162,7 @@ export default async function TenantPageEditor({
      * (`selectRenderableTenantBlocks`): bloco invisível sai e tipo desconhecido sai.
      */
     blocks: selectRenderableTenantBlocks(draft.blocks),
-    events: published?.events ?? gruposVazios(identity.timezone),
+    events: previewEvents,
     publishedAt: page?.publication.publishedAt ?? null,
   };
 
@@ -660,32 +657,4 @@ export default async function TenantPageEditor({
       </section>
     </main>
   );
-}
-
-/**
- * Os três grupos VAZIOS, para a prévia de uma instituição sem evento nenhum.
- *
- * `groupTenantEvents([])` chamado no lugar desta função devolveria exatamente isto
- * — e é por isso que ela é uma linha: não há conta nova aqui, só o vazio que o
- * agrupador produz quando não recebe evento. Chamar o agrupador com a lista vazia
- * não é possível sem uma consulta; a forma é a MESMA que ele devolve.
- */
-function gruposVazios(timeZone: string): TenantPublicEventGroups {
-  const vazio: TenantEventGroupView<PublicTenantEventCard> = {
-    group: 'UPCOMING',
-    items: [],
-    events: [],
-    total: 0,
-    hasMore: false,
-    limit: TENANT_GROUP_DEFAULT_LIMIT,
-  };
-
-  return {
-    upcoming: { ...vazio, group: 'UPCOMING' },
-    ongoing: { ...vazio, group: 'ONGOING' },
-    past: { ...vazio, group: 'PAST' },
-    total: 0,
-    now: new Date(),
-    timeZone,
-  };
 }

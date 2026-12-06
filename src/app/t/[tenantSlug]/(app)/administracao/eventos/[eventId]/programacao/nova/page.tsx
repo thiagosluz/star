@@ -26,15 +26,6 @@ const ACTIVITY_TYPES = [
   { value: 'OTHER', label: 'Outra' },
 ];
 
-const ACTIVITY_STATUS = [
-  { value: 'DRAFT', label: 'Rascunho' },
-  { value: 'SCHEDULED', label: 'Programada' },
-  { value: 'FULL', label: 'Lotada' },
-  { value: 'IN_PROGRESS', label: 'Em andamento' },
-  { value: 'COMPLETED', label: 'Concluída' },
-  { value: 'CANCELED', label: 'Cancelada' },
-];
-
 export const metadata = { title: 'Nova atividade' };
 export const dynamic = 'force-dynamic';
 
@@ -119,7 +110,6 @@ export default async function NewActivityPage({
 
           <ActivityCreateFields
             activityTypes={ACTIVITY_TYPES}
-            activityStatus={ACTIVITY_STATUS}
             roomOptions={roomOptions}
             hasRooms={event.rooms.length > 0}
             roomsHref={tenantPath(tenantSlug, `/administracao/eventos/${eventId}/salas`)}

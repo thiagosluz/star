@@ -2672,6 +2672,8 @@ test.describe('telas autenticadas', () => {
 
     await expect(page.getByTestId('event-launch-path')).toBeVisible();
     await expect(page.getByTestId('event-launch-path-summary')).toBeVisible();
+    /** F183 (ADR-647): a exportação fica recolhida — aberta, para a varredura medir o painel. */
+    await page.getByTestId('event-export-details').locator('summary').click();
     await expect(page.getByTestId('event-export')).toBeVisible();
     await expect(page.getByTestId('event-export-create-participantes')).toBeVisible();
     await expect(page.getByTestId('event-export-create-presencas')).toBeVisible();

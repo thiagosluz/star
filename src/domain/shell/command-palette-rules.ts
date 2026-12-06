@@ -64,7 +64,7 @@ export function buildEventContextCommands(pathname: string | null | undefined): 
   const specs: Array<{ suffix: string; label: string; keywords: string }> = [
     { suffix: '', label: 'Visão geral do evento', keywords: 'resumo painel raiz evento' },
     { suffix: '/dados', label: 'Dados e módulos do evento', keywords: 'configuracoes editar modulos perfil' },
-    { suffix: '/dados#cracha-verso', label: 'Verso do crachá virtual', keywords: 'cracha verso girar 3d wifi foil patrocinador' },
+    { suffix: '/cracha-verso', label: 'Verso do crachá virtual', keywords: 'cracha verso girar 3d wifi foil patrocinador' },
     { suffix: '/programacao', label: 'Programação e atividades', keywords: 'grade sessoes minicursos horarios' },
     { suffix: '/formulario', label: 'Formulário de inscrição', keywords: 'perguntas campos cadastro' },
     { suffix: '/confirmacoes', label: 'Confirmações de vaga', keywords: 'fila pagamento taxa comprovante' },

@@ -164,7 +164,7 @@ export default async function BadgesPage({
             <Link
               href={tenantPath(
                 tenantSlug,
-                `/administracao/eventos/${selectedEventId}/dados#cracha-verso`,
+                `/administracao/eventos/${selectedEventId}/cracha-verso`,
               )}
               data-testid="badge-back-customize-link"
               className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"

@@ -126,12 +126,15 @@ test.describe('FASE 90 · Separação do cadastro de evento (/eventos/novo) e li
     const eventSlug = `simposio-${RUN_ID}`;
     const eventTitle = `Simpósio Internacional ${RUN_ID}`;
 
+    /** F183 (ADR-646): o identificador da URL fica em "Avançado". */
+    await formNovo.getByTestId('event-create-advanced').locator('summary').click();
     await formNovo.getByLabel('Identificador (URL)').fill(eventSlug);
     await formNovo.getByLabel('Título').fill(eventTitle);
     await formNovo.getByLabel('Resumo').fill('Resumo do simpósio cadastrado na tela dedicada da F90.');
     await formNovo.getByLabel('Início').fill('2027-06-15T09:00');
     await formNovo.getByLabel('Término').fill('2027-06-15T18:00');
-    await formNovo.getByLabel('Situação').selectOption('DRAFT');
+    /** F183 (ADR-646): a criação não pergunta a situação — o evento nasce rascunho. */
+    await expect(formNovo.getByLabel('Situação')).toHaveCount(0);
 
     await formNovo.getByTestId('admin-submit').click();
 

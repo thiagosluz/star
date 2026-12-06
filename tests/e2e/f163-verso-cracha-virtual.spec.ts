@@ -18,7 +18,7 @@ const PASSWORD = 'senha-forte-e2e-2026';
  * FASE 163 — Crachá Virtual com Verso Personalizável e Giro 3D.
  *
  * Prova de ponta a ponta que:
- * 1. Organizador ativa e personaliza o verso em `/administracao/eventos/[id]/dados#cracha-verso`
+ * 1. Organizador ativa e personaliza o verso em `/administracao/eventos/[id]/cracha-verso` (F183: saiu de Dados)
  *    (estilo, foil, título, Wi-Fi + senha, aviso rápido e patrocinador).
  * 2. Participante abre `/meu-cracha?evento=[id]` com a frente (QR) visível por padrão
  *    (`data-flipped="false"`), toca em "Ver verso do crachá" (`data-flipped="true"`),
@@ -87,8 +87,8 @@ test('FASE 163: personalizar verso do crachá em /dados ativa giro 3D e Wi-Fi em
   });
   expect(loginRes.ok()).toBe(true);
 
-  // 1) Configura o verso em /dados#cracha-verso
-  await page.goto(`/t/${tenant.slug}/administracao/eventos/${event.id}/dados#cracha-verso`);
+  // 1) Configura o verso em /cracha-verso (F183 · ADR-647)
+  await page.goto(`/t/${tenant.slug}/administracao/eventos/${event.id}/cracha-verso`);
   await expect(page.getByTestId('event-badge-back-section')).toBeVisible();
 
   await page.getByTestId('badge-back-enabled').check();

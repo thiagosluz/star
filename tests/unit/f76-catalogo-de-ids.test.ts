@@ -156,6 +156,10 @@ const PAGINAS: readonly PaginaEsperada[] = [
     params: ['eventId'],
   },
   {
+    arquivo: 'src/app/t/[tenantSlug]/(app)/administracao/eventos/[eventId]/cracha-verso/page.tsx',
+    params: ['eventId'],
+  },
+  {
     arquivo: 'src/app/t/[tenantSlug]/(app)/administracao/eventos/[eventId]/dados/page.tsx',
     params: ['eventId'],
   },
@@ -834,15 +838,15 @@ describe('FASE 76 · o catálogo das páginas com id na URL', () => {
      * segmentos foi validado" — a igualdade por página já pega, e a contagem
      * torna a regressão visível de relance.
      */
-    expect(PAGINAS).toHaveLength(47);
-    expect(PAGINAS.reduce((total, pagina) => total + pagina.params.length, 0)).toBe(54);
+    expect(PAGINAS).toHaveLength(48);
+    expect(PAGINAS.reduce((total, pagina) => total + pagina.params.length, 0)).toBe(55);
     expect(PAGINAS_FORA_DA_REGRA).toHaveLength(4);
 
     const paramsEncontrados = PAGINAS_COM_ID.reduce(
       (total, pagina) => total + pagina.params.length,
       0,
     );
-    expect(paramsEncontrados).toBe(58); // 54 positivos + 4 das exceções
+    expect(paramsEncontrados).toBe(59); // 55 positivos + 4 das exceções
   });
 
   it('cada página chama `requireUuidParam` com o MESMO param do segmento', () => {
