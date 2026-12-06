@@ -15,6 +15,7 @@ import {
 
 import type { SelfCheckinActionState } from '@/app/actions/self-checkin-actions';
 import { Alert, Badge, Button, Input, Label } from '@/components/ui';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
 type SubmitFn = (
   prev: SelfCheckinActionState | null,
@@ -196,7 +197,7 @@ export function SelfCheckinForm({
           <Badge tone="success">
             Entrada aberta às{' '}
             <time dateTime={openSessionCheckedInIso} suppressHydrationWarning>
-              {new Date(openSessionCheckedInIso).toLocaleTimeString('pt-BR', {
+              {new Date(openSessionCheckedInIso).toLocaleTimeString('pt-BR', { timeZone: PLATFORM_TIME_ZONE,
                 hour: '2-digit',
                 minute: '2-digit',
               })}

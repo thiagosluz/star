@@ -46,6 +46,13 @@ export interface EventTemplate {
    * modelos (2 mil linhas de desenho): o teste de unidade confere que cada `id` existe.
    */
   certificatePresetId: string;
+  /**
+   * A trilha com que o evento nasce quando recebe trabalhos científicos (FASE 182).
+   * O envio de artigo exige trilha; o template que promete "trilhas temáticas" e cria
+   * zero deixava o primeiro autor preso. Só o Simpósio tem — a Semana e o Workshop não
+   * são chamada de trabalhos.
+   */
+  starterTrack?: { slug: string; name: string; description: string };
 }
 
 function presetModules(id: 'SIMPLE' | 'SYMPOSIUM' | 'FULL'): EventModulesConfig {
@@ -80,6 +87,11 @@ export const EVENT_TEMPLATES: readonly EventTemplate[] = [
       'REGISTRATION_CTA',
     ],
     certificatePresetId: 'classico-institucional',
+    starterTrack: {
+      slug: 'trilha-geral',
+      name: 'Trilha geral',
+      description: 'Trilha inicial criada pelo template. Renomeie ou crie as trilhas temáticas do evento.',
+    },
   },
   {
     id: 'SEMANA_ACADEMICA',
@@ -157,6 +169,8 @@ export function templateCertificateName(template: EventTemplate, eventTitle: str
 // ───────────────────────────────────────────────────────────────────────────────
 export type TemplatePagePlan = 'CREATE' | 'SKIP_NOT_EMPTY' | 'SKIP_NO_PERMISSION';
 export type TemplateCertificatePlan = 'CREATE' | 'SKIP_EXISTS' | 'SKIP_NO_PERMISSION';
+/** `SKIP_NOT_APPLICABLE`: o template não tem trilha, ou o evento não recebe trabalhos. */
+export type TemplateTrackPlan = 'CREATE' | 'SKIP_EXISTS' | 'SKIP_NO_PERMISSION' | 'SKIP_NOT_APPLICABLE';
 
 export interface EventTemplateState {
   /** Blocos que a página do evento já tem; `0` também quando a página não existe. */
@@ -167,11 +181,18 @@ export interface EventTemplateState {
   canManagePage: boolean;
   /** `event:manage` — a mesma permissão do editor de modelos de certificado. */
   canManageCertificates: boolean;
+  /** FASE 182: o template tem trilha inicial E o evento marcou "recebe trabalhos". */
+  wantsStarterTrack?: boolean;
+  /** Trilhas que o evento já tem. */
+  trackCount?: number;
+  /** `track:manage` — a mesma permissão de quem cria a trilha à mão. */
+  canManageTracks?: boolean;
 }
 
 export interface EventTemplatePlan {
   page: TemplatePagePlan;
   certificate: TemplateCertificatePlan;
+  track: TemplateTrackPlan;
 }
 
 /**
@@ -188,6 +209,13 @@ export function planEventTemplate(state: EventTemplateState): EventTemplatePlan 
       : state.eventCertificateTemplateExists
         ? 'SKIP_EXISTS'
         : 'CREATE',
+    track: !state.wantsStarterTrack
+      ? 'SKIP_NOT_APPLICABLE'
+      : !state.canManageTracks
+        ? 'SKIP_NO_PERMISSION'
+        : (state.trackCount ?? 0) > 0
+          ? 'SKIP_EXISTS'
+          : 'CREATE',
   };
 }
 
@@ -196,9 +224,11 @@ export interface EventTemplateOutcome {
   /** Blocos criados na página (`0` quando a página foi pulada). */
   pageBlocks: number;
   certificateCreated: boolean;
+  /** FASE 182: a trilha inicial foi criada. */
+  trackCreated?: boolean;
   plan: EventTemplatePlan;
   /** Peça que deveria ter sido aplicada e falhou (o evento continua criado). */
-  failed: readonly ('page' | 'certificate')[];
+  failed: readonly ('page' | 'certificate' | 'track')[];
 }
 
 /**
@@ -220,16 +250,20 @@ export function eventTemplateSummary(
     partes.push(`página em rascunho com ${outcome.pageBlocks} ${outcome.pageBlocks === 1 ? 'bloco' : 'blocos'}`);
   }
   if (outcome.certificateCreated) partes.push('modelo de certificado criado');
+  if (outcome.trackCreated) partes.push('trilha inicial "Trilha geral" criada (renomeie nas chamadas)');
 
   const avisos: string[] = [];
   if (outcome.plan.page === 'SKIP_NO_PERMISSION') avisos.push('a página fica para quem pode editá-la');
   if (outcome.plan.certificate === 'SKIP_NO_PERMISSION') {
     avisos.push('o modelo de certificado fica para quem gerencia o evento');
   }
+  if (outcome.plan.track === 'SKIP_NO_PERMISSION') avisos.push('a trilha temática fica para quem gerencia trilhas');
   if (outcome.failed.length > 0) {
     avisos.push(
       `não foi possível preparar ${outcome.failed
-        .map((peca) => (peca === 'page' ? 'a página' : 'o modelo de certificado'))
+        .map((peca) =>
+          peca === 'page' ? 'a página' : peca === 'track' ? 'a trilha inicial' : 'o modelo de certificado',
+        )
         .join(' nem ')} agora — faça pelo painel do evento`,
     );
   }

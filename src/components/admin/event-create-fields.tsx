@@ -27,10 +27,13 @@ interface OptionItem {
 export function EventCreateFields({
   defaultStartLocal,
   defaultEndLocal,
+  defaultTimeZone,
   statusOptions,
 }: {
   defaultStartLocal: string;
   defaultEndLocal: string;
+  /** O fuso da instituição: as datas acima já vêm nele, e a ação as lê no que ficar aqui. */
+  defaultTimeZone: string;
   statusOptions: readonly OptionItem[];
 }) {
   const interactive = useIsInteractive();
@@ -44,7 +47,13 @@ export function EventCreateFields({
   const advancedFields = (
     <div className="grid gap-3 sm:grid-cols-2">
       <Field label="Vagas (vazio = ilimitado)" name="capacity" type="number" min={0} />
-      <Field label="Fuso horário" name="timezone" required defaultValue="America/Bahia" />
+      <Field
+        label="Fuso horário"
+        name="timezone"
+        required
+        defaultValue={defaultTimeZone}
+        hint="As datas e horas deste formulário são lidas neste fuso."
+      />
       <Field label="Inscrições abrem em" name="registrationOpensAt" type="datetime-local" />
       <Field label="Inscrições fecham em" name="registrationClosesAt" type="datetime-local" />
       <Field

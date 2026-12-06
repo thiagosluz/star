@@ -440,6 +440,12 @@ const ROTAS: readonly RotaEsperada[] = [
     paramsDaQuery: [],
   },
   {
+    /** FASE 182 (ADR-643): o arquivo do revisor cego, por rota que confere a atribuição. */
+    arquivo: 'src/app/api/t/[tenantSlug]/revisoes/[submissionId]/arquivos/[fileId]/route.ts',
+    paramsDoCaminho: ['submissionId', 'fileId'],
+    paramsDaQuery: [],
+  },
+  {
     arquivo: 'src/app/api/t/[tenantSlug]/financeiro/exportar/route.ts',
     paramsDoCaminho: [],
     paramsDaQuery: ['eventId'],
@@ -919,9 +925,9 @@ describe('FASE 76 · o catálogo das rotas de API com id', () => {
     ).toEqual([]);
   });
 
-  it('são 16 rotas — 6 params de caminho e 13 de query (19 no total)', () => {
-    expect(ROTAS).toHaveLength(16);
-    expect(ROTAS.reduce((total, rota) => total + rota.paramsDoCaminho.length, 0)).toBe(6);
+  it('são 17 rotas — 8 params de caminho e 13 de query (21 no total)', () => {
+    expect(ROTAS).toHaveLength(17);
+    expect(ROTAS.reduce((total, rota) => total + rota.paramsDoCaminho.length, 0)).toBe(8);
     expect(ROTAS.reduce((total, rota) => total + rota.paramsDaQuery.length, 0)).toBe(13);
     expect(ROTAS_FORA_DA_REGRA).toHaveLength(1);
   });

@@ -69,12 +69,12 @@ export function RequestCertificateForm({
       <form action={formAction} className="flex flex-wrap items-end gap-3" data-testid="certificate-form">
         <input type="hidden" name="tenantSlug" value={tenantSlug} />
 
-        <label className="space-y-1 text-xs font-medium">
+        <label className="w-full max-w-full sm:w-auto space-y-1 text-xs font-medium">
           Evento
           <select
             name="eventId"
             required
-            className="block min-w-64 rounded-md border border-border bg-background px-3 py-2 text-sm"
+            className="block w-full max-w-full rounded-md border border-border bg-background px-3 py-2 sm:w-auto sm:min-w-64 text-sm"
             aria-label="Evento"
           >
             {events.map((event) => (
@@ -85,12 +85,12 @@ export function RequestCertificateForm({
           </select>
         </label>
 
-        <label className="space-y-1 text-xs font-medium">
+        <label className="w-full max-w-full sm:w-auto space-y-1 text-xs font-medium">
           Tipo
           <select
             name="kind"
             required
-            className="block min-w-64 rounded-md border border-border bg-background px-3 py-2 text-sm"
+            className="block w-full max-w-full rounded-md border border-border bg-background px-3 py-2 sm:w-auto sm:min-w-64 text-sm"
             aria-label="Tipo de certificado"
           >
             {kinds.map((kind) => (

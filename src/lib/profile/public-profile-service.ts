@@ -63,6 +63,7 @@ import {
 } from '@/domain/profile/public-profile-rules';
 import { logger } from '@/lib/observability/logger';
 import { concordarPt } from '@/domain/shared/text-rules';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
 export type PublicProfileErrorCode =
   | 'NOT_FOUND'
@@ -443,7 +444,7 @@ export async function savePublicProfile(
         code: 'USERNAME_COOLDOWN' as const,
         message: concordarPt(`O @handle só pode ser trocado a cada 30 dias. Faltam ${outcome.daysLeft} dia(s).`),
         details: outcome.nextAllowedAt
-          ? [`Próxima troca a partir de ${outcome.nextAllowedAt.toLocaleDateString('pt-BR')}.`]
+          ? [`Próxima troca a partir de ${outcome.nextAllowedAt.toLocaleDateString('pt-BR', { timeZone: PLATFORM_TIME_ZONE })}.`]
           : undefined,
       };
     }

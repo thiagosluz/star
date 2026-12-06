@@ -207,6 +207,7 @@ export default async function AdminEventDetailPage({
     roomCount: event.rooms.length,
     usesCall: usaChamada,
     hasPublishedCall: event.calls.published > 0,
+    hasPublishedScientificCall: event.calls.scientificPublished > 0,
     callWithoutDeadline: event.calls.withoutDeadline > 0,
     registrationHasDeadline: event.registrationClosesAt !== null,
   });

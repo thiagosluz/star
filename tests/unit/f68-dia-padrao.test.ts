@@ -37,24 +37,33 @@ import {
   onlineRoomFieldVisibility,
 } from '../../src/domain/events/event-form-defaults';
 import { toLocalInput } from '../../src/lib/events/activity-presentation';
+import { instantToZonedWallTime } from '../../src/domain/events/scheduling-rules';
 
-/** O dia local de uma data, como número (1..31). */
-function diaLocal(date: Date): number {
-  return date.getDate();
-}
+/**
+ * FASE 182: o padrão é hora de parede NO FUSO DO EVENTO. Os testes leem as datas
+ * nesse fuso (e não com `getHours`, que é o relógio do processo — UTC na suíte desde
+ * a F182, como no contêiner).
+ */
+const TIME_ZONE = 'America/Bahia';
+const parede = (date: Date): string => instantToZonedWallTime(date, TIME_ZONE);
 
 describe('defaultEventPeriod()', () => {
-  it('nasce com UM dia: 09:00 → 18:00 no mesmo dia', () => {
-    const agora = new Date('2026-11-05T12:27:43.812');
-    const { startsAt, endsAt } = defaultEventPeriod(agora);
+  it('nasce com UM dia: 09:00 → 18:00 no mesmo dia, no fuso do evento', () => {
+    const agora = new Date('2026-11-05T12:27:43.812Z');
+    const { startsAt, endsAt } = defaultEventPeriod(agora, TIME_ZONE);
 
-    expect(startsAt.getHours()).toBe(HORA_PADRAO_DE_INICIO);
-    expect(endsAt.getHours()).toBe(HORA_PADRAO_DE_TERMINO);
+    expect(parede(startsAt).slice(11)).toBe(`0${HORA_PADRAO_DE_INICIO}:00`);
+    expect(parede(endsAt).slice(11)).toBe(`${HORA_PADRAO_DE_TERMINO}:00`);
 
     /** O MESMO dia — era "início + 3 dias", e o rótulo dizia "05/11 a 08/11". */
-    expect(diaLocal(endsAt)).toBe(diaLocal(startsAt));
-    expect(endsAt.getMonth()).toBe(startsAt.getMonth());
-    expect(endsAt.getFullYear()).toBe(startsAt.getFullYear());
+    expect(parede(endsAt).slice(0, 10)).toBe(parede(startsAt).slice(0, 10));
+  });
+
+  it('o instante é o de Salvador, e não o de Greenwich (o defeito da F182)', () => {
+    const { startsAt } = defaultEventPeriod(new Date('2026-11-05T12:27:43.812Z'), TIME_ZONE);
+
+    /** 09:00 em America/Bahia (UTC−3) é 12:00 UTC. Antes saía 09:00 UTC = 06:00 local. */
+    expect(startsAt.toISOString()).toBe('2026-12-05T12:00:00.000Z');
   });
 
   it('não herda o minuto do render — nem no início, nem no término', () => {
@@ -62,67 +71,50 @@ describe('defaultEventPeriod()', () => {
      * Duas chamadas com o MESMO dia e minutos DIFERENTES: o padrão não pode variar.
      * Era exatamente isto que o print do humano denunciava ("12:27").
      */
-    const cedo = defaultEventPeriod(new Date('2026-11-05T08:07:11.000'));
-    const tarde = defaultEventPeriod(new Date('2026-11-05T23:59:59.999'));
+    const cedo = defaultEventPeriod(new Date('2026-11-05T11:07:11.000Z'), TIME_ZONE);
+    const tarde = defaultEventPeriod(new Date('2026-11-06T02:59:59.999Z'), TIME_ZONE);
 
     for (const periodo of [cedo, tarde]) {
-      expect(periodo.startsAt.getMinutes()).toBe(0);
-      expect(periodo.startsAt.getSeconds()).toBe(0);
-      expect(periodo.startsAt.getMilliseconds()).toBe(0);
-      expect(periodo.endsAt.getMinutes()).toBe(0);
-      expect(periodo.endsAt.getSeconds()).toBe(0);
-      expect(periodo.endsAt.getMilliseconds()).toBe(0);
+      expect(periodo.startsAt.getTime() % 60_000).toBe(0);
+      expect(periodo.endsAt.getTime() % 60_000).toBe(0);
     }
 
-    /** E as duas chamadas produzem o MESMO par — só o dia muda com o dia. */
+    /** O mesmo dia em Salvador (05/11, das 08:07 às 23:59) produz o MESMO par. */
     expect(cedo.startsAt.getTime()).toBe(tarde.startsAt.getTime());
     expect(cedo.endsAt.getTime()).toBe(tarde.endsAt.getTime());
   });
 
-  it('o DIA sugerido continua vindo do relógio: trinta dias à frente', () => {
-    const agora = new Date('2026-11-05T12:27:43.812');
-    const { startsAt } = defaultEventPeriod(agora);
+  it('o DIA sugerido continua vindo do relógio: trinta dias à frente, no fuso do evento', () => {
+    const agora = new Date('2026-11-05T12:27:43.812Z');
+    const { startsAt } = defaultEventPeriod(agora, TIME_ZONE);
 
-    const esperado = new Date(agora.getTime() + DIAS_ATE_O_EVENTO_PADRAO * 86_400_000);
+    const esperado = parede(new Date(agora.getTime() + DIAS_ATE_O_EVENTO_PADRAO * 86_400_000));
 
-    expect(startsAt.getFullYear()).toBe(esperado.getFullYear());
-    expect(startsAt.getMonth()).toBe(esperado.getMonth());
-    expect(startsAt.getDate()).toBe(esperado.getDate());
+    expect(parede(startsAt).slice(0, 10)).toBe(esperado.slice(0, 10));
   });
 
   it('os dois extremos são o que o `datetime-local` mostra: 09:00 e 18:00', () => {
-    const { startsAt, endsAt } = defaultEventPeriod(new Date('2026-11-05T12:27:43.812'));
+    const { startsAt, endsAt } = defaultEventPeriod(new Date('2026-11-05T12:27:43.812Z'), TIME_ZONE);
 
     /**
      * O valor REAL que o organizador vê no campo é o do `toLocalInput` — e é ele que
      * a Server Action relê ao salvar. Prender a função pura sem prender a conversão
-     * deixaria a ponta solta: um `toLocalInput` que devolvesse "T12:27" reintroduziria
-     * o defeito sem tocar em `defaultEventPeriod`.
+     * deixaria a ponta solta.
      */
-    expect(toLocalInput(startsAt).endsWith('T09:00')).toBe(true);
-    expect(toLocalInput(endsAt).endsWith('T18:00')).toBe(true);
+    expect(toLocalInput(startsAt, TIME_ZONE).endsWith('T09:00')).toBe(true);
+    expect(toLocalInput(endsAt, TIME_ZONE).endsWith('T18:00')).toBe(true);
 
     /** O MESMO dia nos dois campos, e o término é o MAIOR (a leitura de `saveEvent`). */
-    expect(toLocalInput(startsAt).slice(0, 10)).toBe(toLocalInput(endsAt).slice(0, 10));
+    expect(toLocalInput(startsAt, TIME_ZONE).slice(0, 10)).toBe(toLocalInput(endsAt, TIME_ZONE).slice(0, 10));
     expect(endsAt.getTime()).toBeGreaterThan(startsAt.getTime());
   });
 
   it('um evento de 09:00 a 18:00 no mesmo dia PASSA na validação — é o caso real', () => {
     /**
-     * ─────────────────────────────────────────────────────────────────────────────
-     *  A AFIRMAÇÃO QUE IMPORTA
-     * ─────────────────────────────────────────────────────────────────────────────
-     *  `saveEvent` recusa `endsAt <= startsAt` com `INVALID_INPUT`
-     *  (`src/lib/admin/catalog-service.ts:168-174`). O padrão novo SÓ serve se passar
-     *  ali — um "mesmo dia" mal construído (os dois extremos no mesmo instante) daria
-     *  ao organizador um formulário que recusa o que ele mesmo sugeriu.
-     *
-     *  A comparação é feita AQUI, sobre o mesmo predicado do serviço, porque a versão
-     *  de INTEGRAÇÃO (que grava pelo `saveEvent` de verdade, contra o banco) vive em
-     *  `tests/integration/f68-dia-padrao.test.ts`. As duas metades são necessárias: uma
-     *  prende a régua sem infraestrutura, a outra prende que o serviço concorda.
+     * `saveEvent` recusa `endsAt <= startsAt` com `INVALID_INPUT`. O padrão SÓ serve se
+     * passar ali; a versão de integração vive em `tests/integration/f68-dia-padrao.test.ts`.
      */
-    const { startsAt, endsAt } = defaultEventPeriod(new Date('2026-11-05T12:27:43.812'));
+    const { startsAt, endsAt } = defaultEventPeriod(new Date('2026-11-05T12:27:43.812Z'), TIME_ZONE);
 
     expect(endsAt.getTime() > startsAt.getTime()).toBe(true);
   });

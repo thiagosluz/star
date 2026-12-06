@@ -34,7 +34,13 @@ export default defineConfig(({ mode }) => ({
     exclude: ['node_modules', '.next', 'tests/e2e/**'],
 
     // Carrega o .env para os testes de integração que falam com o banco real.
-    env: loadEnv(mode, process.cwd(), ''),
+    //
+    // FASE 182 (ADR-638): e roda no fuso de PRODUÇÃO. O contêiner web tem `TZ: UTC`; a
+    // máquina de desenvolvimento, UTC−3. Com a suíte no fuso da máquina, todo código
+    // que lia hora de parede no relógio do processo (`new Date("2026-12-18T09:00")`,
+    // `setHours`, `getHours`) passava aqui e gravava o evento 3 h antes lá. Fixar UTC
+    // faz o teste enxergar o que o usuário enxerga.
+    env: { ...loadEnv(mode, process.cwd(), ''), TZ: 'UTC' },
 
     server: {
       deps: {

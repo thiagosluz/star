@@ -13,6 +13,7 @@ import { tenantPath } from '@/domain/tenancy/resolution';
 import { RAFFLE_SCOPE_LABELS } from '@/domain/raffles/raffle-rules';
 import { RaffleAuditPanel, type RaffleAuditModel } from '@/components/raffles/raffle-audit';
 import { concordarPt } from '@/domain/shared/text-rules';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
 export const dynamic = 'force-dynamic';
 
@@ -74,7 +75,7 @@ export async function generateMetadata({
 }
 
 const dateTime = (value: Date | null): string =>
-  value ? value.toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' }) : '—';
+  value ? value.toLocaleString('pt-BR', { timeZone: PLATFORM_TIME_ZONE, dateStyle: 'long', timeStyle: 'short' }) : '—';
 
 /** Uma rodada da auditoria: cabeçalho, cadeia de prova, conferência e listas. */
 function RoundSection({ round }: { round: RaffleAuditRound }) {

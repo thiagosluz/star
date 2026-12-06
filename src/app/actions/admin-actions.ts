@@ -22,7 +22,7 @@ import { z } from 'zod';
 
 import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
 import {
-  formDate as toDate,
+  formZonedDateTime,
   formInt as toInt,
   formNullableInt as toOptionalInt,
   formNullableText as nullable,
@@ -52,6 +52,7 @@ import { buildRubricFromRows } from '@/domain/review/review-rules';
 import { CARD_RARITIES, CARD_TRIGGERS, TASK_KINDS, XP_SOURCE_KINDS } from '@/domain/gamification/types';
 import { normalizeMissionForm } from '@/domain/gamification/mission-form-rules';
 import { isValidTimeZone, zonedWallTimeToInstant } from '@/domain/events/scheduling-rules';
+import { ACTIVITY_DESCRIPTION_MAX } from '@/domain/events/activity-rules';
 import { buildCardTriggerCondition } from '@/domain/gamification/card-distribution-rules';
 import { collectionBonusError } from '@/domain/gamification/card-collection-rules';
 import { DEFAULT_SHEEN, DEFAULT_TILT } from '@/domain/gamification/card-rules';
@@ -59,6 +60,7 @@ import {
   deleteActivity,
   deleteRoom,
   saveActivity,
+  getEventTimeZone,
   saveEvent,
   saveRoom,
   saveTrack,
@@ -102,10 +104,33 @@ const eventSchema = z.object({
     'ARCHIVED',
   ]),
   modality: z.enum(['IN_PERSON', 'ONLINE', 'HYBRID']),
-  timezone: z.string().trim().min(3).max(60),
+  timezone: z
+    .string()
+    .trim()
+    .min(3)
+    .max(60)
+    .refine(isValidTimeZone, 'Fuso horário desconhecido. Use o nome do fuso, ex.: America/Bahia.'),
   startsAt: z.string().min(1, 'Informe o início.'),
   endsAt: z.string().min(1, 'Informe o término.'),
 });
+
+/**
+ * Lê vários campos `datetime-local` no mesmo fuso; o primeiro inválido vira a
+ * mensagem para quem digitou (FASE 182).
+ */
+function readWallTimes<K extends string>(
+  formData: FormData,
+  timeZone: string,
+  fields: readonly K[],
+): { ok: true; dates: Record<K, Date | null> } | { ok: false; message: string } {
+  const dates = {} as Record<K, Date | null>;
+  for (const field of fields) {
+    const read = formZonedDateTime(formData.get(field), timeZone);
+    if (!read.ok) return read;
+    dates[field] = read.date;
+  }
+  return { ok: true, dates };
+}
 
 export async function saveEventAction(
   _prev: AdminActionState | null,
@@ -135,6 +160,22 @@ export async function saveEventAction(
   const auth = await guardAction<AdminActionState>({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.EVENT_UPDATE });
   if (!auth.ok) return auth.state;
 
+  /**
+   * FASE 182 (ADR-638): as quatro datas são hora de parede NO FUSO DO EVENTO — o fuso
+   * que está no mesmo formulário, logo acima. `new Date(texto)` lia no fuso do processo
+   * (UTC no contêiner) e gravava o evento das 09:00 às 06:00 de Salvador.
+   */
+  const eventDates = readWallTimes(formData, parsed.data.timezone, [
+    'startsAt',
+    'endsAt',
+    'registrationOpensAt',
+    'registrationClosesAt',
+  ]);
+  if (!eventDates.ok) return { ok: false, code: 'INVALID_INPUT', message: eventDates.message };
+  if (!eventDates.dates.startsAt || !eventDates.dates.endsAt) {
+    return { ok: false, code: 'INVALID_INPUT', message: 'Informe o início e o término do evento.' };
+  }
+
   const result = await saveEvent({
     tenantId: auth.tenantId,
     actorId: auth.userId,
@@ -147,8 +188,8 @@ export async function saveEventAction(
     status: parsed.data.status,
     modality: parsed.data.modality,
     category: (nullable(formData.get('category')) as EventCategoryKey | null) ?? null,
-    startsAt: new Date(parsed.data.startsAt),
-    endsAt: new Date(parsed.data.endsAt),
+    startsAt: eventDates.dates.startsAt,
+    endsAt: eventDates.dates.endsAt,
     timezone: parsed.data.timezone,
     capacity: nullable(formData.get('capacity')) ? toInt(formData.get('capacity')) : null,
     venueName: nullable(formData.get('venueName')),
@@ -163,8 +204,8 @@ export async function saveEventAction(
     onlineUrl: nullable(formData.get('onlineUrl')),
     primaryColor: nullable(formData.get('primaryColor')),
     theme: nullable(formData.get('primaryColor')) ? { primaryColor: nullable(formData.get('primaryColor')) } : {},
-    registrationOpensAt: toDate(formData.get('registrationOpensAt')),
-    registrationClosesAt: toDate(formData.get('registrationClosesAt')),
+    registrationOpensAt: eventDates.dates.registrationOpensAt,
+    registrationClosesAt: eventDates.dates.registrationClosesAt,
     // FASE 68: o interruptor da chamada. A caixa vem do formulário; a JANELA da
     // chamada não é mais do evento — ela é da chamada, em `/chamadas`.
     usesCall: formData.get('usesCall') === 'on',
@@ -223,6 +264,7 @@ export async function saveEventAction(
       templateId,
       canManagePage: can(auth.principal, PERMISSIONS.PAGE_MANAGE, { scope: 'TENANT' }),
       canManageCertificates: can(auth.principal, PERMISSIONS.EVENT_MANAGE, { scope: 'TENANT' }),
+      canManageTracks: can(auth.principal, PERMISSIONS.TRACK_MANAGE, { scope: 'TENANT' }),
     });
 
     if (applied.ok) {
@@ -445,6 +487,23 @@ export async function saveActivityAction(
   const auth = await guardAction<AdminActionState>({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.ACTIVITY_CREATE });
   if (!auth.ok) return auth.state;
 
+  const activityDescription = nullable(formData.get('description'));
+  if (activityDescription && activityDescription.length > ACTIVITY_DESCRIPTION_MAX) {
+    return {
+      ok: false,
+      code: 'INVALID_INPUT',
+      message: `A descrição passa de ${ACTIVITY_DESCRIPTION_MAX.toLocaleString('pt-BR')} caracteres. Resuma o texto.`,
+    };
+  }
+
+  /** FASE 182 (ADR-638): a hora digitada é a do EVENTO, lida no fuso gravado nele. */
+  const activityTimeZone = await getEventTimeZone(auth.tenantId, parsed.data.eventId);
+  const activityDates = readWallTimes(formData, activityTimeZone, ['startsAt', 'endsAt']);
+  if (!activityDates.ok) return { ok: false, code: 'INVALID_INPUT', message: activityDates.message };
+  if (!activityDates.dates.startsAt || !activityDates.dates.endsAt) {
+    return { ok: false, code: 'INVALID_INPUT', message: 'Informe o início e o término da atividade.' };
+  }
+
   const result = await saveActivity({
     tenantId: auth.tenantId,
     actorId: auth.userId,
@@ -452,12 +511,12 @@ export async function saveActivityAction(
     activityId: parsed.data.activityId,
     slug: parsed.data.slug,
     title: parsed.data.title,
-    description: nullable(formData.get('description')),
+    description: activityDescription,
     type: parsed.data.type,
     status: parsed.data.status,
     modality: parsed.data.modality,
-    startsAt: new Date(parsed.data.startsAt),
-    endsAt: new Date(parsed.data.endsAt),
+    startsAt: activityDates.dates.startsAt,
+    endsAt: activityDates.dates.endsAt,
     workloadMinutes: parsed.data.workloadMinutes,
     capacity: nullable(formData.get('capacity')) ? toInt(formData.get('capacity')) : null,
     waitlistEnabled: formData.get('waitlistEnabled') === 'on',

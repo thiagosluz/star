@@ -57,6 +57,7 @@ describe('FASE 135 — UX Onda 1 (Criação de Evento, Nova Atividade, Confirma�
       createElement(EventCreateFields, {
         defaultStartLocal: '2026-12-14T09:00',
         defaultEndLocal: '2026-12-14T18:00',
+        defaultTimeZone: 'America/Bahia',
         statusOptions: [{ value: 'DRAFT', label: 'Rascunho' }],
       }),
     );

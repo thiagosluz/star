@@ -202,10 +202,9 @@ test.describe('governança da plataforma', () => {
     await expect(card.getByTestId('directory-card-name')).toContainText(`Instituto Vitrine ${RUN_ID}`);
     await expect(card).toContainText('Instituição criada pelo teste de governança');
 
-    // O card oferece os DOIS endereços da instituição: o caminho e o subdomínio.
-    await expect(card.getByTestId('directory-card-subdomain')).toContainText(
-      `${NEW_TENANT_SLUG}.lvh.me`,
-    );
+    // O domínio de desenvolvimento (lvh.me) NÃO aparece na vitrine (FASE 182 ·
+    // ADR-645): melhor não dizer o endereço do que dizer um que não abre.
+    await expect(card.getByTestId('directory-card-subdomain')).toHaveCount(0);
 
     // Abrir a página pública não exige login.
     await card.getByTestId('directory-card-open').click();

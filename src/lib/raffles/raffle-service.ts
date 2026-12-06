@@ -91,6 +91,7 @@ import {
   type RaffleResult,
 } from '@/lib/raffles/raffle-read-service';
 import { logger } from '@/lib/observability/logger';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
 // ───────────────────────────────────────────────────────────────────────────────
 //  Leitura do universo
@@ -1394,7 +1395,7 @@ export async function markPrizeDelivered(input: {
         return {
           ok: false as const,
           code: 'ALREADY_DELIVERED' as const,
-          message: `A entrega já foi registrada para ${position.user?.name ?? 'esta pessoa'} em ${position.deliveredAt.toLocaleString('pt-BR')}${position.deliveredBy?.name ? ` por ${position.deliveredBy.name}` : ''}.`,
+          message: `A entrega já foi registrada para ${position.user?.name ?? 'esta pessoa'} em ${position.deliveredAt.toLocaleString('pt-BR', { timeZone: PLATFORM_TIME_ZONE })}${position.deliveredBy?.name ? ` por ${position.deliveredBy.name}` : ''}.`,
         };
       }
 

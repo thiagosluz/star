@@ -8,6 +8,7 @@ import { PLATFORM_NAV_GROUP } from '@/components/shell/tenant-nav';
 import { getPublicCertificate } from '@/lib/certificates/certificate-service';
 import { CERTIFICATE_KIND_LABELS } from '@/domain/certificates/certificate-rules';
 import { concordarPt } from '@/domain/shared/text-rules';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
 export const metadata = { title: 'Validação de certificado' };
 export const dynamic = 'force-dynamic';
@@ -165,7 +166,7 @@ export default async function ValidateCertificatePage({
                 <dt className="text-xs uppercase tracking-wide text-muted-foreground">Emissão</dt>
                 <dd className="text-sm font-medium">
                   {certificate.issuedAt
-                    ? certificate.issuedAt.toLocaleDateString('pt-BR')
+                    ? certificate.issuedAt.toLocaleDateString('pt-BR', { timeZone: PLATFORM_TIME_ZONE })
                     : '—'}
                 </dd>
               </div>

@@ -183,14 +183,14 @@ export default async function BadgesPage({
       ) : null}
 
       <GetSearchForm className="flex flex-wrap items-end gap-3" data-testid="badge-filters">
-        <label className="space-y-1 text-xs font-medium">
+        <label className="w-full max-w-full sm:w-auto space-y-1 text-xs font-medium">
           Evento
           <select
             name="evento"
             defaultValue={selectedEventId ?? ''}
             aria-label="Evento"
             data-testid="badge-event"
-            className="block min-w-64 rounded-md border border-border bg-background px-3 py-2 text-sm font-normal"
+            className="block w-full max-w-full rounded-md border border-border bg-background px-3 py-2 sm:w-auto sm:min-w-64 text-sm font-normal"
           >
             {events.map((event) => (
               <option key={event.id} value={event.id}>

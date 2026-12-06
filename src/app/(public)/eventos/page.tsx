@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { publicShowcaseDomain } from '@/domain/platform/public-domain-rules';
 import Link from 'next/link';
 import {
   CalendarDays,
@@ -56,7 +57,8 @@ interface EventosPageProps {
   }>;
 }
 
-const ROOT_DOMAIN = process.env.ROOT_DOMAIN ?? 'lvh.me';
+/** FASE 182 (ADR-645): o domínio de desenvolvimento não aparece na vitrine. */
+const SHOWCASE_DOMAIN = publicShowcaseDomain(process.env.ROOT_DOMAIN);
 
 function formatEventDate(startsAt: Date, endsAt: Date): string {
   const dateFormatter = dateTimeFormat('pt-BR', {
@@ -646,9 +648,13 @@ export default async function PublicEventsDirectoryPage({ searchParams }: Evento
                         )}
 
                         <div className="mt-auto pt-4 flex items-center justify-between border-t border-border/60 text-xs text-muted-foreground">
-                          <span data-testid="directory-card-subdomain" className="truncate">
-                            {tenant.slug}.{ROOT_DOMAIN}
-                          </span>
+                          {SHOWCASE_DOMAIN ? (
+                            <span data-testid="directory-card-subdomain" className="truncate">
+                              {tenant.slug}.{SHOWCASE_DOMAIN}
+                            </span>
+                          ) : (
+                            <span aria-hidden />
+                          )}
                           <Link
                             href={`/t/${tenant.slug}/eventos`}
                             data-testid="directory-card-open"

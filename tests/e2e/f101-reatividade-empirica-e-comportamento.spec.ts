@@ -140,6 +140,8 @@ test.describe('FASE 101 — Reatividade Empírica e Comportamento Operacional', 
     });
 
     const event = await createEvent({
+      /** A portaria abre na véspera (FASE 182 · ADR-640): o evento começa daqui a 12 horas. */
+      startsAtOffsetDays: 0.5,
       tenantId: tenant.id,
       slug: 'summit-f101',
       title: 'Summit de Operações F101',
@@ -147,6 +149,7 @@ test.describe('FASE 101 — Reatividade Empírica e Comportamento Operacional', 
     });
 
     const activity = await createActivity({
+      startsAtOffsetDays: 0.5,
       tenantId: tenant.id,
       eventId: event.id,
       slug: 'workshop-f101',

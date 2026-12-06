@@ -93,12 +93,15 @@ async function scenario(label: string) {
   const tenant = await createTenant({ label, name: `Instituição ${label} ${RUN_ID}` });
 
   const event = await createEvent({
+    /** A portaria abre na véspera (FASE 182 · ADR-640): o evento começa daqui a 12 horas. */
+    startsAtOffsetDays: 0.5,
     tenantId: tenant.id,
     slug: `evento-${label}`,
     title: `Evento ${label}`,
   });
 
   const activity = await createActivity({
+    startsAtOffsetDays: 0.5,
     tenantId: tenant.id,
     eventId: event.id,
     slug: `atividade-${label}`,

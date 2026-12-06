@@ -626,14 +626,14 @@ export default async function EventCallsPage({
                                 label="Abre em"
                                 name="opensAt"
                                 type="datetime-local"
-                                defaultValue={toLocalInput(call.opensAt)}
+                                defaultValue={toLocalInput(call.opensAt, event.timezone)}
                                 hint={`No fuso do evento (${event.timezone}).`}
                               />
                               <Field
                                 label="Encerra em"
                                 name="closesAt"
                                 type="datetime-local"
-                                defaultValue={toLocalInput(call.closesAt)}
+                                defaultValue={toLocalInput(call.closesAt, event.timezone)}
                                 hint={`No fuso do evento (${event.timezone}).`}
                               />
                               <SelectField

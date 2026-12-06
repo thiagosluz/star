@@ -64,6 +64,41 @@ const PUBLICLY_VISIBLE: ReadonlySet<EventStatus> = new Set<EventStatus>(
   PUBLICLY_VISIBLE_EVENT_STATUSES,
 );
 
+// ─────────────────────────────────────────────────────────────────────────────
+//  "NO AR" E "ACEITA TRABALHO" NÃO SÃO "ACEITA INSCRIÇÃO" (FASE 181)
+// ─────────────────────────────────────────────────────────────────────────────
+//  Enquanto a situação era trocada à mão, `PUBLISHED`/`REGISTRATION_OPEN` servia de
+//  atalho para "o evento está vivo". Com a rotina movendo a situação pelo relógio, o
+//  evento passa a `REGISTRATION_CLOSED` e a `IN_PROGRESS` sozinho — e o atalho fazia
+//  o painel contar 0 eventos publicados com um evento acontecendo, e a chamada de
+//  trabalhos sumir para o autor no dia em que fechava a inscrição do PÚBLICO.
+//  Fechar a porta do participante não fecha a do autor.
+
+/** O evento está no ar: publicado e ainda não terminou. É o que o painel conta. */
+export const LIVE_EVENT_STATUSES = [
+  'PUBLISHED',
+  'REGISTRATION_OPEN',
+  'REGISTRATION_CLOSED',
+  'IN_PROGRESS',
+] as const satisfies readonly EventStatus[];
+
+/**
+ * Situações em que o evento SEM chamada publicada ainda recebe trabalho pela trilha.
+ * Esse caminho não tem janela própria, então o limite é o início do evento.
+ */
+export const LEGACY_SUBMISSION_EVENT_STATUSES = [
+  'PUBLISHED',
+  'REGISTRATION_OPEN',
+  'REGISTRATION_CLOSED',
+] as const satisfies readonly EventStatus[];
+
+/**
+ * Situações em que a chamada de propostas aparece para o autor. Quem decide se ela
+ * está aberta é a janela DA CHAMADA (`opensAt`/`closesAt`); o evento só precisa ser
+ * público — a mesma régua da página pública da chamada.
+ */
+export const CALL_EVENT_STATUSES = PUBLICLY_VISIBLE_EVENT_STATUSES;
+
 /** Status em que o evento aceita novas inscrições no nível do evento. */
 const EVENT_ACCEPTS_REGISTRATION: ReadonlySet<EventStatus> = new Set<EventStatus>([
   'PUBLISHED',

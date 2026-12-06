@@ -80,6 +80,8 @@ vi.mock('../../src/components/admin/admin-form', () => ({
     createElement('div', { 'data-select': props.name }, props.label),
   CheckboxField: (props: { label: string; name: string }) =>
     createElement('div', { 'data-checkbox': props.name }, props.label),
+  TextareaField: (props: { label: string; name: string }) =>
+    createElement('div', { 'data-field': props.name }, props.label),
 }));
 
 vi.mock('../../src/components/admin/confirmation-fields', () => ({

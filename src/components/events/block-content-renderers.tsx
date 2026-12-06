@@ -2,6 +2,7 @@ import { ArrowRight, ExternalLink, MapPin } from 'lucide-react';
 
 import { Section, SectionHeading } from '@/components/events/theme-scope';
 import { BLOCK_LABELS } from '@/domain/events/landing-page';
+import type { PublicEventRegistrationState } from '@/domain/events/public-registration-display';
 import type { PublicEventDetail } from '@/lib/events/event-repository';
 import { MediaImage } from '@/components/ui/media-image';
 
@@ -170,27 +171,39 @@ export function VenueBlock({ event }: { event: PublicEventDetail }) {
 export function RegistrationCtaBlock({
   content,
   hasActivities,
+  registration = { open: true },
+  sentence = null,
 }: {
   content: unknown;
   hasActivities: boolean;
+  /**
+   * FASE 182 (ADR-642): a situação REAL da inscrição no evento. Fechada, o título
+   * que o organizador escreveu para a fase de inscrições ("Garanta sua vaga") dá
+   * lugar ao motivo — senão o topo diz "encerradas" e o meio diz "abertas".
+   */
+  registration?: PublicEventRegistrationState;
+  /** A frase única do modelo de inscrição (evento × atividade). */
+  sentence?: string | null;
 }) {
-  const title = readBlockString(content, 'title') ?? 'Garanta sua vaga';
-  const description = readBlockString(content, 'description');
-  const ctaLabel = readBlockString(content, 'ctaLabel') ?? 'Ver programação e inscrever-se';
+  const open = registration.open;
+  const title = open ? (readBlockString(content, 'title') ?? 'Garanta sua vaga') : registration.title;
+  const description = open ? readBlockString(content, 'description') : registration.detail;
+  const ctaLabel = open ? (readBlockString(content, 'ctaLabel') ?? 'Ver programação e inscrever-se') : 'Ver programação';
 
   return (
     <Section id="inscricao">
-      <div className="ef-card flex flex-wrap items-center justify-between gap-4 p-6">
+      <div className="ef-card flex flex-wrap items-center justify-between gap-4 p-6" data-testid="bloco-inscricao" data-open={open}>
         <div className="min-w-0 space-y-1">
           <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
-          {description ? (
-            <p className="text-sm opacity-80">{description}</p>
-          ) : (
-            <p className="text-sm opacity-80">As vagas são por atividade e podem esgotar.</p>
-          )}
+          {description ? <p className="text-sm opacity-80">{description}</p> : null}
+          {open && sentence ? (
+            <p className="text-sm opacity-80" data-testid="bloco-inscricao-modelo">
+              {sentence}
+            </p>
+          ) : null}
         </div>
         {hasActivities ? (
-          <a href="#programacao" className="ef-button shrink-0">
+          <a href="#programacao" className={open ? 'ef-button shrink-0' : 'ef-button-outline shrink-0'}>
             {ctaLabel}
             <ArrowRight className="size-4" aria-hidden />
           </a>

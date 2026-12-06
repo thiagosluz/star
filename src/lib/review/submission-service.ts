@@ -66,6 +66,7 @@ import {
   DEFAULT_RUBRIC,
   canAccessSubmissionFile,
   resolveEffectiveRubric,
+  reviewerFacingFileName,
   type RubricCriterion,
   type ViewerRole,
 } from '@/domain/review/review-rules';
@@ -2009,6 +2010,90 @@ export async function getFileDownloadUrl(
     return { ok: true as const, url, fileName: file.fileName, expiresInSeconds: 300 };
   } catch (error) {
     return toFailure('getFileDownloadUrl', error);
+  }
+}
+
+/**
+ * Abre o arquivo da submissão para o REVISOR designado (FASE 182 · ADR-643).
+ *
+ * ─── POR QUE NÃO UMA URL ASSINADA ────────────────────────────────────────────
+ *  A chave do objeto no bucket carrega o nome que o autor deu ao arquivo
+ *  (`.../blind_pdf/v1/Relato-Silva-e-Souza.pdf`), e a URL assinada é essa chave
+ *  com uma assinatura na frente: trocar só o `Content-Disposition` deixaria o
+ *  nome do autor na barra de endereço e no histórico do revisor. Por isso o
+ *  revisor baixa por uma rota da aplicação, que confere a ATRIBUIÇÃO a cada
+ *  clique e transmite os bytes com o nome neutro.
+ *
+ *  As mesmas três regras de `getFileDownloadUrl`, na mesma ordem: o portão da
+ *  inspeção, a revisão cega e — novidade aqui — a atribuição viva.
+ */
+export async function openReviewerFile(
+  tenantId: string,
+  input: { submissionId: string; fileId: string; reviewerId: string },
+): Promise<
+  Result<{ bucket: string; storageKey: string; mimeType: string; sizeBytes: bigint; downloadName: string }>
+> {
+  try {
+    const found = await readTenant(tenantId, async (tx) => {
+      const assignment = await tx.reviewAssignment.findFirst({
+        where: {
+          submissionId: input.submissionId,
+          reviewerId: input.reviewerId,
+          status: { notIn: ['DECLINED', 'RECUSED'] },
+        },
+        select: { isBlind: true },
+      });
+      if (!assignment) return null;
+      const file = await tx.submissionFile.findFirst({
+        where: { id: input.fileId, submissionId: input.submissionId, isCurrent: true, deletedAt: null },
+        select: {
+          bucket: true,
+          storageKey: true,
+          fileName: true,
+          mimeType: true,
+          sizeBytes: true,
+          kind: true,
+          scanStatus: true,
+          submission: { select: { protocol: true, deletedAt: true } },
+        },
+      });
+      if (!file || file.submission.deletedAt) return null;
+      return { assignment, file };
+    });
+
+    /** Sem atribuição e sem arquivo respondem igual: não confirmar que o arquivo existe. */
+    if (!found) throw new SubmissionError('NOT_FOUND', 'Arquivo não encontrado.');
+    const { assignment, file } = found;
+
+    const serve = canServeFile({ status: file.scanStatus, scanningEnabled: isScanningEnabled() });
+    if (!serve.ok) {
+      throw new SubmissionError(serve.code === 'INFECTED' ? 'FILE_BLOCKED' : 'FILE_SCANNING', serve.message);
+    }
+
+    if (
+      !canAccessSubmissionFile({
+        kind: file.kind as SubmissionFileKind,
+        viewerRole: 'REVIEWER',
+        isBlind: assignment.isBlind,
+      })
+    ) {
+      throw new SubmissionError('FORBIDDEN', 'Este arquivo não está disponível para você nesta avaliação.');
+    }
+
+    return {
+      ok: true as const,
+      bucket: file.bucket,
+      storageKey: file.storageKey,
+      mimeType: file.mimeType,
+      sizeBytes: file.sizeBytes,
+      downloadName: reviewerFacingFileName({
+        protocol: file.submission.protocol,
+        fileName: file.fileName,
+        isBlind: assignment.isBlind,
+      }),
+    };
+  } catch (error) {
+    return toFailure('openReviewerFile', error);
   }
 }
 

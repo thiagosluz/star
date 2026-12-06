@@ -535,6 +535,7 @@ describe('o certificado do evento não sai por presença em atividade', () => {
       tenantId,
       registrationId: linhaDaAtividadeId,
       staffUserId: organizerId,
+      now: daysFromNow(31),
     });
     expect(presenca.ok, presenca.ok ? 'ok' : presenca.message).toBe(true);
 
@@ -627,6 +628,8 @@ describe('o certificado do evento não sai por presença em atividade', () => {
       tenantId,
       registrationId: comCpf!.id,
       staffUserId: organizerId,
+      /** Dentro da janela da portaria (FASE 182 · ADR-640): o evento começa em 30 dias. */
+      now: daysFromNow(31),
     });
     expect(credenciamento.ok, credenciamento.ok ? 'ok' : credenciamento.message).toBe(true);
 

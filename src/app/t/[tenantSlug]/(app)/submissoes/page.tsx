@@ -11,6 +11,7 @@ import { DeleteDraftButton } from '@/components/review/delete-draft-button';
 import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import { dateTimeFormat } from '@/domain/shared/intl-format';
+import { findLegacySubmissionEvents, findOpenCalls } from '@/lib/review/submission-targets';
 
 export const metadata = { title: 'Minhas submissões' };
 export const dynamic = 'force-dynamic';
@@ -82,57 +83,8 @@ export default async function MySubmissionsPage({
       tx,
     );
 
-    const eventsData = await tx.event.findMany({
-      where: {
-        status: { in: ['PUBLISHED', 'REGISTRATION_OPEN'] },
-        deletedAt: null,
-        calls: {
-          none: {
-            isPublished: true,
-            deletedAt: null,
-            OR: [{ opensAt: null }, { opensAt: { lte: agora } }],
-            AND: [{ OR: [{ closesAt: null }, { closesAt: { gt: agora } }] }],
-          },
-        },
-      },
-      orderBy: { startsAt: 'asc' },
-      select: {
-        id: true,
-        title: true,
-        slug: true,
-        tracks: {
-          where: { isActive: true, deletedAt: null },
-          orderBy: { name: 'asc' },
-          select: { id: true, name: true, requiresBlindReview: true },
-        },
-      },
-    });
-
-    const callsData = await tx.callForProposals.findMany({
-      where: {
-        tenantId,
-        deletedAt: null,
-        isPublished: true,
-        OR: [{ opensAt: null }, { opensAt: { lte: agora } }],
-        AND: [{ OR: [{ closesAt: null }, { closesAt: { gt: agora } }] }],
-        event: { status: { in: ['PUBLISHED', 'REGISTRATION_OPEN'] }, deletedAt: null },
-      },
-      orderBy: { closesAt: 'asc' },
-      select: {
-        id: true,
-        title: true,
-        slug: true,
-        closesAt: true,
-        kind: true,
-        event: {
-          select: {
-            id: true,
-            title: true,
-            slug: true,
-          },
-        },
-      },
-    });
+    const eventsData = await findLegacySubmissionEvents(tx, agora);
+    const callsData = await findOpenCalls(tx, tenantId, agora);
 
     return { page: pageData, openEvents: eventsData, openCalls: callsData };
   });

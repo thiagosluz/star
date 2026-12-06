@@ -7,6 +7,7 @@ import { getPublicEvent, getTenantContext } from '@/lib/events/event-repository'
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { getPublicRaffleResult } from '@/lib/raffles/raffle-public-view-service';
 import { concordarPt } from '@/domain/shared/text-rules';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
 export const dynamic = 'force-dynamic';
 
@@ -84,7 +85,7 @@ export default async function PublicRaffleResultPage({
   const result = await getPublicRaffleResult(tenant.tenantId, event.id, raffleId);
   if (!result) notFound();
 
-  const drawnAtLabel = result.drawnAt.toLocaleString('pt-BR', {
+  const drawnAtLabel = result.drawnAt.toLocaleString('pt-BR', { timeZone: PLATFORM_TIME_ZONE,
     dateStyle: 'long',
     timeStyle: 'short',
   });
@@ -152,7 +153,7 @@ export default async function PublicRaffleResultPage({
             <p className="text-xs text-muted-foreground" data-testid={`raffle-result-round-sponsor-${round.roundNumber}`}>
               {round.sponsorName ? `Prêmio oferecido por ${round.sponsorName}` : 'Sem patrocinador informado'}
               {' · '}
-              {round.drawnAt.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
+              {round.drawnAt.toLocaleString('pt-BR', { timeZone: PLATFORM_TIME_ZONE, dateStyle: 'short', timeStyle: 'short' })}
             </p>
           </div>
 

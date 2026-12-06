@@ -5,6 +5,7 @@ import { Section } from '@/components/events/theme-scope';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import type { PublicRaffleResult } from '@/lib/raffles/raffle-public-view-service';
 import { concordarPt } from '@/domain/shared/text-rules';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -73,7 +74,7 @@ export function RaffleResults({
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="text-lg font-semibold">{raffle.title}</h3>
                 <span className="text-xs opacity-70">
-                  {raffle.drawnAt.toLocaleString('pt-BR', {
+                  {raffle.drawnAt.toLocaleString('pt-BR', { timeZone: PLATFORM_TIME_ZONE,
                     dateStyle: 'short',
                     timeStyle: 'short',
                   })}

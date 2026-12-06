@@ -452,7 +452,9 @@ describe('credenciamento por crachá', () => {
       }),
     );
 
-    const ok = await checkInByBadgeToken({ tenantId, badgeToken, staffUserId: actorId });
+    /** Dentro da janela da portaria (FASE 182 · ADR-640): o evento começa daqui a 30 dias. */
+    const naPortaria = new Date(startsAt.getTime() + 3_600_000);
+    const ok = await checkInByBadgeToken({ tenantId, badgeToken, staffUserId: actorId, now: naPortaria });
     expect(ok.ok, ok.ok ? 'ok' : ok.message).toBe(true);
     if (ok.ok) {
       expect(ok.registrationId).toBe(registrationId);
@@ -460,7 +462,7 @@ describe('credenciamento por crachá', () => {
     }
 
     // Repetir não credita de novo.
-    const again = await checkInByBadgeToken({ tenantId, badgeToken, staffUserId: actorId });
+    const again = await checkInByBadgeToken({ tenantId, badgeToken, staffUserId: actorId, now: naPortaria });
     expect(again.ok && again.alreadyCheckedIn).toBe(true);
 
     const unknown = await checkInByBadgeToken({

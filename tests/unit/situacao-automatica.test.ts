@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { JOB_CATALOG, cronIntervalMinutes } from '../../src/domain/platform/job-catalog';
-import { deriveEventStatus, type EventStatus } from '../../src/domain/events/event-rules';
+import {
+  CALL_EVENT_STATUSES,
+  LEGACY_SUBMISSION_EVENT_STATUSES,
+  LIVE_EVENT_STATUSES,
+  deriveEventStatus,
+  type EventStatus,
+} from '../../src/domain/events/event-rules';
 import {
   CLOCK_DRIVEN_STATUSES,
   EVENT_STATUS_SEQUENCE,
@@ -101,5 +107,23 @@ describe('a rotina no catálogo', () => {
     expect(job.cadenceLabel).toBe('de 15 em 15 minutos');
     expect(job.itemsLabel).toBe('eventos atualizados');
     expect(job.external).toBeUndefined();
+  });
+});
+
+describe('o que a rotina escreve continua "no ar" para as telas', () => {
+  it('toda situação do relógio antes de FINISHED conta como evento no ar', () => {
+    for (const status of CLOCK_DRIVEN_STATUSES) {
+      if (status === 'FINISHED') continue;
+      expect(LIVE_EVENT_STATUSES as readonly string[]).toContain(status);
+    }
+    expect(LIVE_EVENT_STATUSES as readonly string[]).not.toContain('FINISHED');
+  });
+
+  it('fechar a inscrição do público não fecha a porta do autor', () => {
+    expect(LEGACY_SUBMISSION_EVENT_STATUSES as readonly string[]).toContain('REGISTRATION_CLOSED');
+    expect(LEGACY_SUBMISSION_EVENT_STATUSES as readonly string[]).not.toContain('IN_PROGRESS');
+    for (const status of CLOCK_DRIVEN_STATUSES) {
+      expect(CALL_EVENT_STATUSES as readonly string[]).toContain(status);
+    }
   });
 });

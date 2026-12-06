@@ -184,9 +184,11 @@ test.beforeAll(async ({ playwright, baseURL }) => {
         publicHandle: HANDLE,
         image: FOTO,
         headline: 'Pesquisadora em saúde pública',
-        profileAudiences: { displayName: 'PUBLIC', avatar: 'PUBLIC' },
+        profileAudiences: { displayName: 'PUBLIC', avatar: 'PUBLIC', eventTeams: 'PUBLIC' },
       },
     });
+    /** FASE 182 (ADR-644): só aparece na vitrine da equipe quem escolheu aparecer. */
+    await e2eDb.user.update({ where: { id: colega.id }, data: { profileAudiences: { eventTeams: 'PUBLIC' } } });
 
     /** A equipe do evento com as duas pessoas: a ocultada e o contraste. */
     await e2eDb.$transaction(async (tx) => {

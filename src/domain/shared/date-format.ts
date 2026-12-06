@@ -12,6 +12,9 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import { instantToZonedWallTime } from '@/domain/events/scheduling-rules';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
+
+export { PLATFORM_TIME_ZONE };
 
 type FormatPreset = 'shortDate' | 'dateTime' | 'timeOnly';
 
@@ -30,13 +33,13 @@ const PRESET_OPTIONS: Record<FormatPreset, Intl.DateTimeFormatOptions> = {
 const formatterCache = new Map<string, Intl.DateTimeFormat>();
 
 function getFormatter(preset: FormatPreset, timeZone?: string): Intl.DateTimeFormat {
-  const key = `${preset}:${timeZone ?? 'local'}`;
+  /** Sem o fuso do evento, o da plataforma — nunca o do processo (FASE 182). */
+  const zone = timeZone ?? PLATFORM_TIME_ZONE;
+  const key = `${preset}:${zone}`;
   const cached = formatterCache.get(key);
   if (cached) return cached;
 
-  const options: Intl.DateTimeFormatOptions = timeZone
-    ? { ...PRESET_OPTIONS[preset], timeZone }
-    : PRESET_OPTIONS[preset];
+  const options: Intl.DateTimeFormatOptions = { ...PRESET_OPTIONS[preset], timeZone: zone };
   const created = new Intl.DateTimeFormat('pt-BR', options);
   formatterCache.set(key, created);
   return created;
@@ -84,17 +87,20 @@ export function formatTimePtBr(
 }
 
 /**
- * Converte um instante para o valor de `<input type="datetime-local">` (`YYYY-MM-DDTHH:mm`).
+ * Converte um instante para o valor de `<input type="datetime-local">` (`YYYY-MM-DDTHH:mm`),
+ * projetado no fuso IANA informado.
  *
- * Quando `timeZone` é informado, projeta no fuso IANA do evento (`instantToZonedWallTime`);
- * sem `timeZone`, usa a hora local do processo/navegador.
+ * ─────────────────────────────────────────────────────────────────────────────
+ *  POR QUE O FUSO É OBRIGATÓRIO (FASE 182)
+ * ─────────────────────────────────────────────────────────────────────────────
+ *  Até a F181 o fuso era opcional e, sem ele, valia o relógio do PROCESSO. Em
+ *  desenvolvimento (máquina em UTC−3) isso coincidia com o fuso do evento; no
+ *  contêiner (`TZ: UTC`) o formulário de edição mostrava 12:00 para um evento das
+ *  09:00 — e salvar de novo empurrava o horário 3 h, a cada gravação. Não existe
+ *  caller legítimo para "o fuso de quem estiver rodando": o `datetime-local` é sempre
+ *  hora de parede de ALGUM evento (ou da instituição), e é esse fuso que se passa.
  */
-export function toDatetimeLocalInput(date: Date | null, timeZone?: string): string {
+export function toDatetimeLocalInput(date: Date | null, timeZone: string): string {
   if (!date) return '';
-  if (timeZone) return instantToZonedWallTime(date, timeZone);
-
-  const pad = (value: number): string => String(value).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
-    date.getHours(),
-  )}:${pad(date.getMinutes())}`;
+  return instantToZonedWallTime(date, timeZone);
 }

@@ -26,6 +26,7 @@ import {
 import { tenantPath } from '@/domain/tenancy/resolution';
 import type { MediaKitInquiryItem } from '@/lib/sponsors/media-kit-service';
 import { AppLink, Badge, Button, Select } from '@/components/ui';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
 /**
  * Caixa de entrada de propostas recebidas pelo link público do Mídia Kit
@@ -198,7 +199,7 @@ export function MediaKitInquiriesPanel({
                     </span>
                   ) : null}
                   <span suppressHydrationWarning>
-                    {new Date(inquiry.createdAtIso).toLocaleDateString('pt-BR')}
+                    {new Date(inquiry.createdAtIso).toLocaleDateString('pt-BR', { timeZone: PLATFORM_TIME_ZONE })}
                   </span>
                 </div>
 

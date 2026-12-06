@@ -22,13 +22,13 @@
  *  decisão de produto.
  *
  *  ─────────────────────────────────────────────────────────────────────────────
- *  POR QUE O FUSO É O DO PROCESSO (e isso é dito, não escondido)
+ *  O FUSO É O DO EVENTO QUE VAI NASCER (FASE 182 · ADR-638)
  *  ─────────────────────────────────────────────────────────────────────────────
- *  O valor vai para um `<input type="datetime-local">`, que é lido no relógio de quem
- *  usa a tela. O evento AINDA NÃO EXISTE — não há `Event.timezone` de onde tirar fuso
- *  —, e o formulário é o único ponto do sistema em que o fuso é o do navegador/
- *  processo de propósito. O campo "Fuso horário" logo abaixo é que declara o fuso do
- *  evento, e é ele que vale de verdade depois que o evento existe.
+ *  Até a F181 o "09:00" era montado com `setHours` — no relógio do PROCESSO. Em
+ *  desenvolvimento (UTC−3) dava certo; no contêiner (UTC) o campo mostrava 09:00 de
+ *  Greenwich, e a ação, que também lia no processo, gravava 06:00 de Salvador. Agora
+ *  o padrão é hora de parede no fuso que o formulário já sugere (o da instituição), e
+ *  a ação lê de volta no fuso do campo "Fuso horário" — a mesma régua nos dois lados.
  *
  *  ─────────────────────────────────────────────────────────────────────────────
  *  POR QUE É FUNÇÃO PURA, E NÃO TRÊS LINHAS DENTRO DA PÁGINA
@@ -39,6 +39,8 @@
  *  ("um evento de 09:00 a 18:00 no mesmo dia PASSA na validação") fica presa.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
+
+import { instantToZonedWallTime, zonedWallTimeToInstant } from './scheduling-rules';
 
 /** Os dias entre hoje e o dia sugerido para o evento novo. */
 export const DIAS_ATE_O_EVENTO_PADRAO = 30;
@@ -57,19 +59,23 @@ export const HORA_PADRAO_DE_TERMINO = 18;
  * vez na página e porque um teste precisa poder dizer "hoje é este dia" — sem isso a
  * única forma de verificar o padrão seria esperar 24 h.
  */
-export function defaultEventPeriod(agora: Date): { startsAt: Date; endsAt: Date } {
-  const startsAt = new Date(agora.getTime() + DIAS_ATE_O_EVENTO_PADRAO * 86_400_000);
-
-  startsAt.setHours(HORA_PADRAO_DE_INICIO, 0, 0, 0);
+export function defaultEventPeriod(agora: Date, timeZone: string): { startsAt: Date; endsAt: Date } {
+  const dia = instantToZonedWallTime(
+    new Date(agora.getTime() + DIAS_ATE_O_EVENTO_PADRAO * 86_400_000),
+    timeZone,
+  ).slice(0, 10);
+  const hora = (h: number): string => `${dia}T${String(h).padStart(2, '0')}:00`;
 
   /**
-   * O término nasce do INÍCIO já assentado e recebe a hora própria: somar dezoito
-   * horas ao início funcionaria hoje e quebraria em qualquer dia que não tivesse
-   * exatamente 24 h (horário de verão) — e o defeito seria "o evento termina às 17h",
-   * que ninguém ligaria à causa.
+   * As duas pontas são hora de parede do MESMO dia, convertidas cada uma pelo fuso —
+   * nunca "início + 9 h", que erraria no dia de troca de horário de verão.
    */
-  const endsAt = new Date(startsAt.getTime());
-  endsAt.setHours(HORA_PADRAO_DE_TERMINO, 0, 0, 0);
+  const startsAt = zonedWallTimeToInstant(hora(HORA_PADRAO_DE_INICIO), timeZone);
+  const endsAt = zonedWallTimeToInstant(hora(HORA_PADRAO_DE_TERMINO), timeZone);
+  if (!startsAt || !endsAt) {
+    /** Fuso desconhecido: a mesma janela, em UTC — o campo "Fuso horário" corrige. */
+    return defaultEventPeriod(agora, 'UTC');
+  }
 
   return { startsAt, endsAt };
 }

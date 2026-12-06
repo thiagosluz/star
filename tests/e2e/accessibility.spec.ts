@@ -796,6 +796,8 @@ test.beforeAll(async ({ playwright, baseURL }) => {
     const tenant = await createTenant({
       label: TENANT_LABEL,
       name: `Instituição Acessível ${RUN_ID}`,
+      /** O cenário mede o diretório COM o cartão da própria fixture. */
+      isPublic: true,
     });
 
     tenantSlug = tenant.slug;
@@ -986,6 +988,14 @@ test.beforeAll(async ({ playwright, baseURL }) => {
      * tela do organizador (`setCallPublished`), e é ele que faz o endereço do caso
      * público responder 200 em vez de 404.
      */
+    /** Chamada científica só vai ao ar com trilha (FASE 182 · ADR-641). */
+    await e2eDb.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT set_config('app.tenant_id', ${tenantId}, true)`;
+      await tx.track.create({
+        data: { id: randomUUID(), tenantId, eventId, slug: `trilha-a11y-${RUN_ID}`, name: 'Trilha geral' },
+      });
+    });
+
     const chamadaNoAr = await setCallPublished({
       tenantId,
       eventId,

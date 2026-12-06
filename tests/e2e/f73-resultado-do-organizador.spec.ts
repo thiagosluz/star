@@ -281,6 +281,14 @@ test.beforeAll(async ({ playwright, baseURL }) => {
 
     callSemJsId = chamadaSemJs.callId;
 
+    /** Chamada científica só vai ao ar com trilha (FASE 182 · ADR-641). */
+    await e2eDb.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT set_config('app.tenant_id', ${tenantId}, true)`;
+      await tx.track.create({
+        data: { id: randomUUID(), tenantId, eventId, slug: `trilha-org-${RUN_ID}`, name: 'Trilha geral' },
+      });
+    });
+
     for (const id of [callId, callSemJsId]) {
       const publicada = await setCallPublished({
         tenantId,

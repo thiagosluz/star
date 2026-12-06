@@ -8,6 +8,7 @@ import { verifyCertificateBatch } from '@/lib/certificates/certificate-batch-ser
 import { CERTIFICATE_BATCH_LIMIT } from '@/domain/certificates/certificate-batch-rules';
 import { CERTIFICATE_KIND_LABELS } from '@/domain/certificates/certificate-rules';
 import { concordarPt } from '@/domain/shared/text-rules';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
 export const metadata = { title: 'Conferência de certificados em lote' };
 export const dynamic = 'force-dynamic';
@@ -249,7 +250,7 @@ export default async function CertificateBatchPage({
                     <td className="py-2 pr-3">{row.recipientName ?? '—'}</td>
                     <td className="py-2 pr-3">{row.eventTitle ?? '—'}</td>
                     <td className="py-2 pr-3">
-                      {row.issuedAt ? row.issuedAt.toLocaleDateString('pt-BR') : '—'}
+                      {row.issuedAt ? row.issuedAt.toLocaleDateString('pt-BR', { timeZone: PLATFORM_TIME_ZONE }) : '—'}
                     </td>
                     <td className="py-2 text-xs text-muted-foreground">{row.reason}</td>
                   </tr>

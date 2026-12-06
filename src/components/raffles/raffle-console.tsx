@@ -7,6 +7,7 @@ import { Dices, Eye, Loader2, MonitorPlay, Radio, Sparkles, Trophy, UserCheck, U
 import type { RaffleActionState } from '@/app/actions/raffle-actions';
 import { celebrate } from '@/components/gamification/celebration';
 import { concordarPt } from '@/domain/shared/text-rules';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -193,7 +194,7 @@ function LiveEligibility({
       {state?.lastCheckInAt ? (
         <span suppressHydrationWarning>
           último check-in às{' '}
-          {new Date(state.lastCheckInAt).toLocaleTimeString('pt-BR', {
+          {new Date(state.lastCheckInAt).toLocaleTimeString('pt-BR', { timeZone: PLATFORM_TIME_ZONE,
             hour: '2-digit',
             minute: '2-digit',
           })}
@@ -203,7 +204,7 @@ function LiveEligibility({
         {failed
           ? 'não foi possível atualizar agora'
           : state
-            ? `${live ? 'ao vivo' : 'consultado'} às ${new Date(state.sampledAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`
+            ? `${live ? 'ao vivo' : 'consultado'} às ${new Date(state.sampledAt).toLocaleTimeString('pt-BR', { timeZone: PLATFORM_TIME_ZONE, hour: '2-digit', minute: '2-digit', second: '2-digit' })}`
             : '—'}
       </span>
     </p>

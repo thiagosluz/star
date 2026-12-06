@@ -148,6 +148,8 @@ test.describe('FASE 102 — Progresso Unificado, Check-in Idiomático e Filtros 
     });
 
     const event = await createEvent({
+      /** A portaria abre na véspera (FASE 182 · ADR-640): o evento começa daqui a 12 horas. */
+      startsAtOffsetDays: 0.5,
       tenantId: tenant.id,
       slug: 'summit-f102',
       title: 'Summit de Operações F102',
@@ -155,6 +157,7 @@ test.describe('FASE 102 — Progresso Unificado, Check-in Idiomático e Filtros 
     });
 
     const activity = await createActivity({
+      startsAtOffsetDays: 0.5,
       tenantId: tenant.id,
       eventId: event.id,
       slug: 'workshop-f102',

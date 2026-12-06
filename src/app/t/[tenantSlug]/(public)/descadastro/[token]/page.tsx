@@ -8,6 +8,7 @@ import { tenantPath } from '@/domain/tenancy/resolution';
 import { readUnsubscribePage } from '@/lib/communication/unsubscribe-service';
 import { PageHeader } from '@/components/ui';
 import { ResubscribeForm, UnsubscribeForm } from '@/components/communication/unsubscribe-forms';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -196,7 +197,7 @@ export default async function UnsubscribePage({ params }: PageProps) {
         {state.isOut && state.unsubscribedAt ? (
           <p className="text-muted-foreground text-xs" data-testid="unsubscribe-since">
             Registrado em{' '}
-            {state.unsubscribedAt.toLocaleString('pt-BR', {
+            {state.unsubscribedAt.toLocaleString('pt-BR', { timeZone: PLATFORM_TIME_ZONE,
               dateStyle: 'long',
               timeStyle: 'short',
             })}

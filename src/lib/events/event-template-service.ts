@@ -23,6 +23,7 @@
 import { saveCertificateTemplate } from '@/lib/certificates/certificate-template-service';
 import { ensureHomePage, seedRecommendedBlocks } from '@/lib/admin/landing-service';
 import { withTenant } from '@/lib/db/tenant-client';
+import { saveTrack } from '@/lib/admin/catalog-service';
 import { logger } from '@/lib/observability/logger';
 import {
   findEventTemplate,
@@ -39,15 +40,17 @@ export async function applyEventTemplate(input: {
   templateId: EventTemplateId;
   canManagePage: boolean;
   canManageCertificates: boolean;
+  /** FASE 182: `track:manage`, para a trilha inicial do template científico. */
+  canManageTracks?: boolean;
 }): Promise<{ ok: true; outcome: EventTemplateOutcome } | { ok: false; code: 'NOT_FOUND'; message: string }> {
   const template = findEventTemplate(input.templateId);
   if (!template) return { ok: false, code: 'NOT_FOUND', message: 'Template desconhecido.' };
 
   const state = await withTenant(input.tenantId, async (tx) => {
-    const [event, page, certificateTemplates] = await Promise.all([
+    const [event, page, certificateTemplates, trackCount] = await Promise.all([
       tx.event.findFirst({
         where: { id: input.eventId, tenantId: input.tenantId, deletedAt: null },
-        select: { title: true },
+        select: { title: true, usesCall: true },
       }),
       tx.eventPage.findFirst({
         where: { eventId: input.eventId, tenantId: input.tenantId, deletedAt: null },
@@ -55,9 +58,10 @@ export async function applyEventTemplate(input: {
         select: { _count: { select: { blocks: true } } },
       }),
       tx.certificateTemplate.count({ where: { tenantId: input.tenantId, eventId: input.eventId } }),
+      tx.track.count({ where: { tenantId: input.tenantId, eventId: input.eventId, deletedAt: null } }),
     ]);
 
-    return { event, pageBlockCount: page?._count.blocks ?? 0, certificateTemplates };
+    return { event, pageBlockCount: page?._count.blocks ?? 0, certificateTemplates, trackCount };
   });
 
   if (!state.event) return { ok: false, code: 'NOT_FOUND', message: 'Evento não encontrado.' };
@@ -67,9 +71,13 @@ export async function applyEventTemplate(input: {
     eventCertificateTemplateExists: state.certificateTemplates > 0,
     canManagePage: input.canManagePage,
     canManageCertificates: input.canManageCertificates,
+    wantsStarterTrack: Boolean(template.starterTrack) && state.event.usesCall,
+    trackCount: state.trackCount,
+    canManageTracks: input.canManageTracks ?? false,
   });
 
-  const failed: ('page' | 'certificate')[] = [];
+  const failed: ('page' | 'certificate' | 'track')[] = [];
+  let trackCreated = false;
   let pageBlocks = 0;
   let certificateCreated = false;
 
@@ -110,5 +118,37 @@ export async function applyEventTemplate(input: {
     }
   }
 
-  return { ok: true, outcome: { template: template.id, pageBlocks, certificateCreated, plan, failed } };
+  /**
+   * FASE 182 (ADR-641): a trilha inicial passa por `saveTrack` — a mesma porta do
+   * formulário de trilha, com a rubrica padrão e a auditoria dele.
+   */
+  if (plan.track === 'CREATE' && template.starterTrack) {
+    const saved = await saveTrack({
+      tenantId: input.tenantId,
+      actorId: input.actorId,
+      eventId: input.eventId,
+      slug: template.starterTrack.slug,
+      name: template.starterTrack.name,
+      description: template.starterTrack.description,
+      maxSubmissionsPerAuthor: 0,
+      requiresBlindReview: true,
+      rubric: null,
+      requiredReviews: 2,
+      acceptanceThreshold: 70,
+      rejectThreshold: 45,
+      isActive: true,
+    });
+
+    if (saved.ok) {
+      trackCreated = true;
+    } else {
+      failed.push('track');
+      logger.warn(`[template] trilha inicial não criada (${template.id}): ${saved.message}`);
+    }
+  }
+
+  return {
+    ok: true,
+    outcome: { template: template.id, pageBlocks, certificateCreated, trackCreated, plan, failed },
+  };
 }

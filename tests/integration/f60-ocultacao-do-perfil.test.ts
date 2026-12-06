@@ -77,6 +77,8 @@ async function createUser(input: {
       email: `f60.${RUN}.${id.slice(0, 8)}@exemplo.test`,
       emailVerified: true,
       image: input.image ?? null,
+      /** FASE 182 (ADR-644): só aparece na vitrine da equipe quem escolheu aparecer. */
+      profileAudiences: { eventTeams: 'PUBLIC' },
     },
   });
 
@@ -124,7 +126,8 @@ async function saveProfile(userId: string, username: string): Promise<void> {
     lattesId: null,
     contacts: {},
     /** Nome e foto PÚBLICOS: o cenário precisa da identidade no ar antes da medida. */
-    audiences: { displayName: 'PUBLIC', avatar: 'PUBLIC' },
+    /** E na equipe do evento por escolha da pessoa (FASE 182 · ADR-644). */
+    audiences: { displayName: 'PUBLIC', avatar: 'PUBLIC', eventTeams: 'PUBLIC' },
     indexable: false,
     listedInDirectory: true,
     publicNameInResults: false,

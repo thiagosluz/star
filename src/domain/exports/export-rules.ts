@@ -36,6 +36,7 @@ import { can, type Principal } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { dateTimeFormat } from '@/domain/shared/intl-format';
 import { concordarPt } from '@/domain/shared/text-rules';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
 export const EXPORT_KINDS = ['PARTICIPANTS_CSV', 'SPONSOR_CONTACTS_CSV', 'ATTENDANCES_CSV'] as const;
 export type ExportKind = (typeof EXPORT_KINDS)[number];
@@ -137,7 +138,7 @@ export function exportDownloadersLabel(input: {
   const names = input.downloaders
     .map(
       (downloader) =>
-        `${downloader.name} (${downloader.at.toLocaleString('pt-BR', {
+        `${downloader.name} (${downloader.at.toLocaleString('pt-BR', { timeZone: PLATFORM_TIME_ZONE,
           dateStyle: 'short',
           timeStyle: 'short',
         })})`,

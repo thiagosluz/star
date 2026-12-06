@@ -46,6 +46,7 @@ import { AuthorEditor } from '@/components/review/author-editor';
 import { DeleteDraftButton } from '@/components/review/delete-draft-button';
 import { WithdrawSubmissionButton } from '@/components/review/withdraw-submission-button';
 import { SubmissionDraftForm } from '@/components/review/submission-draft-form';
+import { isScientific } from '@/domain/proposals/call-rules';
 import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import { dateTimeFormat } from '@/domain/shared/intl-format';
@@ -416,6 +417,7 @@ export default async function SubmissionDetailPage({
            * lidas do banco — a tela não recalcula nada (FASE 51 · dívida E32).
            */
           canChangeTrack={trackChangeVerdict.allowed}
+          trackRequired={access.callKind == null || isScientific(access.callKind)}
           action={updateSubmissionDraftAction}
         />
       ) : (

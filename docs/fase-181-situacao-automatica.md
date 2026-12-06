@@ -30,13 +30,15 @@ públicas da instituição são **invalidadas** depois do commit.
 | 3 | Catálogo e worker | `event-status` em `JOB_CATALOG` ("Situação dos eventos", `*/15 * * * *`, "eventos atualizados"), `EVENT_STATUS_JOB` em `SCHEDULED_JOBS` e o ramo no worker via `runTracked` — aparece em `/superadmin/rotinas` com saúde, histórico e "Executar agora" |
 | 4 | CLI | `npm run events:status [-- --agora=<ISO>]` (`prisma/scripts/sync-event-status.ts`), a MESMA função do worker; sai com 1 se alguma instituição falhar |
 | 5 | Comentário corrigido | `deriveEventStatus` dizia "usado por jobs para transicionar automaticamente" — nunca foi; agora diz o que é (o que as telas MOSTRAM) e aponta para a regra que GRAVA |
+| 6 | "No ar" ≠ "aceita inscrição" (correção na revisão) | `LIVE_EVENT_STATUSES` (publicado, inscrições abertas ou encerradas, em andamento) no contador "Eventos publicados" de `getAdminOverview` e no Panorama, que passou a dizer "no ar" |
+| 7 | A porta do autor não fecha com a do público (correção na revisão) | `src/lib/review/submission-targets.ts`: `findOpenCalls` (chamada aberta pela janela DELA, em evento público — `CALL_EVENT_STATUSES`) e `findLegacySubmissionEvents` (trilha sem chamada, até o evento começar — `LEGACY_SUBMISSION_EVENT_STATUSES`), lidas por `/submissoes` e `/submissoes/nova` no lugar das consultas escritas à mão |
 
 ### Números da fase
 
 | Medida | Antes | Depois |
 |---|---|---|
-| Vitest (aprovados/total) | 5784/5784 (407 arquivos)¹ | **5796/5796 (409 arquivos)** |
-| Testes novos | — | 8 unitários + 4 de integração |
+| Vitest (aprovados/total) | 5784/5784 (407 arquivos)¹ | **5801/5801 (409 arquivos)** |
+| Testes novos | — | 10 unitários + 7 de integração (2 + 3 da correção na revisão) |
 | E2E (Playwright) | 621 + 1 skip | **622 + 1 skip** (+1: `caixa-de-mensagens`, da revisão da caixa; o cenário das rotinas passou a exigir 8) |
 | Migrações | — | **0** (a coluna e o enum já existiam) |
 | ADRs | 636 | **637** (ADR-637) |
@@ -95,6 +97,16 @@ sempre fez.
 * **Instituição suspensa fica de fora**, como nas outras varreduras: suspensão corta tráfego e a
   rotina não deve produzir fatos (nem trilha) lá.
 * **Sem migração.** O enum `EventStatus` e a coluna já existiam; a fase é só quem escreve nela.
+* **Quem lia a coluna como "evento vivo" precisou de régua própria.** Cinco lugares filtravam
+  `PUBLISHED`/`REGISTRATION_OPEN` como atalho de "o evento está no ar" — verdade enquanto a
+  situação só mudava à mão, falso depois da rotina. Três deles eram defeito e foram corrigidos
+  (contador do painel, Panorama e as duas telas de submissão). Os da governança e da vitrine
+  (`global-repository`, `countOpenEvents`) contam **eventos com inscrição aberta e por vir** —
+  a pergunta deles é essa mesma, e a rotina só os deixa mais corretos; ficaram como estavam.
+* **A chamada não herda a porta do público.** Fechar a inscrição de participantes nada diz
+  sobre a chamada de trabalhos, que tem janela própria: ela aparece enquanto o evento é público
+  e a janela dela está aberta (a régua da página pública da chamada). O caminho antigo pela
+  trilha, sem janela, vale até o evento começar.
 
 ---
 
@@ -130,6 +142,7 @@ troca enquanto o alvo não estiver à frente. Até 15 minutos de atraso entre o 
 | A primeira bateria E2E da fase: `f107` (2) esperou o campo `message-subject` até o tempo acabar | A ficha do participante passou a abrir o compositor só por `?novo=1` (commit anterior, `fa434f6`), e o cenário ainda abria a ficha pura | O cenário abre `/participantes/<id>?novo=1`, a entrada única do recado |
 | `caixa-de-mensagens` falhou na bateria completa e passou sozinho (1 de 2) | `waitForResponse(POST)` aceitava QUALQUER POST — o sino também faz POST, respondia primeiro, e a navegação seguinte cancelava a Server Action de "marcar como lida" | A espera passou a ser o BANCO (`expect.poll` na contagem de não lidas); 3 de 3 depois |
 | `f62` (20) acusou 1.546 pixels na aba "Segmentos" | A aba **Conversas** (`fa434f6`) entrou na barra da Comunicação; a linha de base era anterior | Conferida a imagem de diferença (só a barra de abas mudou) e atualizada só esta linha de base |
+| Na análise de UX antes do piloto, o painel mostrou **0 eventos publicados** com um evento em andamento, e `/submissoes` deixou de oferecer a chamada aberta de um evento com a inscrição do público encerrada | Contador e telas de submissão filtravam `PUBLISHED`/`REGISTRATION_OPEN` à mão como "evento vivo"; a rotina passou a mover a situação para `REGISTRATION_CLOSED`/`IN_PROGRESS` | Listas nomeadas no domínio (`LIVE_EVENT_STATUSES`, `CALL_EVENT_STATUSES`, `LEGACY_SUBMISSION_EVENT_STATUSES`), consultas de submissão num serviço só e 3 testes de integração que rodam DEPOIS da passada — conferidos falhando com as listas antigas (3 de 3 vermelhos) |
 | O comentário de `deriveEventStatus` dizia "usado por jobs para transicionar automaticamente" | Comentário escrito para uma rotina que nunca existiu — e que respondeu errado à pergunta do usuário que abriu a fase | Reescrito: diz o que a função é e aponta para a regra que grava |
 
 ---
@@ -139,7 +152,7 @@ troca enquanto o alvo não estiver à frente. Até 15 minutos de atraso entre o 
 ```text
 npm run lint                  → LINT EXIT 0 (0 erros, 0 avisos)
 npm run typecheck             → TSC EXIT 0
-npm test                      → Test Files 409 passed (409) · Tests 5796 passed (5796)
+npm test                      → Test Files 409 passed (409) · Tests 5801 passed (5801)
 npm run build                 → ✓ Compiled successfully
 npm run db:verify             → Contrato íntegro.
 npm run db:verify:isolation   → 9/9 verificações passaram.
@@ -156,6 +169,21 @@ npm run events:status -- --agora=2020-01-01T00:00:00Z
 
 A primeira bateria E2E terminou com **619 + 3 falhas** (as três da §5, nenhuma desta fase);
 a segunda, depois das correções, com **622 + 1 skip** e nenhum vermelho.
+
+**Depois da correção na revisão (contador e submissões, §1 itens 6–7)** — bateria repetida:
+
+```text
+npm run lint · npm run typecheck   → EXIT 0 · EXIT 0
+npm test                           → Test Files 409 passed (409) · Tests 5801 passed (5801)
+npm run build                      → ✓ Compiled successfully
+db:verify · isolation · partitions → Contrato íntegro. · 9/9 · todas já existiam
+docker compose --profile app up -d --build web worker → eventflow/web 10 seconds ago
+npx playwright test (7 arquivos que passam por /submissoes: f106, f109, f51, f56, f74, f84, peer-review)
+                                   → 26 passed
+```
+
+A bateria E2E completa (622) não foi repetida: a correção só troca a consulta das duas telas
+de submissão e o número de dois contadores, e os cenários que passam por elas rodaram acima.
 
 O worker do contêiner, pelo relógio (não pelo teste):
 
@@ -203,4 +231,5 @@ psql "$DATABASE_URL" -c "SELECT \"entityId\", changes FROM audit_logs WHERE chan
 - [x] Cache público da instituição invalidado depois do commit
 - [x] Rotina no catálogo, no agendador, no worker, no painel e por CLI
 - [x] Testes unitários e de integração; E2E das rotinas exige as oito
+- [x] Evento movido pela rotina continua contado como publicado e com a chamada visível ao autor
 - [x] Bateria de verificação (§6)

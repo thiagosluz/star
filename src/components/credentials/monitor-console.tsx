@@ -19,11 +19,15 @@ import { MonitorFeedbackCard, type MonitorFeedback } from '@/components/credenti
 import { MonitorOfflineBanner } from '@/components/credentials/monitor-offline-banner';
 import { QrCameraReader } from '@/components/credentials/qr-camera-reader';
 import { useOfflineQueue } from '@/components/credentials/use-offline-queue';
+import {
+  anunciarContextoDoBalcao,
+  esquecerContextoDoBalcao,
+} from '@/components/credentials/checkin-context-channel';
 import { ConfirmSubmitButton } from '@/components/ui/dialog';
 import { cameraDeviceStorageKey } from '@/domain/events/camera-device-rules';
 import { describeAttendanceContext } from '@/domain/events/credential-rules';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
-export const CHECKIN_CONTEXT_EVENT = 'ef:checkin-context';
 export type { MonitorActivity };
 
 function ScanGate({ onRead, storageKey }: { onRead: (code: string) => void; storageKey: string }) {
@@ -127,14 +131,11 @@ export function MonitorConsole({
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    window.dispatchEvent(
-      new CustomEvent(CHECKIN_CONTEXT_EVENT, {
-        detail: {
-          kind: contextKind,
-          activityId: contextKind === 'ACTIVITY' ? activityId || null : null,
-        },
-      }),
-    );
+    anunciarContextoDoBalcao({
+      kind: contextKind,
+      activityId: contextKind === 'ACTIVITY' ? activityId || null : null,
+    });
+    return esquecerContextoDoBalcao;
   }, [contextKind, activityId]);
 
   useEffect(() => {
@@ -167,7 +168,7 @@ export function MonitorConsole({
     setLocalFeedback({
       ok: true,
       message: `Leitura guardada localmente no dispositivo (offline).`,
-      details: [`Instante: ${new Date(readAt).toLocaleTimeString('pt-BR')}. Será sincronizada assim que a rede retornar.`],
+      details: [`Instante: ${new Date(readAt).toLocaleTimeString('pt-BR', { timeZone: PLATFORM_TIME_ZONE })}. Será sincronizada assim que a rede retornar.`],
       data: {
         action: targetMode === 'OUT' ? 'CHECKED_OUT' : 'CHECKED_IN',
         userName: trimmed,
@@ -265,7 +266,13 @@ export function MonitorConsole({
         <input ref={modeInputRef} type="hidden" name="mode" defaultValue={mode} />
 
         <div className="flex flex-wrap items-end gap-2">
-          <label className="min-w-0 flex-1 space-y-1 text-xs font-medium">
+          {/*
+           * FASE 182: `flex-[1_1_14rem]` e não `min-w-0 flex-1`. Com `min-w-0` o rótulo
+           * encolhia abaixo do campo (que tem largura mínima) e, na coluna estreita do
+           * painel de 1100 px, o botão "Registrar" ficava por cima do campo. Com base de
+           * 14rem, quando falta espaço são os botões que descem de linha.
+           */}
+          <label className="flex-[1_1_14rem] space-y-1 text-xs font-medium">
             Código do crachá
             <input
               ref={inputRef}
@@ -278,7 +285,7 @@ export function MonitorConsole({
               placeholder="CR-XXXX-XXXX"
               aria-label="Código do crachá"
               data-testid="monitor-code"
-              className="block w-full min-w-52 rounded-md border border-border bg-background px-3 py-2 code-data text-base"
+              className="block w-full rounded-md border border-border bg-background px-3 py-2 code-data text-base"
             />
           </label>
 

@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 
 import { getRequestContext } from '@/lib/auth/session';
 import { withTenant } from '@/lib/db/tenant-client';
+import { findLegacySubmissionEvents } from '@/lib/review/submission-targets';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { createSubmissionAction } from '@/app/actions/review-actions';
 import { CreateSubmissionForm } from '@/components/review/create-submission-form';
@@ -43,31 +44,7 @@ export default async function NewSubmissionPage({
 
   const agora = new Date();
   const events = await withTenant(context.activeTenant.tenantId, (tx) =>
-    tx.event.findMany({
-      where: {
-        status: { in: ['PUBLISHED', 'REGISTRATION_OPEN'] },
-        deletedAt: null,
-        /** Ver o comentário de `/submissoes`: as duas condições juntas, no mesmo `none`. */
-        calls: {
-          none: {
-            isPublished: true,
-            deletedAt: null,
-            OR: [{ opensAt: null }, { opensAt: { lte: agora } }],
-            AND: [{ OR: [{ closesAt: null }, { closesAt: { gt: agora } }] }],
-          },
-        },
-      },
-      orderBy: { startsAt: 'asc' },
-      select: {
-        id: true,
-        title: true,
-        tracks: {
-          where: { isActive: true, deletedAt: null },
-          orderBy: { name: 'asc' },
-          select: { id: true, name: true, requiresBlindReview: true },
-        },
-      },
-    }),
+    findLegacySubmissionEvents(tx, agora),
   );
 
   const options = events

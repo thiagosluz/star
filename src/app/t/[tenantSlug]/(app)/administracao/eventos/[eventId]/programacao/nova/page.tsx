@@ -123,8 +123,8 @@ export default async function NewActivityPage({
             roomOptions={roomOptions}
             hasRooms={event.rooms.length > 0}
             roomsHref={tenantPath(tenantSlug, `/administracao/eventos/${eventId}/salas`)}
-            defaultStartLocal={toLocalInput(event.startsAt)}
-            defaultEndLocal={toLocalInput(defaultEnd)}
+            defaultStartLocal={toLocalInput(event.startsAt, event.timezone)}
+            defaultEndLocal={toLocalInput(defaultEnd, event.timezone)}
           />
         </AdminForm>
       </section>

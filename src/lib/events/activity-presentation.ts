@@ -22,9 +22,13 @@ import { effectiveActivityCapacity } from '@/domain/events/event-rules';
 import { toDatetimeLocalInput } from '@/domain/shared/date-format';
 import { concordarPt } from '@/domain/shared/text-rules';
 
-/** O valor que `<input type="datetime-local">` espera, no fuso do navegador. */
-export function toLocalInput(date: Date | null): string {
-  return toDatetimeLocalInput(date);
+/**
+ * O valor que `<input type="datetime-local">` espera, no fuso do EVENTO. A ação que
+ * recebe o formulário lê o texto de volta no MESMO fuso (`formZonedDateTime`) — é o
+ * par que impede o horário de andar a cada gravação (FASE 182).
+ */
+export function toLocalInput(date: Date | null, timeZone: string): string {
+  return toDatetimeLocalInput(date, timeZone);
 }
 
 /**

@@ -5,6 +5,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { adminPrisma } from '../../src/lib/db/admin-client';
 import { withTenant } from '../../src/lib/db/tenant-client';
 import { runEventStatusSweep } from '../../src/lib/events/event-status-sweep';
+import { getAdminOverview } from '../../src/lib/admin/catalog-service';
+import {
+  findLegacySubmissionEvents,
+  findOpenCalls,
+} from '../../src/lib/review/submission-targets';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -137,5 +142,50 @@ describe('runEventStatusSweep', () => {
     const sweep = await runEventStatusSweep({ now: NOW, tenantIds: [tenantId] });
     expect(sweep.changed).toBe(0);
     expect(await statusOf(tenantId, 'excluido')).toBe('PUBLISHED');
+  });
+});
+
+/**
+ * ─────────────────────────────────────────────────────────────────────────────
+ *  O QUE A ROTINA NÃO PODE QUEBRAR (correção dentro da FASE 181)
+ * ─────────────────────────────────────────────────────────────────────────────
+ *  As telas liam `PUBLISHED`/`REGISTRATION_OPEN` como "evento vivo". Depois da
+ *  passada acima, o painel contava 0 eventos publicados com um evento acontecendo,
+ *  e a chamada de trabalhos sumia no dia em que fechava a inscrição do público.
+ */
+describe('depois da passada, o evento segue no ar para o painel e para o autor', () => {
+  it('o painel conta em andamento e inscrições encerradas como publicados', async () => {
+    const overview = await getAdminOverview(tenantId);
+    /** `abertas` (agora IN_PROGRESS) e `fechadas-cedo` (REGISTRATION_CLOSED). */
+    expect(overview.publishedEvents).toBe(2);
+  });
+
+  it('a chamada aberta continua visível com a inscrição do público encerrada', async () => {
+    await adminPrisma.callForProposals.create({
+      data: {
+        tenantId,
+        eventId: ids['fechadas-cedo']!,
+        kind: 'PAPER',
+        slug: `chamada-${RUN}`,
+        title: 'Chamada no prazo',
+        isPublished: true,
+        opensAt: new Date('2026-12-01T00:00:00.000Z'),
+        closesAt: new Date('2027-01-15T00:00:00.000Z'),
+      },
+    });
+
+    const calls = await withTenant(tenantId, (tx) => findOpenCalls(tx, tenantId, NOW));
+    expect(calls.map((call) => call.event.id)).toEqual([ids['fechadas-cedo']]);
+  });
+
+  it('a trilha recebe trabalho até o evento começar, mesmo com a inscrição encerrada', async () => {
+    await createEvent(tenantId, 'trilha-fechada', 'REGISTRATION_CLOSED', future);
+
+    const events = await withTenant(tenantId, (tx) => findLegacySubmissionEvents(tx, NOW));
+    /**
+     * `fechadas-cedo` tem chamada aberta (a porta é a chamada); `abertas` já começou;
+     * os encerrados, o rascunho, o cancelado e o arquivado ficam de fora.
+     */
+    expect(events.map((event) => event.id)).toEqual([ids['trilha-fechada']]);
   });
 });

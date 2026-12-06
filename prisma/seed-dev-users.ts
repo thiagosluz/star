@@ -34,7 +34,7 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import 'dotenv/config';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 import { PrismaPg } from '@prisma/adapter-pg';
 import { hashPassword } from 'better-auth/crypto';
@@ -295,6 +295,134 @@ async function inTenant<T>(tenantId: string, fn: () => Promise<T>): Promise<T> {
 }
 
 // ───────────────────────────────────────────────────────────────────────────────
+//  O PAPEL NÃO ABRE O PORTAL — O VÍNCULO ABRE
+// ───────────────────────────────────────────────────────────────────────────────
+//  `SPEAKER` e `SPONSOR` davam a permissão, mas cada portal procura o DADO da pessoa:
+//  o portal do palestrante lê `speaker_profiles.userId`, o do patrocinador lê
+//  `sponsor_users`. Sem eles, `palestrante@` via "Nenhum perfil vinculado" e
+//  `patrocinador@` nunca chegava ao portal — e os dois perfis ficavam sem teste.
+//  O mesmo vale para o convite: o vínculo `INVITED` testa a recusa (fail-closed),
+//  mas o convite de verdade é uma linha em `tenant_invitations` com código. O
+//  código abaixo é FIXO e público, como a senha: só existe em desenvolvimento.
+const DEV_INVITE_TOKEN = 'dev-convite-eventflow-test';
+const SPEAKER_ACTIVITY_SLUG = 'mesa-inclusao';
+const SPONSOR_SLUG = 'instituto-de-tecnologia-aberta';
+
+async function linkPortals(input: { tenantId: string; congressId: string }) {
+  const { tenantId, congressId } = input;
+  const userOf = async (id: string) =>
+    (await prisma.user.findUniqueOrThrow({ where: { email: emailFor(id) }, select: { id: true } })).id;
+
+  // ── Palestrante: perfil confirmado, ligado à conta e a uma atividade ────────
+  const speakerUserId = await userOf('palestrante');
+  const speakerEmail = emailFor('palestrante');
+  const speakerData = {
+    name: 'Palestrante de Teste',
+    institution: 'Universidade Federal da Bahia',
+    roleTitle: 'Professora convidada',
+    bio: 'Perfil das contas de teste: exercita o portal do palestrante (agenda, material, certificado).',
+    userId: speakerUserId,
+    isConfirmed: true,
+    deletedAt: null,
+  };
+  const speaker = await prisma.speakerProfile.upsert({
+    where: { tenantId_email: { tenantId, email: speakerEmail } },
+    create: { id: randomUUID(), tenantId, email: speakerEmail, ...speakerData },
+    update: speakerData,
+    select: { id: true, name: true },
+  });
+
+  const activity = await prisma.activity.findFirstOrThrow({
+    where: { tenantId, eventId: congressId, slug: SPEAKER_ACTIVITY_SLUG },
+    select: { id: true, title: true },
+  });
+  const speakerLink = await prisma.activitySpeaker.findFirst({
+    where: { activityId: activity.id, OR: [{ speakerProfileId: speaker.id }, { userId: speakerUserId }] },
+    select: { id: true },
+  });
+  if (speakerLink) {
+    await prisma.activitySpeaker.update({
+      where: { id: speakerLink.id },
+      data: { speakerProfileId: speaker.id, userId: speakerUserId },
+    });
+  } else {
+    await prisma.activitySpeaker.create({
+      data: {
+        id: randomUUID(),
+        tenantId,
+        activityId: activity.id,
+        speakerProfileId: speaker.id,
+        userId: speakerUserId,
+        roleTitle: 'Debatedora',
+        workloadMinutes: 90,
+      },
+    });
+  }
+
+  // ── Patrocinador: membro ATIVO da empresa (o que o portal lê) ───────────────
+  const sponsorUserId = await userOf('patrocinador');
+  const sponsor = await prisma.sponsor.findFirstOrThrow({
+    where: { tenantId, slug: SPONSOR_SLUG },
+    select: { id: true, name: true },
+  });
+  await prisma.sponsorUser.upsert({
+    where: { sponsorId_userId: { sponsorId: sponsor.id, userId: sponsorUserId } },
+    create: {
+      id: randomUUID(),
+      tenantId,
+      sponsorId: sponsor.id,
+      userId: sponsorUserId,
+      status: 'ACTIVE',
+      acceptedAt: new Date(),
+    },
+    update: { status: 'ACTIVE', deletedAt: null },
+  });
+
+  // ── Convite pendente: um só, reaberto a cada execução ───────────────────────
+  const inviteEmail = emailFor('convidado');
+  const tokenHash = createHash('sha256').update(DEV_INVITE_TOKEN).digest('hex');
+  const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+  /**
+   * O índice único parcial admite UM pendente por endereço: o que existe é REABERTO
+   * (código, prazo), em vez de revogado e recriado — senão cada execução deixaria
+   * um convite revogado a mais na tela de equipe.
+   */
+  /**
+   * Reabrir é voltar ao ponto de partida: o papel que o aceite ANTERIOR concedeu
+   * (marcado pelo motivo do serviço de convites) e o convite aceito saem, senão a
+   * conta já seria revisora antes de aceitar de novo. Só esta conta e só o que
+   * nasceu do convite — papéis dados à mão em outras contas não são tocados.
+   */
+  const invitedUserId = await userOf('convidado');
+  await prisma.roleAssignment.updateMany({
+    where: { tenantId, userId: invitedUserId, reason: 'Convite de equipe aceito', revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+  await prisma.tenantInvitation.deleteMany({
+    where: { tenantId, email: inviteEmail, status: 'ACCEPTED' },
+  });
+  const pending = await prisma.tenantInvitation.findFirst({
+    where: { tenantId, email: inviteEmail, status: 'PENDING' },
+    select: { id: true },
+  });
+  const inviteData = {
+    role: 'REVIEWER' as const,
+    tokenHash,
+    expiresAt,
+    message: 'Convite das contas de teste: aceite para ver o caminho de quem entra na equipe.',
+  };
+  if (pending) {
+    await prisma.tenantInvitation.update({ where: { id: pending.id }, data: inviteData });
+  } else {
+    await prisma.tenantInvitation.create({
+      data: { id: randomUUID(), tenantId, email: inviteEmail, status: 'PENDING', ...inviteData },
+    });
+  }
+
+  return { speakerName: speaker.name, activityTitle: activity.title, sponsorName: sponsor.name };
+}
+
+// ───────────────────────────────────────────────────────────────────────────────
 //  Execução
 // ───────────────────────────────────────────────────────────────────────────────
 async function main() {
@@ -496,6 +624,11 @@ async function main() {
     }
   }
 
+  const portals = await linkPortals({
+    tenantId: tenantBySlug.get('ufba-demo')!.id,
+    congressId: congress.id,
+  });
+
   // ── Relatório ──────────────────────────────────────────────────────────────
   console.log(`  ✓ ${created} conta(s) criada(s), ${updated} já existente(s) atualizada(s)\n`);
 
@@ -536,6 +669,11 @@ async function main() {
       `  Senha de TODAS as contas: ${PASSWORD}`,
       '  Interface: http://localhost:3000/login',
       '  Documentação: docs/contas-de-teste.md',
+      '',
+      `  Palestrante ...... perfil "${portals.speakerName}" na atividade "${portals.activityTitle}"`,
+      `  Patrocinador ..... membro ativo de "${portals.sponsorName}"`,
+      `  Convite pendente . http://localhost:3000/t/ufba-demo/convite?codigo=${DEV_INVITE_TOKEN}`,
+      '                     (entre como convidado@ e aceite; rode o script de novo para reabrir)',
       '',
       '  Para outra senha: SEED_TEST_PASSWORD="..." npm run db:seed:dev',
       '',

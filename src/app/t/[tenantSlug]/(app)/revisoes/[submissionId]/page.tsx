@@ -4,8 +4,10 @@ import { Download, EyeOff, ShieldAlert } from 'lucide-react';
 import { getRequestContext } from '@/lib/auth/session';
 import { requireUuidParam } from '@/lib/validation/id';
 import { withTenant } from '@/lib/db/tenant-client';
-import { getFileDownloadUrl, resolveRubric } from '@/lib/review/submission-service';
-import { canAccessSubmissionFile } from '@/domain/review/review-rules';
+import { resolveRubric } from '@/lib/review/submission-service';
+import { isScanningEnabled } from '@/lib/storage/scan-service';
+import { canServeFile } from '@/domain/review/file-scan-rules';
+import { canAccessSubmissionFile, reviewerFacingFileName } from '@/domain/review/review-rules';
 import { formatSubmissionFileKindLabel } from '@/domain/review/review-ux-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { submitReviewAction } from '@/app/actions/review-actions';
@@ -89,8 +91,7 @@ export default async function ReviewSubmissionPage({
             kind: true,
             fileName: true,
             sizeBytes: true,
-            bucket: true,
-            storageKey: true,
+            scanStatus: true,
           },
         },
       },
@@ -137,7 +138,6 @@ export default async function ReviewSubmissionPage({
     callId: submission.callId,
   });
 
-  const downloadUrls = new Map<string, string>();
   /**
    * ─── O ARQUIVO Bloqueado PRECISA DIZER POR QUÊ (FASE 36) ─────────────────────
    *  Desde a inspeção de arquivos, um artefato pode estar listado e NÃO ter link: o
@@ -145,18 +145,19 @@ export default async function ReviewSubmissionPage({
    *  guardar o motivo, a tela mostrava o arquivo, escondia o botão e deixava o revisor
    *  sem saber se era permissão, arquivo ausente ou bloqueio — o "botão que não
    *  existe" da armadilha 72, na versão que ninguém percebe.
+   *
+   *  FASE 182 (ADR-643): o link é a rota da aplicação, não a URL assinada — a chave
+   *  do objeto carrega o nome que o autor deu ao arquivo. O portão continua sendo
+   *  `canServeFile`, decidido aqui para a tela e de novo na rota a cada clique.
    */
+  const scanningEnabled = isScanningEnabled();
   const blockedFiles = new Map<string, string>();
-
   for (const file of visibleFiles) {
-    const result = await getFileDownloadUrl(tenantId, file.id, {
-      role: 'REVIEWER',
-      isBlind: assignment.isBlind,
-    });
-
-    if (result.ok) downloadUrls.set(file.id, result.url);
-    else blockedFiles.set(file.id, result.message);
+    const serve = canServeFile({ status: file.scanStatus, scanningEnabled });
+    if (!serve.ok) blockedFiles.set(file.id, serve.message);
   }
+  const downloadHref = (fileId: string) =>
+    `/api/t/${tenantSlug}/revisoes/${submissionId}/arquivos/${fileId}`;
 
   return (
     <main className="max-w-4xl space-y-8">
@@ -245,37 +246,42 @@ export default async function ReviewSubmissionPage({
                 className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-3"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-sm">{file.fileName}</p>
+                  <p className="truncate text-sm" data-testid={`reviewer-file-name-${file.id}`}>
+                    {reviewerFacingFileName({
+                      protocol: submission.protocol,
+                      fileName: file.fileName,
+                      isBlind: assignment.isBlind,
+                    })}
+                  </p>
                   <p className="text-xs text-muted-foreground">
                     {formatSubmissionFileKindLabel(file.kind)} · {(Number(file.sizeBytes) / 1024).toFixed(0)} KB
                   </p>
                 </div>
 
-                {downloadUrls.has(file.id) ? (
+                {!blockedFiles.has(file.id) ? (
                   <a
-                    href={downloadUrls.get(file.id)}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    href={downloadHref(file.id)}
+                    data-testid={`reviewer-file-download-${file.id}`}
                     className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium transition hover:bg-accent"
                   >
                     <Download className="size-3.5" aria-hidden />
                     Baixar
                   </a>
-                ) : blockedFiles.has(file.id) ? (
+                ) : (
                   <p
                     className="max-w-[20rem] shrink-0 text-right text-xs text-warning-strong"
                     data-testid={`file-blocked-${file.id}`}
                   >
                     {blockedFiles.get(file.id)}
                   </p>
-                ) : null}
+                )}
               </li>
             ))}
           </ul>
         )}
 
         <p className="text-xs text-muted-foreground">
-          Link seguro e temporário para sua avaliação (expira em 5 minutos).
+          O download passa pela plataforma e confere a sua designação a cada clique.
         </p>
       </section>
 

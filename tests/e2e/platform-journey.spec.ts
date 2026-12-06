@@ -112,8 +112,9 @@ test.describe('jornada completa da plataforma', () => {
 
     const createEvent = page.getByTestId('create-event');
     const title = `Congresso da Plataforma ${RUN_ID}`;
-    const startsAt = localInput(30, 9);
-    const endsAt = localInput(33, 18);
+    /** Amanhã: a portaria abre na véspera (FASE 182 · ADR-640), e a jornada credencia hoje. */
+    const startsAt = localInput(1, 8);
+    const endsAt = localInput(4, 18);
 
     await createEvent.getByLabel('Identificador (URL)').fill(eventSlug);
     await createEvent.getByLabel('Título').fill(title);
@@ -174,8 +175,8 @@ test.describe('jornada completa da plataforma', () => {
     await createActivity.getByLabel('Identificador').fill('abertura-plataforma');
     await createActivity.getByLabel('Título').fill('Cerimônia de abertura');
     await createActivity.getByLabel('Sala').selectOption({ label: 'Auditório Principal (100 lugares)' });
-    await createActivity.getByLabel('Início').fill(localInput(30, 9));
-    await createActivity.getByLabel('Término').fill(localInput(30, 11));
+    await createActivity.getByLabel('Início').fill(localInput(1, 9));
+    await createActivity.getByLabel('Término').fill(localInput(1, 11));
     await createActivity.getByLabel('Carga horária (min)').fill('120');
     await createActivity.getByLabel('Vagas').fill('80');
     await createActivity.getByTestId('admin-submit').click();
@@ -199,8 +200,8 @@ test.describe('jornada completa da plataforma', () => {
     await conflicting.getByLabel('Identificador').fill('palestra-concorrente');
     await conflicting.getByLabel('Título').fill('Palestra no mesmo horário');
     await conflicting.getByLabel('Sala').selectOption({ label: 'Auditório Principal (100 lugares)' });
-    await conflicting.getByLabel('Início').fill(localInput(30, 10));
-    await conflicting.getByLabel('Término').fill(localInput(30, 12));
+    await conflicting.getByLabel('Início').fill(localInput(1, 10));
+    await conflicting.getByLabel('Término').fill(localInput(1, 12));
     await conflicting.getByLabel('Carga horária (min)').fill('60');
     await conflicting.getByTestId('admin-submit').click();
 

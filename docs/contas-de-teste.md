@@ -35,6 +35,14 @@ caminho de recuperação quando você trocou a senha na interface) e reafirma os
 — inclusive devolvendo `suspenso@` ao estado suspenso depois de você testar a
 reativação.
 
+Ele também liga as contas ao que cada portal lê (o papel sozinho não abre o portal):
+
+- `palestrante@` → perfil de palestrante confirmado, na mesa-redonda do Congresso;
+- `patrocinador@` → membro ativo do patrocinador "Instituto de Tecnologia Aberta";
+- `convidado@` → convite de equipe (revisor) **pendente**, com código fixo de desenvolvimento:
+  `http://localhost:3000/t/ufba-demo/convite?codigo=dev-convite-eventflow-test`.
+  Depois de aceitar, rode o script de novo: o convite reabre e o papel do aceite é revogado.
+
 Para usar outra senha (o `.env` deste ambiente já define uma):
 
 ```bash
@@ -58,13 +66,13 @@ SEED_TEST_PASSWORD="MinhaSenhaForte123" npm run db:seed:dev
 | `organizador-evento@eventflow.test` | Organizador (um evento) | `ORGANIZER` escopo `EVENT` | **Escopo de evento**: administra só o Congresso 2026; o que está fora é recusado |
 | `presidente@eventflow.test` | Presidente do Comitê | `CHAIR` em ufba-demo | Distribuir avaliações, ler pareceres, decidir aceite/rejeição |
 | `revisor@eventflow.test` | Revisor | `REVIEWER` em ufba-demo | Fila de revisão cega, envio de parecer, recusa de ler parecer alheio |
-| `palestrante@eventflow.test` | Palestrante | `SPEAKER` escopo `EVENT` | Convidado de atividade: agenda própria e a atividade em que é speaker |
+| `palestrante@eventflow.test` | Palestrante | `SPEAKER` escopo `EVENT` + perfil "Palestrante de Teste" | Portal do palestrante (`/palestrante`): perfil, a mesa-redonda do Congresso, materiais e certificado |
 | `equipe@eventflow.test` | Equipe de Credenciamento | `STAFF` em ufba-demo | Check-in/check-out por busca ou QR Code em `/credenciamento` (todos os eventos) |
 | `equipe-evento@eventflow.test` | Equipe do Dia (um evento) | `STAFF` escopo `EVENT` | Mesma tela, enxergando **apenas** o Congresso 2026 — o caso que a FASE 12 destravou |
 | `participante@eventflow.test` | Participante | `PARTICIPANT` em ufba-demo | Jornada completa: inscrição, minhas inscrições, certificados, cartas, missões, conquistas |
-| `patrocinador@eventflow.test` | Patrocinador | `SPONSOR` em ufba-demo | **Tem vínculo e NÃO tem permissão de inscrição** — a fronteira "é membro ≠ pode agir" |
+| `patrocinador@eventflow.test` | Patrocinador | `SPONSOR` em ufba-demo + membro ativo do "Instituto de Tecnologia Aberta" | Área do patrocinador (`/patrocinador`); e a fronteira "é membro ≠ pode agir": **não** tem permissão de inscrição |
 | `multi@eventflow.test` | Multi-institucional | `ADMIN` em ufba-demo · `CHAIR` + `PARTICIPANT` em fiocruz-demo | Acúmulo de papéis e **troca de contexto** no seletor de instituição |
-| `convidado@eventflow.test` | Convidado | `PARTICIPANT` com vínculo **INVITED** | Fail-closed: a instituição **não** aparece no seletor e o acesso é negado |
+| `convidado@eventflow.test` | Convidado | `PARTICIPANT` com vínculo **INVITED** + convite de equipe **pendente** (revisor) | Fail-closed: a instituição aparece no seletor como "convite pendente", com "Entrar" desabilitado; o convite real se aceita pelo link (§1) |
 | `suspenso@eventflow.test` | Vínculo Suspenso | `PARTICIPANT` com vínculo **SUSPENDED** | Instituição bloqueou a pessoa: inscrição recusada e "Acesso bloqueado" na atividade |
 | `semvinculo@eventflow.test` | Sem Vínculo | **nenhum** | Inscrição pública (FASE 10): inscreve-se e vira participante; nada mais é acessível |
 
@@ -87,6 +95,9 @@ SEED_TEST_PASSWORD="MinhaSenhaForte123" npm run db:seed:dev
 | Bloqueio por vínculo suspenso | `suspenso@` | mesma atividade acima → "Acesso bloqueado" |
 | Vínculo sem permissão | `patrocinador@` | mesma atividade acima → "Inscrição não permitida" |
 | Convite pendente (fail-closed) | `convidado@` | `/t/ufba-demo/dashboard` → redireciona para o seletor |
+| Aceitar convite de equipe | `convidado@` | `/t/ufba-demo/convite?codigo=dev-convite-eventflow-test` |
+| Portal do palestrante | `palestrante@` | `/t/ufba-demo/palestrante` |
+| Área do patrocinador | `patrocinador@` | `/t/ufba-demo/patrocinador` |
 | Troca de contexto | `multi@` | `/selecionar-instituicao` |
 | Sorteios por presença real | `admin@` | `/t/ufba-demo/administracao/eventos/<id>/sorteios` |
 | Validação pública de certificado (sem login) | — | `/validar/<código>` (o seed imprime códigos) |
@@ -106,7 +117,7 @@ docker exec eventflow-postgres psql -U eventflow_admin -d eventflow -c \
 |---|---|---|
 | `multi@` | Ao entrar **sem cookie de contexto**, você é levado ao **seletor de instituição** | Existe um contexto implícito **determinístico** (cookie válido vence; sem ele, `MEMBER` → vínculo mais antigo → `tenantId`), mas com **2 ou mais** vínculos ativos e **nenhuma escolha registrada** a entrada **pergunta** em vez de adivinhar. O seletor também aparece por URL direta, pelo menu ("Ver todas as instituições") e quando o slug da URL difere do contexto |
 | `organizador-evento@` | O painel geral (`/administracao`) **redireciona** ao painel; a página do evento abre normalmente | O papel tem escopo de EVENTO: ele administra aquele evento, não a instituição |
-| `convidado@` | Nenhuma instituição aparece | A plataforma é **fail-closed**: `INVITED` não concede contexto |
+| `convidado@` | A instituição aparece como "convite pendente", com "Entrar" desabilitado | A plataforma é **fail-closed**: `INVITED` não concede contexto. O acesso nasce do aceite do convite |
 | `suspenso@` | "Acesso bloqueado" na página da atividade | Decisão da instituição (ADR-061): a inscrição pública **não** readmite quem foi suspenso |
 | `patrocinador@` | "Inscrição não permitida" | Tem vínculo ativo, mas `SPONSOR` não tem `registration:create` — a fronteira entre "é membro" e "pode agir" |
 | `semvinculo@` | Formulário de inscrição, com aviso de que a conta passará a ser participante | Inscrição pública (FASE 10): o vínculo nasce da inscrição |

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 
-import { RUN_ID, createTenant, e2eDb, grantRole, linkUser, signOut } from './helpers';
+import { RUN_ID, cleanupRun, createTenant, e2eDb, grantRole, linkUser, signOut } from './helpers';
 import { sendParticipantMessage } from '../../src/lib/participants/message-service';
 
 /**
@@ -58,6 +58,14 @@ test.beforeAll(async ({ playwright, baseURL }) => {
   } finally {
     await api.dispose();
   }
+});
+
+/**
+ * FASE 182 (P0-9): este arquivo não limpava a própria instituição — 21 "Instituição
+ * da caixa XXXX" públicas acumularam no diretório do banco de desenvolvimento.
+ */
+test.afterAll(async () => {
+  await cleanupRun();
 });
 
 test('a caixa pagina, filtra e busca sem perder o que importa', async ({ page }) => {

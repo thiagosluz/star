@@ -237,6 +237,7 @@ export default async function AdminEventsPage({
                         status: event.status,
                         startsAtIso: event.startsAt.toISOString(),
                         endsAtIso: (event.endsAt ?? event.startsAt).toISOString(),
+                        timezone: event.timezone,
                       }}
                       canCreate={canCreate}
                       canDelete={canDelete}

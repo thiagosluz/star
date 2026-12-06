@@ -166,6 +166,16 @@ export async function createTenant(options: {
   label: string;
   name: string;
   status?: 'ACTIVE' | 'PENDING' | 'SUSPENDED';
+  /**
+   * Aparece no diretório e no explorador globais? (FASE 182 · P0-9)
+   *
+   * O padrão é NÃO: a coluna nasce `true` no banco, e uma execução interrompida
+   * (ou um arquivo sem `cleanupRun`) deixava "Instituição da caixa XXXX" na vitrine
+   * de quem abrisse a plataforma — 22 delas na análise antes do piloto. Só o cenário
+   * que mede a própria vitrine pede `isPublic: true`, e o que sobrar dele continua
+   * apagável pelo slug com o `RUN_ID`.
+   */
+  isPublic?: boolean;
 }) {
   const slug = `${options.label}-${RUN_ID}`.toLowerCase();
 
@@ -176,6 +186,7 @@ export async function createTenant(options: {
       name: options.name,
       status: options.status ?? 'ACTIVE',
       plan: 'FREE',
+      isPublic: options.isPublic ?? false,
     },
   });
 

@@ -9,6 +9,7 @@ import { ParticipantDirectory, type DirectoryEntry } from '@/components/particip
 import { sendParticipantMessageAction } from '@/app/actions/participant-actions';
 import { AppLink } from '@/components/ui/app-link';
 import { concordarPt } from '@/domain/shared/text-rules';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -74,7 +75,7 @@ export async function ParticipantResults({
           ratePercent: entry.rate.percent,
           engagement: entry.engagement.map((tag) => ENGAGEMENT_LABELS[tag]),
           lastActivityLabel: entry.lastActivityAt
-            ? entry.lastActivityAt.toLocaleDateString('pt-BR')
+            ? entry.lastActivityAt.toLocaleDateString('pt-BR', { timeZone: PLATFORM_TIME_ZONE })
             : null,
         }))
       : [];

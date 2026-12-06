@@ -10,6 +10,7 @@ import { EventModulesCreateFields } from '@/components/admin/event-modules-field
 import { saveEventAction } from '@/app/actions/admin-actions';
 import { defaultEventPeriod } from '@/domain/events/event-form-defaults';
 import { toLocalInput } from '@/lib/events/activity-presentation';
+import { getEventTimeZone } from '@/lib/admin/catalog-service';
 import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 
@@ -51,12 +52,17 @@ export default async function NewAdminEventPage({
 }) {
   const { tenantSlug } = await params;
 
-  await requirePagePermission({
+  const { tenantId } = await requirePagePermission({
     tenantSlug,
     permission: PERMISSIONS.EVENT_UPDATE,
   });
 
-  const { startsAt: defaultStart, endsAt: defaultEnd } = defaultEventPeriod(new Date());
+  /**
+   * FASE 182: o evento ainda não existe, então o fuso sugerido é o da instituição — o
+   * mesmo que preenche o campo "Fuso horário" e com que a ação relê as datas.
+   */
+  const timeZone = await getEventTimeZone(tenantId, null);
+  const { startsAt: defaultStart, endsAt: defaultEnd } = defaultEventPeriod(new Date(), timeZone);
 
   return (
     <main className="max-w-4xl space-y-8">
@@ -93,8 +99,9 @@ export default async function NewAdminEventPage({
           <input type="hidden" name="tenantSlug" value={tenantSlug} />
 
           <EventCreateFields
-            defaultStartLocal={toLocalInput(defaultStart)}
-            defaultEndLocal={toLocalInput(defaultEnd)}
+            defaultStartLocal={toLocalInput(defaultStart, timeZone)}
+            defaultEndLocal={toLocalInput(defaultEnd, timeZone)}
+            defaultTimeZone={timeZone}
             statusOptions={STATUS_LABELS}
           />
 

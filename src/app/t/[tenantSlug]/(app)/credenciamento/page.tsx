@@ -370,7 +370,7 @@ export default async function CheckinPage({
                   deletePointAction={deleteSelfCheckinPointAction}
                 />
               ) : (
-                <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
                   <div className="rounded-xl border border-border bg-card p-5 lg:col-span-7">
                     <MonitorConsole
                       tenantSlug={tenantSlug}

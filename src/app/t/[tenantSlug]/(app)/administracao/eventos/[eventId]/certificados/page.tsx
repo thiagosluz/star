@@ -1,4 +1,3 @@
-import { Suspense } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Award, ExternalLink } from 'lucide-react';
@@ -24,7 +23,7 @@ import { CertificatePolicyPanel } from '@/components/certificates/certificate-po
 import { ContemplatedPreviewChart } from '@/components/certificates/contemplated-preview-chart';
 import { RoleCertificatesBatchPanel } from '@/components/certificates/role-certificates-batch-panel';
 import { EventTemplateSummary } from '@/components/certificates/event-template-summary';
-import { PageHeader, Skeleton } from '@/components/ui';
+import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import {
   issueEventCertificatesAction,
@@ -253,15 +252,19 @@ export default async function EventCertificatesPage({
         />
       </div>
 
+      {/*
+       * FASE 182 (ADR-639): sem <Suspense>. A seção chegava transmitida depois do resto
+       * da página e ficava escondida (`div#S:0`) quando o script que a revela não rodava
+       * — o organizador abria a tela da emissão e não achava como emitir. É a régua da
+       * ADR-622: o que a tela existe para fazer não chega por streaming.
+       */}
       <div id="emissao-lote">
-        <Suspense fallback={<IssueBatchSkeleton />}>
-          <EventCertificatesIssueSection
-            tenantId={tenantId}
-            tenantSlug={tenantSlug}
-            event={{ id: event.id, title: event.title }}
-            kinds={kindOptions}
-          />
-        </Suspense>
+        <EventCertificatesIssueSection
+          tenantId={tenantId}
+          tenantSlug={tenantSlug}
+          event={{ id: event.id, title: event.title }}
+          kinds={kindOptions}
+        />
       </div>
 
       <nav className="flex flex-wrap items-center gap-4 text-sm">
@@ -339,24 +342,5 @@ async function EventCertificatesIssueSection({
         />
       ) : null}
     </div>
-  );
-}
-
-function IssueBatchSkeleton() {
-  return (
-    <section
-      className="space-y-4 rounded-xl border border-border bg-card p-6"
-      aria-busy="true"
-      aria-label="Calculando simulação de certificados"
-    >
-      <Skeleton className="h-5 w-52" />
-      <div className="grid gap-3 sm:grid-cols-4">
-        <Skeleton className="h-20 w-full rounded-lg" />
-        <Skeleton className="h-20 w-full rounded-lg" />
-        <Skeleton className="h-20 w-full rounded-lg" />
-        <Skeleton className="h-20 w-full rounded-lg" />
-      </div>
-      <Skeleton className="h-10 w-48 rounded-md" />
-    </section>
   );
 }

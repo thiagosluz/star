@@ -342,6 +342,14 @@ test.beforeAll(async ({ playwright, baseURL }) => {
     const autora = await criarAutora(NOME_DA_AUTORA, true);
     const revisora = await criarRevisora();
 
+    /** Chamada científica só vai ao ar com trilha (FASE 182 · ADR-641). */
+    await e2eDb.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT set_config('app.tenant_id', ${tenantId}, true)`;
+      await tx.track.create({
+        data: { id: randomUUID(), tenantId, eventId, slug: `trilha-pub-${RUN_ID}`, name: 'Trilha geral' },
+      });
+    });
+
     /** As três chamadas nascem pelo SERVIÇO real e são publicadas — o caminho da tela. */
     const chamadas = [
       { slug: CHAMADA_DA_JORNADA, title: TITULO_DA_JORNADA },
