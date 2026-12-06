@@ -17,6 +17,7 @@ import type { SurveyAnalyticsReport } from '@/domain/surveys/survey-analytics-ru
 import { NPS_ZONE_META, type NpsSegment } from '@/domain/surveys/survey-rules';
 import { Badge, Input } from '@/components/ui';
 import { concordarPt } from '@/domain/shared/text-rules';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
 type SegmentFilter = 'ALL' | NpsSegment;
 
@@ -399,7 +400,7 @@ export function SurveyAnalyticsPanel({
                       <span className="text-muted-foreground">{entry.overallRating}/5 ★</span>
                     </div>
                     <span className="text-muted-foreground" suppressHydrationWarning>
-                      {new Date(entry.submittedAtIso).toLocaleDateString('pt-BR')}
+                      {new Date(entry.submittedAtIso).toLocaleDateString('pt-BR', { timeZone: PLATFORM_TIME_ZONE })}
                     </span>
                   </div>
 

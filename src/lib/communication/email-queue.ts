@@ -127,6 +127,16 @@ export const AUDIT_PARTITIONS_PATTERN = JOB_CATALOG['audit-partitions'].pattern;
 export const DEMAND_DUE_JOB = 'demand-due';
 export const DEMAND_DUE_PATTERN = JOB_CATALOG['demand-due'].pattern;
 
+/**
+ * ─── Situação dos eventos (FASE 181) ──────────────────────────────────────────
+ *
+ *  De 15 em 15 minutos: o diretório de eventos passados e o contador "em andamento"
+ *  leem a coluna, e um atraso de um quarto de hora é o que a organização tolera
+ *  sem perceber. A passada só lê eventos com algum marco já vencido.
+ */
+export const EVENT_STATUS_JOB = 'event-status';
+export const EVENT_STATUS_PATTERN = JOB_CATALOG['event-status'].pattern;
+
 /** Todos os jobs repetíveis, com a cadência do catálogo — uma fonte só. */
 export const SCHEDULED_JOBS = [
   { name: REVIEW_DEADLINES_JOB, pattern: REVIEW_DEADLINES_PATTERN },
@@ -135,6 +145,7 @@ export const SCHEDULED_JOBS = [
   { name: DEMAND_DUE_JOB, pattern: DEMAND_DUE_PATTERN },
   { name: FILE_SCAN_JOB, pattern: FILE_SCAN_PATTERN },
   { name: AUDIT_PARTITIONS_JOB, pattern: AUDIT_PARTITIONS_PATTERN },
+  { name: EVENT_STATUS_JOB, pattern: EVENT_STATUS_PATTERN },
 ] as const;
 
 export interface EmailJobData {

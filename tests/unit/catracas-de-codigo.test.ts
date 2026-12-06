@@ -135,4 +135,33 @@ describe('F175 · catracas de código', () => {
       );
     }
   });
+  // FASE 182 · ADR-638 — data formatada sem fuso sai no fuso do PROCESSO, e o contêiner
+  // roda em UTC: "18/12/2026, 06:00" para um evento marcado às 09:00 em Salvador. Toda
+  // chamada de data (`toLocaleDateString`, `toLocaleTimeString`, ou `toLocaleString` com
+  // opção de data/hora) diz o fuso — o do evento, ou `PLATFORM_TIME_ZONE`.
+  it('nenhuma data é formatada sem dizer o fuso', () => {
+    const violacoes: string[] = [];
+    for (const { rel, texto } of FONTES) {
+      const chamada = /\.(toLocaleDateString|toLocaleTimeString|toLocaleString)\s*\(/g;
+      for (let achado = chamada.exec(texto); achado; achado = chamada.exec(texto)) {
+        const inicioDaLinha = texto.lastIndexOf('\n', achado.index) + 1;
+        if (/^\s*(\*|\/\/)/.test(texto.slice(inicioDaLinha, achado.index))) continue;
+        // Os argumentos, até o parêntese que fecha a chamada.
+        let nivel = 1;
+        let fim = chamada.lastIndex;
+        while (fim < texto.length && nivel > 0) {
+          if (texto[fim] === '(') nivel += 1;
+          else if (texto[fim] === ')') nivel -= 1;
+          fim += 1;
+        }
+        const argumentos = texto.slice(chamada.lastIndex, fim);
+        const ehData =
+          achado[1] !== 'toLocaleString' || /\b(dateStyle|timeStyle|hour|minute|day|month|weekday)\b/.test(argumentos);
+        if (ehData && !/\btimeZone\b/.test(argumentos)) {
+          violacoes.push(`${rel}:${texto.slice(0, achado.index).split('\n').length}`);
+        }
+      }
+    }
+    expect(violacoes).toEqual([]);
+  });
 });

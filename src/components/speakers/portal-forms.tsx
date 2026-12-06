@@ -25,6 +25,7 @@ import { uploadSpeakerMaterial, type SpeakerUploadAction } from '@/components/sp
 import { SpeakerPhotoField } from '@/components/speakers/speaker-photo-field';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import { concordarPt } from '@/domain/shared/text-rules';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -719,7 +720,7 @@ export function SpeakerNotesForm({
                             <p className="text-xs text-muted-foreground" suppressHydrationWarning>
                               {invite.hasValidToken
                                 ? invite.inviteExpiresAt
-                                  ? `Código do convite válido até ${new Date(invite.inviteExpiresAt).toLocaleDateString('pt-BR')}.`
+                                  ? `Código do convite válido até ${new Date(invite.inviteExpiresAt).toLocaleDateString('pt-BR', { timeZone: PLATFORM_TIME_ZONE })}.`
                                   : 'Convite válido.'
                                 : 'Este convite expirou. Peça um novo convite à organização.'}
                             </p>

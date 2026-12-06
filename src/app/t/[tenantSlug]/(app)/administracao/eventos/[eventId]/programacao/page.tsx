@@ -24,7 +24,8 @@ import {
 import { deleteActivityAction, saveActivityAction } from '@/app/actions/admin-actions';
 import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
-import { AdminForm, CheckboxField, Field, SelectField } from '@/components/admin/admin-form';
+import { AdminForm, CheckboxField, Field, SelectField, TextareaField } from '@/components/admin/admin-form';
+import { ACTIVITY_DESCRIPTION_MAX } from '@/domain/events/activity-rules';
 import { onlineRoomFieldVisibility } from '@/domain/events/event-form-defaults';
 import { EVENT_MODALITY_OPTIONS } from '@/domain/events/event-modality-rules';
 import { ConfirmationFields } from '@/components/admin/confirmation-fields';
@@ -407,14 +408,14 @@ export default async function EventSchedulePage({
                             name="startsAt"
                             type="datetime-local"
                             required
-                            defaultValue={toLocalInput(activity.startsAt)}
+                            defaultValue={toLocalInput(activity.startsAt, event.timezone)}
                           />
                           <Field
                             label="Término"
                             name="endsAt"
                             type="datetime-local"
                             required
-                            defaultValue={toLocalInput(activity.endsAt)}
+                            defaultValue={toLocalInput(activity.endsAt, event.timezone)}
                           />
                           <Field
                             label="Carga horária (min)"
@@ -433,6 +434,21 @@ export default async function EventSchedulePage({
                             hint="Em branco = sem limite. A sala escolhida passa a ser o teto destas vagas."
                           />
                         </div>
+
+                        {/**
+                         * A descrição VOLTA no formulário de edição (FASE 182, P0-6): a
+                         * action lê `description` e grava `null` quando o campo não
+                         * chega — sem ele aqui, salvar qualquer outro dado APAGAVA o
+                         * texto que a página pública exibe.
+                         */}
+                        <TextareaField
+                          label="Descrição"
+                          name="description"
+                          rows={3}
+                          maxLength={ACTIVITY_DESCRIPTION_MAX}
+                          defaultValue={activity.description}
+                          hint="Aparece na página pública, abaixo do título da atividade."
+                        />
 
                         <div className="flex flex-wrap gap-4">
                           <CheckboxField

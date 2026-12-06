@@ -127,6 +127,22 @@ export const TEAM_CARD_LIMIT = 60;
  *    (pt-BR, quando ninguém ordenou) → líder primeiro → nome (pt-BR) → id. O id no fim
  *    é o que torna a ordem **estável**.
  */
+/**
+ * Quem pode aparecer no bloco "Quem organiza" (FASE 182 · ADR-644).
+ *
+ * O LÍDER de equipe sempre — é o papel público que o organizador marcou. Os
+ * demais só com a escolha DELES (`eventTeams: 'PUBLIC'` no perfil público, que
+ * nasce fechado). A régua é por pessoa e vale para todos os eventos: quem
+ * trabalha na logística não precisa lembrar de se esconder evento a evento.
+ */
+function isListedOnTeamBlock(
+  member: { userId: string; isLead: boolean },
+  input: Pick<BuildPublicTeamInput, 'audiencesOf'>,
+): boolean {
+  if (member.isLead) return true;
+  return input.audiencesOf(member.userId).eventTeams === 'PUBLIC';
+}
+
 export function buildPublicTeam(input: BuildPublicTeamInput): PublicTeamCard[] {
   const limit = input.limit ?? TEAM_CARD_LIMIT;
 
@@ -142,7 +158,10 @@ export function buildPublicTeam(input: BuildPublicTeamInput): PublicTeamCard[] {
   const visibleTeams = input.teams
     .filter((team) => team.isActive)
     .filter((team) => (input.teamId ? team.id === input.teamId : true))
-    .map((team) => ({ ...team, members: team.members.filter(isPersonPubliclyVisible) }))
+    .map((team) => ({
+      ...team,
+      members: team.members.filter(isPersonPubliclyVisible).filter((member) => isListedOnTeamBlock(member, input)),
+    }))
     .filter((team) => team.members.length > 0);
 
   const teams = orderTeamsForDisplay(visibleTeams);

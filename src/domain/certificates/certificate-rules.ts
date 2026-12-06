@@ -27,6 +27,7 @@ import { createHash } from '#node-crypto';
 import { policyDefaults, policyPercent, readCertificatePolicy, type CertificatePolicy } from './certificate-policy-rules';
 import { dateTimeFormat } from '@/domain/shared/intl-format';
 import { concordarPt } from '@/domain/shared/text-rules';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
 // ───────────────────────────────────────────────────────────────────────────────
 //  Tipos (espelham os enums do schema — o domínio não importa o ORM)
@@ -1004,7 +1005,7 @@ export function evaluateValidation(input: {
   if (input.revokedAt) {
     return {
       status: 'REVOKED',
-      message: `Certificado REVOGADO em ${input.revokedAt.toLocaleDateString('pt-BR')}.${
+      message: `Certificado REVOGADO em ${input.revokedAt.toLocaleDateString('pt-BR', { timeZone: PLATFORM_TIME_ZONE })}.${
         input.revokedReason ? ` Motivo: ${input.revokedReason}` : ''
       }`,
       isUsable: false,
@@ -1014,7 +1015,7 @@ export function evaluateValidation(input: {
   if (input.expiresAt && input.expiresAt.getTime() <= input.now.getTime()) {
     return {
       status: 'EXPIRED',
-      message: `Certificado expirado em ${input.expiresAt.toLocaleDateString('pt-BR')}.`,
+      message: `Certificado expirado em ${input.expiresAt.toLocaleDateString('pt-BR', { timeZone: PLATFORM_TIME_ZONE })}.`,
       isUsable: false,
     };
   }

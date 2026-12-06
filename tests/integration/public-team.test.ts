@@ -49,7 +49,14 @@ async function createUser(name: string): Promise<string> {
   const id = randomUUID();
 
   await adminPrisma.user.create({
-    data: { id, name, email: `f45.${RUN}.${id.slice(0, 8)}@exemplo.test`, emailVerified: true },
+    data: {
+      id,
+      name,
+      email: `f45.${RUN}.${id.slice(0, 8)}@exemplo.test`,
+      emailVerified: true,
+      /** FASE 182 (ADR-644): só aparece na vitrine da equipe quem escolheu aparecer. */
+      profileAudiences: { eventTeams: 'PUBLIC' },
+    },
   });
 
   return id;
@@ -121,7 +128,8 @@ async function saveProfile(
     orcidId: null,
     lattesId: null,
     contacts: input.contacts ?? {},
-    audiences: input.audiences ?? {},
+    /** A escolha de aparecer na equipe (FASE 182) não é o que estes cenários medem. */
+    audiences: { eventTeams: 'PUBLIC', ...input.audiences },
     indexable: false,
     listedInDirectory: false,
     publicNameInResults: false,

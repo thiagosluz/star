@@ -55,6 +55,7 @@ export function SubmissionDraftForm({
   initial,
   tracks,
   canChangeTrack,
+  trackRequired = false,
   action,
 }: {
   tenantSlug: string;
@@ -75,6 +76,13 @@ export function SubmissionDraftForm({
    */
   tracks: readonly { id: string; name: string }[];
   canChangeTrack: boolean;
+  /**
+   * A trilha é obrigatória para enviar (trabalho científico — FASE 33). Decidido no
+   * servidor pela MESMA regra que bloqueia o envio (`isScientific`). Quando é, a opção
+   * vazia não pode se oferecer como escolha válida, e a falta de trilha cadastrada é
+   * dita ao autor em vez de sumir com o seletor (FASE 182).
+   */
+  trackRequired?: boolean;
   action: (prev: ActionState | null, formData: FormData) => Promise<ActionState>;
 }) {
   const [state, formAction] = useActionState<ActionState | null, FormData>(action, null);
@@ -185,10 +193,22 @@ export function SubmissionDraftForm({
           </Select>
         </Field>
 
+        {canChangeTrack && trackRequired && tracks.length === 0 ? (
+          <p
+            className="rounded-md border border-warning/40 bg-warning-soft p-3 text-sm text-warning-strong"
+            role="status"
+            data-testid="draft-track-missing"
+          >
+            Este trabalho precisa de uma trilha temática para ser enviado, e a organização ainda
+            não cadastrou nenhuma neste evento. Seus dados ficam salvos; fale com a organização do
+            evento para que ela crie a trilha.
+          </p>
+        ) : null}
+
         {canChangeTrack && tracks.length > 0 ? (
           <Field
             name="trackId"
-            label="Trilha"
+            label={trackRequired ? 'Trilha (obrigatória)' : 'Trilha'}
             hint="A trilha define a rubrica de avaliação, o requisito de versão cega e a fila de revisores."
           >
             <Select
@@ -198,7 +218,9 @@ export function SubmissionDraftForm({
               onChange={(event) => update({ trackId: event.target.value })}
               data-testid="draft-track"
             >
-              <option value="">Sem trilha (a classificação fica com o comitê)</option>
+              <option value="">
+                {trackRequired ? 'Escolha a trilha do trabalho' : 'Sem trilha (a classificação fica com o comitê)'}
+              </option>
               {tracks.map((track) => (
                 <option key={track.id} value={track.id}>
                   {track.name}

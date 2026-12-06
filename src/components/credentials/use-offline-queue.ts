@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   enqueueOfflineScan,
   getOfflineQueueSummary,
@@ -21,15 +21,36 @@ export interface UseOfflineQueueOptions {
   autoSyncIntervalMs?: number;
 }
 
+/**
+ * ─────────────────────────────────────────────────────────────────────────────
+ *  A CONEXÃO COMO ESTADO EXTERNO (FASE 182 · ADR-639)
+ * ─────────────────────────────────────────────────────────────────────────────
+ *  Era `useState(() => typeof navigator !== 'undefined' ? navigator.onLine : true)`.
+ *  O Node 21+ também tem um `navigator` global — sem `onLine` —, então o servidor
+ *  desenhava "offline" e o navegador "online": erro de hidratação na tela da portaria
+ *  e o React refazendo a árvore inteira no cliente. Com `useSyncExternalStore` o
+ *  servidor declara o valor dele ("online", o caso comum) e o React troca para o do
+ *  navegador DEPOIS de hidratar, sem erro.
+ */
+function subscribeConnection(onChange: () => void): () => void {
+  window.addEventListener('online', onChange);
+  window.addEventListener('offline', onChange);
+  return () => {
+    window.removeEventListener('online', onChange);
+    window.removeEventListener('offline', onChange);
+  };
+}
+
+const readConnection = (): boolean => navigator.onLine;
+const serverConnection = (): boolean => true;
+
 export function useOfflineQueue({
   tenantSlug,
   eventId,
   onSyncBatch,
   autoSyncIntervalMs = 5000,
 }: UseOfflineQueueOptions) {
-  const [isOnline, setIsOnline] = useState<boolean>(() =>
-    typeof navigator !== 'undefined' ? navigator.onLine : true,
-  );
+  const isOnline = useSyncExternalStore(subscribeConnection, readConnection, serverConnection);
   const [summary, setSummary] = useState<QueueSummary>({
     total: 0,
     pending: 0,
@@ -41,22 +62,6 @@ export function useOfflineQueue({
   const [lastSyncResult, setLastSyncResult] = useState<string | null>(null);
 
   const syncingRef = useRef(false);
-
-  // 1. Conexão do navegador
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
-
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  }, []);
 
   // 2. Atualiza sumário da fila
   const refreshSummary = useCallback(async () => {

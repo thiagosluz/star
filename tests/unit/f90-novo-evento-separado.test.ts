@@ -13,6 +13,8 @@ vi.mock('../../src/lib/auth/guard-page', () => ({
 }));
 
 vi.mock('../../src/lib/admin/catalog-service', () => ({
+  /** FASE 182: o formulário nasce no fuso da instituição. */
+  getEventTimeZone: vi.fn(async () => 'America/Bahia'),
   listAdminEvents: vi.fn(async (tenantId: string) => {
     if (tenantId === 'tenant-com-eventos') {
       return [

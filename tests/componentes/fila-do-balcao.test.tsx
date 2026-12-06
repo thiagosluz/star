@@ -14,9 +14,13 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
 }));
 vi.mock('@/components/gamification/celebration', () => ({ celebrate: vi.fn() }));
-vi.mock('@/components/credentials/monitor-console', () => ({ CHECKIN_CONTEXT_EVENT: 'ef:checkin-context' }));
+// A fila ouve o canal do balcão (checkin-context-channel) — o monitor não entra aqui.
 
 import type { AttendanceActionState } from '@/app/actions/attendance-actions';
+import {
+  anunciarContextoDoBalcao,
+  esquecerContextoDoBalcao,
+} from '@/components/credentials/checkin-context-channel';
 import { CheckinQueue, type QueueEntry } from '@/components/gamification/checkin-queue';
 
 type Acao = (prev: AttendanceActionState | null, formData: FormData) => Promise<AttendanceActionState>;
@@ -109,5 +113,20 @@ describe('F175 · fila do balcão', () => {
     expect(faixa).toHaveAttribute('data-context-kind', 'ACTIVITY');
     expect(faixa).toHaveTextContent('Minicurso de R');
     expect(within(linha('r-ana')).getByRole('button')).toHaveTextContent('Credenciar na atividade');
+  });
+
+  // F182: sob carga a fila hidratava DEPOIS do anúncio do monitor e ficava em "Portaria"
+  // enquanto o monitor lia na atividade. Quem chega tarde lê o último contexto anunciado.
+  it('a fila que monta depois da troca no monitor já nasce no contexto escolhido', () => {
+    const atividades = [{ id: 'at-1', title: 'Minicurso de R', requiresRegistration: true, isNow: false }];
+    anunciarContextoDoBalcao({ kind: 'ACTIVITY', activityId: 'at-1' });
+    try {
+      montar(vi.fn(), [ANA], { activities: atividades });
+      const faixa = screen.getByTestId('queue-context-banner');
+      expect(faixa).toHaveAttribute('data-context-kind', 'ACTIVITY');
+      expect(faixa).toHaveTextContent('Minicurso de R');
+    } finally {
+      esquecerContextoDoBalcao();
+    }
   });
 });

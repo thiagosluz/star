@@ -36,6 +36,7 @@ import {
   canRestoreArchivedEvent,
 } from '@/domain/events/event-lifecycle-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { toDatetimeLocalInput } from '@/domain/shared/date-format';
 
 export interface EventLifecycleItemProps {
   id: string;
@@ -44,19 +45,12 @@ export interface EventLifecycleItemProps {
   status: string;
   startsAtIso: string;
   endsAtIso: string;
+  /** O fuso do evento de origem: as datas da cópia são mostradas e lidas nele (F182). */
+  timezone: string;
 }
 
 type ActiveModal = 'clone' | 'archive' | 'delete' | null;
 
-function toDatetimeLocalValue(date: Date): string {
-  if (Number.isNaN(date.getTime())) return '';
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  return `${year}-${month}-${day}T${hours}:${minutes}`;
-}
 
 export function EventLifecycleActions({
   tenantSlug,
@@ -175,8 +169,8 @@ function CloneEventModal({
 
   const [title, setTitle] = useState(defaults.title);
   const [slug, setSlug] = useState(defaults.slug);
-  const [startsAt, setStartsAt] = useState(() => toDatetimeLocalValue(defaults.startsAt));
-  const [endsAt, setEndsAt] = useState(() => toDatetimeLocalValue(defaults.endsAt));
+  const [startsAt, setStartsAt] = useState(() => toDatetimeLocalInput(defaults.startsAt, event.timezone));
+  const [endsAt, setEndsAt] = useState(() => toDatetimeLocalInput(defaults.endsAt, event.timezone));
 
   useEffect(() => {
     if (state?.ok) {

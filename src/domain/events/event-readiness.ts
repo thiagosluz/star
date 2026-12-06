@@ -69,6 +69,12 @@ export interface EventReadinessFacts {
    * É o que separa "não usa chamada" de "não configurou a chamada". Sem este fato,
    * um evento corporativo era cobrado por uma trilha temática que ele nunca vai ter.
    */
+  /**
+   * Existe chamada CIENTÍFICA (artigo ou pôster) publicada? (FASE 182) São as que
+   * exigem trilha no envio; sem trilha, o autor fica preso. Opcional para quem monta
+   * os fatos sem ela (a regra cai no aviso brando de antes).
+   */
+  hasPublishedScientificCall?: boolean;
   usesCall: boolean;
   /**
    * Existe CHAMADA da F33 publicada? (FASE 68)
@@ -213,11 +219,24 @@ export function eventReadiness(facts: EventReadinessFacts): readonly ReadinessIt
   }
 
   /**
-   * A trilha só é cobrada de quem USA chamada (FASE 68). A condição inclui
-   * `usesCall` porque a chamada publicada LIGA o interruptor: um evento que recebe
-   * trabalhos não pode ficar sem o eixo que o comitê usa para distribuir parecer.
+   * A trilha só é cobrada de quem USA chamada (FASE 68).
+   *
+   * FASE 182 (ADR-641): com chamada CIENTÍFICA no ar e nenhuma trilha, o caso não é
+   * "classificação pendente" — é o autor que não consegue enviar (o envio de artigo e
+   * pôster exige trilha). Isso bloqueia, e não depende de o evento já ter atividade:
+   * a chamada costuma ser publicada ANTES da programação. A chamada não científica sem
+   * trilha continua um aviso brando: a proposta de palestrante não tem eixo temático.
    */
-  if (
+  if (facts.hasPublishedScientificCall && facts.trackCount === 0) {
+    itens.push({
+      id: 'chamada-sem-trilha',
+      title: 'Há chamada de trabalhos científicos no ar e nenhuma trilha cadastrada',
+      detail:
+        'Quem enviar um artigo ou pôster não consegue concluir o envio: a trilha é obrigatória. Crie ao menos uma trilha na tela das chamadas.',
+      severity: 'BLOCKING',
+      targetTestId: 'calls-link',
+    });
+  } else if (
     facts.usesCall &&
     facts.hasPublishedCall &&
     facts.activityCount > 0 &&
@@ -227,7 +246,7 @@ export function eventReadiness(facts: EventReadinessFacts): readonly ReadinessIt
       id: 'chamada-sem-trilha',
       title: 'A chamada de trabalhos está publicada e não há trilha cadastrada',
       detail:
-        'A trilha é o eixo temático que o comitê usa para distribuir parecer — sem ela, a submissão científica fica sem classificação.',
+        'A trilha é o eixo temático que o comitê usa para distribuir parecer — sem ela, a submissão fica sem classificação.',
       severity: 'ATTENTION',
       /**
        * A tela do EVENTO, e não a seção: as trilhas passaram a viver junto das chamadas

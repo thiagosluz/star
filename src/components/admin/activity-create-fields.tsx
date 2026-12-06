@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 
-import { CheckboxField, Field, SelectField } from '@/components/admin/admin-form';
+import { CheckboxField, Field, SelectField, TextareaField } from '@/components/admin/admin-form';
+import { ACTIVITY_DESCRIPTION_MAX } from '@/domain/events/activity-rules';
 import { ConfirmationFields } from '@/components/admin/confirmation-fields';
 import { AppLink } from '@/components/ui';
 import {
@@ -108,6 +109,17 @@ export function ActivityCreateFields({
             placeholder="minicurso-rust"
             hint="Gerado automaticamente pelo título (editável se quiser)."
           />
+
+          <div className="sm:col-span-2">
+            <TextareaField
+              label="Descrição"
+              name="description"
+              rows={3}
+              maxLength={ACTIVITY_DESCRIPTION_MAX}
+              placeholder="O que se faz, para quem é e o que levar."
+              hint="Aparece na página pública, abaixo do título da atividade."
+            />
+          </div>
 
           <SelectField label="Tipo" name="type" options={[...activityTypes]} defaultValue="LECTURE" />
           <SelectField label="Situação" name="status" options={[...activityStatus]} defaultValue="SCHEDULED" />

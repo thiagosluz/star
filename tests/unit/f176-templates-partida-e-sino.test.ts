@@ -83,20 +83,21 @@ describe('F176 · o template preenche o vazio e respeita a permissão', () => {
   const base = { pageBlockCount: 0, eventCertificateTemplateExists: false, canManagePage: true, canManageCertificates: true };
 
   it('evento novo, com as permissões: cria página e certificado', () => {
-    expect(planEventTemplate(base)).toEqual({ page: 'CREATE', certificate: 'CREATE' });
+    expect(planEventTemplate(base)).toEqual({ page: 'CREATE', certificate: 'CREATE', track: 'SKIP_NOT_APPLICABLE' });
   });
 
   it('página com bloco e modelo existente ficam como estão', () => {
     expect(planEventTemplate({ ...base, pageBlockCount: 3, eventCertificateTemplateExists: true })).toEqual({
       page: 'SKIP_NOT_EMPTY',
       certificate: 'SKIP_EXISTS',
+      track: 'SKIP_NOT_APPLICABLE',
     });
   });
 
   it('sem permissão, a peça é pulada — antes de olhar o estado dela', () => {
     expect(
       planEventTemplate({ ...base, pageBlockCount: 3, canManagePage: false, canManageCertificates: false }),
-    ).toEqual({ page: 'SKIP_NO_PERMISSION', certificate: 'SKIP_NO_PERMISSION' });
+    ).toEqual({ page: 'SKIP_NO_PERMISSION', certificate: 'SKIP_NO_PERMISSION', track: 'SKIP_NOT_APPLICABLE' });
   });
 
   it('a frase diz o que foi feito e o que não foi — nunca afirma peça não aplicada', () => {

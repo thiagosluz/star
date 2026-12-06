@@ -54,6 +54,13 @@ export type ActivityStatus =
  * acrescentar um valor ao enum, o compilador exige o rótulo. Um tipo novo sem
  * tradução não compila — em vez de aparecer `SOME_NEW_TYPE` na cara do organizador.
  */
+/**
+ * Teto da descrição da atividade (FASE 182). O texto vai inteiro para a página
+ * pública e para o cartão da programação; 2.000 caracteres cabem num resumo de
+ * minicurso com folga e impedem que um colar acidental vire uma página inteira.
+ */
+export const ACTIVITY_DESCRIPTION_MAX = 2000;
+
 export const ACTIVITY_TYPE_LABELS: Record<ActivityType, string> = {
   LECTURE: 'Palestra',
   MINI_COURSE: 'Minicurso',

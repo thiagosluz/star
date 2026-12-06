@@ -1,5 +1,7 @@
 
 import { concordarPt } from '@/domain/shared/text-rules';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
+import { formatZonedDateTime, instantToZonedWallTime, zonedWallTimeToInstant } from './scheduling-rules';
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
  *  DOMÍNIO — Regras de presença em atividades
@@ -121,13 +123,72 @@ export function canRecordAttendance(input: {
 }
 
 function formatWindowMoment(value: Date): string {
+  /**
+   * Era `timeZone: 'UTC'`: a janela marcada para 08:00 de Salvador aparecia ao monitor
+   * como "abre em 11:00". A amostra não carrega o fuso do evento; o da plataforma é o
+   * mesmo do padrão do banco (FASE 182).
+   */
   return value.toLocaleString('pt-BR', {
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
-    timeZone: 'UTC',
+    timeZone: PLATFORM_TIME_ZONE,
   });
+}
+
+// ───────────────────────────────────────────────────────────────────────────────
+//  A JANELA DO EVENTO (FASE 182 · ADR-640)
+// ───────────────────────────────────────────────────────────────────────────────
+/**
+ * Quantos dias ANTES do primeiro dia do evento a leitura de crachá já vale. Um: a
+ * retirada de kit na véspera é prática comum, e o credenciamento dela é real.
+ */
+export const EVENT_ATTENDANCE_EARLY_DAYS = 1;
+
+export type EventAttendanceWindowDecision =
+  | { ok: true }
+  | { ok: false; code: 'EVENT_NOT_STARTED'; message: string; opensAt: Date };
+
+/**
+ * O EVENTO aceita leitura de presença neste instante?
+ *
+ * ─────────────────────────────────────────────────────────────────────────────
+ *  O DEFEITO: A PORTARIA ACEITAVA LEITURA 12 DIAS ANTES
+ * ─────────────────────────────────────────────────────────────────────────────
+ *  Só a janela da ATIVIDADE (quando declarada) recusava. Um teste de balcão na semana
+ *  anterior ao piloto virava chegada real, com XP e minutos — e sujava a frequência
+ *  que decide o certificado. A janela abre à 00:00, no fuso do EVENTO, do dia anterior
+ *  ao início; antes disso a leitura é recusada com o dia em que abre.
+ *
+ *  Não há fim: o monitor registra presença depois do evento (lista de papel da
+ *  oficina), e quem fecha é a organização — a mesma régua da atividade, acima.
+ */
+export function canRecordEventAttendance(input: {
+  event: { startsAt: Date; timezone: string };
+  now: Date;
+}): EventAttendanceWindowDecision {
+  const opensAt = eventAttendanceOpensAt(input.event);
+  if (input.now.getTime() >= opensAt.getTime()) return { ok: true };
+
+  return {
+    ok: false,
+    code: 'EVENT_NOT_STARTED',
+    opensAt,
+    message: `O credenciamento deste evento abre em ${formatZonedDateTime(opensAt, input.event.timezone)}. Leituras de teste antes disso não contam presença.`,
+  };
+}
+
+/** 00:00 local do dia anterior ao início do evento, como instante. */
+export function eventAttendanceOpensAt(event: { startsAt: Date; timezone: string }): Date {
+  const localDay = instantToZonedWallTime(event.startsAt, event.timezone);
+  const year = Number(localDay.slice(0, 4));
+  const month = Number(localDay.slice(5, 7));
+  const day = Number(localDay.slice(8, 10));
+  const previous = new Date(Date.UTC(year, month - 1, day - EVENT_ATTENDANCE_EARLY_DAYS));
+  const wall = `${previous.toISOString().slice(0, 10)}T00:00`;
+
+  return zonedWallTimeToInstant(wall, event.timezone) ?? zonedWallTimeToInstant(wall, 'UTC') ?? event.startsAt;
 }
 
 // ───────────────────────────────────────────────────────────────────────────────

@@ -29,7 +29,11 @@ import { randomUUID } from 'node:crypto';
 
 import { withTenant, type TxClient } from '@/lib/db/tenant-client';
 import { errorMessage } from '@/lib/db/prisma-errors';
-import { canRecordAttendance, sessionMinutes } from '@/domain/events/attendance-rules';
+import {
+  canRecordAttendance,
+  canRecordEventAttendance,
+  sessionMinutes,
+} from '@/domain/events/attendance-rules';
 import { grantFullAttendanceCard } from '@/lib/gamification/achievement-service';
 import {
   awardForEvent,
@@ -47,6 +51,7 @@ export type AttendanceErrorCode =
   | 'ALREADY_CHECKED_IN'
   | 'NOT_CHECKED_IN'
   | 'WINDOW_CLOSED'
+  | 'WINDOW_NOT_OPEN'
   | 'INTERNAL';
 
 export type AttendanceResult<T> =
@@ -444,6 +449,18 @@ export async function checkIn(input: {
         code: 'NOT_CONFIRMED',
         message: 'Esta inscrição não está confirmada — não há presença a registrar.',
       };
+    }
+
+    /** FASE 182 (ADR-640): o balcão manual segue a mesma janela do evento que a leitura do crachá. */
+    const eventWindow = await withTenant(input.tenantId, (tx) =>
+      tx.event.findFirst({
+        where: { id: initialLocated.eventId, tenantId: input.tenantId },
+        select: { startsAt: true, timezone: true },
+      }),
+    );
+    if (eventWindow) {
+      const decision = canRecordEventAttendance({ event: eventWindow, now });
+      if (!decision.ok) return { ok: false as const, code: 'WINDOW_NOT_OPEN', message: decision.message };
     }
 
     let located = initialLocated;

@@ -110,7 +110,7 @@ describe('aplicar um template ao evento recém-criado', () => {
     await applyEventTemplate(input);
     const segunda = await applyEventTemplate({ ...input, templateId: 'SEMANA_ACADEMICA' });
 
-    expect(segunda.ok && segunda.outcome.plan).toEqual({ page: 'SKIP_NOT_EMPTY', certificate: 'SKIP_EXISTS' });
+    expect(segunda.ok && segunda.outcome.plan).toEqual({ page: 'SKIP_NOT_EMPTY', certificate: 'SKIP_EXISTS', track: 'SKIP_NOT_APPLICABLE' });
     const [blocos, modelos] = await withTenant(tenantId, (tx) =>
       Promise.all([
         tx.pageBlock.count({ where: { page: { eventId } } }),

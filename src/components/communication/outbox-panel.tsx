@@ -22,6 +22,7 @@ import { emailStatusLabel, maskEmailAddress } from '@/domain/communication/email
 import { EMAIL_TEMPLATE_LABELS, type EmailTemplateKey } from '@/domain/communication/email-templates';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { listEmailMessages } from '@/lib/communication/email-service';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
 const STATUS_TONES: Record<string, 'primary' | 'success' | 'danger' | 'neutral'> = {
   QUEUED: 'primary',
@@ -159,7 +160,7 @@ export async function OutboxPanel({
                         </Badge>
                       </TD>
                       <TD className="text-xs text-muted-foreground">
-                        {(row.sentAt ?? row.createdAt).toLocaleString('pt-BR', {
+                        {(row.sentAt ?? row.createdAt).toLocaleString('pt-BR', { timeZone: PLATFORM_TIME_ZONE,
                           dateStyle: 'short',
                           timeStyle: 'short',
                         })}

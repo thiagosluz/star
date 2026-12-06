@@ -49,6 +49,7 @@ import {
   callStateOf,
   callWindowLabel,
   defaultBlindFor,
+  isScientific,
   proposalFieldsFor,
   resolveRequiresBlindReview,
   validateCallWindow,
@@ -78,6 +79,11 @@ export type CallErrorCode =
    * nota de quem avaliou deixaria de ser calculável (FASE 39).
    */
   | 'RUBRIC_FROZEN'
+  /**
+   * Chamada científica não vai ao ar sem trilha no evento: o autor não conseguiria
+   * enviar o trabalho, e só a organização pode criar a trilha (FASE 182).
+   */
+  | 'TRACK_REQUIRED'
   | 'INTERNAL';
 
 export type CallResult<T> =
@@ -891,6 +897,34 @@ export async function setCallPublished(input: {
 }): Promise<CallResult<{ isPublished: boolean }>> {
   try {
     return await withTenant(input.tenantId, async (tx) => {
+      /**
+       * ─────────────────────────────────────────────────────────────────────────
+       *  CHAMADA CIENTÍFICA SEM TRILHA NÃO VAI AO AR (FASE 182 · ADR-641)
+       * ─────────────────────────────────────────────────────────────────────────
+       *  O envio de artigo e pôster exige trilha (`evaluateSubmissionReadiness`).
+       *  Publicada sem nenhuma trilha no evento, a chamada recebia rascunhos que
+       *  NUNCA podiam ser enviados — o autor via "Selecione a trilha" sem seletor, e
+       *  a organização, que é a única que pode resolver, não sabia. A recusa fica no
+       *  momento em que quem resolve está olhando.
+       */
+      if (input.isPublished) {
+        const alvo = await tx.callForProposals.findFirst({
+          where: { id: input.callId, tenantId: input.tenantId, deletedAt: null },
+          select: { kind: true, eventId: true },
+        });
+        if (alvo && isScientific(alvo.kind)) {
+          const trilhas = await tx.track.count({ where: { eventId: alvo.eventId, deletedAt: null } });
+          if (trilhas === 0) {
+            return {
+              ok: false as const,
+              code: 'TRACK_REQUIRED' as const,
+              message:
+                'Crie ao menos uma trilha temática antes de publicar: sem trilha, quem enviar um trabalho científico não consegue concluir o envio.',
+            };
+          }
+        }
+      }
+
       const updated = await tx.callForProposals.updateMany({
         where: { id: input.callId, tenantId: input.tenantId, eventId: input.eventId, deletedAt: null },
         data: { isPublished: input.isPublished },

@@ -67,6 +67,7 @@ import {
   evaluateRoomCapacityChange,
   evaluateRoomFit,
   evaluateRoomRemoval,
+  LIVE_EVENT_STATUSES,
   normalizeRoomCapacity,
   type RoomUsage,
 } from '@/domain/events/event-rules';
@@ -460,7 +461,7 @@ export interface AdminEventRow {
   slug: string;
   title: string;
   status: string;
-  timezone?: string;
+  timezone: string;
   startsAt: Date;
   endsAt: Date;
   capacity: number | null;
@@ -546,7 +547,7 @@ export interface AdminEventDetail extends AdminEventRow {
    * trilhas da vitrine precisam saber; `withoutDeadline` é o que faz o painel avisar
    * que a chamada aceita proposta para sempre.
    */
-  calls: { published: number; withoutDeadline: number };
+  calls: { published: number; withoutDeadline: number; scientificPublished: number };
   /** A inscrição está restrita à comunidade? (FASE 12, item I3) */
   registrationRequiresMembership: boolean;
   /**
@@ -782,7 +783,16 @@ export async function getAdminEvent(
       where: { tenantId, eventId, isPublished: true, deletedAt: null, closesAt: null },
     });
 
-    const calls = { published: publishedCalls, withoutDeadline: callsWithoutDeadline };
+    /** FASE 182: artigo e pôster exigem trilha para o ENVIO — a prontidão bloqueia por eles. */
+    const scientificPublished = await client.callForProposals.count({
+      where: { tenantId, eventId, isPublished: true, deletedAt: null, kind: { in: ['PAPER', 'POSTER'] } },
+    });
+
+    const calls = {
+      published: publishedCalls,
+      withoutDeadline: callsWithoutDeadline,
+      scientificPublished,
+    };
 
     const pendingByActivity = new Map(
       pendingRows.map((row) => [row.activityId ?? '', row._count._all]),
@@ -1172,6 +1182,28 @@ export interface ActivityInput {
   /** Onde confirmar (secretaria, balcão). */
   confirmationPlace?: string | null;
   confirmationInstructions?: string | null;
+}
+
+/**
+ * O fuso do evento — e, sem evento, o da instituição — para ler a hora de parede
+ * que o formulário mandou (FASE 182 · ADR-638).
+ *
+ * A ação busca o fuso no BANCO, e não num campo oculto: é o mesmo valor que a tela
+ * usou para PREENCHER o campo (`toLocalInput(…, event.timezone)`), então ida e volta
+ * usam a mesma régua mesmo que o formulário tenha sido aberto em outra aba.
+ */
+export async function getEventTimeZone(tenantId: string, eventId: string | null): Promise<string> {
+  return readTenant(tenantId, async (tx) => {
+    if (eventId) {
+      const event = await tx.event.findFirst({
+        where: { id: eventId, deletedAt: null },
+        select: { timezone: true },
+      });
+      if (event) return event.timezone;
+    }
+    const tenant = await tx.tenant.findUnique({ where: { id: tenantId }, select: { timezone: true } });
+    return tenant?.timezone ?? 'America/Bahia';
+  });
 }
 
 /**
@@ -1844,7 +1876,8 @@ export async function getAdminOverview(tenantId: string): Promise<AdminOverview>
       participants,
     ] = await Promise.all([
       tx.event.count({ where: { tenantId, deletedAt: null } }),
-      tx.event.count({ where: { tenantId, deletedAt: null, status: { in: ['PUBLISHED', 'REGISTRATION_OPEN'] } } }),
+      // No ar = publicado e ainda não terminou (FASE 181: a rotina move a situação sozinha).
+      tx.event.count({ where: { tenantId, deletedAt: null, status: { in: [...LIVE_EVENT_STATUSES] } } }),
       tx.activity.count({ where: { tenantId, deletedAt: null } }),
       tx.registration.count({ where: { tenantId, deletedAt: null, status: { in: ['CONFIRMED', 'ATTENDED'] } } }),
       tx.registration.count({ where: { tenantId, status: 'ATTENDED' } }),

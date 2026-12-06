@@ -265,7 +265,8 @@ describe('credenciamento', () => {
   });
 
   it('conta a carga horária real e credita presença + conclusão de minicurso', async () => {
-    const start = new Date('2026-09-17T13:00:00.000Z');
+    /** Dentro do evento, que começou há uma hora (FASE 182 · ADR-640: fora da janela a portaria recusa). */
+    const start = new Date(Date.now() - 30 * 60_000);
     await checkIn({ tenantId, registrationId, staffUserId: staffId, now: start });
 
     // 200 minutos depois: acima de 75% de 240 (180).
@@ -295,7 +296,8 @@ describe('credenciamento', () => {
   });
 
   it('presença insuficiente NÃO vale XP (mas fica registrada)', async () => {
-    const start = new Date('2026-09-17T13:00:00.000Z');
+    /** Dentro do evento, que começou há uma hora (FASE 182 · ADR-640: fora da janela a portaria recusa). */
+    const start = new Date(Date.now() - 30 * 60_000);
     await checkIn({ tenantId, registrationId, staffUserId: staffId, now: start });
 
     const result = await checkOut({

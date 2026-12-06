@@ -22,6 +22,7 @@ import { tenantPath } from '@/domain/tenancy/resolution';
 import { formatZonedDateTime } from '@/domain/events/scheduling-rules';
 import { publicBaseUrl } from '@/lib/public-url';
 import type { SelfCheckinPresentation } from '@/lib/events/self-checkin-service';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
 const PAGE_WIDTH = 595;
 const PAGE_HEIGHT = 842;
@@ -186,7 +187,7 @@ export function renderSelfCheckinPosterPdf(
   }
 
   centerText(
-    `Gerado em ${generatedAt.toLocaleDateString('pt-BR')} · Koveno`,
+    `Gerado em ${generatedAt.toLocaleDateString('pt-BR', { timeZone: PLATFORM_TIME_ZONE })} · Koveno`,
     54,
     'F1',
     8,

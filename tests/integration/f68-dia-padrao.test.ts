@@ -69,7 +69,7 @@ describe('o evento nasce com um dia (fatia 4)', () => {
      * de quem roda a suíte. O `agora` abaixo reproduz o print do humano (12:27) — o
      * minuto que antes virava a hora do início.
      */
-    const { startsAt, endsAt } = defaultEventPeriod(new Date('2026-11-05T12:27:43.812'));
+    const { startsAt, endsAt } = defaultEventPeriod(new Date('2026-11-05T12:27:43.812'), TIME_ZONE);
 
     const criado = await saveEvent({
       tenantId,
@@ -96,7 +96,7 @@ describe('o evento nasce com um dia (fatia 4)', () => {
   });
 
   it('a janela de UM dia formata como UM dia — e não como duas datas iguais', async () => {
-    const { startsAt, endsAt } = defaultEventPeriod(new Date('2026-11-05T12:27:43.812'));
+    const { startsAt, endsAt } = defaultEventPeriod(new Date('2026-11-05T12:27:43.812'), TIME_ZONE);
 
     const criado = await saveEvent({
       tenantId,
@@ -154,7 +154,7 @@ describe('o evento nasce com um dia (fatia 4)', () => {
   });
 
   it('término IGUAL ao início continua recusado — a régua não foi afrouxada', async () => {
-    const { startsAt } = defaultEventPeriod(new Date('2026-11-05T12:27:43.812'));
+    const { startsAt } = defaultEventPeriod(new Date('2026-11-05T12:27:43.812'), TIME_ZONE);
 
     const recusado = await saveEvent({
       tenantId,

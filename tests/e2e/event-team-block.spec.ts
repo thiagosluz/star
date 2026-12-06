@@ -33,6 +33,8 @@ async function createUser(
   }
 
   const user = await e2eDb.user.findUniqueOrThrow({ where: { email }, select: { id: true } });
+  /** FASE 182 (ADR-644): só aparece na vitrine da equipe quem escolheu aparecer. */
+  await e2eDb.user.update({ where: { id: user.id }, data: { profileAudiences: { eventTeams: 'PUBLIC' } } });
 
   return { id: user.id, email };
 }

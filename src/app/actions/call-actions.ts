@@ -39,12 +39,15 @@ import { z } from 'zod';
 import { ACTIVE_TENANT_COOKIE, serializeActiveTenant } from '@/lib/auth/session';
 import { guardAction, guardSelfServiceAction, type ActionGuardState } from '@/lib/auth/guard-action';
 import { TENANT_SUSPENDED_MESSAGE } from '@/lib/tenancy/operational-tenant';
-import { formNullableText as nullable } from '@/lib/http/form-data';
+import {
+  formNullableText as nullable,
+  formTimeZone,
+  formZonedDateTime,
+} from '@/lib/http/form-data';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { invalidatePublicEventCacheBySlug } from '@/lib/cache/public-read-cache';
 import { getPublicEvent } from '@/lib/events/event-repository';
-import { isValidTimeZone, zonedWallTimeToInstant } from '@/domain/events/scheduling-rules';
 import {
   PROPOSAL_KINDS,
   PROPOSAL_LONG_TEXT_MAX,
@@ -75,36 +78,11 @@ export interface CallActionState extends ActionGuardState {
 }
 
 /**
- * Converte `<input type="datetime-local">` em instante **NO FUSO DO EVENTO**.
- *
- * A lição é da FASE 24 (item E17) e vale igual aqui: `new Date(texto)` interpreta a
- * hora de parede no fuso do PROCESSO — UTC no container. O organizador digita "18:00"
- * e o prazo fecha às 15:00, sem erro e sem nada na tela explicando por quê. O fuso
- * viaja em campo oculto porque é ele que a tela MOSTROU a quem digitou.
+ * `<input type="datetime-local">` → instante NO FUSO DO EVENTO. A lição é da FASE 24
+ * (item E17); desde a FASE 182 o conversor é o compartilhado de `form-data.ts`, o mesmo
+ * do cadastro do evento e da atividade.
  */
-function toCallInstant(
-  value: FormDataEntryValue | null | undefined,
-  timeZone: string,
-): { ok: true; date: Date | null } | { ok: false; message: string } {
-  const text = nullable(value);
-  if (!text) return { ok: true, date: null };
-
-  const date = zonedWallTimeToInstant(text, timeZone);
-  if (!date) {
-    return {
-      ok: false,
-      message: `A data "${text}" não é válida (use o formato do campo, ex.: 2026-12-01T18:00).`,
-    };
-  }
-
-  return { ok: true, date };
-}
-
-/** O fuso do evento, vindo do formulário — com o caminho de volta declarado. */
-function formTimeZone(value: FormDataEntryValue | null | undefined): string {
-  const text = nullable(value);
-  return text && isValidTimeZone(text) ? text : 'UTC';
-}
+const toCallInstant = formZonedDateTime;
 
 /**
  * Lê a rubrica própria da chamada das listas paralelas do formulário.

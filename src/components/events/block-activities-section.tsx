@@ -10,6 +10,11 @@ import { Section, SectionHeading } from '@/components/events/theme-scope';
 import type { HappeningNowView } from '@/domain/agenda/now-rules';
 import { activityTypeLabel } from '@/domain/events/activity-rules';
 import { formatDuration } from '@/domain/events/event-rules';
+import {
+  programRegistrationSentence,
+  publicActivityAction,
+  type PublicRegistrationEvent,
+} from '@/domain/events/public-registration-display';
 import { formatZonedDateTime } from '@/domain/events/scheduling-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { activityIcsUrl } from '@/lib/events/agenda-export';
@@ -29,6 +34,8 @@ function ActivityCard({
   timezone = 'UTC',
   agenda = EMPTY_AGENDA_VIEW,
   justMarked = false,
+  registrationEvent,
+  now,
 }: {
   activity: PublicActivitySummary;
   tenantSlug: string;
@@ -37,9 +44,13 @@ function ActivityCard({
   timezone?: string;
   agenda?: EventAgendaView;
   justMarked?: boolean;
+  registrationEvent: PublicRegistrationEvent;
+  now: Date;
 }) {
   const isFull = activity.remainingSeats === 0;
-  const closed = activity.status === 'CANCELED' || activity.status === 'COMPLETED';
+  /** FASE 182 (ADR-642): o botão só existe quando o servidor aceitaria a inscrição. */
+  const action = publicActivityAction({ event: registrationEvent, activity, now });
+  const activityHref = tenantPath(tenantSlug, `/eventos/${eventSlug}/atividades/${activity.slug}`);
   const minha: AgendaViewerItem | undefined = agenda.items.find((item) => item.activityId === activity.id);
 
   const choques = clashesWithAgenda(
@@ -163,15 +174,26 @@ function ActivityCard({
         </div>
 
         <div className="flex shrink-0 flex-col items-end gap-2">
-          {closed ? (
-            <span className="ef-button-outline ef-muted-on-card pointer-events-none">Indisponível</span>
-          ) : (
-            <Link
-              href={tenantPath(tenantSlug, `/eventos/${eventSlug}/atividades/${activity.slug}`)}
-              className="ef-button"
-            >
-              {isFull && activity.waitlistEnabled ? 'Entrar na espera' : 'Inscrever-se'}
+          {action.kind === 'register' ? (
+            <Link href={activityHref} className="ef-button" data-testid={`atividade-acao-${activity.id}`}>
+              {action.label}
             </Link>
+          ) : (
+            <>
+              <span
+                className="ef-badge gap-1"
+                data-testid={`atividade-acao-${activity.id}`}
+                data-kind={action.kind}
+              >
+                {action.kind === 'included' ? <CheckCircle2 className="size-3" aria-hidden /> : null}
+                {action.label}
+              </span>
+              {action.label !== 'Cancelada' ? (
+                <Link href={activityHref} className="text-xs underline underline-offset-4">
+                  Ver detalhes
+                </Link>
+              ) : null}
+            </>
           )}
 
           {agenda.authenticated && activity.status !== 'CANCELED' ? (
@@ -202,6 +224,8 @@ export function ActivitiesBlock({
   agenda,
   justMarkedActivityId,
   now,
+  registrationEvent,
+  at,
 }: {
   activities: PublicActivitySummary[];
   tenantSlug: string;
@@ -211,15 +235,20 @@ export function ActivitiesBlock({
   agenda: EventAgendaView;
   justMarkedActivityId: string | null;
   now: HappeningNowView;
+  /** A situação do evento, para o botão de cada atividade ler a janela real. */
+  registrationEvent: PublicRegistrationEvent;
+  /** O instante da página — o mesmo que o topo usou. */
+  at: Date;
 }) {
   if (activities.length === 0) return null;
+  const sentence = programRegistrationSentence(activities);
 
   return (
     <Section id="programacao">
       <SectionHeading
         eyebrow="Programação"
         title="Atividades"
-        description="Inscreva-se nas atividades de seu interesse. As vagas são limitadas."
+        description={sentence ?? undefined}
       />
 
       <HappeningNowBanner view={now} tenantSlug={tenantSlug} eventSlug={eventSlug} />
@@ -249,6 +278,8 @@ export function ActivitiesBlock({
             timezone={timezone}
             agenda={agenda}
             justMarked={justMarkedActivityId === activity.id}
+            registrationEvent={registrationEvent}
+            now={at}
           />
         ))}
       </ul>

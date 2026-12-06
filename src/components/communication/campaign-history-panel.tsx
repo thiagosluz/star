@@ -5,6 +5,7 @@ import { InlineActionForm } from '@/components/admin/inline-action-form';
 import { Badge, Card, EmptyState, SectionHeading } from '@/components/ui';
 import { CAMPAIGN_STATUS_LABELS, campaignStatusLabel } from '@/domain/communication/campaign-rules';
 import type { CampaignHistoryRow } from '@/lib/communication/campaign-history-service';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
 const CAMPAIGN_TONES: Record<string, 'primary' | 'success' | 'warning' | 'neutral'> = {
   DRAFT: 'neutral',
@@ -49,7 +50,7 @@ export function SegmentHistory({
 
                 <p className="text-xs text-muted-foreground" data-testid="campaign-meta">
                   <span data-testid="campaign-created-at">
-                    {row.createdAt.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
+                    {row.createdAt.toLocaleString('pt-BR', { timeZone: PLATFORM_TIME_ZONE, dateStyle: 'short', timeStyle: 'short' })}
                   </span>
                   {' · '}
                   {row.authorName ?? 'conta removida'}
@@ -77,7 +78,7 @@ export function SegmentHistory({
                   {row.finishedAt ? (
                     <li data-testid="campaign-finished-at">
                       Última passada:{' '}
-                      {row.finishedAt.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
+                      {row.finishedAt.toLocaleString('pt-BR', { timeZone: PLATFORM_TIME_ZONE, dateStyle: 'short', timeStyle: 'short' })}
                     </li>
                   ) : null}
                 </ul>

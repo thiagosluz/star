@@ -24,7 +24,7 @@ import { parseImageMime } from '@/domain/events/image-rules';
 import { getRedisUrl } from '@/lib/redis/config';
 import {
   formBoolean,
-  formDate,
+  formZonedDateTime,
   formInt,
   formNullableInt,
   formNullableText,
@@ -98,7 +98,7 @@ describe('FASE 117 — Utilitários puros de domínio (ADR-472)', () => {
     expect(formatDateTimePtBr(null)).toBe('—');
     expect(formatShortDatePtBr('data-invalida')).toBe('—');
     expect(formatTimePtBr(undefined)).toBe('—');
-    expect(toDatetimeLocalInput(null)).toBe('');
+    expect(toDatetimeLocalInput(null, 'America/Sao_Paulo')).toBe('');
   });
 
   it('parseImageMime aceita apenas a allowlist normalizada e recusa SVG/HTML', () => {
@@ -147,9 +147,11 @@ describe('FASE 117 — Utilitários HTTP e criptografia de cliente (ADR-473)', (
     expect(formBoolean('false')).toBe(false);
     expect(formBoolean(null)).toBe(false);
 
-    expect(formDate('')).toBeNull();
-    expect(formDate('invalida')).toBeNull();
-    expect(formDate('2026-10-15T12:00:00.000Z')?.toISOString()).toBe('2026-10-15T12:00:00.000Z');
+    /** FASE 182: o leitor de data de formulário exige o fuso — o `formDate` ingênuo saiu. */
+    expect(formZonedDateTime('', 'America/Bahia')).toEqual({ ok: true, date: null });
+    expect(formZonedDateTime('invalida', 'America/Bahia').ok).toBe(false);
+    const lido = formZonedDateTime('2026-10-15T09:00', 'America/Bahia');
+    expect(lido.ok && lido.date?.toISOString()).toBe('2026-10-15T12:00:00.000Z');
   });
 
   it('extractClientIp só confia no hop do proxy declarado (FASE 169)', () => {

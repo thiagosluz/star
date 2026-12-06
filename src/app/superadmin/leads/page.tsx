@@ -19,6 +19,7 @@ import {
   type LeadStatusKey,
 } from '@/domain/platform/lead-rules';
 import { LeadStatusForm } from '@/components/platform/lead-status-form';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
 export const metadata: Metadata = {
   title: 'Leads Institucionais · Superadmin',
@@ -172,7 +173,7 @@ export default async function PlatformLeadsPage({ searchParams }: LeadsPageProps
 
                     <div className="flex items-center gap-2">
                       <Clock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-                      <span>{new Date(lead.createdAt).toLocaleDateString('pt-BR')} às {new Date(lead.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
+                      <span>{new Date(lead.createdAt).toLocaleDateString('pt-BR', { timeZone: PLATFORM_TIME_ZONE })} às {new Date(lead.createdAt).toLocaleTimeString('pt-BR', { timeZone: PLATFORM_TIME_ZONE, hour: '2-digit', minute: '2-digit' })}</span>
                     </div>
                   </div>
 

@@ -41,6 +41,7 @@ import {
 } from '@/domain/participants/participant-rules';
 import type { ParticipantResult } from '@/lib/participants/participant-service';
 import { logger } from '@/lib/observability/logger';
+import { LIVE_EVENT_STATUSES } from '@/domain/events/event-rules';
 
 /** Teto de eventos na série: o relatório é para leitura, não para exportação em massa. */
 const INSIGHT_EVENT_LIMIT = 200;
@@ -258,7 +259,7 @@ export async function getInstitutionIntelligence(input: {
             participants: Number(participantsRows[0]?.total ?? 0),
             events: series.length,
             publishedEvents: series.filter(
-              (row) => row.status === 'PUBLISHED' || row.status === 'REGISTRATION_OPEN',
+              (row) => (LIVE_EVENT_STATUSES as readonly string[]).includes(row.status),
             ).length,
             confirmed,
             attended,

@@ -280,6 +280,11 @@ beforeAll(async () => {
 
   callId = chamada.callId;
 
+  /** Chamada científica só vai ao ar com trilha (FASE 182 · ADR-641). */
+  await withTenant(tenantId, (tx) =>
+    tx.track.create({ data: { id: randomUUID(), tenantId, eventId, slug: `trilha-${RUN}`, name: 'Trilha geral' } }),
+  );
+
   const publicada = await setCallPublished({
     tenantId,
     eventId,

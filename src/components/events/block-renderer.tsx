@@ -13,6 +13,7 @@ import {
 import { SponsorsBlock } from '@/components/events/block-sponsors-section';
 import { EMPTY_HAPPENING_NOW, type HappeningNowView } from '@/domain/agenda/now-rules';
 import type { PageBlockType } from '@/domain/events/landing-page';
+import { programRegistrationSentence, publicEventRegistrationState } from '@/domain/events/public-registration-display';
 import { EMPTY_AGENDA_VIEW, type EventAgendaView } from '@/lib/events/agenda-view';
 import type { PublicEventDetail } from '@/lib/events/event-repository';
 import type { CallView } from '@/lib/proposals/call-service';
@@ -55,6 +56,8 @@ export function BlockRenderer({
           agenda={agenda}
           justMarkedActivityId={justMarkedActivityId}
           now={happeningNow}
+          registrationEvent={event}
+          at={new Date(now)}
         />
       );
     case 'SPONSORS':
@@ -98,7 +101,14 @@ export function BlockRenderer({
         />
       );
     case 'REGISTRATION_CTA':
-      return <RegistrationCtaBlock content={content} hasActivities={event.activities.length > 0} />;
+      return (
+        <RegistrationCtaBlock
+          content={content}
+          hasActivities={event.activities.length > 0}
+          registration={publicEventRegistrationState(event, new Date(now))}
+          sentence={programRegistrationSentence(event.activities)}
+        />
+      );
     case 'CUSTOM_HTML':
       return <CustomHtmlBlock content={content} />;
     case 'HERO':

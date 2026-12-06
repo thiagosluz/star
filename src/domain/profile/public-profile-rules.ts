@@ -170,6 +170,7 @@ export const PUBLIC_PROFILE_FIELDS = [
   'events',
   'certificates',
   'standing',
+  'eventTeams',
 ] as const;
 
 export type PublicProfileField = (typeof PUBLIC_PROFILE_FIELDS)[number];
@@ -191,6 +192,7 @@ export const PUBLIC_PROFILE_FIELD_LABELS: Readonly<Record<PublicProfileField, st
   events: 'Quais eventos participou',
   certificates: 'Certificados',
   standing: 'Sua posição relativa (top % do evento)',
+  eventTeams: 'Seu nome na equipe das páginas de evento',
 };
 
 export const PUBLIC_PROFILE_FIELD_HINTS: Readonly<Record<PublicProfileField, string>> = {
@@ -212,6 +214,8 @@ export const PUBLIC_PROFILE_FIELD_HINTS: Readonly<Record<PublicProfileField, str
   events: 'A lista dos eventos que você AUTORIZAR um a um. Nunca mostra datas, minutos ou atividades internas.',
   certificates: 'Com o link público de validação de cada um.',
   standing: 'Só a sua posição ("top 10%"), nunca o ranking com o nome de outras pessoas.',
+  eventTeams:
+    'O bloco "Quem organiza" das páginas de evento em que você é da equipe. Só "Público" mostra o seu nome lá; desligado (padrão), você aparece apenas se for líder de equipe.',
 };
 
 export const DEFAULT_PROFILE_AUDIENCES: Readonly<Record<PublicProfileField, ProfileAudience>> = {
@@ -238,6 +242,13 @@ export const DEFAULT_PROFILE_AUDIENCES: Readonly<Record<PublicProfileField, Prof
   events: 'ATTENDEES_ONLY',
   certificates: 'PUBLIC',
   standing: 'ATTENDEES_ONLY',
+  /**
+   * Nascer FECHADO (FASE 182 · ADR-644): estar na equipe de um evento é trabalho,
+   * não escolha de aparecer na internet. A página listava 15 pessoas da logística
+   * pelo nome sem que nenhuma tivesse escolhido isso. Quem quer aparecer liga; o
+   * líder de equipe aparece sempre — é o papel público que o organizador marcou.
+   */
+  eventTeams: 'PRIVATE',
 };
 
 /**
@@ -754,6 +765,8 @@ const SHARE_KEYS_BY_FIELD: Readonly<Record<PublicProfileField, readonly PublicPr
   events: ['events'],
   certificates: ['certificates'],
   standing: ['standing'],
+  /** Não publica nada no perfil: decide só a listagem no bloco da equipe do evento. */
+  eventTeams: [],
 };
 
 /**

@@ -6,6 +6,7 @@ import { RotateCcw, Search, X } from 'lucide-react';
 
 import { startNavigationProgress } from '@/components/ui/navigation-progress-bar';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
 export interface ParticipantFilterEvent {
   id: string;
@@ -318,7 +319,7 @@ export function ParticipantFilterBar({
             <option value="">Todos os eventos</option>
             {events.map((evt) => (
               <option key={evt.id} value={evt.id} suppressHydrationWarning>
-                {evt.title} · {new Date(evt.startsAt).toLocaleDateString('pt-BR')}
+                {evt.title} · {new Date(evt.startsAt).toLocaleDateString('pt-BR', { timeZone: PLATFORM_TIME_ZONE })}
               </option>
             ))}
           </select>

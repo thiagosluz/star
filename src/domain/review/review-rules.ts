@@ -862,6 +862,30 @@ export function canAccessSubmissionFile(input: {
   return kind === 'BLIND_PDF';
 }
 
+/**
+ * O nome com que o REVISOR vê e baixa o arquivo (FASE 182 · ADR-643).
+ *
+ * ─── O NOME DO ARQUIVO TAMBÉM IDENTIFICA ─────────────────────────────────────
+ *  A revisão cega escondia os autores e mostrava, logo abaixo do aviso, o nome
+ *  que o autor deu ao arquivo — "Relato oficina Silva e Souza 2026.pdf". Na
+ *  revisão cega o revisor vê "Trabalho <protocolo>.<extensão>": o protocolo é o
+ *  que ele já tem na tela e não diz nada sobre quem escreveu. A extensão sai do
+ *  nome original só quando é curta e alfanumérica; senão, `pdf` (o único tipo
+ *  que a versão cega aceita).
+ *
+ *  Fora da revisão cega o revisor já vê os autores, e o nome original é mais útil.
+ */
+export function reviewerFacingFileName(input: {
+  protocol: string;
+  fileName: string;
+  isBlind: boolean;
+}): string {
+  if (!input.isBlind) return input.fileName;
+  const match = /\.([A-Za-z0-9]{1,5})$/.exec(input.fileName.trim());
+  const extension = match?.[1]?.toLowerCase() ?? 'pdf';
+  return `Trabalho ${input.protocol}.${extension}`;
+}
+
 /** Tipos de arquivo visíveis a um revisor em revisão cega. */
 export function visibleKindsForReviewer(isBlind: boolean): readonly SubmissionFileKind[] {
   if (!isBlind) {

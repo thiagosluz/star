@@ -779,9 +779,14 @@ test.describe('revisão cega', () => {
     const files = page.getByTestId('reviewable-files');
     await expect(files).toBeVisible();
 
-    // Apenas o artefato cego é entregue ao revisor.
-    await expect(files).toContainText('artigo-cego.pdf');
+    // Apenas o artefato cego é entregue ao revisor — e com nome NEUTRO (FASE 182 ·
+    // ADR-643): o nome que o autor deu ao arquivo também identifica.
+    await expect(files).toContainText(`Trabalho BLD-${RUN_ID.slice(0, 3)}.pdf`);
+    await expect(files).not.toContainText('artigo-cego.pdf');
     await expect(files).not.toContainText('artigo-com-autores.pdf');
+    const href = await files.locator('a').first().getAttribute('href');
+    expect(href).toContain(`/revisoes/${submissionId}/arquivos/`);
+    expect(href).not.toContain('artigo');
 
     // O aviso de revisão cega é explícito.
     await expect(page.getByText(/revisão cega/i).first()).toBeVisible();

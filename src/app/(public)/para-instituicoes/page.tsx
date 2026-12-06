@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { publicShowcaseDomain } from '@/domain/platform/public-domain-rules';
 import Link from 'next/link';
 import {
   Building2,
@@ -35,7 +36,8 @@ export const metadata: Metadata = {
     'Plataforma completa de ponta a ponta para eventos acadêmicos, corporativos e comunitários: Mídia Kit de patrocínio, finanças e fomento, submissão e Anais, credenciamento offline, certificados e pesquisa NPS.',
 };
 
-const ROOT_DOMAIN = process.env.ROOT_DOMAIN ?? 'lvh.me';
+/** FASE 182 (ADR-645): o domínio de desenvolvimento não aparece na vitrine. */
+const SHOWCASE_DOMAIN = publicShowcaseDomain(process.env.ROOT_DOMAIN);
 
 const DIFFERENTIAL_ICONS: Record<InstitutionDifferentialIconKey, typeof Building2> = {
   presentation: Presentation,
@@ -348,7 +350,13 @@ export default function ParaInstituicoesPage() {
           <div className="pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
             <div className="space-y-2">
               <p>
-                Ambiente em nuvem com conformidade, auditoria e isolamento por inquilino (<span className="code-data">instituicao.{ROOT_DOMAIN}</span>).
+                Ambiente em nuvem com conformidade, auditoria e isolamento por instituição
+                {SHOWCASE_DOMAIN ? (
+                  <>
+                    {' '}(<span className="code-data">instituicao.{SHOWCASE_DOMAIN}</span>)
+                  </>
+                ) : null}
+                .
               </p>
               <PublicLegalLinks />
             </div>

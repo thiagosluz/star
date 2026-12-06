@@ -6,7 +6,10 @@ import { Clock, LogIn, LogOut, MapPin, ShieldCheck, TriangleAlert } from 'lucide
 
 import type { AttendanceActionState } from '@/app/actions/attendance-actions';
 import { celebrate } from '@/components/gamification/celebration';
-import { CHECKIN_CONTEXT_EVENT } from '@/components/credentials/monitor-console';
+import {
+  CHECKIN_CONTEXT_EVENT,
+  ultimoContextoDoBalcao,
+} from '@/components/credentials/checkin-context-channel';
 import { AppLink } from '@/components/ui/app-link';
 import { Badge } from '@/components/ui';
 import {
@@ -273,8 +276,7 @@ export function CheckinQueue({
   }));
 
   useEffect(() => {
-    function handleContextChange(event: Event) {
-      const detail = (event as CustomEvent<CheckinContextSelection>).detail;
+    function aplicar(detail: CheckinContextSelection | null | undefined) {
       if (!detail) return;
       setActiveContext({
         kind: detail.kind === 'ACTIVITY' ? 'ACTIVITY' : 'EVENT',
@@ -282,7 +284,13 @@ export function CheckinQueue({
       });
     }
 
+    function handleContextChange(event: Event) {
+      aplicar((event as CustomEvent<CheckinContextSelection>).detail);
+    }
+
     window.addEventListener(CHECKIN_CONTEXT_EVENT, handleContextChange);
+    // Quem chega depois do anúncio lê o último contexto do monitor (checkin-context-channel).
+    aplicar(ultimoContextoDoBalcao());
     return () => window.removeEventListener(CHECKIN_CONTEXT_EVENT, handleContextChange);
   }, []);
 

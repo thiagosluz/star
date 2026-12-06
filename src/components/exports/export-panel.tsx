@@ -14,6 +14,7 @@ import {
   type ExportKind,
 } from '@/domain/exports/export-rules';
 import { concordarPt } from '@/domain/shared/text-rules';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -222,7 +223,7 @@ function ReadyBox({
       </p>
       <p className="text-xs text-muted-foreground">
         {concordarPt(`Válido por ${record.hoursLeft} hora(s) — até`)}{' '}
-        {record.expiresAt.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.
+        {record.expiresAt.toLocaleString('pt-BR', { timeZone: PLATFORM_TIME_ZONE, dateStyle: 'short', timeStyle: 'short' })}.
       </p>
       <Link
         href={downloadPath}
@@ -279,7 +280,7 @@ function RecentList({
             <span className="space-y-0.5">
               <span className="block text-muted-foreground">
                 {showKind ? `${EXPORT_KIND_LABELS[record.kind]} · ` : ''}
-                {record.createdAt.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} ·{' '}
+                {record.createdAt.toLocaleString('pt-BR', { timeZone: PLATFORM_TIME_ZONE, dateStyle: 'short', timeStyle: 'short' })} ·{' '}
                 {concordarPt(`${record.authorName} · ${record.rowCount} linha(s)`)}
                 {record.downloadCount > 0 ? concordarPt(` · ${record.downloadCount} download(s)`) : ''}
               </span>

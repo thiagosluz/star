@@ -14,7 +14,11 @@ import { withTenant, type TxClient } from '@/lib/db/tenant-client';
 import { errorMessage, isUniqueViolation } from '@/lib/db/prisma-errors';
 import { recordAudit } from '@/lib/admin/audit';
 import { maskIpAddress } from '@/domain/privacy/ip-privacy-rules';
-import { canRecordAttendance, sessionMinutes } from '@/domain/events/attendance-rules';
+import {
+  canRecordAttendance,
+  canRecordEventAttendance,
+  sessionMinutes,
+} from '@/domain/events/attendance-rules';
 import { resolveTheme } from '@/domain/events/landing-page';
 import { checkIn, checkOut } from '@/lib/events/attendance-service';
 import {
@@ -39,6 +43,7 @@ import {
 } from '@/lib/events/self-checkin-totp';
 import { logger } from '@/lib/observability/logger';
 import { concordarPt } from '@/domain/shared/text-rules';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
 export type SelfCheckinErrorCode =
   | 'NOT_FOUND'
@@ -1015,11 +1020,15 @@ export async function getPublicSelfCheckinPoint(input: {
     const policy = parseSelfCheckinPolicy(point.event.settings);
     const coords = extractEventCoords(point.event);
 
+    /** FASE 182 (ADR-640): antes da véspera do evento o ponto diz quando abre. */
+    const eventWindow = canRecordEventAttendance({ event: point.event, now });
     let windowStatus: { ok: boolean; reason: string | null } = { ok: true, reason: null };
     if (point.revokedAt) {
       windowStatus = { ok: false, reason: 'Este QR Code foi revogado pela organização.' };
     } else if (!policy.enabled || !point.isActive) {
       windowStatus = { ok: false, reason: 'O autocredenciamento para este ponto está pausado no momento.' };
+    } else if (!eventWindow.ok) {
+      windowStatus = { ok: false, reason: eventWindow.message };
     } else if (point.activity) {
       const decision = canRecordAttendance({ activity: point.activity, now });
       if (!decision.ok) {
@@ -1169,6 +1178,8 @@ export async function submitSelfCheckin(input: {
             select: {
               id: true,
               title: true,
+              startsAt: true,
+              timezone: true,
               latitude: true,
               longitude: true,
               settings: true,
@@ -1256,6 +1267,12 @@ export async function submitSelfCheckin(input: {
         code: 'POINT_INACTIVE',
         message: 'Este QR Code está temporariamente pausado pela organização.',
       };
+    }
+
+    /** FASE 182 (ADR-640): a mesma janela do evento que vale no balcão. */
+    const eventWindow = canRecordEventAttendance({ event: point.event, now });
+    if (!eventWindow.ok) {
+      return { ok: false, code: 'WINDOW_NOT_OPEN', message: eventWindow.message };
     }
 
     if (point.activity) {
@@ -1455,7 +1472,7 @@ export async function submitSelfCheckin(input: {
         rewarded: false,
         xpAwarded: 0,
         warnings: [
-          `Sua entrada já foi registrada às ${openSession.checkedInAt.toLocaleTimeString('pt-BR', {
+          `Sua entrada já foi registrada às ${openSession.checkedInAt.toLocaleTimeString('pt-BR', { timeZone: PLATFORM_TIME_ZONE,
             hour: '2-digit',
             minute: '2-digit',
           })}.`,

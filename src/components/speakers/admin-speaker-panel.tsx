@@ -17,6 +17,7 @@ import type { SpeakerActionState } from '@/app/actions/speaker-actions';
 import type { SpeakerPhotoDeclaration } from '@/lib/speakers/speaker-service';
 import type { AssetUploadAction } from '@/components/admin/asset-upload';
 import { SpeakerPhotoField } from '@/components/speakers/speaker-photo-field';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -135,7 +136,7 @@ function InviteTokenBox({ token, expiresAt }: { token: string; expiresAt: string
       </div>
       {expiresAt ? (
         <p className="text-xs text-muted-foreground" suppressHydrationWarning>
-          Válido até {new Date(expiresAt).toLocaleDateString('pt-BR')}. Depois disso, gere outro.
+          Válido até {new Date(expiresAt).toLocaleDateString('pt-BR', { timeZone: PLATFORM_TIME_ZONE })}. Depois disso, gere outro.
         </p>
       ) : null}
     </div>
@@ -345,7 +346,7 @@ function SpeakerFields({
                 ? ` · obtida por ${speaker.photoDeclaration.channelLabel}`
                 : ' · canal não informado'}
               {speaker.photoDeclaration.at
-                ? ` · em ${speaker.photoDeclaration.at.toLocaleDateString('pt-BR')}`
+                ? ` · em ${speaker.photoDeclaration.at.toLocaleDateString('pt-BR', { timeZone: PLATFORM_TIME_ZONE })}`
                 : ''}
               .
             </p>

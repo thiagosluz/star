@@ -176,8 +176,8 @@ export default async function EventDataPage({
             ) : null}
             <Field label="Cidade" name="city" defaultValue={event.city} placeholder="Salvador" />
             <Field label="UF" name="state" defaultValue={event.state} placeholder="BA" />
-            <Field label="Início" name="startsAt" type="datetime-local" required defaultValue={toLocalInput(event.startsAt)} />
-            <Field label="Término" name="endsAt" type="datetime-local" required defaultValue={toLocalInput(event.endsAt)} />
+            <Field label="Início" name="startsAt" type="datetime-local" required defaultValue={toLocalInput(event.startsAt, event.timezone)} />
+            <Field label="Término" name="endsAt" type="datetime-local" required defaultValue={toLocalInput(event.endsAt, event.timezone)} />
             <Field label="Fuso horário" name="timezone" required defaultValue={event.timezone} />
             <Field
               label="Vagas (vazio = ilimitado)"
@@ -194,8 +194,8 @@ export default async function EventDataPage({
               hint="Hexadecimal ou oklch()"
               suggestions={THEME_COLOR_PRESETS.primaryColor}
             />
-            <Field label="Inscrições abrem em" name="registrationOpensAt" type="datetime-local" defaultValue={toLocalInput(event.registrationOpensAt)} />
-            <Field label="Inscrições fecham em" name="registrationClosesAt" type="datetime-local" defaultValue={toLocalInput(event.registrationClosesAt)} />
+            <Field label="Inscrições abrem em" name="registrationOpensAt" type="datetime-local" defaultValue={toLocalInput(event.registrationOpensAt, event.timezone)} />
+            <Field label="Inscrições fecham em" name="registrationClosesAt" type="datetime-local" defaultValue={toLocalInput(event.registrationClosesAt, event.timezone)} />
             {/**
               * FASE 68: os dois campos da janela de submissão SAÍRAM daqui. Eles
               * conviviam com o aviso logo abaixo, que manda para `/chamadas` — dois

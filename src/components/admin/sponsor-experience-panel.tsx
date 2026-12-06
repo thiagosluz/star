@@ -23,6 +23,7 @@ import {
 } from '@/app/actions/sponsor-portal-actions';
 import { concordarPt } from '@/domain/shared/text-rules';
 import { sponsorStandStatus, sponsorStandSummary } from '@/domain/events/sponsor-experience-rules';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -387,7 +388,7 @@ export function SponsorExperiencePanel({
                                 <td className="p-1">{contato.sharedEmail}</td>
                                 <td className="p-1 text-muted-foreground">{contato.qrLabel}</td>
                                 <td className="p-1 text-muted-foreground">
-                                  {contato.expiresAt ? contato.expiresAt.toLocaleDateString('pt-BR') : '—'}
+                                  {contato.expiresAt ? contato.expiresAt.toLocaleDateString('pt-BR', { timeZone: PLATFORM_TIME_ZONE }) : '—'}
                                 </td>
                               </tr>
                             ))}

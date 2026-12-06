@@ -242,7 +242,7 @@ export default async function PanoramaPage({
                 icon={<Calendar className="size-4 text-primary" aria-hidden />}
                 label="Eventos no período"
                 value={String(result.insight.totals.events)}
-                hint={`${plural(result.insight.totals.publishedEvents, 'publicado ou aberto', 'publicados ou abertos')}`}
+                hint={`${plural(result.insight.totals.publishedEvents, 'no ar', 'no ar')}`}
               />
               <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
                 <div className="flex items-center justify-between gap-2">

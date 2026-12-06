@@ -91,7 +91,14 @@ async function criarMembro(name: string): Promise<string> {
   const id = randomUUID();
 
   await e2eDb.user.create({
-    data: { id, name, email: `f51membro.${RUN_ID}.${id.slice(0, 8)}@example.test`, emailVerified: true },
+    data: {
+      id,
+      name,
+      email: `f51membro.${RUN_ID}.${id.slice(0, 8)}@example.test`,
+      emailVerified: true,
+      /** FASE 182 (ADR-644): só aparece na vitrine da equipe quem escolheu aparecer. */
+      profileAudiences: { eventTeams: 'PUBLIC' },
+    },
   });
 
   await linkUser({ tenantId, userId: id, kind: 'MEMBER' });

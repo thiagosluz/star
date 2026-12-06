@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { publicShowcaseDomain } from '@/domain/platform/public-domain-rules';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -58,6 +59,8 @@ export const metadata: Metadata = {
 };
 
 const ROOT_DOMAIN = process.env.ROOT_DOMAIN ?? 'lvh.me';
+/** FASE 182 (ADR-645): o domínio de desenvolvimento não aparece na vitrine. */
+const SHOWCASE_DOMAIN = publicShowcaseDomain(process.env.ROOT_DOMAIN);
 
 function formatEventDate(startsAt: Date, endsAt: Date): string {
   const dateFormatter = dateTimeFormat('pt-BR', {
@@ -599,9 +602,11 @@ export default async function PlatformHomePage() {
 
           <div className="pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
             <div className="space-y-2">
-              <p>
-                Cada instituição acessa pelo próprio subdomínio (<span className="code-data">instituicao.{ROOT_DOMAIN}</span>) ou por <span className="code-data">/t/&lt;slug&gt;</span>.
-              </p>
+              {SHOWCASE_DOMAIN ? (
+                <p>
+                  Cada instituição tem o próprio endereço (<span className="code-data">instituicao.{SHOWCASE_DOMAIN}</span>).
+                </p>
+              ) : null}
               <PublicLegalLinks />
             </div>
 

@@ -32,6 +32,7 @@ import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import {
+  markAllMessagesRead,
   markMessageRead,
   replyAsTeam,
   replyToParticipantMessage,
@@ -190,6 +191,24 @@ export async function markMessageReadAction(
     ok: true,
     message: result.marked ? 'Mensagem marcada como lida.' : 'Esta mensagem não é sua (ou já estava lida).',
   };
+}
+
+/** "Marcar todas como lidas" da caixa — a posse vem da sessão, como na de um recado. */
+export async function markAllMessagesReadAction(
+  _prev: ParticipantActionState | null,
+  formData: FormData,
+): Promise<ParticipantActionState> {
+  const slug = z.string().trim().min(1).max(63).safeParse(formData.get('tenantSlug'));
+  if (!slug.success) return { ok: false, code: 'INVALID_INPUT', message: 'Instituição inválida.' };
+
+  const auth = await guardAction({ tenantSlug: slug.data, permission: PERMISSIONS.REGISTRATION_READ_OWN });
+  if (!auth.ok) return auth.state;
+
+  const result = await markAllMessagesRead({ tenantId: auth.tenantId, userId: auth.userId });
+  revalidatePath(tenantPath(slug.data, '/minhas-mensagens'));
+  if (!result.ok) return { ok: false, code: result.code, message: result.message };
+
+  return { ok: true, message: result.marked > 0 ? 'Tudo marcado como lido.' : 'Nada para marcar.' };
 }
 
 // ───────────────────────────────────────────────────────────────────────────────

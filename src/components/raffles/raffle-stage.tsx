@@ -18,6 +18,7 @@ import { useRaffleLiveStream } from '@/components/raffles/use-raffle-live-stream
 import { useRaffleRoulette } from '@/components/raffles/use-raffle-roulette';
 import { AppLink } from '@/components/ui';
 import { concordarPt } from '@/domain/shared/text-rules';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
 export type { StageModel, StageRoundModel, StageWinner };
 
@@ -62,7 +63,7 @@ export function RaffleStage({ model, liveUrl }: { model: StageModel; liveUrl: st
   const round = model.currentRound;
   const revealed = phase === 'REVELADO' && round !== null;
   const drawnAtLabel = round?.drawnAtIso
-    ? new Date(round.drawnAtIso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+    ? new Date(round.drawnAtIso).toLocaleString('pt-BR', { timeZone: PLATFORM_TIME_ZONE, dateStyle: 'short', timeStyle: 'short' })
     : null;
 
   return (

@@ -1261,7 +1261,8 @@ async function main() {
           items: [
             {
               question: 'Preciso me inscrever em cada atividade?',
-              answer: 'Sim. As vagas são por atividade e podem esgotar.',
+              answer:
+                'Não nas palestras: a inscrição no evento já inclui as atividades abertas. Minicursos e oficinas têm inscrição e vagas próprias.',
             },
             {
               question: 'O certificado é emitido automaticamente?',

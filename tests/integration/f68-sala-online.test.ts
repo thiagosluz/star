@@ -551,6 +551,12 @@ describe('a chamada liga o interruptor do evento (FASE 68, ajuste autorizado)', 
     await withTenant(tenantId, (tx) =>
       tx.event.update({ where: { id: eventoDaChamada.eventId }, data: { usesCall: false } }),
     );
+    /** Chamada científica só vai ao ar com trilha (FASE 182 · ADR-641). */
+    await withTenant(tenantId, (tx) =>
+      tx.track.create({
+        data: { id: randomUUID(), tenantId, eventId: eventoDaChamada.eventId, slug: `trilha-${RUN}`, name: 'Trilha' },
+      }),
+    );
 
     await setCallPublished({
       tenantId,

@@ -51,6 +51,7 @@ import { resolveTheme } from '@/domain/events/landing-page';
 import { checkIn, checkOut } from '@/lib/events/attendance-service';
 import {
   canRecordAttendance,
+  canRecordEventAttendance,
   sessionCloseOf,
   sessionMinutes,
 } from '@/domain/events/attendance-rules';
@@ -68,6 +69,7 @@ import {
   type CredentialState,
 } from '@/domain/events/credential-rules';
 import { logger } from '@/lib/observability/logger';
+import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
 export type CredentialErrorCode =
   | 'NOT_FOUND'
@@ -1149,6 +1151,24 @@ export async function recordCredentialPresence(input: {
 
     const activityId = input.context.kind === 'ACTIVITY' ? (input.context.activityId ?? null) : null;
 
+    /**
+     * FASE 182 (ADR-640): antes da véspera do evento a leitura não vira presença —
+     * nem na portaria, nem na atividade. O código é o MESMO da janela da atividade
+     * (`WINDOW_NOT_OPEN`), que o balcão e a API móvel já sabem mostrar.
+     */
+    const eventWindow = await withTenant(input.tenantId, (tx) =>
+      tx.event.findFirst({
+        where: { id: input.eventId, tenantId: input.tenantId, deletedAt: null },
+        select: { startsAt: true, timezone: true, title: true },
+      }),
+    );
+    if (eventWindow) {
+      const decision = canRecordEventAttendance({ event: eventWindow, now });
+      if (!decision.ok) {
+        return { ok: false, code: 'WINDOW_NOT_OPEN', message: decision.message, details: [eventWindow.title] };
+      }
+    }
+
     if (input.context.kind === 'ACTIVITY') {
       if (!activityId) {
         return { ok: false, code: 'INVALID_INPUT', message: 'Escolha a atividade antes de ler o crachá.' };
@@ -1298,7 +1318,7 @@ export async function recordCredentialPresence(input: {
         minutes: null,
         target: targetBefore,
         warnings: [
-          `Entrada já registrada às ${targetBefore.openSession.checkedInAt.toLocaleTimeString('pt-BR', {
+          `Entrada já registrada às ${targetBefore.openSession.checkedInAt.toLocaleTimeString('pt-BR', { timeZone: PLATFORM_TIME_ZONE,
             hour: '2-digit',
             minute: '2-digit',
           })}.`,
@@ -1453,7 +1473,7 @@ export async function recordCredentialPresence(input: {
       warnings.push(
         `Entrada já registrada${
           open
-            ? ` às ${open.checkedInAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
+            ? ` às ${open.checkedInAt.toLocaleTimeString('pt-BR', { timeZone: PLATFORM_TIME_ZONE, hour: '2-digit', minute: '2-digit' })}`
             : ''
         }.`,
       );
