@@ -186,6 +186,7 @@ async function start(): Promise<void> {
     CONFIRMATION_SWEEP_JOB,
     DEMAND_DUE_JOB,
     EMAIL_QUEUE_NAME,
+    EVENT_STATUS_JOB,
     FILE_SCAN_JOB,
     REVIEW_DEADLINES_JOB,
     scheduleAutomationJobs,
@@ -369,6 +370,27 @@ async function start(): Promise<void> {
           });
 
           return outcome.result.created.length;
+        });
+      }
+
+      /**
+       * Situação dos eventos (FASE 181): grava a situação que o relógio já sabe, só
+       * para a frente. Falha de UMA instituição não derruba as outras — a passada
+       * conta e segue; o registro em `job_runs` sai com o total atualizado.
+       */
+      if (job.name === EVENT_STATUS_JOB) {
+        const { runEventStatusSweep } = await import('@/lib/events/event-status-sweep');
+
+        return runTracked('event-status', async () => {
+          const sweep = await runEventStatusSweep();
+
+          logger.info('worker: situação dos eventos atualizada', {
+            changed: sweep.changed,
+            tenants: sweep.tenants,
+            failures: sweep.failures,
+          });
+
+          return sweep.changed;
         });
       }
 

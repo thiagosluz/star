@@ -266,9 +266,11 @@ export function isRegistrationOpen(input: RegistrationWindowInput): boolean {
 /**
  * Status do evento derivado do relógio.
  *
- * Usado por jobs para transicionar automaticamente PUBLISHED →
- * REGISTRATION_OPEN → IN_PROGRESS → FINISHED. Papéis de sistema (cancelado,
- * rascunho, arquivado) nunca são sobrescritos pelo relógio.
+ * É o que as telas públicas e a API MOSTRAM. Não é o que a rotina `event-status`
+ * GRAVA: gravar esta resposta às cegas desfaria o encerramento antecipado e a
+ * abertura de inscrições antes da janela — a rotina usa `scheduledEventStatus`
+ * (`event-status-schedule.ts`), que só avança (FASE 181). Rascunho, cancelado e
+ * arquivado nunca são sobrescritos pelo relógio.
  */
 export function deriveEventStatus(
   event: {
