@@ -164,7 +164,7 @@ test.describe('FASE 107 — Preservação de Estado, Popstate e Filtros', () => 
     );
 
     await signInAs(page, admin.email);
-    await page.goto(`/t/${tenant.slug}/participantes/${participant.id}`);
+    await page.goto(`/t/${tenant.slug}/participantes/${participant.id}?novo=1`);
     await page.waitForLoadState('networkidle');
 
     const subjectInput = page.locator('[data-testid="message-subject"]');

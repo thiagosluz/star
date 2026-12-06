@@ -162,6 +162,9 @@ const RECADO: InboxEntry = {
   unread: true,
   canReply: true,
   stateLabel: 'Aberta',
+  stateShort: null,
+  lastSnippet: 'Você já retirou o kit?',
+  lastActivityLabel: '03/12/2026',
 };
 
 function renderizarCaixa(acoes: {
