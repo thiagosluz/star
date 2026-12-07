@@ -1290,7 +1290,7 @@ async function main() {
        * formulário aberto. As chamadas são criadas mais abaixo, e o bloco lê o banco
        * na renderização — a ordem do seed não importa.
        */
-      { type: 'CALL_FOR_PROPOSALS', content: { title: 'Chamadas abertas', includeClosed: false } },
+      { type: 'CALL_FOR_PROPOSALS', content: { title: 'Chamadas de propostas', includeClosed: false } },
       /**
        * O bloco de EQUIPE (FASE 45) entra com o texto de apoio e sem filtro de equipe:
        * a página mostra todas as equipes ativas do evento com a etiqueta de cada uma —

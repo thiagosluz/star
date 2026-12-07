@@ -11,7 +11,10 @@ import {
   X,
   Globe,
   Radio,
+  UserRound,
 } from 'lucide-react';
+import { getRequestContext } from '@/lib/auth/session';
+import { resolveVitrineAccountAction } from '@/domain/platform/vitrine-account-rules';
 
 import { PublicLegalLinks } from '@/components/privacy/public-legal-links';
 import { ThemeChoice } from '@/components/theme/theme-choice';
@@ -89,6 +92,13 @@ function formatEventDate(startsAt: Date, endsAt: Date): string {
 
 export default async function PublicEventsDirectoryPage({ searchParams }: EventosPageProps) {
   const params = await searchParams;
+  // F188 · S16: o cabeçalho segue a regra da home — quem já entrou vê o caminho da própria
+  // área, não "Entrar" (que, clicado com sessão, só devolvia a pessoa ao painel).
+  const context = await getRequestContext();
+  const accountAction = resolveVitrineAccountAction({
+    isAuthenticated: Boolean(context?.user),
+    activeTenantSlug: context?.activeTenant?.tenantSlug ?? null,
+  });
   const activeTab = params.aba === 'instituicoes' ? 'instituicoes' : 'eventos';
   const query = (params.q ?? '').trim();
   const category = parseEventCategory(params.categoria);
@@ -194,12 +204,23 @@ export default async function PublicEventsDirectoryPage({ searchParams }: Evento
             >
               Para Instituições
             </Link>
-            <Link
-              href="/login"
-              className="rounded-lg border border-border px-3.5 py-1.5 text-sm font-medium transition hover:bg-accent"
-            >
-              Entrar
-            </Link>
+            {accountAction.kind === 'account' ? (
+              <Link
+                href={accountAction.href}
+                data-testid="vitrine-account-link"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3.5 py-1.5 text-sm font-medium transition hover:bg-accent"
+              >
+                <UserRound className="size-3.5" aria-hidden />
+                {accountAction.label}
+              </Link>
+            ) : (
+              <Link
+                href={accountAction.loginHref}
+                className="rounded-lg border border-border px-3.5 py-1.5 text-sm font-medium transition hover:bg-accent"
+              >
+                Entrar
+              </Link>
+            )}
           </nav>
         </div>
       </header>

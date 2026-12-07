@@ -680,3 +680,18 @@ export function addDaysToDayKey(dayKey: string, days: number): string {
 
   return `${target.getUTCFullYear()}-${pad(target.getUTCMonth() + 1)}-${pad(target.getUTCDate())}`;
 }
+
+/**
+ * Em que dias de atraso o lembrete da demanda vencida sai (F188 · S13).
+ *
+ * A varredura avisava TODO dia enquanto a demanda estivesse aberta — "atrasada há 63
+ * dias", "há 64 dias"… —, e alerta que toca sempre é alerta que ninguém lê (a lição
+ * de `DEMAND_DUE_SOON_DAYS`). O aviso sai no primeiro dia de atraso e uma semana
+ * depois; dali em diante a demanda continua no resumo do quadro como atrasada.
+ */
+export const DEMAND_OVERDUE_REMINDER_DAYS: readonly number[] = [1, 7];
+
+/** O lembrete de atraso sai hoje? `dueKey`/`todayKey` são dias locais do evento. */
+export function shouldRemindOverdue(dueKey: string, todayKey: string): boolean {
+  return DEMAND_OVERDUE_REMINDER_DAYS.some((days) => addDaysToDayKey(dueKey, days) === todayKey);
+}

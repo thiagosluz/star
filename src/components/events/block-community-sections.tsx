@@ -79,15 +79,18 @@ export function TracksBlock({
   content,
   usesCall,
   hasPublishedCall,
+  hasOpenCall,
 }: {
   tracks: PublicEventDetail['tracks'];
   content: unknown;
   usesCall: boolean;
   hasPublishedCall: boolean;
+  hasOpenCall: boolean;
 }) {
   const anuncio = tracksAnnouncement({
     receivesSubmissions: usesCall || hasPublishedCall,
     hasPublishedCall,
+    hasOpenCall,
     trackCount: tracks.length,
   });
 

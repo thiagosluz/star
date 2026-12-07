@@ -48,6 +48,12 @@ export const TENANT_HEADERS = {
   id: 'x-ef-tenant-id',
   slug: 'x-ef-tenant-slug',
   source: 'x-ef-tenant-source',
+  /**
+   * O caminho canônico pedido (`/t/<slug>/...` + query). O layout do painel não recebe
+   * a URL; sem este cabeçalho, quem abria `/t/<slug>/explorar` sem sessão voltava do
+   * login para o painel, não para onde ia (F188 · S19). Escrito só aqui, como os outros.
+   */
+  path: 'x-ef-tenant-path',
 } as const;
 
 /** Override de instituição para E2E e ambientes sem DNS wildcard. */
@@ -182,6 +188,7 @@ async function handle(request: NextRequest, cleanHeaders: Headers): Promise<Next
     headers.set(TENANT_HEADERS.id, lookup.tenant.id);
     headers.set(TENANT_HEADERS.slug, lookup.tenant.slug);
     headers.set(TENANT_HEADERS.source, 'path');
+    headers.set(TENANT_HEADERS.path, `${pathname}${search}`);
 
     return NextResponse.next({ request: { headers } });
   }
@@ -229,6 +236,7 @@ async function handle(request: NextRequest, cleanHeaders: Headers): Promise<Next
   headers.set(TENANT_HEADERS.id, tenant.id);
   headers.set(TENANT_HEADERS.slug, tenant.slug);
   headers.set(TENANT_HEADERS.source, resolution.source);
+  headers.set(TENANT_HEADERS.path, target);
 
   return NextResponse.rewrite(new URL(target, request.url), {
     request: { headers },

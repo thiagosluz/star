@@ -102,7 +102,7 @@ export function CustomHtmlBlock({ content }: { content: unknown }) {
       <p className="ef-muted mb-3 text-xs">
         Este bloco é exibido como texto por segurança. HTML não é interpretado.
       </p>
-      <pre className="ef-card overflow-x-auto whitespace-pre-wrap p-4 code-data opacity-80">{html}</pre>
+      <pre className="ef-card relative overflow-x-auto whitespace-pre-wrap p-4 code-data opacity-80">{html}</pre>
     </Section>
   );
 }

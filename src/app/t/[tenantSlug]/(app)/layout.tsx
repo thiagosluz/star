@@ -1,4 +1,4 @@
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import { getRequestContext } from '@/lib/auth/session';
@@ -10,6 +10,7 @@ import {
 } from '@/lib/sponsors/sponsor-portal-service';
 import { readClaimableTasksCount } from '@/lib/gamification/xp-service';
 import { isValidSlug, tenantPath } from '@/domain/tenancy/resolution';
+import { tenantLoginReturnPath } from '@/domain/tenancy/login-return-rules';
 import { can, holdsPermission } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import {
@@ -91,9 +92,9 @@ export default async function TenantLayout({
   // ── 2. Sessão autenticada ──────────────────────────────────────────────────
   const context = await getRequestContext();
   if (!context) {
-    redirect(
-      `/login?redirectTo=${encodeURIComponent(tenantPath(tenantSlug, '/dashboard'))}`,
-    );
+    // F188 · S19: volta para a tela pedida (o caminho vem do Proxy, que descarta o de fora).
+    const destino = tenantLoginReturnPath(tenantSlug, (await headers()).get('x-ef-tenant-path'));
+    redirect(`/login?redirectTo=${encodeURIComponent(destino)}`);
   }
 
   // ── 3. Vínculo ativo com ESTA instituição ──────────────────────────────────

@@ -7,6 +7,7 @@ import '@/app/t/[tenantSlug]/(public)/eventos/event-theme.css';
 import { ActivityDetailSections } from '@/components/events/activity-detail-sections';
 import { ActivityRegistrationSidebar } from '@/components/events/activity-registration-sidebar';
 import { Section, ThemeScope } from '@/components/events/theme-scope';
+import { activityLiveStatus } from '@/domain/events/activity-rules';
 import { evaluateRegistrationWindow } from '@/domain/events/event-rules';
 import { seesActivityOnlineRoom } from '@/domain/events/online-room-rules';
 import { can } from '@/domain/rbac/authorization';
@@ -121,8 +122,16 @@ export default async function ActivityPage({
   const roomLimits =
     activity.roomCapacity !== null &&
     (activity.capacity === null || activity.capacity > activity.roomCapacity);
-  const activityClosed =
-    activity.status === 'CANCELED' || activity.status === 'COMPLETED' || activity.status === 'IN_PROGRESS';
+  // F188: situação pelo RELÓGIO, como na vitrine — pela gravada, a atividade de novembro seguia "futura".
+  const liveStatus = activityLiveStatus({
+    status: activity.status,
+    startsAt: activity.startsAt,
+    endsAt: activity.endsAt,
+    capacity: null,
+    confirmedCount: 0,
+    now: new Date(),
+  });
+  const activityClosed = liveStatus === 'CANCELED' || liveStatus === 'COMPLETED' || liveStatus === 'IN_PROGRESS';
 
   const [materialList, notes] = await Promise.all([
     listActivityMaterials({
@@ -176,6 +185,7 @@ export default async function ActivityPage({
               eventSlug={eventSlug}
               timeZone={event.timezone}
               activity={activity}
+              liveStatus={liveStatus}
               isFull={isFull}
               roomLimits={roomLimits}
               onlineUrl={onlineUrl}
@@ -197,7 +207,7 @@ export default async function ActivityPage({
               requiresRegistration={activity.requiresRegistration}
               remainingSeats={activity.remainingSeats}
               waitlistEnabled={activity.waitlistEnabled}
-              activityStatus={activity.status}
+              activityStatus={liveStatus}
               activityClosed={activityClosed}
               windowOpen={window.open}
               windowMessage={window.open ? null : window.message}

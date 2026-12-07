@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils/cn';
  *  ─────────────────────────────────────────────────────────────────────────────
  *  POR QUE UMA GAVETA, E NÃO UMA BARRA HORIZONTAL ROLÁVEL
  *  ─────────────────────────────────────────────────────────────────────────────
- *  A navegação anterior era uma lista horizontal com `overflow-x-auto`: em um
+ *  A navegação anterior era uma lista horizontal com `relative overflow-x-auto`: em um
  *  celular, metade dos destinos ficava fora da tela, sem indicação de que havia
  *  mais. A pessoa simplesmente não descobria "Certificados" ou "Credenciamento".
  *

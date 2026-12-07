@@ -121,7 +121,7 @@ export function DemandGantt({
         </div>
       </header>
 
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <div className="min-w-[48rem] space-y-1">
           {/* ── O eixo: o número do dia, e o mês quando ele vira ─────────────── */}
           <div className="flex items-stretch gap-2" data-testid="demand-gantt-axis">

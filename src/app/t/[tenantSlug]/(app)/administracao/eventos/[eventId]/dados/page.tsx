@@ -21,6 +21,9 @@ import { EventModulesPanel } from '@/components/admin/event-modules-panel';
 import { timeZoneOptionsFor } from '@/domain/shared/time-zone-options';
 import { municipalitiesOf } from '@/domain/shared/brazil-locations';
 import { CityStateFields } from '@/components/admin/city-state-fields';
+import { manualEventStatusOf } from '@/domain/events/event-status-schedule';
+import { eventStatusLabel } from '@/domain/events/event-lifecycle-rules';
+import type { EventStatus } from '@/domain/events/event-rules';
 
 /**
  * A lista `MODALITY` que morava AQUI virou a fonte única do domínio (FASE 69):
@@ -29,16 +32,19 @@ import { CityStateFields } from '@/components/admin/city-state-fields';
  * em que um valor novo entra no enum.
  */
 
-const EVENT_STATUS = [
-  { value: 'DRAFT', label: 'Rascunho' },
-  { value: 'PUBLISHED', label: 'Publicado' },
-  { value: 'REGISTRATION_OPEN', label: 'Inscrições abertas' },
-  { value: 'REGISTRATION_CLOSED', label: 'Inscrições encerradas' },
-  { value: 'IN_PROGRESS', label: 'Em andamento' },
-  { value: 'FINISHED', label: 'Encerrado' },
-  { value: 'CANCELED', label: 'Cancelado' },
-  { value: 'ARCHIVED', label: 'Arquivado' },
-];
+/**
+ * F188 · S14: à mão só as decisões. Inscrições abertas e encerradas, em andamento e
+ * encerrado vêm das datas (rotina `event-status`, F181) — "Publicado" é o ciclo inteiro.
+ * "Arquivado" só aparece para o evento que já está arquivado.
+ */
+function eventStatusOptions(stored: string) {
+  const options = [
+    { value: 'DRAFT', label: 'Rascunho' },
+    { value: 'PUBLISHED', label: 'Publicado' },
+    { value: 'CANCELED', label: 'Cancelado' },
+  ];
+  return stored === 'ARCHIVED' ? [...options, { value: 'ARCHIVED', label: 'Arquivado' }] : options;
+}
 
 
 export const metadata = { title: 'Dados do evento' };
@@ -190,7 +196,7 @@ export default async function EventDataPage({
               name="primaryColor"
               defaultValue={event.primaryColor}
               placeholder="#1d4ed8"
-              hint="Hexadecimal ou oklch()"
+              hint="Escolha uma sugestão ou digite o código da cor (ex.: #1d4ed8)"
               suggestions={THEME_COLOR_PRESETS.primaryColor}
             />
             <Field label="Inscrições abrem em" name="registrationOpensAt" type="datetime-local" defaultValue={toLocalInput(event.registrationOpensAt, event.timezone)} />
@@ -207,7 +213,17 @@ export default async function EventDataPage({
               hint="Ligue para receber propostas: a janela, a rubrica e as trilhas ficam em “Chamadas de trabalhos”."
               defaultChecked={event.usesCall}
             />
-            <SelectField label="Situação" name="status" options={EVENT_STATUS} defaultValue={event.status} />
+            <SelectField
+              label="Situação"
+              name="status"
+              options={eventStatusOptions(event.status)}
+              defaultValue={manualEventStatusOf(event.status as EventStatus)}
+              hint={
+                manualEventStatusOf(event.status as EventStatus) === 'PUBLISHED'
+                  ? `Agora: ${eventStatusLabel(event.status)}. Publicado, a situação segue as datas — início, término e janela de inscrição.`
+                  : 'Publicado, a situação passa a seguir as datas — início, término e janela de inscrição.'
+              }
+            />
             <SelectField label="Modalidade" name="modality" options={EVENT_MODALITY_OPTIONS} defaultValue={event.modality} />
             <SelectField
               label="Categoria temática"

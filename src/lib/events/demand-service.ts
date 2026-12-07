@@ -41,6 +41,7 @@ import {
   DEMAND_DUE_SOON_DAYS,
   DEMAND_POSITION_STEP,
   addDaysToDayKey,
+  shouldRemindOverdue,
   boardSummary,
   demandEventLabel,
   demandSituation,
@@ -2061,9 +2062,12 @@ export async function runDemandDueSweep(
           const todayKey = localDayKey(now, timeZone);
           const dueKey = localDayKey(demand.dueAt, timeZone);
 
+          // F188 · S13: o atraso avisa no 1º e no 7º dia, não todo dia para sempre.
           const kind =
             dueKey < todayKey
-              ? ('OVERDUE' as const)
+              ? shouldRemindOverdue(dueKey, todayKey)
+                ? ('OVERDUE' as const)
+                : null
               : dueKey === addDaysToDayKey(todayKey, DEMAND_DUE_SOON_DAYS)
                 ? ('DUE_SOON' as const)
                 : null;

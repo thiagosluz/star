@@ -123,7 +123,7 @@ export function CitationBox(props: {
               )}
             </button>
           </div>
-          <pre className="overflow-x-auto text-xs leading-relaxed">{props.bibtex}</pre>
+          <pre className="relative overflow-x-auto text-xs leading-relaxed">{props.bibtex}</pre>
         </div>
       </div>
     </section>

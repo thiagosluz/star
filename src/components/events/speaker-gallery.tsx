@@ -21,7 +21,7 @@ import type { PublicSpeakerDetail } from '@/lib/events/event-repository';
  *  mesmo com JavaScript bloqueado e sem custo de hidratação.
  *
  *  O "carrossel" é uma GRADE que rola no eixo horizontal em telas estreitas
- *  (`overflow-x-auto` + `snap`): é o mesmo comportamento percebido, com CSS, sem
+ *  (`relative overflow-x-auto` + `snap`): é o mesmo comportamento percebido, com CSS, sem
  *  estado de cliente, sem armadilha de acessibilidade por teclado e sem quebrar a
  *  leitura em leitor de tela — que num carrossel com `transform` costuma anunciar
  *  apenas o slide visível.
@@ -209,7 +209,7 @@ export function SpeakerGallery({
 
   return (
     <ul
-      className="grid snap-x snap-mandatory grid-flow-col auto-cols-[minmax(18rem,1fr)] gap-4 overflow-x-auto pb-2 sm:grid-flow-row sm:auto-cols-auto sm:grid-cols-2 lg:grid-cols-3 sm:overflow-visible"
+      className="grid snap-x snap-mandatory grid-flow-col auto-cols-[minmax(18rem,1fr)] gap-4 relative overflow-x-auto pb-2 sm:grid-flow-row sm:auto-cols-auto sm:grid-cols-2 lg:grid-cols-3 sm:overflow-visible"
       data-testid="speaker-gallery"
     >
       {speakers.map((speaker) => (

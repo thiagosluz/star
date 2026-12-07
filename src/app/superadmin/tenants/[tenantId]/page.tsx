@@ -12,6 +12,8 @@ import { getTenantDetail } from '@/lib/platform/tenant-service';
 import { listPlatformAudit } from '@/lib/platform/global-repository';
 import { TENANT_PLAN_LABELS, TENANT_STATUS_LABELS } from '@/domain/platform/platform-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { formatDateTimePtBr, formatShortDatePtBr } from '@/domain/shared/date-format';
+import { auditActionLabel, auditEntityLabel } from '@/domain/admin/audit-presentation-rules';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -150,7 +152,7 @@ export default async function PlatformTenantDetailPage({
           <h2 className="text-sm font-semibold text-destructive">Suspensão vigente</h2>
           <p className="mt-2 text-sm text-foreground">{tenant.suspensionReason}</p>
           <p className="mt-2 text-xs text-muted-foreground">
-            Desde {tenant.suspendedAt?.toISOString().slice(0, 16).replace('T', ' ')} — o tráfego da
+            Desde {formatDateTimePtBr(tenant.suspendedAt)} — o tráfego da
             instituição está cortado.
           </p>
         </section>
@@ -223,12 +225,12 @@ export default async function PlatformTenantDetailPage({
             {audit.map((entry) => (
               <li key={entry.id} className="flex flex-wrap items-baseline gap-x-3 py-3 text-sm">
                 <span className="label-caps text-muted-foreground">
-                  {entry.action}
+                  {auditActionLabel(entry.action)}
                 </span>
-                <span className="text-foreground">{entry.entityType}</span>
-                <span className="text-xs text-muted-foreground">{entry.actorName ?? 'sistema'}</span>
+                <span className="text-foreground">{auditEntityLabel(entry.entityType)}</span>
+                <span className="text-xs text-muted-foreground">{entry.actorName ?? 'Sistema'}</span>
                 <span className="ml-auto text-xs text-muted-foreground">
-                  {entry.createdAt.toISOString().slice(0, 16).replace('T', ' ')}
+                  {formatDateTimePtBr(entry.createdAt)}
                 </span>
               </li>
             ))}
@@ -241,7 +243,7 @@ export default async function PlatformTenantDetailPage({
           <Globe className="size-3.5" aria-hidden />
           Plano {TENANT_PLAN_LABELS[tenant.plan]}
           {tenant.customDomain ? ` · domínio ${tenant.customDomain}` : ''} · criada em{' '}
-          {tenant.createdAt.toISOString().slice(0, 10)}
+          {formatShortDatePtBr(tenant.createdAt)}
         </p>
       </section>
     </main>

@@ -371,7 +371,7 @@ export function SponsorExperiencePanel({
                         aparecem.
                       </p>
                     ) : (
-                      <div className="overflow-x-auto">
+                      <div className="relative overflow-x-auto">
                         <table className="w-full min-w-[520px] text-xs">
                           <thead className="text-left text-muted-foreground">
                             <tr>

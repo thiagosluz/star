@@ -21,6 +21,7 @@ export function ActivityDetailSections({
   eventSlug,
   timeZone,
   activity,
+  liveStatus,
   isFull,
   roomLimits,
   onlineUrl,
@@ -37,6 +38,8 @@ export function ActivityDetailSections({
   eventSlug: string;
   timeZone: string;
   activity: PublicActivityDetail;
+  /** A situação pelo relógio (`activityLiveStatus`), não a gravada — F188. */
+  liveStatus: string;
   isFull: boolean;
   roomLimits: boolean;
   onlineUrl: string | null;
@@ -53,7 +56,9 @@ export function ActivityDetailSections({
     <article className="space-y-5">
       <div className="flex flex-wrap items-center gap-2">
         <span className="ef-badge">{activityTypeLabel(activity.type)}</span>
-        {activity.status === 'CANCELED' ? <span className="ef-badge text-destructive">Cancelada</span> : null}
+        {liveStatus === 'CANCELED' ? <span className="ef-badge text-destructive">Cancelada</span> : null}
+        {liveStatus === 'IN_PROGRESS' ? <span className="ef-badge">Em andamento</span> : null}
+        {liveStatus === 'COMPLETED' ? <span className="ef-badge">Encerrada</span> : null}
         {isFull && activity.waitlistEnabled ? <span className="ef-badge">Lista de espera disponível</span> : null}
       </div>
 

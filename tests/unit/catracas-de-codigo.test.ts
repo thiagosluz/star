@@ -11,6 +11,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { hasAuditEntityLabel } from '@/domain/admin/audit-presentation-rules';
 import { GAMIFICATION_FACTS } from '@/domain/gamification/gamification-facts';
 import { MISSION_FILTER_TRIGGERS } from '@/domain/gamification/mission-form-rules';
 
@@ -182,5 +183,32 @@ describe('F175 · catracas de código', () => {
     const ufs = FONTES.find(({ rel }) => rel === 'src/domain/shared/brazil-states.ts');
     expect(ufs, 'brazil-states.ts existe').toBeDefined();
     expect(lista.test(ufs!.texto)).toBe(false);
+  });
+
+  it('todo contêiner com overflow-x-auto é posicionado (relative), senão o sr-only dentro dele alarga a página (F188)', () => {
+    // O `sr-only` é `position: absolute`: o bloco que o contém é o ancestral POSICIONADO mais
+    // próximo, não o que rola. Sem `relative` no contêiner, o rótulo escondido de uma coluna
+    // escapa do recorte e a página inteira ganha rolagem lateral (Participantes e Panorama a
+    // 375, 800 e 1024 px). A regra é sobre o código, por isso a varredura.
+    const semAncora = FONTES.flatMap(({ rel, texto }) =>
+      [...texto.matchAll(/(?:className=|cn\()\s*\{?\s*[`'"]([^`'"]*\boverflow-x-auto\b[^`'"]*)[`'"]/g)]
+        .filter((m) => !/(^|\s)(relative|absolute|fixed|sticky)(\s|$)/.test(m[1]!))
+        .map((m) => `${rel}: ${m[1]}`),
+    );
+    expect(semAncora).toEqual([]);
+  });
+
+  it('todo tipo de registro gravado na auditoria tem nome em português (F188 · S11)', () => {
+    // O resumo da auditoria mostrava "Event api key": o rótulo é derivado do tipo quando
+    // falta, e o derivado é o nome técnico. Tipo novo entra com o nome dele.
+    const tipos = new Set(
+      FONTES.filter(({ rel }) => !rel.startsWith('src/generated/')).flatMap(({ texto }) =>
+        [...texto.matchAll(/entityType: '([A-Za-z_]+)'/g)].map((m) => m[1]!),
+      ),
+    );
+    tipos.delete('asc');
+    tipos.delete('desc');
+    expect(tipos.size).toBeGreaterThan(40);
+    expect([...tipos].filter((tipo) => !hasAuditEntityLabel(tipo))).toEqual([]);
   });
 });

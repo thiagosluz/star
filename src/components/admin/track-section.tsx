@@ -101,7 +101,7 @@ export function TrackSection({ tenantSlug, eventId, tracks, reviewCounts }: Trac
     defaultValue={track.slug}
     hint="Mudar o identificador muda o endereço público da trilha."
     />
-    <ColorField label="Cor" name="color" defaultValue={track.color} placeholder="#1d4ed8" hint="Hexadecimal ou oklch()" suggestions={THEME_COLOR_PRESETS.primaryColor} testId={`track-color-${track.id}`} />
+    <ColorField label="Cor" name="color" defaultValue={track.color} placeholder="#1d4ed8" hint="Escolha uma sugestão ou digite o código da cor (ex.: #1d4ed8)" suggestions={THEME_COLOR_PRESETS.primaryColor} testId={`track-color-${track.id}`} />
     <Field
     label="Limite por autor (0 = ilimitado)"
     name="maxSubmissionsPerAuthor"
@@ -178,7 +178,7 @@ export function TrackSection({ tenantSlug, eventId, tracks, reviewCounts }: Trac
 
     <div className="grid gap-3 sm:grid-cols-2">
     <TrackIdentityFields />
-    <ColorField label="Cor" name="color" placeholder="#1d4ed8" hint="Hexadecimal ou oklch()" suggestions={THEME_COLOR_PRESETS.primaryColor} testId="track-color-new" />
+    <ColorField label="Cor" name="color" placeholder="#1d4ed8" hint="Escolha uma sugestão ou digite o código da cor (ex.: #1d4ed8)" suggestions={THEME_COLOR_PRESETS.primaryColor} testId="track-color-new" />
     <Field label="Limite por autor (0 = ilimitado)" name="maxSubmissionsPerAuthor" type="number" min={0} defaultValue={3} />
     <Field label="Pareceres exigidos" name="requiredReviews" type="number" min={1} defaultValue={2} />
     <Field label="Nota de aceite" name="acceptanceThreshold" type="number" min={0} max={100} defaultValue={70} />

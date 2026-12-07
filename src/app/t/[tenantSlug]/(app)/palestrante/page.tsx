@@ -6,6 +6,7 @@ import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { pluralPt } from '@/domain/shared/text-rules';
 import { formatDuration, formatEventPeriod } from '@/domain/events/event-rules';
+import { ACTIVITY_STATUS_LABELS, activityLiveStatus } from '@/domain/events/activity-rules';
 import {
   buildSpeakerPortalHref,
   computeSpeakerPortalKpis,
@@ -70,14 +71,15 @@ import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 export const metadata = { title: 'Portal do palestrante' };
 export const dynamic = 'force-dynamic';
 
-const STATUS_LABEL: Record<string, string> = {
-  DRAFT: 'Rascunho',
-  SCHEDULED: 'Agendada',
-  FULL: 'Lotada',
-  IN_PROGRESS: 'Em andamento',
-  COMPLETED: 'Concluída',
-  CANCELED: 'Cancelada',
-};
+/**
+ * F188 · S18: a situação é a do RELÓGIO (`activityLiveStatus`, F183), não a gravada —
+ * a palestra de ontem aparecia "Agendada". Lotação não importa para quem apresenta,
+ * por isso as vagas não entram na conta.
+ */
+function speakerActivityStatusLabel(activity: { status: string; startsAt: Date; endsAt: Date }, now: Date): string {
+  const live = activityLiveStatus({ ...activity, capacity: null, confirmedCount: 0, now });
+  return ACTIVITY_STATUS_LABELS[live] ?? activity.status;
+}
 
 export default async function SpeakerPortalPage({
   params,
@@ -89,6 +91,7 @@ export default async function SpeakerPortalPage({
   const { tenantSlug } = await params;
   const { aba } = (await searchParams) ?? {};
   const activeTab = resolveSpeakerPortalTab(aba);
+  const now = new Date();
 
   const { tenantId, userId, userEmail } = await requirePersonalPage({
     tenantSlug,
@@ -104,6 +107,7 @@ export default async function SpeakerPortalPage({
   const kpis = computeSpeakerPortalKpis({
     profiles: portal.profiles,
     certificates: portal.certificates,
+    now,
   });
 
   const showProfile = activeTab === 'visao-geral' || activeTab === 'perfil';
@@ -312,7 +316,7 @@ export default async function SpeakerPortalPage({
                                 {activity.roleTitle ?? 'Palestrante'}
                                 {activity.isKeynote ? ' · keynote' : ''}
                               </span>
-                              <span>· {STATUS_LABEL[activity.status] ?? activity.status}</span>
+                              <span>· {speakerActivityStatusLabel(activity, now)}</span>
                               <span>
                                 ·{' '}
                                 {formatEventPeriod(

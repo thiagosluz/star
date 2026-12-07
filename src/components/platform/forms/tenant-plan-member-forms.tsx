@@ -52,7 +52,7 @@ export function TenantPlanForm({
         <h2 className="text-base font-semibold text-foreground">Plano e quotas</h2>
       </header>
       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-        Plano atual: <span className="code-data">{plan}</span> · uso:{' '}
+        Plano atual: <span className="font-medium">{PLAN_DEFINITIONS[plan].label}</span> · uso:{' '}
         {concordarPt(`${eventCount} evento(s) de ${maxEvents} · ${memberCount} membro(s) de ${maxMembers}`)}. Participantes de eventos não consomem a
         quota de membros.
       </p>
@@ -77,7 +77,7 @@ export function TenantPlanForm({
             >
               {TENANT_PLANS.map((option) => (
                 <option key={option} value={option}>
-                  {option} — {PLAN_DEFINITIONS[option].label}
+                  {PLAN_DEFINITIONS[option].label}
                 </option>
               ))}
             </select>

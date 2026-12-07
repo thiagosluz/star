@@ -164,7 +164,8 @@ const MATRIZ: readonly {
   {
     papel: 'SPONSOR (com vínculo)',
     sobre: { roles: ['SPONSOR'], hasSponsorLink: true },
-    esperado: ['patrocinador'],
+    // F188: o patrocinador pode se inscrever no evento — e ganha o bloco de quem participa.
+    esperado: ['participacao', 'patrocinador'],
   },
 ];
 
@@ -228,7 +229,8 @@ describe('a matriz perfil × blocos', () => {
      * `sponsor:read` está no pacote mínimo de todo mundo; o que abre a área é o
      * vínculo). O mesmo vale para `SPEAKER` sem perfil assumido.
      */
-    expect(blocksOf({ roles: ['SPONSOR'] })).toEqual([]);
+    // F188: sem vínculo de patrocínio, sobra o bloco de quem se inscreve (a área não abre).
+    expect(blocksOf({ roles: ['SPONSOR'] })).toEqual(['participacao']);
     expect(blocksOf({ roles: ['SPEAKER'] })).toEqual(['participacao', 'submissoes']);
   });
 
@@ -416,7 +418,8 @@ describe('o resumo do vínculo para "Seus acessos"', () => {
     expect(summarizeMembershipAccess(['ORGANIZER']).permissionCount).toBe(43);
     expect(summarizeMembershipAccess(['REVIEWER']).permissionCount).toBe(8);
     expect(summarizeMembershipAccess(['FINANCE']).permissionCount).toBe(8);
-    expect(summarizeMembershipAccess(['SPONSOR']).permissionCount).toBe(4);
+    // F188: +5 de quem assiste (programação, inscrição própria e certificado próprio).
+    expect(summarizeMembershipAccess(['SPONSOR']).permissionCount).toBe(9);
   });
 
   it('CHAIR soma 23, e não 27: permissão repetida é UMA', () => {

@@ -315,7 +315,7 @@ export default async function TenantAuditPage({
                       </summary>
                       <div className="mt-2.5 space-y-2">
                         {changeEntries.length > 0 ? (
-                          <div className="overflow-x-auto rounded-md border border-border bg-card">
+                          <div className="relative overflow-x-auto rounded-md border border-border bg-card">
                             <table className="w-full text-xs">
                               <thead className="border-b border-border bg-muted/40 text-left text-muted-foreground">
                                 <tr>

@@ -121,6 +121,9 @@ export async function getTenantContext(slug: string): Promise<TenantContext | nu
  */
 const PUBLIC_EVENT_STATUSES = PUBLICLY_VISIBLE_EVENT_STATUSES;
 
+/** O que a programação pública mostra — e, por isso, o que o cartão do evento conta (F188). */
+const PUBLIC_PROGRAM_ACTIVITY_WHERE = { deletedAt: null, status: { not: 'DRAFT' as const } };
+
 export interface PublicEventSummary {
   id: string;
   slug: string;
@@ -221,7 +224,10 @@ export async function listPublicEvents(
         registrationClosesAt: true,
         capacity: true,
         confirmedCount: true,
-        _count: { select: { activities: true } },
+        // F188 · S3: a MESMA régua da programação pública (abaixo, em `activities`). Sem o
+        // filtro, a atividade excluída e o rascunho contavam: o cartão dizia "5 atividades"
+        // e a página do evento listava 4.
+        _count: { select: { activities: { where: PUBLIC_PROGRAM_ACTIVITY_WHERE } } },
       },
     });
 
@@ -614,7 +620,7 @@ async function loadEventDetail(
         theme: true,
         settings: true,
         activities: {
-          where: { deletedAt: null, status: { not: 'DRAFT' } },
+          where: PUBLIC_PROGRAM_ACTIVITY_WHERE,
           orderBy: { startsAt: 'asc' },
           select: {
             id: true,

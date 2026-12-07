@@ -859,3 +859,37 @@ export async function acceptInvitation(input: {
     return failure('acceptInvitation', error);
   }
 }
+
+/**
+ * Os papéis dos convites PENDENTES desta pessoa, por instituição (F188 · S20).
+ *
+ * O seletor mostrava o papel das concessões — "Participante" para quem se inscreveu
+ * num evento — e escondia o que o convite oferece ("Revisor(a)"). Uma leitura por
+ * instituição com convite, sob a RLS dela; a lista é curta (só os vínculos INVITED).
+ */
+export async function pendingInvitationRolesByTenant(input: {
+  email: string;
+  tenantIds: readonly string[];
+  now?: Date;
+}): Promise<Map<string, string[]>> {
+  const now = input.now ?? new Date();
+  const email = normalizeEmailAddress(input.email);
+  const result = new Map<string, string[]>();
+
+  for (const tenantId of new Set(input.tenantIds)) {
+    try {
+      const rows = await withTenant(tenantId, (tx) =>
+        tx.tenantInvitation.findMany({
+          where: { tenantId, email, status: 'PENDING', expiresAt: { gt: now } },
+          select: { role: true },
+        }),
+      );
+      if (rows.length > 0) result.set(tenantId, [...new Set(rows.map((row) => row.role))]);
+    } catch (error) {
+      // O rótulo é ajuda: sem ele, o seletor cai no papel das concessões.
+      logger.warn(`[convites] falha ao ler o papel do convite: ${String(error)}`);
+    }
+  }
+
+  return result;
+}

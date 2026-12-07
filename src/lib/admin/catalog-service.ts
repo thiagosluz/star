@@ -19,7 +19,7 @@
  *  Cada alteração grava `AuditLog` NA MESMA TRANSAÇÃO. Se a alteração falhar, a
  *  trilha não registra um fato que não aconteceu.
  * ═══════════════════════════════════════════════════════════════════════════════
- */
+ */
 import { resolveEventLocation } from '@/domain/shared/brazil-locations';
 import { randomUUID } from 'node:crypto';
 
@@ -78,6 +78,7 @@ import { parseOnlineRoomUrl } from '@/domain/events/online-room-rules';
 import { isEventCategory, type EventCategoryKey } from '@/domain/events/event-category-rules';
 import { logger } from '@/lib/observability/logger';
 import { concordarPt } from '@/domain/shared/text-rules';
+import { manualEventStatusOf, resolveManualEventStatus } from '@/domain/events/event-status-schedule';
 
 export type AdminErrorCode =
   | 'NOT_FOUND'
@@ -143,6 +144,12 @@ export interface EventInput {
   summary?: string | null;
   description?: string | null;
   status: 'DRAFT' | 'PUBLISHED' | 'REGISTRATION_OPEN' | 'REGISTRATION_CLOSED' | 'IN_PROGRESS' | 'FINISHED' | 'CANCELED' | 'ARCHIVED';
+  /**
+   * `true` quando `status` é a ESCOLHA da organização no formulário (Rascunho, Publicado,
+   * Cancelado, Arquivado), e não a situação a gravar: "Publicado" vira a posição do ciclo
+   * pelas datas (F188 · S14). O seed e os testes mandam a situação exata, sem esta marca.
+   */
+  statusIsManualChoice?: boolean;
   modality: 'IN_PERSON' | 'ONLINE' | 'HYBRID';
   startsAt: Date;
   endsAt: Date;
@@ -338,6 +345,20 @@ export async function saveEvent(input: EventInput): Promise<AdminResult<{ eventI
          * configurações que não são desta tela — o mesmo cuidado que a FASE 9 tomou
          * ao incluir o perfil público na projeção do painel.
          */
+        if (input.statusIsManualChoice) {
+          data.status = resolveManualEventStatus(
+            manualEventStatusOf(input.status),
+            before.status,
+            {
+              startsAt: input.startsAt,
+              endsAt: input.endsAt,
+              registrationOpensAt: input.registrationOpensAt ?? null,
+              registrationClosesAt: input.registrationClosesAt ?? null,
+            },
+            new Date(),
+          );
+        }
+
         const previousSettings =
           before.settings && typeof before.settings === 'object' && !Array.isArray(before.settings)
             ? (before.settings as Record<string, unknown>)

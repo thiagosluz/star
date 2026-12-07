@@ -752,6 +752,7 @@ function Chip({ children, testId }: { children: React.ReactNode; testId?: string
 }
 
 function ProposalRow({ proposal, tenantSlug }: { proposal: CallProposalRow; tenantSlug: string }) {
+  const acao = proposal.action;
   return (
     <li
       className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-border px-3 py-2"
@@ -781,11 +782,15 @@ function ProposalRow({ proposal, tenantSlug }: { proposal: CallProposalRow; tena
 
       <Link
         href={tenantPath(tenantSlug, `/comite/${proposal.id}`)}
-        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition hover:bg-primary-hover"
+        className={
+          acao.pending
+            ? 'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition hover:bg-primary-hover'
+            : 'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted'
+        }
         data-testid={`call-proposal-review-${proposal.id}`}
       >
         <FileText className="size-3.5" aria-hidden />
-        Analisar e aceitar
+        {acao.label}
       </Link>
     </li>
   );

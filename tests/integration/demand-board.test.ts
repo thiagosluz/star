@@ -737,6 +737,33 @@ describe('a varredura de prazos', () => {
     expect((await messagesOf(`demand-due-soon-${dueSoon.demandId}`)).length).toBe(1);
   });
 
+  it('F188 · S13: o atraso avisa no 1º e no 7º dia — não no 3º, nem no 63º', async () => {
+    const board = await boardOf();
+    const first = board.columns[0]!;
+    const diaAtras = (dias: number) =>
+      dueAtFromDay(new Date(now.getTime() - dias * 86_400_000).toISOString().slice(0, 10), TIME_ZONE);
+
+    const ids: Record<number, string> = {};
+    for (const dias of [3, 7, 63]) {
+      const created = await createDemand({
+        tenantId,
+        eventId,
+        actorId: organizerId,
+        title: `Atrasada há ${dias} dias`,
+        columnId: first.id,
+        dueAt: diaAtras(dias),
+        assigneeIds: [anaId],
+      });
+      if (!created.ok) throw new Error('não criou');
+      ids[dias] = created.demandId;
+    }
+
+    await runDemandDueSweep({ now });
+    expect(await messagesOf(`demand-overdue-${ids[3]}`)).toEqual([]);
+    expect((await messagesOf(`demand-overdue-${ids[7]}`)).map((m) => m.userId)).toEqual([anaId]);
+    expect(await messagesOf(`demand-overdue-${ids[63]}`)).toEqual([]);
+  });
+
   it('demanda concluída não recebe aviso de atraso', async () => {
     const board = await boardOf();
     const [first, done] = [board.columns[0]!, board.columns[4]!];

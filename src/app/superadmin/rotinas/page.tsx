@@ -13,7 +13,7 @@ import {
   jobHealthOf,
   type JobHealth,
 } from '@/domain/platform/job-catalog';
-import { formatUtcMoment as formatMoment } from '@/domain/shared/date-format';
+import { formatDateTimePtBr } from '@/domain/shared/date-format';
 import { concordarPt } from '@/domain/shared/text-rules';
 
 /**
@@ -112,7 +112,7 @@ export default async function PlatformJobsPage() {
         badge={<Badge tone="primary">SuperAdmin</Badge>}
         actions={
           <p className="text-xs text-muted-foreground" data-testid="jobs-generated-at">
-            Consulta em {formatMoment(now)} UTC
+            Consulta em {formatDateTimePtBr(now)}
           </p>
         }
       />
@@ -215,7 +215,7 @@ export default async function PlatformJobsPage() {
                   <div>
                     <dt className="label-caps">Última passada</dt>
                     <dd className="mt-1 text-foreground">
-                      {last ? formatMoment(last.startedAt) : '—'}
+                      {last ? formatDateTimePtBr(last.startedAt) : '—'}
                       {last ? (
                         <span className="block text-muted-foreground">
                           {formatAge(last.startedAt, now)} · {JOB_TRIGGER_LABELS[last.trigger]}
@@ -309,7 +309,7 @@ export default async function PlatformJobsPage() {
                     <span className="max-w-md truncate text-xs text-destructive">{run.error}</span>
                   ) : null}
                   <span className="ml-auto text-xs tabular-nums text-muted-foreground">
-                    {formatMoment(run.startedAt)}
+                    {formatDateTimePtBr(run.startedAt)}
                     {run.host ? ` · ${run.host}` : ''}
                   </span>
                 </li>

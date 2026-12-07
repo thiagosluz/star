@@ -42,7 +42,7 @@ export function TemplateElementsFieldset({
         elemento vazio simplesmente não aparece no documento, e nada se move por causa disso.
       </p>
 
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full min-w-[1040px] text-xs">
           <thead className="text-left text-muted-foreground">
             <tr>

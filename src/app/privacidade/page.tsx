@@ -199,7 +199,7 @@ export default async function PrivacidadePage() {
               Inventário versionado de tratamento de dados ({PRIVACY_INVENTORY_VERSION})
             </CardTitle>
           </CardHeader>
-          <CardContent className="overflow-x-auto">
+          <CardContent className="relative overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-border text-muted-foreground">

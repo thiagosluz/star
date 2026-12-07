@@ -714,3 +714,16 @@ export function activityTitleFromProposal(title: string): string {
 
   return `${trimmed.slice(0, ACTIVITY_TITLE_MAX - 1).trimEnd()}…`;
 }
+
+/**
+ * O botão da linha da proposta na lista da chamada (F188 · S12).
+ *
+ * "Analisar e aceitar" numa proposta RETIRADA pelo autor convidava a decidir sobre o
+ * que não está mais em julgamento. Retirada, cancelada ou já decidida, a linha leva à
+ * mesma ficha, mas o botão diz o que há lá — e perde o destaque de ação pendente.
+ */
+export function proposalRowAction(status: string): { label: string; pending: boolean } {
+  if (status === 'WITHDRAWN' || status === 'CANCELED') return { label: 'Ver proposta', pending: false };
+  if (status === 'ACCEPTED' || status === 'REJECTED') return { label: 'Ver decisão', pending: false };
+  return { label: 'Analisar e aceitar', pending: true };
+}

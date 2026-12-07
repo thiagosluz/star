@@ -199,6 +199,8 @@ export async function saveEventAction(
     summary: nullable(formData.get('summary')),
     description: nullable(formData.get('description')),
     status: parsed.data.status,
+    // F188 · S14: o formulário escolhe entre Rascunho, Publicado, Cancelado e Arquivado.
+    statusIsManualChoice: true,
     modality: parsed.data.modality,
     category: (nullable(formData.get('category')) as EventCategoryKey | null) ?? null,
     startsAt: eventDates.dates.startsAt,

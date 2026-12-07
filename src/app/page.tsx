@@ -308,7 +308,7 @@ export default async function PlatformHomePage() {
               Eventos em Destaque
             </div>
             <h2 className="text-2xl font-bold tracking-tight sm:text-3xl text-foreground mt-1">
-              Próximos eventos com inscrições abertas
+              Acontecendo agora e próximos eventos
             </h2>
           </div>
 
@@ -338,7 +338,14 @@ export default async function PlatformHomePage() {
             </div>
           </div>
         ) : (
-          <div className="grid min-h-[498px] content-center gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          // ─── F188 · S1/S2 ────────────────────────────────────────────────────
+          // A lista é a do período "upcoming": inclui o que já está ACONTECENDO, muitas
+          // vezes com a inscrição encerrada. O título prometia "inscrições abertas" e o
+          // botão dizia "Participar"; agora o título diz o que a lista é, e o botão só leva
+          // ao evento, onde a situação real é lida.
+          // `min-w-0` nos itens: item de grade nasce com `min-width: auto`, e o texto com
+          // `truncate` empurrava o cartão para fora da tela no celular (412 px em 375).
+          <div className="grid min-h-[498px] content-center gap-6 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
             {featuredEvents.map((event) => {
               const eventPublicUrl = buildTenantUrl({
                 slug: event.tenantSlug,
@@ -378,8 +385,8 @@ export default async function PlatformHomePage() {
                   </div>
 
                   <div className="mt-3 pt-3 border-t border-border/60 space-y-2">
-                    <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                      <span className="flex items-center gap-1.5 truncate">
+                    <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
+                      <span className="flex min-w-0 items-center gap-1.5 truncate">
                         <CalendarDays className="size-3.5 shrink-0" aria-hidden />
                         {formatEventDate(event.startsAt, event.endsAt)}
                       </span>
@@ -391,7 +398,7 @@ export default async function PlatformHomePage() {
                     </div>
 
                     <div className="flex items-center justify-between gap-2 pt-1">
-                      <div className="flex items-center gap-2 truncate">
+                      <div className="flex min-w-0 items-center gap-2 truncate">
                         {event.tenantLogoUrl ? (
                           /* eslint-disable-next-line @next/next/no-img-element */
                           <img
@@ -413,9 +420,9 @@ export default async function PlatformHomePage() {
                         href={eventPublicUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90"
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90"
                       >
-                        Participar
+                        Ver evento
                         <ArrowRight className="size-3" aria-hidden />
                       </a>
                     </div>

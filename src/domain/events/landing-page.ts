@@ -467,6 +467,36 @@ export function selectRenderableBlocks<TBlock extends RenderableBlock>(
     });
 }
 
+// ─── Bloco de DADO aparece uma vez por página (F188 · S8) ──────────────────────────
+// Estes blocos desenham um fato do evento (a lista de trilhas, a agenda, as chamadas),
+// não um texto do organizador: dois blocos `TRACKS` mostram a MESMA lista duas vezes,
+// e a página do Congresso de demonstração repetia "Trilhas temáticas" assim. O serviço
+// recusa o segundo e a página desenha só o primeiro de cada tipo — o que já está
+// gravado em dobro deixa de aparecer em dobro sem migração de dado. Texto, FAQ,
+// galeria, chamada para inscrição e HTML continuam livres: repetir esses é escolha.
+export const SINGLE_INSTANCE_BLOCK_TYPES: ReadonlySet<PageBlockType> = new Set<PageBlockType>([
+  'HERO',
+  'SCHEDULE',
+  'SPEAKERS',
+  'TEAM',
+  'SPONSORS',
+  'COUNTDOWN',
+  'VENUE_MAP',
+  'TRACKS',
+  'CALL_FOR_PROPOSALS',
+]);
+
+/** Mantém só o primeiro bloco de cada tipo de dado, na ordem em que a página os desenha. */
+export function dropRepeatedDataBlocks<TBlock extends { type: string }>(blocks: readonly TBlock[]): TBlock[] {
+  const vistos = new Set<string>();
+  return blocks.filter((block) => {
+    if (!SINGLE_INSTANCE_BLOCK_TYPES.has(block.type as PageBlockType)) return true;
+    if (vistos.has(block.type)) return false;
+    vistos.add(block.type);
+    return true;
+  });
+}
+
 /**
  * Ordem canônica sugerida para uma página nova.
  *

@@ -196,13 +196,17 @@ beforeAll(async () => {
         submittedById: authorId,
         submittedAt: new Date(),
         authors: {
-          create: {
-            id: randomUUID(),
-            tenantId,
-            userId: authorId,
-            authorOrder: 1,
-            isCorresponding: true,
-          },
+          create: [
+            {
+              id: randomUUID(),
+              tenantId,
+              userId: authorId,
+              authorOrder: 1,
+              isCorresponding: true,
+            },
+            // F188: o coautor sem conta entra no texto do certificado da autora.
+            { id: randomUUID(), tenantId, guestName: 'Coautor Convidado', authorOrder: 2 },
+          ],
         },
       },
     });
@@ -524,6 +528,15 @@ describe('solicitação de certificado', () => {
     });
 
     expect(reviewer.ok && author.ok).toBe(true);
+
+    // F188: o certificado de autoria diz QUAL trabalho e com QUEM.
+    if (!author.ok) return;
+    const emitido = await withTenant(tenantId, (tx) =>
+      tx.certificate.findUniqueOrThrow({ where: { id: author.certificateId }, select: { bodyText: true } }),
+    );
+    expect(emitido.bodyText).toContain(
+      'é autor(a) do trabalho "Trabalho certificado sobre certificação", em coautoria com Coautor Convidado, aprovado no evento',
+    );
   });
 });
 

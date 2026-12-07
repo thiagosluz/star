@@ -94,6 +94,8 @@ export async function savePublicProfileAction(
   const guard = await guardSelfServiceAction({
     tenantSlug,
     permission: PERMISSIONS.PROFILE_MANAGE_OWN,
+    // F188 · S5: o palestrante recebe o papel no EVENTO; o perfil é dele na instituição.
+    allowedScopes: ['TENANT', 'EVENT'],
   });
 
   if (!guard.ok) {
@@ -227,6 +229,8 @@ export async function reportPublicProfileAction(
   const guard = await guardSelfServiceAction({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.PROFILE_MANAGE_OWN,
+    // F188 · S5: o palestrante recebe o papel no EVENTO; o perfil é dele na instituição.
+    allowedScopes: ['TENANT', 'EVENT'],
   });
 
   if (!guard.ok) {

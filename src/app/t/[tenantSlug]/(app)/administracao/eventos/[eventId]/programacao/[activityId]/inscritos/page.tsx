@@ -482,7 +482,7 @@ export default async function ActivityRosterPage({
             })}
           </ul>
 
-          <div className="hidden overflow-x-auto rounded-xl border border-border bg-card shadow-sm md:block">
+          <div className="hidden relative overflow-x-auto rounded-xl border border-border bg-card shadow-sm md:block">
             <table className="w-full text-sm" data-testid="activity-roster-table">
             <thead className="border-b border-border bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
               <tr>

@@ -605,6 +605,18 @@ export const ROLE_PERMISSIONS: Record<RoleKey, readonly Permission[]> = {
     PERMISSIONS.TENANT_READ,
     PERMISSIONS.EVENT_READ,
     PERMISSIONS.SPONSOR_READ,
+    /**
+     * F188 (decisão do humano): quem representa o patrocinador costuma ASSISTIR ao
+     * evento que patrocina, e precisava de uma segunda conta para se inscrever. Entram
+     * as permissões próprias de quem assiste — inscrever-se, ver e cancelar a PRÓPRIA
+     * inscrição, ver a programação e o PRÓPRIO certificado. Nada de equipe, nada de
+     * dado de outra pessoa.
+     */
+    PERMISSIONS.ACTIVITY_READ,
+    PERMISSIONS.REGISTRATION_CREATE,
+    PERMISSIONS.REGISTRATION_READ_OWN,
+    PERMISSIONS.REGISTRATION_CANCEL_OWN,
+    PERMISSIONS.CERTIFICATE_READ_OWN,
     /** O contato da empresa é uma PESSOA: o perfil dela é dela (FASE 44). */
     PERMISSIONS.PROFILE_MANAGE_OWN,
   ],

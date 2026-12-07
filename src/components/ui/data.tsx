@@ -26,7 +26,7 @@ export function TableWrapper({
   ...props
 }: ComponentProps<'div'>) {
   return (
-    <div className={cn('w-full overflow-x-auto', className)} {...props}>
+    <div className={cn('relative w-full overflow-x-auto', className)} {...props}>
       {children}
     </div>
   );

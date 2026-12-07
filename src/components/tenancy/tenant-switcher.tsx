@@ -24,6 +24,8 @@ export interface TenantOption {
   status: "INVITED" | "ACTIVE" | "SUSPENDED" | "REMOVED";
   roles: readonly string[];
   isPrivileged: boolean;
+  /** Papéis oferecidos por convite pendente nesta instituição (F188 · S20). */
+  pendingInviteRoles?: readonly string[];
 }
 
 /**
@@ -138,8 +140,15 @@ function TenantRow({
 
         <div className="min-w-0">
           <p className="truncate font-medium">{option.tenantName}</p>
-          <p className="truncate text-xs text-muted-foreground">
-            {rolesLabel(option.roles, "Sem papel atribuído")}
+          <p className="truncate text-xs text-muted-foreground" data-testid="tenant-option-roles">
+            {/* F188 · S20: o convite diz o papel que oferece; "Participante" escondia o
+                "Revisor(a)" de quem foi convidado e só tinha a inscrição num evento. */}
+            {isInvite && option.pendingInviteRoles?.length
+              ? `Convite: ${rolesLabel(option.pendingInviteRoles)}`
+              : rolesLabel(option.roles, "Sem papel atribuído")}
+            {!isInvite && option.pendingInviteRoles?.length
+              ? ` · convite pendente: ${rolesLabel(option.pendingInviteRoles)}`
+              : null}
           </p>
           {isInvite ? (
             <p className="text-xs font-medium text-foreground" data-testid="tenant-invite-hint">

@@ -82,3 +82,35 @@ export function scheduledEventStatus(event: EventClockInput, now: Date): EventSt
 
   return target !== null && rank(target) > current ? target : null;
 }
+
+// ─── O que a organização escolhe à mão (F188 · S14) ──────────────────────────────
+// Depois que a rotina passou a andar a situação pelo relógio, o formulário ainda
+// oferecia as oito situações — e "Em andamento" escolhido à mão em março era desfeito
+// pela rotina, ou desfazia o que ela tinha gravado. À mão ficam as DECISÕES; o resto
+// (inscrições abertas e encerradas, em andamento, encerrado) vem das datas.
+export const MANUAL_EVENT_STATUSES = ['DRAFT', 'PUBLISHED', 'CANCELED', 'ARCHIVED'] as const;
+export type ManualEventStatus = (typeof MANUAL_EVENT_STATUSES)[number];
+
+/** O que o formulário mostra escolhido: toda situação do ciclo do relógio é "Publicado". */
+export function manualEventStatusOf(stored: EventStatus): ManualEventStatus {
+  return stored === 'DRAFT' || stored === 'CANCELED' || stored === 'ARCHIVED' ? stored : 'PUBLISHED';
+}
+
+/**
+ * A situação a gravar quando a organização salva o formulário. "Publicado" mantém a
+ * posição gravada no ciclo (não desfaz o "Abrir inscrições agora", que não tem janela)
+ * e a avança pelas datas recém-salvas com a MESMA regra da rotina — a tela já sai do
+ * salvamento com a situação que a rotina gravaria quinze minutos depois.
+ */
+export function resolveManualEventStatus(
+  choice: ManualEventStatus,
+  stored: EventStatus,
+  clock: Omit<EventClockInput, 'status'>,
+  now: Date,
+): EventStatus {
+  if (choice !== 'PUBLISHED') return choice;
+  const base: EventStatus = (EVENT_STATUS_SEQUENCE as readonly EventStatus[]).includes(stored)
+    ? stored
+    : 'PUBLISHED';
+  return scheduledEventStatus({ ...clock, status: base }, now) ?? base;
+}

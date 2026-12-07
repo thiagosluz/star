@@ -121,7 +121,7 @@ export function OwnBadge({
           </div>
 
           <div
-            className="mx-auto w-fit max-w-full overflow-x-auto rounded-lg bg-white p-3"
+            className="mx-auto w-fit max-w-full relative overflow-x-auto rounded-lg bg-white p-3"
             data-testid="own-badge-qr"
             dangerouslySetInnerHTML={{ __html: qrSvg }}
           />

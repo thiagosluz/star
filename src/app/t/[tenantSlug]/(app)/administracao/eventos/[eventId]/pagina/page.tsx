@@ -25,6 +25,7 @@ import {
   BLOCK_WITHOUT_RENDERER,
   MAX_PAGE_BLOCKS,
   PUBLICATION_STATE_LABELS,
+  SINGLE_INSTANCE_BLOCK_TYPES,
   type PageBlockType,
 } from '@/domain/events/landing-page';
 import { formatZonedDateTime } from '@/domain/events/scheduling-rules';
@@ -600,7 +601,12 @@ export default async function EventLandingPageEditor({
                 <SelectField
                   label="Tipo de bloco"
                   name="type"
-                  options={BLOCK_OPTIONS}
+                  // F188 · S8: o bloco de dado que a página já tem não é oferecido de novo.
+                  options={BLOCK_OPTIONS.filter(
+                    (option) =>
+                      !SINGLE_INSTANCE_BLOCK_TYPES.has(option.value) ||
+                      !page.blocks.some((block) => block.type === option.value),
+                  )}
                   defaultValue="RICH_TEXT"
                   hint="O bloco entra no fim da página e é editado logo acima."
                 />

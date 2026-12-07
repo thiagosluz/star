@@ -289,9 +289,11 @@ test.describe('inscrição no evento e atividades abertas', () => {
     await expect(page.getByTestId('registration-automatic-badge')).toBeVisible();
 
     // ── A atividade aberta não oferece formulário; o minicurso oferece ────────
+    // F188: quem já está inscrito no evento lê que participa, e não "Inscrever-se no evento".
     await page.goto(`/t/${tenant.slug}/eventos/${event.slug}/atividades/${palestra.slug}`);
-    await expect(page.getByTestId('activity-open-notice')).toBeVisible();
-    await expect(page.getByTestId('activity-event-registration-link')).toBeVisible();
+    await expect(page.getByTestId('activity-included-notice')).toContainText('Você participa desta atividade');
+    await expect(page.getByTestId('activity-event-registration-link')).toHaveCount(0);
+    await expect(page.getByText(/sai junto se você cancelar o evento/)).toBeVisible();
 
     await page.goto(`/t/${tenant.slug}/eventos/${event.slug}/atividades/${minicurso.slug}`);
     await expect(page.getByTestId('activity-open-notice')).toHaveCount(0);
@@ -972,12 +974,13 @@ test.describe('RBAC na inscrição', () => {
     });
 
     /**
-     * SPONSOR tem vínculo ATIVO e `event:read`, mas NÃO tem
+     * FINANCE tem vínculo ATIVO e `event:read`, mas NÃO tem
      * `registration:create`. É o caso que separa "é membro" de "pode agir".
+     * (Até a F188 o exemplo era SPONSOR; o patrocinador passou a se inscrever — ADR-678.)
      */
-    const sponsor = await signUpThroughUi(page, 'Patrocinador');
-    await linkUser({ tenantId: tenant.id, userId: sponsor.id });
-    await grantRole({ tenantId: tenant.id, userId: sponsor.id, role: 'SPONSOR' });
+    const financeiro = await signUpThroughUi(page, 'Financeiro');
+    await linkUser({ tenantId: tenant.id, userId: financeiro.id });
+    await grantRole({ tenantId: tenant.id, userId: financeiro.id, role: 'FINANCE' });
 
     await page.goto(
       `/t/${tenant.slug}/eventos/${event.slug}/atividades/${activity.slug}`,

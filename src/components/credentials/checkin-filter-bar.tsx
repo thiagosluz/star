@@ -319,7 +319,7 @@ export function CheckinSearchFilter({
           if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
           applyFilter(query);
         }}
-        className="flex flex-wrap items-end gap-2"
+        className="relative flex flex-wrap items-end gap-2"
         data-testid="checkin-search-form"
       >
         <input type="hidden" name="evento" value={selectedEventId ?? ''} />

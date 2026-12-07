@@ -154,7 +154,7 @@ export function ProposalAcceptancePanel({
               Link do convite (aparece uma vez — o convite fica gravado como hash):
             </p>
             <code
-              className="block overflow-x-auto rounded border border-border bg-background px-2 py-1 text-xs"
+              className="block relative overflow-x-auto rounded border border-border bg-background px-2 py-1 text-xs"
               data-testid="acceptance-invite-token"
             >
               {`/t/${tenantSlug}/palestrante/convite?codigo=${inviteToken}`}

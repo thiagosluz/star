@@ -38,12 +38,27 @@ export function CallsBlock({
   const title = readBlockString(content, 'title');
   const description = readBlockString(content, 'description');
 
+  // F188 · S8: o sobretítulo diz o que a lista É hoje. "Chamadas abertas" sobre quatro
+  // chamadas encerradas mandava o visitante procurar um formulário que não aceita mais nada.
+  const eyebrow = visible.some((call) => call.state === 'OPEN')
+    ? 'Chamadas abertas'
+    : visible.some((call) => call.state === 'SCHEDULED')
+      ? 'Chamadas em breve'
+      : 'Chamadas encerradas';
+  // O texto padrão segue a mesma situação: "envie sua proposta" só quando há para onde enviar.
+  // O texto que o organizador escreveu no bloco continua valendo como está.
+  const defaultDescription = visible.some((call) => call.state === 'OPEN')
+    ? 'Escolha a chamada, leia as orientações e envie sua proposta.'
+    : visible.some((call) => call.state === 'SCHEDULED')
+      ? 'Leia as orientações: o envio abre na data indicada em cada chamada.'
+      : 'O prazo de envio terminou. As orientações continuam aqui para consulta.';
+
   return (
     <Section id="chamadas">
       <SectionHeading
-        eyebrow="Chamadas abertas"
+        eyebrow={eyebrow}
         title={title ?? 'Chamadas de propostas'}
-        description={description ?? 'Escolha a chamada, leia as orientações e envie sua proposta.'}
+        description={description ?? defaultDescription}
       />
       <ul className="grid gap-3 sm:grid-cols-2" data-testid="event-calls">
         {visible.map((call) => (

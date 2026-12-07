@@ -107,11 +107,15 @@ export function MonitorSettingsPanel({
             size="sm"
             testId="monitor-close-sessions"
           />
-          <noscript>
-            <button type="submit" className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted">
-              Fechar as presenças abertas deste contexto
-            </button>
-          </noscript>
+          {/* F188 · S15: sem JavaScript o botão de confirmação não age; o envio direto só
+              aparece nesse caso. Com `<noscript>`, o texto do botão ia duas vezes para quem
+              lia a página como texto (leitor e extração), com o rótulo repetido. */}
+          <button
+            type="submit"
+            className="hidden rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted [@media(scripting:none)]:inline-flex"
+          >
+            Fechar as presenças abertas deste contexto
+          </button>
           <span className="text-xs text-muted-foreground">
             Quem esqueceu de sair recebe a saída no fim da atividade — o número é o mesmo sempre.
           </span>
