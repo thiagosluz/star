@@ -28,6 +28,8 @@
  *  role de RUNTIME — que é a que executa o tráfego das instituições.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
+import { findMunicipality } from '@/domain/shared/brazil-locations';
+import { parseBrazilState } from '@/domain/shared/brazil-states';
 import { adminPrisma } from '@/lib/db/admin-client';
 import { errorMessage } from '@/lib/db/prisma-errors';
 import { countOpenEvents, type TenantPlan, type TenantStatus } from '@/domain/platform/platform-rules';
@@ -740,12 +742,33 @@ export async function searchPublicEvents(
     where.modality = options.modality.trim();
   }
 
-  // Filtro por cidade / estado
-  if (options.city && options.city.trim().length > 0) {
-    where.city = { contains: options.city.trim(), mode: 'insensitive' };
+  /**
+   * Filtro por cidade / estado (F187 · ADR-669).
+   *
+   * O estado digitado vira a SIGLA ("Goiás" e "go" filtram GO). Com estado e cidade
+   * reconhecidos, compara-se o CÓDIGO do IBGE — acento e caixa deixam de importar. O
+   * evento gravado antes da fase, ainda sem código, entra pelo nome oficial, até a
+   * rotina `locations:normalize` passar por ele. Cidade sem estado (ou fora da lista)
+   * continua a busca por trecho de antes.
+   */
+  const stateFilter = options.state?.trim() || null;
+  const filterUf = parseBrazilState(stateFilter);
+  if (stateFilter) {
+    where.state = { equals: filterUf ?? stateFilter, mode: 'insensitive' };
   }
-  if (options.state && options.state.trim().length > 0) {
-    where.state = { equals: options.state.trim(), mode: 'insensitive' };
+  const cityFilter = options.city?.trim() || null;
+  if (cityFilter) {
+    const municipality = filterUf ? findMunicipality(filterUf, cityFilter) : null;
+    where.AND = [
+      municipality
+        ? {
+            OR: [
+              { cityIbgeCode: municipality.code },
+              { cityIbgeCode: null, city: { equals: municipality.name, mode: 'insensitive' } },
+            ],
+          }
+        : { city: { contains: cityFilter, mode: 'insensitive' } },
+    ];
   }
 
   // Busca textual

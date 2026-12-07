@@ -19,7 +19,8 @@
  *  Cada alteração grava `AuditLog` NA MESMA TRANSAÇÃO. Se a alteração falhar, a
  *  trilha não registra um fato que não aconteceu.
  * ═══════════════════════════════════════════════════════════════════════════════
- */
+ */
+import { resolveEventLocation } from '@/domain/shared/brazil-locations';
 import { randomUUID } from 'node:crypto';
 
 import { readTenant } from '@/lib/db/read-batch';
@@ -242,6 +243,19 @@ export async function saveEvent(input: EventInput): Promise<AdminResult<{ eventI
     }
 
     return await withTenant(input.tenantId, async (tx) => {
+      /**
+       * F187 (ADR-669): cidade e estado conferidos pela lista do IBGE quando o evento é
+       * brasileiro. O país é o GRAVADO (nenhum formulário o escreve): sem ele, o evento é
+       * do Brasil. A regra mora aqui porque `saveEvent` é o único caminho de escrita.
+       */
+      const existingCountry = input.eventId
+        ? ((await tx.event.findFirst({ where: { id: input.eventId }, select: { country: true } }))?.country ?? null)
+        : null;
+      const location = resolveEventLocation({ country: existingCountry, state: input.state, city: input.city });
+      if (!location.ok) {
+        return { ok: false as const, code: 'INVALID_INPUT' as const, message: location.message };
+      }
+
       const data = {
         slug: input.slug,
         title: input.title,
@@ -256,8 +270,9 @@ export async function saveEvent(input: EventInput): Promise<AdminResult<{ eventI
         timezone: input.timezone,
         capacity: input.capacity ?? null,
         venueName: input.venueName ?? null,
-        city: input.city ?? null,
-        state: input.state ?? null,
+        city: location.city,
+        state: location.state,
+        cityIbgeCode: location.cityIbgeCode,
         /**
          * Já normalizado e validado pelo domínio logo acima.
          *
@@ -529,6 +544,8 @@ export interface AdminEventDetail extends AdminEventRow {
   venueName: string | null;
   city: string | null;
   state: string | null;
+  /** País gravado (F187): fora do Brasil, cidade e estado são texto aberto. */
+  country: string | null;
   /** Endereço da sala online do evento (FASE 68) — o que o formulário reabre. */
   onlineUrl: string | null;
   primaryColor: string | null;
@@ -674,6 +691,7 @@ export async function getAdminEvent(
         venueName: true,
         city: true,
         state: true,
+        country: true,
         onlineUrl: true,
         primaryColor: true,
         theme: true,
@@ -816,6 +834,7 @@ export async function getAdminEvent(
     venueName: event.venueName,
     city: event.city,
     state: event.state,
+    country: event.country,
     onlineUrl: event.onlineUrl,
     primaryColor: event.primaryColor,
     theme: event.theme,

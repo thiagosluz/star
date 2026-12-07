@@ -130,6 +130,7 @@ beforeAll(async () => {
     timezone: 'America/Bahia',
     capacity: 300,
     city: 'Salvador',
+    state: 'BA',
   });
 
   if (!event.ok) throw new Error(event.message);
@@ -514,6 +515,7 @@ describe('exclusão de sala', () => {
       timezone: 'America/Bahia',
       capacity: 50,
       city: 'Salvador',
+      state: 'BA',
     });
 
     if (!otherEvent.ok) throw new Error(otherEvent.message);

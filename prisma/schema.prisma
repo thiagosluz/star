@@ -1062,6 +1062,9 @@ model Tenant {
   city          String? @db.VarChar(120)
   /// UF sede da instituição (FASE 71).
   state         String? @db.VarChar(2)
+  /// Código IBGE do município sede (FASE 187 · ADR-669): o nome em `city` é o oficial
+  /// desse código. Nulo quando a sede não tem cidade informada.
+  cityIbgeCode  Int?
 
   // ── Ciclo de vida (FASE 9) ─────────────────────────────────────────────────
   /// Quando o tráfego foi cortado. Nulo em instituição operante.
@@ -1740,6 +1743,9 @@ model Event {
   venueAddress String?  @db.VarChar(300)
   city         String?  @db.VarChar(120)
   state        String?  @db.VarChar(120)
+  /// Código IBGE do município (FASE 187 · ADR-669). Só existe para evento no Brasil;
+  /// fora dele, cidade e estado são texto aberto e o código fica nulo.
+  cityIbgeCode Int?
   country      String?  @db.VarChar(2)
 
   /// Endereço da SALA ONLINE do evento (FASE 68 — o escritor desta coluna).
