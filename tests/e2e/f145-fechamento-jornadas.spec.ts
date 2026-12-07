@@ -121,7 +121,7 @@ test('FASE 145 — empty state de /meu-cracha, sucesso acionável na inscrição
   await expect(page.getByTestId('event-registration-cta')).toContainText('Ver meu crachá');
 });
 
-test('FASE 145 — pós-criação de evento oferece CTA direto "Configurar evento"', async ({
+test('FASE 145/186 — pós-criação de evento redireciona para a raiz do evento criado', async ({
   page,
 }) => {
   await signOut(page);
@@ -138,9 +138,9 @@ test('FASE 145 — pós-criação de evento oferece CTA direto "Configurar event
   await form.locator('input[name="slug"]').fill(`semana-f145-${RUN_ID}`);
   await form.getByTestId('admin-submit').click();
 
-  const nextLink = page.getByTestId('create-event-next-link');
-  await expect(nextLink).toBeVisible({ timeout: 10_000 });
-  await expect(nextLink).toContainText('Configurar evento');
-  const href = await nextLink.getAttribute('href');
-  expect(href).toMatch(new RegExp(`^/t/${tenantSlug}/administracao/eventos/[0-9a-f-]{36}$`));
+  await expect(page).toHaveURL(
+    new RegExp(`/t/${tenantSlug}/administracao/eventos/[0-9a-f-]{36}\\?criado=1`),
+    { timeout: 15_000 },
+  );
+  await expect(page.getByTestId('event-created-notice')).toContainText('Evento criado.');
 });

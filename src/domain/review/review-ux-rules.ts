@@ -12,6 +12,16 @@
  */
 import type { ProposalKind } from '@/domain/proposals/call-rules';
 
+const PT_BR_SCORE_FORMATTER = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+/** Formata notas de avaliação com vírgula decimal em pt-BR (ex.: `80,0`). */
+export function formatScorePtBr(score: number): string {
+  return PT_BR_SCORE_FORMATTER.format(score);
+}
+
 export const RECOMMENDATION_LABELS: Readonly<Record<string, string>> = {
   ACCEPT: 'Aceitar',
   MINOR_REVISION: 'Aceitar com revisões menores',
@@ -153,4 +163,22 @@ export const SUBMISSION_FILE_KIND_LABELS: Readonly<Record<string, string>> = {
 
 export function formatSubmissionFileKindLabel(kind: string): string {
   return SUBMISSION_FILE_KIND_LABELS[kind] ?? kind;
+}
+
+// ─── O que o comitê lê depois de decidir (F185 · ADR-664) ───────────────────────
+/**
+ * A decisão em português, do jeito que se fala dela.
+ *
+ * A ação respondia "Decisão registrada: ACCEPTED." — o enum cru, na única frase que
+ * confirma um ato definitivo para o autor.
+ */
+export const DECISION_RESULT_LABELS: Readonly<Record<string, string>> = {
+  ACCEPTED: 'trabalho aceito',
+  REJECTED: 'trabalho rejeitado',
+  REVISION_REQUESTED: 'revisão solicitada ao autor',
+};
+
+export function decisionRecordedMessage(status: string): string {
+  const label = DECISION_RESULT_LABELS[status] ?? formatSubmissionStatusLabel(status).toLowerCase();
+  return `Decisão registrada: ${label}.`;
 }

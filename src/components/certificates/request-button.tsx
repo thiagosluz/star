@@ -18,9 +18,10 @@ import { SubmitButton as UiSubmitButton } from '@/components/ui';
  *  tipo é sempre `SPEAKER`. Um formulário de seleção com uma opção só seria um passo
  *  a mais para chegar ao mesmo lugar.
  *
- *  `eligible` desabilita o botão quando os fatos ainda não fecham — e a razão aparece
- *  ao lado, vinda do domínio. O servidor reconfere de qualquer forma: botão desabilitado
- *  é conveniência, não autorização.
+ *  O botão só existe quando os fatos fecham (F185 · ADR-662): antes, ele aparecia
+ *  ao lado de "Emissão indisponível por enquanto" E da razão do domínio ("emitido após
+ *  o término do evento") — três frases para dizer "ainda não". A razão basta, e quem a
+ *  mostra é a página. O servidor reconfere de qualquer forma.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 function SubmitButton({ label }: { label: string }) {
@@ -40,14 +41,12 @@ export function CertificateRequestButton({
   eventId,
   kind,
   label,
-  eligible,
   action,
 }: {
   tenantSlug: string;
   eventId: string;
   kind: string;
   label: string;
-  eligible: boolean;
   action: (
     prev: SpeakerActionState | null,
     formData: FormData,
@@ -63,12 +62,6 @@ export function CertificateRequestButton({
         <input type="hidden" name="kind" value={kind} />
 
         <SubmitButton label={label} />
-
-        {!eligible ? (
-          <span className="text-xs text-muted-foreground" data-testid="certificate-not-eligible">
-            Emissão indisponível por enquanto.
-          </span>
-        ) : null}
       </form>
 
       {state ? (

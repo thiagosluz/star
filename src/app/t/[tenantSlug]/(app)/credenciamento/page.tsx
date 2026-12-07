@@ -4,7 +4,7 @@ import { ScanLine } from 'lucide-react';
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
-import { pluralPt } from '@/domain/shared/text-rules';
+import { concordarPt, pluralPt } from '@/domain/shared/text-rules';
 import { withTenant } from '@/lib/db/tenant-client';
 import { getCheckinDeskSummary } from '@/lib/events/attendance-service';
 import {
@@ -94,10 +94,16 @@ async function CheckinDeskSummarySection({
     >
       <div className="flex flex-wrap items-center gap-4">
         <div>
-          <span className="text-muted-foreground">Inscrições elegíveis: </span>
+          <span className="text-muted-foreground">Participantes elegíveis: </span>
           <strong className="font-semibold text-foreground">
-            {deskSummary.confirmedRegistrations}
+            {deskSummary.eligibleParticipants}
           </strong>
+          {deskSummary.confirmedRegistrations > deskSummary.eligibleParticipants ? (
+            <span className="text-muted-foreground">
+              {' '}
+              ({concordarPt(`${deskSummary.confirmedRegistrations} inscrição(ões)`)})
+            </span>
+          ) : null}
         </div>
         <div>
           <span className="text-muted-foreground">Sessões abertas agora: </span>

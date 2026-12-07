@@ -1,4 +1,4 @@
-# Análise de UI/UX antes do piloto — 05/12/2026 (revista em 06/12/2026)
+# Análise de UI/UX antes do piloto — 05/12/2026 (revista em 06/12/2026; situação atualizada depois da F185)
 
 > Percurso real no navegador: público (sem login), participante, organizador, dono, revisor,
 > palestrante, equipe de credenciamento (escopo de evento) e superadmin. Cerca de 50 das 135
@@ -36,6 +36,29 @@ numa máquina em UTC−3, o defeito fica invisível — por isso nenhum teste o 
 chamada científica criada sem trilha **não consegue enviar o trabalho**, sem que o organizador
 seja avisado (P0-12).
 
+## Situação depois da F185 (06/12/2026, noite)
+
+> Cruzamento item a item desta análise com o que as fases **F181 a F185** entregaram, conferido nos
+> documentos de fase e, onde nenhuma fase cita o item pelo nome, **no código**. Os itens abaixo
+> ganharam a marca no próprio texto: ✅ feito (com a fase), ◐ parcial, ⏳ falta, ⚖️ decisão do humano.
+> A conferência foi de código e de suíte (Vitest 5958/5958, E2E 626 + 1 skip), **não** uma nova
+> passada no navegador — ela é o primeiro passo do plano.
+
+| Bloco | Itens | Situação |
+|---|---|---|
+| P0 (14 itens) | P0-1 a P0-14 | ✅ **todos** — P0-1/2 na F181; P0-3 a P0-14 na F182. Restam duas pontas **fora do código**: a limpeza do banco do piloto (P0-9, lixo **listado** na F182 §8 e só apagado com o sim) e os horários gravados antes da F182 (P0-11, dívida **E98**, decisão por evento) |
+| P1 · Organizador | 7 itens | ✅ todos na **F183** |
+| P1 · Participante | 8 itens | ✅ todos na **F184** |
+| P1 · Equipe de credenciamento | 2 itens | ✅ **F184** (modo "Equipe" pelo papel; balcão com "Configurar balcão") |
+| P1 · Palestrante e revisor | prazo e "quanto falta" | ✅ **F185** |
+| P1 · Público | 5 itens | ✅ **F185** (a página da instituição, na F183) |
+| Perfis percorridos | palestrante, patrocinador, convidado, suspenso, multi-institucional | ✅ F184/F185, **menos**: dois "Meu perfil público" no menu do palestrante (⏳) e a inscrição do patrocinador (⚖️) |
+| A página da instituição | 4 itens | ✅ **F183** |
+| Fluxos que escrevem (11 passos) | atritos anotados na tabela | ◐ os grandes foram feitos (P0-11/12/13/14, decisão do comitê, inscrição, certificados do participante); sobram **atritos miúdos** de texto e de comportamento — lista no plano abaixo |
+| Tema claro | larguras a 800/1024 px | ⏳ cor nada a fazer; as larguras ficaram para a fase de celular |
+| P2 | 4 itens | ✅ "Meus pareceres" (F185); ⏳ larguras de Panorama, Financeiro e Página da instituição; ⏳ alerta de backup (operação); banner de cookies mantido (F173 o pôs no fluxo) |
+| Texto do certificado | fase 7 do plano | ⏳ não começou (excluído de propósito da F185: mexe na versão do snapshot) |
+
 ---
 
 ## P0 — corrigir antes do piloto
@@ -44,18 +67,18 @@ seja avisado (P0-12).
 |---|---|---|---|---|
 | 1 | `/submissoes` e `/submissoes/nova` | Só listam eventos com situação `PUBLISHED`/`REGISTRATION_OPEN`. **Com a rotina da F181**, o evento cujas inscrições fecham vira `REGISTRATION_CLOSED` — e a chamada de trabalhos, ainda aberta, **some para os autores** | Regressão que a F181 tornou real (antes a situação nunca andava sozinha). A chamada tem janela própria; a situação do evento não deveria escondê-la | ✅ **Corrigido na F181**: a chamada aparece enquanto o evento é público e a janela DELA está aberta; a trilha sem chamada vale até o evento começar (`src/lib/review/submission-targets.ts`) |
 | 2 | Administração, Painel, Panorama, Superadmin | "Eventos publicados: **0**" com um evento **em andamento**; superadmin "0 com inscrições abertas". O contador só soma `PUBLISHED` + `REGISTRATION_OPEN` | Também piora com a F181: todo evento que começa sai do número. O dono abre o painel e lê que não tem nada no ar | ✅ **Corrigido na F181** no painel da instituição e no Panorama (conta publicado, inscrições abertas ou encerradas e em andamento). Os números do superadmin e da vitrine contam "com inscrição aberta e por vir" de propósito e ficaram |
-| 3 | Página pública do evento | Topo: "O evento já começou. Inscrições encerradas." Meio: bloco "Garanta sua vaga — as inscrições estão abertas". Cada atividade (já passada) tem **Inscrever-se** | O visitante não sabe em qual acreditar; clica e é recusado | Os blocos de chamada à ação e os botões das atividades leem a situação real; atividade passada mostra "Encerrada" sem botão |
-| 4 | Página pública do evento | O FAQ diz "Preciso me inscrever em cada atividade? **Sim**"; a tela de inscrição diz "Uma inscrição só… **não precisa** se inscrever em cada palestra"; a atividade "incluída automaticamente" também mostra **Inscrever-se** | Dois modelos mentais (inscrição no evento × na atividade) aparecem misturados na mesma página | Uma frase única do sistema no topo ("1. Inscreva-se no evento · 2. Escolha minicursos com vaga"); atividade aberta a todos mostra "Incluída na inscrição" |
-| 5 | Credenciamento e Crachás no celular | Largura real **488 px** e **701 px** num telefone de 375 px: o botão "Registrar saída" e a aba "Balcão" ficam cortados | É a tela da portaria, operada de pé, no celular do voluntário | Quebrar a linha de botões; esconder os atalhos de teclado (↓ ↑ Enter) no toque; tabela de crachás vira lista |
-| 6 | Programação → Nova/Editar atividade | **Não existe campo de descrição.** O serviço aceita `description` e a página pública a exibe, mas o formulário não a envia | O organizador não consegue escrever o que é o minicurso | Acrescentar o campo (textarea) no formulário de criação e edição |
-| 7 | Revisão cega | O revisor vê o **nome do arquivo** enviado pelo autor (ex.: "Prompt ao App - Aula do dia 24-11-2026.pdf") | Nome de arquivo identifica autor com frequência; quebra a promessa de "duplamente cega" | Mostrar "Trabalho 2026-PHNK.pdf" ao revisor e servir o download com esse nome. **Reconfirmado em 06/12**: um arquivo chamado "Relato oficina Silva e Souza 2026.pdf" aparece logo abaixo de "A identificação dos autores não é exibida a você", com tamanho "0 KB" |
-| 8 | Página pública do evento | Bloco "Quem organiza" lista **15 pessoas da equipe interna** pelo nome, todas "Logística do congresso" | Exposição de nome de equipe sem escolha individual; visualmente ocupa 3 telas | Bloco opt-in por pessoa (ou só líderes), em grade compacta |
-| 9 | Dados de demonstração | "TESTE DE SUB / TESSDAFJ SADKLF J", "testes teste…", palestrante "TESTE", 22 instituições "Instituição da caixa XXXX" no diretório, "23+ instituições" na home | Qualquer demonstração ao piloto mostra lixo de teste | Limpar o banco que vai para o piloto; os E2E criam instituições públicas e não as apagam — marcar como `isPublic: false` ou apagar no fim |
-| 10 | Rodapé público e diretório | "Cada instituição acessa pelo próprio subdomínio (instituicao.lvh.me) ou por /t/<slug>" e cartões com `fiocruz-demo.lvh.me` | Texto de desenvolvedor na vitrine | Esconder fora de desenvolvimento; mostrar o domínio real ou nada |
-| 11 | **Fuso horário** — formulários de evento e de atividade | `saveEvent` e `saveActivity` fazem `new Date(parsed.data.startsAt)` ([admin-actions.ts:150](src/app/actions/admin-actions.ts:150) e [:459](src/app/actions/admin-actions.ts:459)): o texto do `datetime-local` é lido **no fuso do servidor**, e o contêiner web roda com `TZ: UTC` ([docker-compose.yml:74](docker-compose.yml:74)). O formulário de edição devolve o valor com `toDatetimeLocalInput(date)` **sem** fuso. Resultado medido: abertura marcada 09:00 aparece **06:00** na página pública e no crachá ("18/12/2026, 06:00"), e **09:00** em "Minhas inscrições"; o minicurso das 14:00 aparece 11:00 numa tela e 14:00 na outra; "enviada em 15:54" para um envio feito às 12:54 | Cada horário do evento fica 3 h errado em produção — programação, crachá, lembretes, janela de inscrição que a rotina da F181 lê, minutos de presença. Invisível em desenvolvimento (máquina em UTC−3), por isso nenhum teste pegou | As chamadas e as missões **já fazem certo** (`zonedWallTimeToInstant` com o fuso do evento): aplicar o mesmo caminho a evento, atividade e janela de inscrição, e `toDatetimeLocalInput(date, timeZone)` na edição. Catraca: teste de integração com `TZ=UTC` no processo. Corrigir **os dados já gravados** exige decisão (migração por evento) |
-| 12 | Chamada científica sem trilha | O template "Simpósio Acadêmico" promete "chamada de trabalhos… trilhas", mas cria **0 trilhas e nenhuma chamada**, mesmo com "Este evento recebe trabalhos" marcado. O organizador cria a chamada (tipo artigo) sem trilha e publica sem aviso. O autor vê "Selecione a trilha temática", **nenhum seletor**, e "Enviar para avaliação" desabilitado | O autor fica preso, e quem pode resolver (o organizador) não sabe. Depois de criada uma trilha, o seletor oferece "Sem trilha (a classificação fica com o comitê)" enquanto o aviso exige trilha | A regra da prontidão **já existe** (`chamada-sem-trilha` em [event-readiness.ts:220](src/domain/events/event-readiness.ts:220)), mas é só "Atenção", depende de o evento já ter atividade e diz que a submissão "fica sem classificação" — quando, na verdade, **o autor não consegue enviar**. Subir para bloqueio, com o texto verdadeiro e sem depender de atividade; publicar a chamada científica sem trilha é recusado com o motivo; o template cria ao menos uma trilha quando "recebe trabalhos" está marcado; tirar "Sem trilha" quando a trilha é obrigatória |
-| 13 | Credenciamento antecipado | A portaria aceitou o check-in **12 dias antes do evento**, sem aviso, e deu **+50 XP** | No piloto, o teste de balcão feito na véspera vira presença real e XP real; a frequência fica contaminada | Fora da janela do evento (com folga de algumas horas), a leitura **recusa** ou pede confirmação explícita ("o evento começa em 12 dias — registrar mesmo assim?"); presença de teste não pontua |
-| 14 | Certificados do evento (organizador) | No primeiro carregamento, as seções "Simular e emitir" e "Emissão em lote" **não aparecem**: ficam num bloco transmitido (`div#S:0`) que nunca é revelado, com erro de hidratação do React (#418) no console. Recarregar resolve | O organizador abre a tela da emissão e não encontra como emitir. Provável origem: texto de data formatado de um jeito no servidor (UTC) e de outro no navegador — a mesma raiz do P0-11 | Formatar datas sempre com o fuso do evento (nunca o do processo); conferir a tela com `TZ=UTC` no servidor e o navegador em UTC−3 |
+| 3 ✅ F182 | Página pública do evento | Topo: "O evento já começou. Inscrições encerradas." Meio: bloco "Garanta sua vaga — as inscrições estão abertas". Cada atividade (já passada) tem **Inscrever-se** | O visitante não sabe em qual acreditar; clica e é recusado | Os blocos de chamada à ação e os botões das atividades leem a situação real; atividade passada mostra "Encerrada" sem botão |
+| 4 ✅ F182 | Página pública do evento | O FAQ diz "Preciso me inscrever em cada atividade? **Sim**"; a tela de inscrição diz "Uma inscrição só… **não precisa** se inscrever em cada palestra"; a atividade "incluída automaticamente" também mostra **Inscrever-se** | Dois modelos mentais (inscrição no evento × na atividade) aparecem misturados na mesma página | Uma frase única do sistema no topo ("1. Inscreva-se no evento · 2. Escolha minicursos com vaga"); atividade aberta a todos mostra "Incluída na inscrição" |
+| 5 ✅ F182 | Credenciamento e Crachás no celular | Largura real **488 px** e **701 px** num telefone de 375 px: o botão "Registrar saída" e a aba "Balcão" ficam cortados | É a tela da portaria, operada de pé, no celular do voluntário | Quebrar a linha de botões; esconder os atalhos de teclado (↓ ↑ Enter) no toque; tabela de crachás vira lista |
+| 6 ✅ F182 | Programação → Nova/Editar atividade | **Não existe campo de descrição.** O serviço aceita `description` e a página pública a exibe, mas o formulário não a envia | O organizador não consegue escrever o que é o minicurso | Acrescentar o campo (textarea) no formulário de criação e edição |
+| 7 ✅ F182 | Revisão cega | O revisor vê o **nome do arquivo** enviado pelo autor (ex.: "Prompt ao App - Aula do dia 24-11-2026.pdf") | Nome de arquivo identifica autor com frequência; quebra a promessa de "duplamente cega" | Mostrar "Trabalho 2026-PHNK.pdf" ao revisor e servir o download com esse nome. **Reconfirmado em 06/12**: um arquivo chamado "Relato oficina Silva e Souza 2026.pdf" aparece logo abaixo de "A identificação dos autores não é exibida a você", com tamanho "0 KB" |
+| 8 ✅ F182 | Página pública do evento | Bloco "Quem organiza" lista **15 pessoas da equipe interna** pelo nome, todas "Logística do congresso" | Exposição de nome de equipe sem escolha individual; visualmente ocupa 3 telas | Bloco opt-in por pessoa (ou só líderes), em grade compacta |
+| 9 ◐ F182 | Dados de demonstração | "TESTE DE SUB / TESSDAFJ SADKLF J", "testes teste…", palestrante "TESTE", 22 instituições "Instituição da caixa XXXX" no diretório, "23+ instituições" na home | Qualquer demonstração ao piloto mostra lixo de teste | Limpar o banco que vai para o piloto; os E2E criam instituições públicas e não as apagam — marcar como `isPublic: false` ou apagar no fim |
+| 10 ✅ F182 | Rodapé público e diretório | "Cada instituição acessa pelo próprio subdomínio (instituicao.lvh.me) ou por /t/<slug>" e cartões com `fiocruz-demo.lvh.me` | Texto de desenvolvedor na vitrine | Esconder fora de desenvolvimento; mostrar o domínio real ou nada |
+| 11 ✅ F182 (dados antigos: ⚖️ E98) | **Fuso horário** — formulários de evento e de atividade | `saveEvent` e `saveActivity` fazem `new Date(parsed.data.startsAt)` ([admin-actions.ts:150](src/app/actions/admin-actions.ts:150) e [:459](src/app/actions/admin-actions.ts:459)): o texto do `datetime-local` é lido **no fuso do servidor**, e o contêiner web roda com `TZ: UTC` ([docker-compose.yml:74](docker-compose.yml:74)). O formulário de edição devolve o valor com `toDatetimeLocalInput(date)` **sem** fuso. Resultado medido: abertura marcada 09:00 aparece **06:00** na página pública e no crachá ("18/12/2026, 06:00"), e **09:00** em "Minhas inscrições"; o minicurso das 14:00 aparece 11:00 numa tela e 14:00 na outra; "enviada em 15:54" para um envio feito às 12:54 | Cada horário do evento fica 3 h errado em produção — programação, crachá, lembretes, janela de inscrição que a rotina da F181 lê, minutos de presença. Invisível em desenvolvimento (máquina em UTC−3), por isso nenhum teste pegou | As chamadas e as missões **já fazem certo** (`zonedWallTimeToInstant` com o fuso do evento): aplicar o mesmo caminho a evento, atividade e janela de inscrição, e `toDatetimeLocalInput(date, timeZone)` na edição. Catraca: teste de integração com `TZ=UTC` no processo. Corrigir **os dados já gravados** exige decisão (migração por evento) |
+| 12 ✅ F182 | Chamada científica sem trilha | O template "Simpósio Acadêmico" promete "chamada de trabalhos… trilhas", mas cria **0 trilhas e nenhuma chamada**, mesmo com "Este evento recebe trabalhos" marcado. O organizador cria a chamada (tipo artigo) sem trilha e publica sem aviso. O autor vê "Selecione a trilha temática", **nenhum seletor**, e "Enviar para avaliação" desabilitado | O autor fica preso, e quem pode resolver (o organizador) não sabe. Depois de criada uma trilha, o seletor oferece "Sem trilha (a classificação fica com o comitê)" enquanto o aviso exige trilha | A regra da prontidão **já existe** (`chamada-sem-trilha` em [event-readiness.ts:220](src/domain/events/event-readiness.ts:220)), mas é só "Atenção", depende de o evento já ter atividade e diz que a submissão "fica sem classificação" — quando, na verdade, **o autor não consegue enviar**. Subir para bloqueio, com o texto verdadeiro e sem depender de atividade; publicar a chamada científica sem trilha é recusado com o motivo; o template cria ao menos uma trilha quando "recebe trabalhos" está marcado; tirar "Sem trilha" quando a trilha é obrigatória |
+| 13 ✅ F182 | Credenciamento antecipado | A portaria aceitou o check-in **12 dias antes do evento**, sem aviso, e deu **+50 XP** | No piloto, o teste de balcão feito na véspera vira presença real e XP real; a frequência fica contaminada | Fora da janela do evento (com folga de algumas horas), a leitura **recusa** ou pede confirmação explícita ("o evento começa em 12 dias — registrar mesmo assim?"); presença de teste não pontua |
+| 14 ✅ F182 | Certificados do evento (organizador) | No primeiro carregamento, as seções "Simular e emitir" e "Emissão em lote" **não aparecem**: ficam num bloco transmitido (`div#S:0`) que nunca é revelado, com erro de hidratação do React (#418) no console. Recarregar resolve | O organizador abre a tela da emissão e não encontra como emitir. Provável origem: texto de data formatado de um jeito no servidor (UTC) e de outro no navegador — a mesma raiz do P0-11 | Formatar datas sempre com o fuso do evento (nunca o do processo); conferir a tela com `TZ=UTC` no servidor e o navegador em UTC−3 |
 
 ---
 
@@ -63,49 +86,49 @@ seja avisado (P0-12).
 
 ### Organizador
 
-- **Raiz do evento (5.478 px no celular, ~25 cartões).** "Credenciamento" aparece três vezes; o
+- ✅ F183 — **Raiz do evento (5.478 px no celular, ~25 cartões).** "Credenciamento" aparece três vezes; o
   funil repete os cartões de cima (2 presentes, 67%); o histórico de exportações com "baixado
   por… +7 downloads" mora no meio da visão geral. Sugestão: no topo, **o próximo passo** e 4
   números; o resto vira "Todas as áreas" recolhido. Exportações vão para Participantes.
-- **Novo evento tem dois seletores para a mesma ideia**: "Comece por um template" (Em branco,
+- ✅ F183 — **Novo evento tem dois seletores para a mesma ideia**: "Comece por um template" (Em branco,
   Simpósio, Semana, Workshop) e, logo abaixo, "Perfis prontos em 1 clique" (Workshop, Simpósio,
   Congresso). Nomes parecidos, efeitos diferentes. E o template fica **depois** dos campos,
   quando deveria ser a primeira escolha. Sugestão: template primeiro, módulos como "ajustar".
-- **Novo evento oferece as 8 situações** (Encerrado, Arquivado…) num evento que nem existe. Deve
+- ✅ F183 — **Novo evento oferece as 8 situações** (Encerrado, Arquivado…) num evento que nem existe. Deve
   nascer rascunho; a publicação é o passo do guia.
-- **Dados do evento**: "Identificador (URL)" vem antes do título; o fuso é texto livre
+- ✅ F183 — **Dados do evento**: "Identificador (URL)" vem antes do título; o fuso é texto livre
   (`America/Bahia`); o verso do crachá mora nesta tela. Sugestão: identificador recolhido em
   "Avançado", fuso por lista, crachá na área de Credenciamento.
-- **Atividade** tem "Situação" manual (Rascunho, Programada, Lotada, Em andamento) — o mesmo
+- ✅ F183 — **Atividade** tem "Situação" manual (Rascunho, Programada, Lotada, Em andamento) — o mesmo
   problema que a F181 resolveu para o evento: "Lotada" e "Em andamento" deveriam ser derivados.
-- **Carga horária em minutos** (60, 240). Quem organiza pensa em horas: "4h".
-- **Comunicação**: 11.115 px de altura no celular; o aviso "Envio real desligado" com nomes de
+- ✅ F183 — **Carga horária em minutos** (60, 240). Quem organiza pensa em horas: "4h".
+- ✅ F183 — **Comunicação**: 11.115 px de altura no celular; o aviso "Envio real desligado" com nomes de
   variável (`EMAIL_DRIVER=resend`) aparece ao dono da instituição. Em produção, o aviso deve
   falar com quem opera ("e-mails não estão saindo — fale com o suporte"), não com o dev.
 
 ### Participante
 
-- **O painel não responde "o que eu faço agora?"**: mostra atalhos e o nível, mas não o próximo
+- ✅ F184 — **O painel não responde "o que eu faço agora?"**: mostra atalhos e o nível, mas não o próximo
   compromisso (minha próxima atividade, onde, que horas), nem "seu certificado está pronto".
-- **"Eventos" no menu tira a pessoa do painel** e a leva para o site público, sem o menu lateral
+- ✅ F184 — **"Eventos" no menu tira a pessoa do painel** e a leva para o site público, sem o menu lateral
   e com outro cabeçalho. Parece que saiu da conta.
-- **Certificados**: a tela pede para **o participante emitir** (escolher evento e tipo e clicar
+- ✅ F184 — **Certificados**: a tela pede para **o participante emitir** (escolher evento e tipo e clicar
   "Emitir certificado"). Participante espera encontrar o certificado pronto. O formulário deveria
   ser o caminho de exceção.
-- **A pesquisa "Como foi o evento?"** aparece para quem tem 0 inscrições.
-- **Nível 4 · "Iniciante"** — o nome do nível não acompanha o número.
-- **Conquistas estoura no celular** (447 px).
-- **Atividade com 4 ações** (Inscrever-se, Adicionar à minha agenda, Google Calendar, .ics), com
+- ✅ F184 — **A pesquisa "Como foi o evento?"** aparece para quem tem 0 inscrições.
+- ✅ F184 — **Nível 4 · "Iniciante"** — o nome do nível não acompanha o número.
+- ✅ F184 — **Conquistas estoura no celular** (447 px).
+- ✅ F184 — **Atividade com 4 ações** (Inscrever-se, Adicionar à minha agenda, Google Calendar, .ics), com
   a nota "marcar não reserva vaga". Agenda e inscrição são dois conceitos onde o usuário vê um.
   Sugestão: um botão principal; calendário dentro de um menu "⋯".
-- **Horários em "America/Bahia"** no rodapé da programação: "horário de Salvador (UTC−3)".
+- ✅ F184 — **Horários em "America/Bahia"** no rodapé da programação: "horário de Salvador (UTC−3)".
 
 ### Equipe de credenciamento (escopo de evento)
 
-- Entra com o seletor **Organizador | Participante** em "Participante", e nesse modo o menu
+- ✅ F184 — Entra com o seletor **Organizador | Participante** em "Participante", e nesse modo o menu
   **não tem Credenciamento** — só o cartão no painel. Para quem só faz portaria, o modo deveria
   nascer na equipe, e a palavra "Organizador" não descreve um voluntário.
-- O Modo monitor oferece três sentidos de leitura (Entrada, Alternado, Saída), contexto,
+- ✅ F184 — O Modo monitor oferece três sentidos de leitura (Entrada, Alternado, Saída), contexto,
   fechamento de sessões e atalhos de teclado na mesma tela. Para a portaria do primeiro dia: uma
   tela só com o campo do código, a câmera e o resultado grande (verde/vermelho), e o resto em
   "Configurar balcão".
@@ -114,18 +137,18 @@ seja avisado (P0-12).
 
 - ~~A conta de teste `palestrante@` mostra "Nenhum perfil vinculado"~~ — **corrigido no
   `db:seed:dev` em 06/12** (ver a seção "Perfis percorridos em 06/12").
-- A fila do revisor é boa (pendentes × concluídos, cegueira visível). Faltam prazo e
+- ✅ F185 — A fila do revisor é boa (pendentes × concluídos, cegueira visível). Faltam prazo e
   "quanto falta" nos pendentes.
 
 ### Público
 
-- A home mostra **"2+ eventos realizados · 3+ inscrições · 4+ certificados"**. Números pequenos
+- ✅ F185 — A home mostra **"2+ eventos realizados · 3+ inscrições · 4+ certificados"**. Números pequenos
   com "+" depõem contra; esconder a faixa abaixo de um mínimo.
 - ~~A página da instituição é só uma lista de eventos~~ — **revisto em 06/12**: a
   personalização existe e é ampla; o que falta é outra coisa. Ver "A página da instituição".
-- Cartão de evento sem capa mostra um retângulo com a palavra "Geral".
-- Título repetido: "Explorar Eventos e Instituições · Koveno · Koveno".
-- O seletor de tema no rodapé tem frases explicativas longas ("— Sempre claro, mesmo que o seu
+- ✅ F185 — Cartão de evento sem capa mostra um retângulo com a palavra "Geral".
+- ✅ F185 — Título repetido: "Explorar Eventos e Instituições · Koveno · Koveno".
+- ✅ F185 — O seletor de tema no rodapé tem frases explicativas longas ("— Sempre claro, mesmo que o seu
   sistema…").
 
 ---
@@ -143,56 +166,56 @@ execução). Rodar de novo devolve tudo ao ponto de partida, inclusive depois de
 
 - Portal completo e claro: completude do perfil (50%, "2/4 itens"), atividades com carga, materiais
   com visibilidade (público, inscritos, rascunho), certificado com a carga apurada. Cabe no celular.
-- **Menu:** "Portal do palestrante" é o ÚLTIMO item de "Minha participação", depois de Cartas e
+- ✅ F185 — **Menu:** "Portal do palestrante" é o ÚLTIMO item de "Minha participação", depois de Cartas e
   Certificados. Para quem foi convidado para falar, é o primeiro.
-- **Dois "Meu perfil público"** no mesmo menu e na mesma tela (o do participante e o do palestrante),
+- ⏳ — **Dois "Meu perfil público"** no mesmo menu e na mesma tela (o do participante e o do palestrante),
   com conteúdos diferentes.
-- **Certificado:** o botão "Emitir meu certificado de palestrante" aparece desabilitado ao lado de
+- ✅ F185 — **Certificado:** o botão "Emitir meu certificado de palestrante" aparece desabilitado ao lado de
   "Emissão indisponível por enquanto" e "emitido após o término do evento". Basta a frase.
 
 ### Patrocinador — bom, com uma lacuna
 
 - A área é honesta ("esta área é de leitura… fale com a organização") e mostra cota, benefícios e
   contrato. Cabe no celular.
-- **"Eventos: Nenhum evento com QR cadastrado ainda"** — o patrocinador está ligado ao Congresso, mas
+- ✅ F185 — **"Eventos: Nenhum evento com QR cadastrado ainda"** — o patrocinador está ligado ao Congresso, mas
   o cartão de eventos só existe se houver QR. Ele não vê qual evento patrocina.
-- O atalho do painel diz "Instituto de Tecnologia Aberta — QR do estande", e não há QR.
-- **Decisão de produto a confirmar:** `SPONSOR` não tem permissão de inscrição. Representante de
+- ✅ F185 — O atalho do painel diz "Instituto de Tecnologia Aberta — QR do estande", e não há QR.
+- ⚖️ — **Decisão de produto a confirmar:** `SPONSOR` não tem permissão de inscrição. Representante de
   patrocinador costuma assistir ao evento que patrocina; hoje ele precisaria de outra conta.
 
 ### Convidado — beco sem saída (P1)
 
-- Entrando com o convite ainda não aceito, o seletor diz **"Você tem acesso a 1 instituição"** e
+- ✅ F184 — Entrando com o convite ainda não aceito, o seletor diz **"Você tem acesso a 1 instituição"** e
   mostra a UFBA com **"Entrar" desabilitado**, sem dizer por quê nem como aceitar. A documentação
   das contas dizia que a instituição nem aparecia; aparece.
   Sugestão: "Convite pendente — abra o link do e-mail para aceitar" e um "Reenviar o convite"
   (o serviço já sabe reenviar).
-- A página do convite (`/convite?codigo=`) é boa: instituição, papel, validade, mensagem de quem
+- ✅ F184 — A página do convite (`/convite?codigo=`) é boa: instituição, papel, validade, mensagem de quem
   convidou. Ajustes de texto: "você terá **avaliação dos trabalhos**" e "Convite conferido para
   **.**" (ponto solto antes do e-mail).
-- Depois de aceitar, cai no painel **sem boas-vindas**: nada diz "agora você é revisor(a); quando o
+- ✅ F184 — Depois de aceitar, cai no painel **sem boas-vindas**: nada diz "agora você é revisor(a); quando o
   comitê atribuir um trabalho, ele aparece aqui".
 
 ### Suspenso — mensagem falsa (P1)
 
-- Diz **"Sua conta ainda não está ligada a nenhuma instituição. Peça um convite ao organizador"**.
+- ✅ F184 — Diz **"Sua conta ainda não está ligada a nenhuma instituição. Peça um convite ao organizador"**.
   É falso, e manda a pessoa pedir à instituição o que a instituição acabou de tirar. Sugestão:
   "Seu acesso a <instituição> está suspenso. Fale com a organização." Sem motivo, sem detalhe.
 
 ### Multi-institucional — bom
 
 - Seletor claro, "Contexto atual" marcado, troca sem sair da conta, troca também pelo rodapé do menu.
-- O mesmo defeito da equipe: a **presidente do comitê entra no modo "Participante"**, e o menu
+- ✅ F184 — O mesmo defeito da equipe: a **presidente do comitê entra no modo "Participante"**, e o menu
   esconde o Comitê (só o cartão do painel leva a ele). Confirma que o modo inicial deve nascer do
   papel mais operacional, não de "Participante".
-- "Painel **de** Fundação Oswaldo Cruz" — a concordância ("da") vale para todos os nomes.
+- ✅ F184 — "Painel **de** Fundação Oswaldo Cruz" — a concordância ("da") vale para todos os nomes.
 
 ### Achados de passagem
 
 - ~~Atividade pública mostra o rótulo "Carga horária" sem valor~~ — **falso alarme**, conferido em
   06/12 pelo texto da página: o minicurso de Rust mostra "4h". Foi a leitura da árvore de
   acessibilidade que separou o rótulo do valor.
-- O palestrante "TESTE" (criado à mão com o e-mail do dono) aparece na página pública da atividade —
+- ⏳ (limpeza do P0-9) — O palestrante "TESTE" (criado à mão com o e-mail do dono) aparece na página pública da atividade —
   mais um item da limpeza do P0-9.
 
 ---
@@ -228,6 +251,22 @@ credenciamento na portaria e no minicurso do participante; certificado de autori
 (simulação de certificados, emissão do participante); a fila de pareceres e a decisão do comitê
 gravam de primeira; o PDF e a validação pública são de nível profissional.
 
+**Situação dos atritos desta tabela depois da F185** (conferida no código):
+
+| Passo | Feito | Ainda acontece |
+|---|---|---|
+| 1 | Horários (F182) | Depois de "Criar evento" a tela **continua no formulário** — há o botão "Configurar evento" (F145), mas não leva sozinha, e a mensagem de sucesso aparece duas vezes. O mesmo em "Criar atividade" |
+| 2 | — | O guia **some em 4/4** sem o momento "seu evento está no ar — eis o link"; o aviso de publicação da página ainda termina em "(horário em America/Bahia.)" (`landing-actions.ts:296`); Fundo/Texto/Modo de cor do editor do evento × "acompanha o visitante" do editor da instituição |
+| 3 | P0-12 (F182) | O formulário da trilha pede **"Identificador" antes do nome** (`track-section.tsx`); "Nenhuma chamada criada. A janela antiga de submissão do evento continua valendo…" (`chamadas/page.tsx:325`); "Enviar proposta" que cai em rascunho já se explica (F74) — conferir na passada |
+| 4 | Tudo (F184) | — |
+| 5 | Horários (F182) | Abas com título só "Koveno" na **submissão**, no **parecer** e no **comitê** (as três páginas não declaram `metadata`) |
+| 6 | P0-7 (F182) | Nota **"80.0"** com ponto (`toFixed(1)` em comitê, submissão, chamadas e formulário de decisão) |
+| 7 | Decisão em português, um formulário, revalidação, "Falta 1 parecer de 1 exigido" (F185) | **"Hackathon"** nas telas da programação × **"Maratona"** no rótulo do domínio. O "Protocolo de aceite" continua na tela depois da decisão **de propósito** (armadilha 76: ele mostra o que aconteceu) |
+| 8 | P0-13 e o campo a 800 px (F182) | "Inscrições elegíveis: 3" ao lado de "1 inscrição confirmada"; "+50 XP" na entrada e "Presença insuficiente para pontuar" na saída logo depois |
+| 9 | P0-14 (F182) | "Revalidar Autores (1)" não diz o que revalidar faz |
+| 10 | Tipos possíveis (F184) | — |
+| 11 | — | Texto do certificado: título do trabalho e coautores, "de 18 a 19 de dezembro de 2026", evento futuro no passado (fase própria) |
+
 ---
 
 ## Tema claro (06/12)
@@ -249,6 +288,9 @@ escuro, ou seja, o caminho em que os dois temas mais poderiam se misturar.
   cookies corta "Só essenciais"; a 1024 px os botões de tema no rodapé do menu ficam cobertos pelo
   conteúdo.
 
+**Situação depois da F185:** ⏳ as três larguras acima continuam (a F185 deixou o celular de fora
+de propósito).
+
 **Conclusão:** o tema claro está pronto para o piloto. Não há trabalho de cor a fazer; os
 problemas acima são de largura e entram na fase de celular.
 
@@ -265,17 +307,17 @@ A UFBA de demonstração **nunca salvou o rascunho**, e foi isso que eu vi.
 
 **O que falta, em ordem:**
 
-1. **A prévia mente na primeira configuração (defeito, P1).** Sem página publicada, a prévia usa
+1. ✅ F183 — **A prévia mente na primeira configuração (defeito, P1).** Sem página publicada, a prévia usa
    `gruposVazios()` e mostra "Nenhum evento com data marcada / acontecendo / encerrado", com o
    Congresso **em andamento**. O comentário do código diz que os eventos "vêm de uma leitura
    pública"; o código não faz essa leitura. É exatamente o momento em que o dono decide se confia
    na ferramenta.
-2. **A página sem publicação é crua sem necessidade.** Enquanto não há página publicada, `/t/<slug>`
+2. ✅ F183 — **A página sem publicação é crua sem necessidade.** Enquanto não há página publicada, `/t/<slug>`
    mostra "Eventos · 1 evento disponível", sem logo nem descrição — e a descrição do cadastro existe
    (a prévia a usa). O mínimo honesto: nome, logo e descrição do cadastro acima da lista.
-3. **Ninguém avisa o dono.** Nada no painel nem no guia de 4 passos diz "a página da sua
+3. ✅ F183 — **Ninguém avisa o dono.** Nada no painel nem no guia de 4 passos diz "a página da sua
    instituição está em rascunho". Um item na prontidão da Administração resolve.
-4. **O seed de demonstração deveria publicar a página da UFBA** (Sobre, Contato, Histórico) — é o
+4. ✅ F183 — **O seed de demonstração deveria publicar a página da UFBA** (Sobre, Contato, Histórico) — é o
    que o piloto vai ver primeiro.
 
 Não recomendo acrescentar tipos de bloco antes do piloto.
@@ -284,12 +326,12 @@ Não recomendo acrescentar tipos de bloco antes do piloto.
 
 ## P2 — acabamento
 
-- Panorama (990 px), Financeiro (395 px) e Página da instituição (377 px) estouram no celular.
-- O banner de cookies fica no topo de todas as telas até a escolha; ok pela LGPD, mas ocupa a
+- ⏳ — Panorama (990 px), Financeiro (395 px) e Página da instituição (377 px) estouram no celular.
+- ✅ mantido de propósito (F173) — O banner de cookies fica no topo de todas as telas até a escolha; ok pela LGPD, mas ocupa a
   primeira dobra no celular (~110 px).
-- Superadmin mostra alerta **crítico de backup** ("último backup há 54h"): no piloto, o
+- ⏳ operação — Superadmin mostra alerta **crítico de backup** ("último backup há 54h"): no piloto, o
   contêiner de backup precisa estar no ar, ou o alerta vira ruído que ninguém olha.
-- O organizador vê "Meus pareceres · 0 pendentes" no painel sem ser revisor.
+- ✅ F185 — O organizador vê "Meus pareceres · 0 pendentes" no painel sem ser revisor.
 
 ---
 
@@ -313,17 +355,35 @@ Cada linha é uma fase candidata, no protocolo de sempre (o humano define, a fas
 | Ordem | Fase proposta | Itens | Por que nesta ordem |
 |---|---|---|---|
 | — | ~~F181: correções da rotina~~ | ~~P0-1, P0-2~~ | Feito |
-| **0** | **Fuso horário e caminho do autor** | P0-11 (horários de evento, atividade e janela de inscrição no fuso do evento, edição devolvendo o mesmo valor, catraca com `TZ=UTC`, decisão sobre os dados já gravados), P0-14 (hidratação na tela de certificados), P0-12 (chamada científica sem trilha: bloqueio na prontidão e na publicação, template cria trilha), P0-13 (credenciamento fora da janela do evento) | **Vem antes de tudo**: o P0-11 corrompe dado a cada evento criado em produção, e cada dia de atraso aumenta a migração. Os outros três prendem alguém (autor, organizador) ou sujam a frequência do piloto |
-| 1 | **Coerência da vitrine e do celular** | P0-3, P0-4 (página do evento se contradiz, FAQ), P0-5 (credenciamento e crachás no celular, inclusive o campo do código espremido a 800 px), P0-6 (descrição da atividade), prévia e página crua da instituição (itens 1 e 2 acima), "Minhas inscrições" contando a palestra incluída | É o que o visitante e a portaria veem no primeiro dia; tudo é leitura de regra que já existe |
-| 2 | **Privacidade e revisão cega** | P0-7 (nome do arquivo ao revisor), P0-8 ("Quem organiza" opt-in) | Promessas que o produto faz e não cumpre; pequenas, mas não podem ir ao piloto |
-| 3 | **Entradas por perfil** | Modo do menu nasce do papel (equipe, comitê); convidado com caminho para aceitar; suspenso com mensagem verdadeira; boas-vindas após aceite; portal do palestrante no topo do menu; patrocinador vê o evento sem QR | Cada perfil do piloto entra pela porta certa; hoje três deles entram por uma porta errada |
-| 4 | **Ambiente do piloto** (sem código de produto, ou quase) | P0-9, P0-10: limpar lixo de teste, E2E que não deixam instituições públicas, `lvh.me` fora da vitrine, página da UFBA publicada no seed, item "página em rascunho" na prontidão | Pode correr em paralelo às fases 1–3 |
-| 5 | **Organizador: menos painel** | Raiz do evento, novo evento (template primeiro, nasce rascunho, leva ao evento depois de criar), Dados, atividade em horas, Comunicação, comitê com um formulário de decisão e rótulos em português, guia com o momento "seu evento está no ar" | Maior ganho de uso diário, mas não bloqueia o piloto |
-| 6 | **Participante: o que vem agora** | Painel com o próximo compromisso, certificado pronto (formulário de emissão só com os tipos possíveis), "Eventos" sem sair da conta, pesquisa só para inscritos, link para os minicursos na confirmação, consentimento pedido uma vez | Idem |
-| 7 | **Texto do certificado** | Título do trabalho e coautores no certificado de autoria; intervalo de datas ("de 18 a 19 de dezembro de 2026"); certificado de evento futuro não fala no passado | Pequena, mas o documento é o que sobrevive ao evento; mexe na versão do snapshot (invariante 7), por isso fase própria |
+| **0** ✅ F182 | **Fuso horário e caminho do autor** | P0-11 (horários de evento, atividade e janela de inscrição no fuso do evento, edição devolvendo o mesmo valor, catraca com `TZ=UTC`, decisão sobre os dados já gravados), P0-14 (hidratação na tela de certificados), P0-12 (chamada científica sem trilha: bloqueio na prontidão e na publicação, template cria trilha), P0-13 (credenciamento fora da janela do evento) | **Vem antes de tudo**: o P0-11 corrompe dado a cada evento criado em produção, e cada dia de atraso aumenta a migração. Os outros três prendem alguém (autor, organizador) ou sujam a frequência do piloto |
+| 1 ✅ F182 (a instituição na F183, "Minhas inscrições" na F184) | **Coerência da vitrine e do celular** | P0-3, P0-4 (página do evento se contradiz, FAQ), P0-5 (credenciamento e crachás no celular, inclusive o campo do código espremido a 800 px), P0-6 (descrição da atividade), prévia e página crua da instituição (itens 1 e 2 acima), "Minhas inscrições" contando a palestra incluída | É o que o visitante e a portaria veem no primeiro dia; tudo é leitura de regra que já existe |
+| 2 ✅ F182 | **Privacidade e revisão cega** | P0-7 (nome do arquivo ao revisor), P0-8 ("Quem organiza" opt-in) | Promessas que o produto faz e não cumpre; pequenas, mas não podem ir ao piloto |
+| 3 ✅ F184 + F185 | **Entradas por perfil** | Modo do menu nasce do papel (equipe, comitê); convidado com caminho para aceitar; suspenso com mensagem verdadeira; boas-vindas após aceite; portal do palestrante no topo do menu; patrocinador vê o evento sem QR | Cada perfil do piloto entra pela porta certa; hoje três deles entram por uma porta errada |
+| 4 ◐ F182 + F183 (falta apagar o lixo) | **Ambiente do piloto** (sem código de produto, ou quase) | P0-9, P0-10: limpar lixo de teste, E2E que não deixam instituições públicas, `lvh.me` fora da vitrine, página da UFBA publicada no seed, item "página em rascunho" na prontidão | Pode correr em paralelo às fases 1–3 |
+| 5 ✅ F183 + F185 (o comitê) | **Organizador: menos painel** | Raiz do evento, novo evento (template primeiro, nasce rascunho, leva ao evento depois de criar), Dados, atividade em horas, Comunicação, comitê com um formulário de decisão e rótulos em português, guia com o momento "seu evento está no ar" | Maior ganho de uso diário, mas não bloqueia o piloto |
+| 6 ✅ F184 | **Participante: o que vem agora** | Painel com o próximo compromisso, certificado pronto (formulário de emissão só com os tipos possíveis), "Eventos" sem sair da conta, pesquisa só para inscritos, link para os minicursos na confirmação, consentimento pedido uma vez | Idem |
+| 7 ⏳ | **Texto do certificado** | Título do trabalho e coautores no certificado de autoria; intervalo de datas ("de 18 a 19 de dezembro de 2026"); certificado de evento futuro não fala no passado | Pequena, mas o documento é o que sobrevive ao evento; mexe na versão do snapshot (invariante 7), por isso fase própria |
 
 **Minha recomendação:** fase 0 **já**, e fases 1 a 4 antes do piloto; 5 a 7 durante, com o que o
 piloto mostrar.
+
+## Próximos passos (depois da F185)
+
+Do plano acima sobram a fase 7, a ponta operacional da fase 4 e o que a passada de 06/12 anotou
+como atrito miúdo. Proposta, na ordem — cada linha de código é uma fase no protocolo de sempre:
+
+| Ordem | O quê | Itens | Tipo | Por que nesta ordem |
+|---|---|---|---|---|
+| **A** | **Decisões do humano** | (1) apagar o lixo de teste listado na F182 §8 e o palestrante "TESTE"; (2) E98: migrar ou não os horários gravados antes da F182 (evento a evento); (3) `SPONSOR` pode se inscrever no evento que patrocina?; (4) mínimos da faixa de números da vitrine (3 · 10 · 100 · 50) | Decisão | Destravam o ambiente do piloto e o escopo das fases seguintes; nenhuma exige código antes do sim |
+| **B** | **Ambiente do piloto** (operação) | Aplicar as decisões de A; contêiner de backup no ar (o alerta crítico do superadmin vira ruído sem ele); **domínio verificado no Resend** — hoje o remetente é `onboarding@resend.dev` e só o dono da conta recebe, então convite, confirmação de vaga e certificado **não chegam** a ninguém do piloto | Operação | Sem e-mail entregue, metade das jornadas do piloto para no primeiro convite |
+| **C** | **F186 — Acabamento dos fluxos que escrevem** | Depois de criar evento/atividade, ir ao que foi criado (uma mensagem só); o momento "seu evento está no ar — eis o link" no fim do guia; "(horário em America/Bahia.)" → nome da cidade; trilha com o nome primeiro e o identificador derivado; frase da "janela antiga"; títulos de aba na submissão, no parecer e no comitê; nota "80,0" com vírgula; "Maratona" × "Hackathon" numa palavra só; "Inscrições elegíveis" × "inscrição confirmada"; XP da entrada × "presença insuficiente" na saída; "Revalidar Autores" com o que faz; um só "Meu perfil público" no menu do palestrante | Código (pequeno) | Tudo leitura ou texto de regra que já existe; é o que um piloto tropeça no primeiro uso |
+| **D** | **F187 — Larguras** | Panorama (990 px), Financeiro (395 px) e Página da instituição (377 px) a 375 px; filtros do comitê e busca a 800 px; "Só essenciais" no banner; botões de tema a 1024 px. **Catraca** por script: nenhuma tela autenticada mais larga que a janela em 375, 800 e 1024 px | Código | Medido por script, cabe numa fase; a catraca impede o próximo estouro |
+| **E** | **F188 — Texto do certificado** | Título do trabalho e coautores no certificado de autoria; "de 18 a 19 de dezembro de 2026"; certificado de evento futuro não fala no passado. Versão nova do snapshot (invariante 7): os emitidos continuam válidos e iguais | Código | O documento é o que sobrevive ao evento. **Recomendo antes do piloto** se o piloto vai emitir certificados — o que for emitido com o texto antigo fica com ele |
+| **F** | **Segunda passada no navegador** | Refazer o percurso de 06/12 sobre a imagem nova, conferindo F181–F188 a olho, e cobrir o que ficou de fora: lista de espera e confirmação de vaga com prazo, cancelamento, certificado de **participação** (com presença real), e-mail real entregue (depois de B), superadmin e editores longos no tema claro | Verificação | Esta atualização conferiu código e suíte; só o navegador prova o que o piloto vai ver |
+
+**Minha recomendação:** A agora (são perguntas); B em paralelo às fases; **C, D e E antes do
+piloto**, nesta ordem (C é o que mais aparece, D precisa da catraca, E muda o documento); F como
+portão final antes de abrir o piloto.
 
 ## Limites desta análise
 

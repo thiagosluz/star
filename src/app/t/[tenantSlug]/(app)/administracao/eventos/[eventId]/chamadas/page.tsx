@@ -43,6 +43,7 @@ import { Badge, PageHeader, SectionHeading, buttonClasses, type BadgeTone } from
 import { Disclosure } from '@/components/ui/disclosure';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import { AdminForm, Field, SelectField } from '@/components/admin/admin-form';
+import { formatScorePtBr } from '@/domain/review/review-ux-rules';
 import { InlineActionForm } from '@/components/admin/inline-action-form';
 import { RubricEditor } from '@/components/admin/rubric-editor';
 import { TrackSection } from '@/components/admin/track-section';
@@ -322,9 +323,8 @@ export default async function EventCallsPage({
             </div>
             <h3 className="text-base font-semibold text-foreground">Nenhuma chamada criada</h3>
             <p className="mx-auto max-w-lg text-sm text-muted-foreground">
-              Nenhuma chamada criada. A janela antiga de submissão do evento continua valendo para o
-              formulário de artigo — criar uma chamada aqui é o caminho para convidar palestrantes,
-              receber minicursos e organizar mais de um prazo.
+              Crie uma chamada para receber artigos, pôsteres, minicursos ou convites de
+              palestrantes com prazo e critérios próprios.
             </p>
             <div className="pt-2">
               <Link
@@ -770,7 +770,7 @@ function ProposalRow({ proposal, tenantSlug }: { proposal: CallProposalRow; tena
            * não do enum cru do banco (FASE 74 · fatia 6).
            */}
           <span data-testid={`call-proposal-status-${proposal.id}`}>{proposal.statusLabel}</span>
-          {proposal.finalScore !== null ? ` · nota ${proposal.finalScore.toFixed(1)}` : ''}
+          {proposal.finalScore !== null ? ` · nota ${formatScorePtBr(proposal.finalScore)}` : ''}
         </p>
         {proposal.data.length > 0 ? (
           <p className="text-xs text-muted-foreground">

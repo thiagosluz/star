@@ -149,7 +149,7 @@ test.describe('FASE 97 — Missões, Palestrantes, loading.tsx e Pós-Criação'
       timeout: 30_000,
     });
     await expect(page.getByTestId('create-mission-back-link')).toBeVisible();
-    await expect(page.getByTestId('create-mission-toast')).toBeVisible();
+    await expect(page.getByTestId('create-mission-toast')).toHaveCount(0);
 
     await page.getByTestId('create-mission-back-link').click();
     await expect(page).toHaveURL(new RegExp(`/t/${tenantSlug}/administracao/missoes$`));
@@ -179,7 +179,7 @@ test.describe('FASE 97 — Missões, Palestrantes, loading.tsx e Pós-Criação'
       { timeout: 30_000 },
     );
     await expect(page.getByTestId(`mission-form-${createdMission.id}-back-link`)).toBeVisible();
-    await expect(page.getByTestId(`mission-form-${createdMission.id}-toast`)).toBeVisible();
+    await expect(page.getByTestId(`mission-form-${createdMission.id}-toast`)).toHaveCount(0);
 
     await page.getByTestId(`mission-form-${createdMission.id}-back-link`).click();
     await expect(page.getByTestId(`admin-mission-${createdMission.id}`)).toContainText(

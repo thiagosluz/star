@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { CheckboxField, Field, SelectField, TextareaField } from '@/components/admin/admin-form';
 import { ACTIVITY_DESCRIPTION_MAX, ACTIVITY_STATUS_CHOICES } from '@/domain/events/activity-rules';
@@ -49,17 +49,40 @@ export function ActivityCreateFields({
   defaultStartLocal: string;
   defaultEndLocal: string;
 }) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
   const [slugTouched, setSlugTouched] = useState(false);
   const [modality, setModality] = useState<EventModalityValue>('IN_PERSON');
   const [startsAt, setStartsAt] = useState(defaultStartLocal);
   const [endsAt, setEndsAt] = useState(defaultEndLocal);
-  // F183 (ADR-649): o campo é em HORAS; a action converte para minutos.
-  const [workload, setWorkload] = useState(
-    formatWorkloadHoursInput(computeDurationMinutes(defaultStartLocal, defaultEndLocal) ?? 60),
+  const defaultWorkload = formatWorkloadHoursInput(
+    computeDurationMinutes(defaultStartLocal, defaultEndLocal) ?? 60,
   );
+  // F183 (ADR-649): o campo é em HORAS; a action converte para minutos.
+  const [workload, setWorkload] = useState(defaultWorkload);
   const [workloadTouched, setWorkloadTouched] = useState(false);
+
+  // Quando AdminForm chama `form.reset()` após "Salvar e adicionar outra", o evento
+  // nativo `reset` limpa os campos controlados sem desmontar o DOM do formulário.
+  useEffect(() => {
+    const form = containerRef.current?.closest('form');
+    if (!form) return;
+
+    const handleReset = () => {
+      setTitle('');
+      setSlug('');
+      setSlugTouched(false);
+      setModality('IN_PERSON');
+      setStartsAt(defaultStartLocal);
+      setEndsAt(defaultEndLocal);
+      setWorkload(defaultWorkload);
+      setWorkloadTouched(false);
+    };
+
+    form.addEventListener('reset', handleReset);
+    return () => form.removeEventListener('reset', handleReset);
+  }, [defaultEndLocal, defaultStartLocal, defaultWorkload]);
 
   const salaOnline = onlineRoomFieldVisibility({
     modality,
@@ -77,7 +100,7 @@ export function ActivityCreateFields({
   const parsedWorkload = parseWorkloadHours(workload);
 
   return (
-    <div className="space-y-6">
+    <div ref={containerRef} className="space-y-6">
       <div className="space-y-3">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           1. O que é a atividade

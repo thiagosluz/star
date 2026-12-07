@@ -85,6 +85,11 @@ export function showsLaunchPath(moment: EventMoment, path: { completed: number; 
   return (moment === 'DRAFT' || moment === 'BEFORE') && path.completed < path.total;
 }
 
+/** Quando os 4 passos de partida terminam antes do início do evento, celebra a entrada no ar. */
+export function showsEventLiveBanner(moment: EventMoment, path: { completed: number; total: number }): boolean {
+  return moment === 'BEFORE' && path.total > 0 && path.completed >= path.total;
+}
+
 // ─── Período do evento × atividades ──────────────────────────────────────────────────
 export interface Period {
   startsAt: Date;

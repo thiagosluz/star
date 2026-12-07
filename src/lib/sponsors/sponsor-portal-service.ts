@@ -31,6 +31,7 @@
  *  chave de fato do chamador; a trava é o registro da leitura).
  * ═══════════════════════════════════════════════════════════════════════════════
  */
+import { sponsoredEventTitles } from '@/domain/events/sponsor-area-rules';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { cache } from 'react';
 
@@ -93,8 +94,13 @@ export interface SponsorAccess {
   sponsorId: string;
   sponsorName: string;
   sponsorSlug: string;
-  /** Eventos em que o patrocinador tem QR cadastrado (para o seletor da área). */
+  /**
+   * Eventos patrocinados: o do patrocinador, o da cota e os dos QR codes (F185 · ADR-662).
+   * Era só o dos QR — e o patrocinador sem QR não via qual evento patrocina.
+   */
   eventTitles: string[];
+  /** Quantos QR do estande ativos — o atalho do painel só fala de QR quando há. */
+  qrCount: number;
 }
 
 /**
@@ -117,6 +123,8 @@ export async function listSponsorAccess(tenantId: string, userId: string): Promi
             name: true,
             slug: true,
             deletedAt: true,
+            event: { select: { title: true } },
+            tier: { select: { event: { select: { title: true } } } },
             qrCodes: {
               where: { deletedAt: null },
               select: { event: { select: { title: true } } },
@@ -133,7 +141,12 @@ export async function listSponsorAccess(tenantId: string, userId: string): Promi
         sponsorId: link.sponsor.id,
         sponsorName: link.sponsor.name,
         sponsorSlug: link.sponsor.slug,
-        eventTitles: [...new Set(link.sponsor.qrCodes.map((qr) => qr.event.title))],
+        eventTitles: sponsoredEventTitles({
+          sponsorEventTitle: link.sponsor.event?.title ?? null,
+          tierEventTitle: link.sponsor.tier?.event.title ?? null,
+          qrEventTitles: link.sponsor.qrCodes.map((qr) => qr.event.title),
+        }),
+        qrCount: link.sponsor.qrCodes.length,
       }));
   });
 }
@@ -279,8 +292,10 @@ export async function getSponsorPortal(input: {
                   benefits: true,
                   priceCents: true,
                   currency: true,
+                  event: { select: { title: true } },
                 },
               },
+              event: { select: { title: true } },
               qrCodes: {
                 where: { deletedAt: null },
                 select: { event: { select: { title: true } } },
@@ -319,7 +334,11 @@ export async function getSponsorPortal(input: {
         contractStart: sponsor.contractStart,
         contractEnd: sponsor.contractEnd,
         contractStateLabel: contractStateLabel(sponsor.contractStart, sponsor.contractEnd, now),
-        eventTitles: [...new Set(sponsor.qrCodes.map((qr) => qr.event.title))],
+        eventTitles: sponsoredEventTitles({
+          sponsorEventTitle: sponsor.event?.title ?? null,
+          tierEventTitle: sponsor.tier?.event.title ?? null,
+          qrEventTitles: sponsor.qrCodes.map((qr) => qr.event.title),
+        }),
       }));
 
       const qrRows = await tx.sponsorQrCode.findMany({

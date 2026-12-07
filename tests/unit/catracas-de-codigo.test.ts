@@ -164,4 +164,13 @@ describe('F175 · catracas de código', () => {
     }
     expect(violacoes).toEqual([]);
   });
+
+  it('nenhuma página filha repete a marca no título: o modelo do layout raiz já põe "· Koveno" (F185)', () => {
+    // A raiz é o único segmento em que o modelo NÃO se aplica (ele vale para os filhos).
+    const raiz = new Set(['src/app/page.tsx', 'src/app/layout.tsx']);
+    const repetidos = FONTES.filter(({ rel }) => /^src\/app\/.*\/(page|layout)\.tsx$/.test(rel) && !raiz.has(rel))
+      .filter(({ texto }) => /title:\s*[`'"][^`'"]*·\s*Koveno[`'"]/.test(texto))
+      .map(({ rel }) => rel);
+    expect(repetidos).toEqual([]);
+  });
 });

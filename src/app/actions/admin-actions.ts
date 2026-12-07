@@ -18,6 +18,7 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import { revalidatePath, revalidateTag } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { z } from 'zod';
 
 import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
@@ -43,7 +44,13 @@ import {
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { can } from '@/domain/rbac/authorization';
 import { applyEventTemplate } from '@/lib/events/event-template-service';
-import { eventTemplateSummary, findEventTemplate, parseEventTemplateId } from '@/domain/events/event-templates';
+import {
+  buildEventCreatedQuery,
+  eventTemplateSummary,
+  findEventTemplate,
+  parseEventTemplateId,
+  type EventTemplateOutcome,
+} from '@/domain/events/event-templates';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { PUBLIC_TENANTS_TAG } from '@/lib/platform/directory-service';
 import { invalidatePublicEventCacheBySlug } from '@/lib/cache/public-read-cache';
@@ -260,6 +267,8 @@ export async function saveEventAction(
    */
   const templateId = result.created ? parseEventTemplateId(formData.get('templateId')) : null;
   let templateMessage = '';
+  let appliedOutcome: EventTemplateOutcome | null = null;
+  let modulesFromTemplate = false;
 
   if (templateId) {
     const template = findEventTemplate(templateId);
@@ -277,9 +286,18 @@ export async function saveEventAction(
       const postedModules = formData.get('modulesConfigured') === '1'
         ? EVENT_MODULE_KEYS.every((key) => (formData.get(`module_${key}`) === 'true') === template?.modules[key])
         : false;
+      appliedOutcome = applied.outcome;
+      modulesFromTemplate = postedModules;
       templateMessage = ` ${eventTemplateSummary(applied.outcome, { modulesFromTemplate: postedModules })}`;
       revalidatePath(tenantPath(parsed.data.tenantSlug, `/administracao/eventos/${result.eventId}`), 'layout');
     }
+  }
+
+  if (result.created && formData.get('afterSave') === 'redirect') {
+    const query = buildEventCreatedQuery(appliedOutcome, modulesFromTemplate);
+    redirect(
+      `${tenantPath(parsed.data.tenantSlug, `/administracao/eventos/${result.eventId}`)}?${query.toString()}`,
+    );
   }
 
   return {
@@ -597,6 +615,14 @@ export async function saveActivityAction(
     result.autoEnrolled > 0
       ? concordarPt(` ${result.autoEnrolled} inscrição(ões) do evento incluída(s) automaticamente.`)
       : '';
+
+  if (result.created && formData.get('afterSave') === 'redirect') {
+    const query = new URLSearchParams({ criada: '1' });
+    if (result.autoEnrolled > 0) query.set('incluidas', String(result.autoEnrolled));
+    redirect(
+      `${tenantPath(parsed.data.tenantSlug, `/administracao/eventos/${parsed.data.eventId}/programacao`)}?${query.toString()}`,
+    );
+  }
 
   return {
     ok: true,

@@ -69,6 +69,25 @@ export function AssignReviewerButton({
           value={`Atribuído manualmente pelo comitê a partir da lista de elegíveis.`}
         />
 
+        {/*
+          Prazo do parecer (F185 · ADR-663): o serviço já gravava `dueAt` e o lembrete
+          já varria prazos, mas nenhuma tela o pedia — a fila do revisor nunca tinha um
+          prazo para mostrar. O DIA vira o fim dele no fuso do evento, no servidor.
+        */}
+        <label className="flex flex-col gap-0.5 text-xs text-muted-foreground">
+          <span>
+            Prazo do parecer (opcional)
+            {/* Uma lista de elegíveis tem um campo destes por pessoa: o nome diz de quem é. */}
+            <span className="sr-only"> de {reviewerName}</span>
+          </span>
+          <input
+            type="date"
+            name="dueAt"
+            data-testid={`assign-due-${reviewerId}`}
+            className="rounded-md border border-border bg-background px-2 py-1 text-xs text-foreground"
+          />
+        </label>
+
         {conflictBlocked ? (
           <label className="flex items-start gap-1.5 text-xs text-warning-strong">
             <input type="checkbox" name="overrideUncertainConflict" className="mt-0.5" />
@@ -89,10 +108,7 @@ export function AssignReviewerButton({
         >
           <span className="flex items-start gap-1">
             <AlertCircle className="mt-0.5 size-3 shrink-0" aria-hidden />
-            <span>
-              {state.message}
-              {reviewerName ? '' : ''}
-            </span>
+            <span>{state.message}</span>
           </span>
         </p>
       ) : null}

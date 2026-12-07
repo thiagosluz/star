@@ -61,26 +61,26 @@ describe('FASE 112 — Bloco do Comitê Científico (CHAIR) e Fluxo Editorial', 
       expect(plano.hidden).toBe(0);
     });
 
-    it('OWNER, ADMIN e ORGANIZER mantêm exatamente seus 5 blocos sem estourar o teto com comite', () => {
+    it('OWNER, ADMIN e ORGANIZER não ganham comite — e pareceres só com atribuição (F185)', () => {
       expect(dashboardBlocksFor(subject({ roles: ['OWNER'] })).blocks).toEqual([
         'gestao',
         'participacao',
         'submissoes',
-        'pareceres',
         'equipe',
       ]);
       expect(dashboardBlocksFor(subject({ roles: ['ADMIN'] })).blocks).toEqual([
         'gestao',
         'participacao',
         'submissoes',
-        'pareceres',
         'equipe',
       ]);
       expect(dashboardBlocksFor(subject({ roles: ['ORGANIZER'] })).blocks).toEqual([
         'gestao',
-        'pareceres',
         'equipe',
       ]);
+      expect(
+        dashboardBlocksFor(subject({ roles: ['ORGANIZER'], hasReviewAssignments: true })).blocks,
+      ).toEqual(['gestao', 'pareceres', 'equipe']);
     });
   });
 

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { AlertTriangle, CalendarRange, Clock, QrCode, Users } from 'lucide-react';
+import { AlertTriangle, CalendarRange, CheckCircle2, Clock, QrCode, Users } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
@@ -10,6 +10,7 @@ import { getAdminEvent } from '@/lib/admin/catalog-service';
 import {
   ACTIVITY_DESCRIPTION_MAX,
   ACTIVITY_STATUS_CHOICES,
+  ACTIVITY_TYPE_OPTIONS,
   activityLiveStatus,
   activityStatusForForm,
   activityStatusLabel,
@@ -23,7 +24,7 @@ import {
   summarizeSchedule,
 } from '@/domain/events/schedule-ux-rules';
 import { formatTimePtBr } from '@/domain/shared/date-format';
-import { pluralPt } from '@/domain/shared/text-rules';
+import { concordarPt, pluralPt } from '@/domain/shared/text-rules';
 import {
   activitySeatsLabel,
   openActivityOverflowsRoom,
@@ -37,18 +38,6 @@ import { onlineRoomFieldVisibility } from '@/domain/events/event-form-defaults';
 import { EVENT_MODALITY_OPTIONS } from '@/domain/events/event-modality-rules';
 import { ConfirmationFields } from '@/components/admin/confirmation-fields';
 import { InlineActionForm } from '@/components/admin/inline-action-form';
-
-const ACTIVITY_TYPES = [
-  { value: 'LECTURE', label: 'Palestra' },
-  { value: 'MINI_COURSE', label: 'Minicurso' },
-  { value: 'WORKSHOP', label: 'Oficina' },
-  { value: 'ROUND_TABLE', label: 'Mesa-redonda' },
-  { value: 'HACKATHON', label: 'Hackathon' },
-  { value: 'POSTER_SESSION', label: 'Sessão de pôsteres' },
-  { value: 'ORAL_PRESENTATION', label: 'Apresentação oral' },
-  { value: 'CULTURAL', label: 'Atividade cultural' },
-  { value: 'OTHER', label: 'Outra' },
-];
 
 /**
  * A lista `MODALITY` que morava AQUI virou a fonte única do domínio (FASE 69):
@@ -94,12 +83,18 @@ export const dynamic = 'force-dynamic';
  */
 export default async function EventSchedulePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ tenantSlug: string; eventId: string }>;
+  searchParams?: Promise<{ criada?: string; incluidas?: string }>;
 }) {
   const resolvedParams = await params;
   const eventId = requireUuidParam(resolvedParams, 'eventId');
   const { tenantSlug } = resolvedParams;
+  const resolvedSearchParams = (await searchParams) ?? {};
+  const createdActivity = resolvedSearchParams.criada === '1';
+  const rawAutoEnrolled = Number(resolvedSearchParams.incluidas ?? '0');
+  const autoEnrolledCount = Number.isInteger(rawAutoEnrolled) && rawAutoEnrolled > 0 ? rawAutoEnrolled : 0;
 
   const { tenantId } = await requirePagePermission({
     tenantSlug,
@@ -158,6 +153,21 @@ export default async function EventSchedulePage({
       />
 
       <section data-testid="activities-section" className="space-y-5">
+        {createdActivity ? (
+          <div
+            role="status"
+            data-testid="activity-created-notice"
+            className="flex items-center gap-2 rounded-lg border border-success/40 bg-success-soft px-4 py-3 text-sm font-medium text-success-strong"
+          >
+            <CheckCircle2 className="size-4 shrink-0" aria-hidden />
+            <span>
+              Atividade criada.
+              {autoEnrolledCount > 0
+                ? concordarPt(` ${autoEnrolledCount} inscrição(ões) do evento incluída(s) automaticamente.`)
+                : ''}
+            </span>
+          </div>
+        ) : null}
         {event.activities.length > 0 ? (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="schedule-summary">
             <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
@@ -365,7 +375,7 @@ export default async function EventSchedulePage({
                         <div className="grid gap-3 sm:grid-cols-2">
                           <Field label="Título" name="title" required defaultValue={activity.title} />
                           <Field label="Identificador" name="slug" required defaultValue={activity.slug} />
-                          <SelectField label="Tipo" name="type" options={ACTIVITY_TYPES} defaultValue={activity.type} />
+                          <SelectField label="Tipo" name="type" options={ACTIVITY_TYPE_OPTIONS} defaultValue={activity.type} />
                           <SelectField
                             label="Situação"
                             name="status"

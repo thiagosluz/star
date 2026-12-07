@@ -274,10 +274,8 @@ test.describe('portal do palestrante', () => {
     await createActivity.getByLabel('Vagas').fill('30');
     await createActivity.getByTestId('admin-submit').click();
 
-    await expect(createActivity.getByTestId('create-activity-feedback')).toContainText(/criad/i, {
-      timeout: 30_000,
-    });
-    await page.goto(scheduleUrl());
+    await expect(page).toHaveURL(/\/programacao(\?|$)/, { timeout: 30_000 });
+    await expect(page.getByTestId('activity-created-notice')).toContainText(/atividade criada/i);
     await expect(page.getByTestId('activity-list')).toContainText(ACTIVITY_TITLE);
 
     // ── 2. O palestrante é cadastrado na tela de palestrantes ────────────────

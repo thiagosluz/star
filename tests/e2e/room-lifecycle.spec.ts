@@ -250,9 +250,8 @@ test.describe('a sala limita a atividade', () => {
     await createValid.getByLabel('Sala').selectOption(room.id);
     await createValid.getByLabel('Vagas').fill('30');
     await createValid.getByTestId('admin-submit').click();
-    await expect(createValid.getByTestId('create-activity-feedback')).toContainText(/criada/i, {
-      timeout: 20_000,
-    });
+    await expect(page).toHaveURL(/\/programacao(\?|$)/, { timeout: 20_000 });
+    await expect(page.getByTestId('activity-created-notice')).toContainText(/atividade criada/i);
 
     const activity = await e2eDb.activity.findFirstOrThrow({
       where: { eventId, slug: 'oficina-grande' },

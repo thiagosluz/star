@@ -12,6 +12,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
+import { shouldShowPlatformMetrics } from '../../src/domain/platform/platform-metrics-rules';
 import { RUN_ID, cleanupRun, e2eDb, grantPlatformRole } from './helpers';
 
 const PASSWORD = 'senha-forte-e2e-2026';
@@ -59,7 +60,22 @@ test.describe('Vitrine Viva e Expansão Institucional (FASE 71)', () => {
     await expect(page.locator('[data-testid="platform-home-page"]')).toBeVisible();
     await expect(page.locator('[data-testid="home-search-form"]')).toBeVisible();
     await expect(page.locator('[data-testid="participant-journey-section"]')).toBeVisible();
-    await expect(page.locator('[data-testid="public-metrics-section"]')).toBeVisible();
+    // F185 (ADR-660): a faixa de números só vai ao ar quando TODOS passam do mínimo. O banco do
+    // E2E é compartilhado, então a expectativa sai da MESMA contagem e da MESMA regra da página.
+    const [totalTenants, totalEvents, totalRegistrations, totalCertificates] = await Promise.all([
+      e2eDb.tenant.count({ where: { status: 'ACTIVE', deletedAt: null } }),
+      e2eDb.event.count({
+        where: { deletedAt: null, status: { in: ['PUBLISHED', 'REGISTRATION_OPEN', 'IN_PROGRESS', 'FINISHED'] } },
+      }),
+      e2eDb.registration.count({ where: { status: { in: ['CONFIRMED', 'ATTENDED'] }, origin: 'INDIVIDUAL' } }),
+      e2eDb.certificate.count(),
+    ]);
+    const faixa = page.locator('[data-testid="public-metrics-section"]');
+    if (shouldShowPlatformMetrics({ totalTenants, totalEvents, totalRegistrations, totalCertificates })) {
+      await expect(faixa).toBeVisible();
+    } else {
+      await expect(faixa).toHaveCount(0);
+    }
 
     // Digita busca rápida e envia
     const searchInput = page.locator('input[name="q"]');

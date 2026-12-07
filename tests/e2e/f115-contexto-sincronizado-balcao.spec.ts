@@ -173,7 +173,7 @@ test.describe.serial('FASE 115 — Sincronização Portaria × Atividade e Fila 
     await page.goto(`/t/${tenantSlug}/credenciamento?evento=${eventId}`);
 
     // 1. Bruno tem 2 inscrições no banco (Evento + Minicurso), mas aparece apenas 1 vez na fila manual.
-    await expect(page.getByTestId('queue-total')).toContainText('2 inscrições confirmadas');
+    await expect(page.getByTestId('queue-total')).toContainText('2 participantes na fila');
     const brunoRow = page.getByTestId(`queue-${brunoRegId}`);
     await expect(brunoRow).toBeVisible();
     await expect(brunoRow).toContainText('Bruno Souza F115');

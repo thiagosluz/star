@@ -5,7 +5,7 @@ import { AlertCircle, Gavel } from 'lucide-react';
 
 import type { ActionState } from '@/app/actions/review-actions';
 import type { ReviewConsensus } from '@/domain/review/review-rules';
-import { formatRecommendationLabel } from '@/domain/review/review-ux-rules';
+import { formatRecommendationLabel, formatScorePtBr } from '@/domain/review/review-ux-rules';
 import { SubmitButton as UiSubmitButton } from '@/components/ui';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import { concordarPt } from '@/domain/shared/text-rules';
@@ -41,6 +41,7 @@ export function DecisionForm({
   quorumSatisfied,
   quorumMessage,
   suggested,
+  acceptViaProtocol = false,
   action,
 }: {
   tenantSlug: string;
@@ -49,6 +50,12 @@ export function DecisionForm({
   quorumSatisfied: boolean;
   quorumMessage: string;
   suggested: string | null;
+  /**
+   * A proposta veio de uma chamada e o aceite tem formulário próprio, o Protocolo de aceite
+   * (F185 · ADR-664): este formulário deixa de oferecer "Aceitar", e a tela tem UMA porta
+   * para cada decisão em vez de dois formulários que aceitam a mesma proposta.
+   */
+  acceptViaProtocol?: boolean;
   action: (prev: ActionState | null, formData: FormData) => Promise<ActionState>;
 }) {
   const [state, formAction] = useActionState<ActionState | null, FormData>(action, null);
@@ -86,10 +93,10 @@ export function DecisionForm({
         <p className="text-xs text-muted-foreground">
           {concordarPt(`${consensus.reviewCount} parecer(es)`)}
           {consensus.averageScore !== null
-            ? ` · média ${consensus.averageScore.toFixed(1)}`
+            ? ` · média ${formatScorePtBr(consensus.averageScore)}`
             : ''}
           {consensus.scoreStdDev !== null
-            ? ` · desvio ${consensus.scoreStdDev.toFixed(1)}`
+            ? ` · desvio ${formatScorePtBr(consensus.scoreStdDev)}`
             : ''}
         </p>
 
@@ -172,7 +179,7 @@ export function DecisionForm({
           <option value="" disabled>
             Selecione…
           </option>
-          <option value="ACCEPTED">Aceitar</option>
+          {acceptViaProtocol ? null : <option value="ACCEPTED">Aceitar</option>}
           <option value="REVISION_REQUESTED">Solicitar revisão</option>
           <option value="REJECTED">Rejeitar</option>
         </select>

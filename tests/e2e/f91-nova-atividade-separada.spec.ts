@@ -191,18 +191,11 @@ test.describe('FASE 91 · Separação do cadastro de atividade (/programacao/nov
 
     await formNova.getByTestId('admin-submit').click();
 
-    await expect(formNova.getByTestId('create-activity-feedback')).toContainText(/criada/i, {
-      timeout: 30_000,
-    });
-
-    // 5. Retorna para a programação pelo breadcrumb
-    const linkProgramacao = page.getByRole('link', { name: 'Programação', exact: true });
-    await expect(linkProgramacao).toBeVisible();
-    await linkProgramacao.click();
-
     await expect(page).toHaveURL(
-      new RegExp(`/t/${tenantSlug}/administracao/eventos/${eventId}/programacao$`),
+      new RegExp(`/t/${tenantSlug}/administracao/eventos/${eventId}/programacao(\\?|$)`),
+      { timeout: 30_000 },
     );
+    await expect(page.getByTestId('activity-created-notice')).toContainText(/atividade criada/i);
 
     // 6. A atividade recém-criada aparece na listagem do cockpit
     const listaAtividades = page.getByTestId('activity-list');

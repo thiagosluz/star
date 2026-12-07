@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect, notFound } from 'next/navigation';
 import { CheckCircle2, Clock, FileText, AlertCircle } from 'lucide-react';
@@ -22,6 +23,7 @@ import {
   type SubmissionStatus,
 } from '@/domain/review/submission-rules';
 import {
+  formatScorePtBr,
   submissionStatusTone,
   type SubmissionStatusTone,
 } from '@/domain/review/review-ux-rules';
@@ -51,6 +53,7 @@ import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import { dateTimeFormat } from '@/domain/shared/intl-format';
 
+export const metadata: Metadata = { title: 'Submissão' };
 export const dynamic = 'force-dynamic';
 
 const STATUS_LABEL: Record<string, string> = {
@@ -381,7 +384,7 @@ export default async function SubmissionDetailPage({
             <p className="text-sm">
               Nota final:{' '}
               <span className="font-semibold tabular-nums">
-                {submission.finalScore.toFixed(1)}
+                {formatScorePtBr(submission.finalScore)}
               </span>{' '}
               / 100
             </p>

@@ -138,12 +138,17 @@ test.describe('FASE 90 · Separação do cadastro de evento (/eventos/novo) e li
 
     await formNovo.getByTestId('admin-submit').click();
 
-    await expect(formNovo.getByTestId('create-event-feedback')).toContainText(/criado/i, {
-      timeout: 30_000,
-    });
+    await expect(page).toHaveURL(
+      new RegExp(`/t/${tenantSlug}/administracao/eventos/[0-9a-f-]{36}\\?criado=1`),
+      { timeout: 30_000 },
+    );
+    await expect(page.getByTestId('event-created-notice')).toContainText(/evento criado/i);
 
-    // 5. Retorna para a listagem pela volta do PageHeader
-    await linkVoltar.click();
+    // 5. Retorna para a listagem pelo breadcrumb
+    await page
+      .getByRole('navigation', { name: 'Trilha de navegação' })
+      .getByRole('link', { name: 'Eventos', exact: true })
+      .click();
     await expect(page).toHaveURL(new RegExp(`/t/${tenantSlug}/administracao/eventos$`));
 
     // 6. O evento recém-criado aparece na lista de eventos com link de gerenciar

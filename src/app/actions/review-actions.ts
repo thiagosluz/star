@@ -27,6 +27,7 @@
  *  acima já cobre o alvo: era exatamente esse o furo de IDOR da fatia.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
+import { decisionRecordedMessage, formatScorePtBr } from '@/domain/review/review-ux-rules';
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -782,7 +783,8 @@ export async function assignReviewerAction(
     assignedById: context.userId,
     matchReason: data.matchReason ?? null,
     overrideUncertainConflict: data.overrideUncertainConflict,
-    ...(data.dueAt ? { dueAt: new Date(data.dueAt) } : {}),
+    // O campo é `<input type="date">`: o serviço converte o DIA no fim dele, no fuso do evento (F185).
+    ...(data.dueAt ? { dueDay: data.dueAt } : {}),
   });
 
   if (!result.ok) {
@@ -943,7 +945,7 @@ export async function submitReviewAction(
 
   return {
     ok: true,
-    message: `Parecer registrado. Nota ponderada: ${result.weightedScore.toFixed(1)}.`,
+    message: `Parecer registrado. Nota ponderada: ${formatScorePtBr(result.weightedScore)}.`,
     data: {
       reviewId: result.reviewId,
       weightedScore: result.weightedScore,
@@ -1018,9 +1020,17 @@ export async function recordDecisionAction(
         })
       : null;
 
+  /**
+   * O cabeçalho da submissão seguia "Em avaliação" até recarregar (F185 · ADR-664): a ação
+   * não revalidava nada. Agora o comitê, a fila e a página do autor leem a decisão nova.
+   */
+  revalidatePath(tenantPath(data.tenantSlug, `/comite/${data.submissionId}`));
+  revalidatePath(tenantPath(data.tenantSlug, '/comite'));
+  revalidatePath(tenantPath(data.tenantSlug, `/submissoes/${data.submissionId}`));
+
   return {
     ok: true,
-    message: `Decisão registrada: ${result.status}.`,
+    message: decisionRecordedMessage(result.status),
     data: {
       status: result.status,
       finalScore: result.finalScore,

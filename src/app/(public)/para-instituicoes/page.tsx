@@ -31,7 +31,7 @@ import {
 } from '@/domain/platform/public-showcase-content';
 
 export const metadata: Metadata = {
-  title: 'Para Instituições · Koveno',
+  title: 'Para Instituições',
   description:
     'Plataforma completa de ponta a ponta para eventos acadêmicos, corporativos e comunitários: Mídia Kit de patrocínio, finanças e fomento, submissão e Anais, credenciamento offline, certificados e pesquisa NPS.',
 };

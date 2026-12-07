@@ -20,6 +20,8 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import { readTenant } from '@/lib/db/read-batch';
+import { dueAtFromDay } from '@/domain/events/demand-rules';
+import { reviewDueSummary, type ReviewDueSummary } from '@/domain/review/review-deadline-rules';
 import { withTenant, type TxClient } from '@/lib/db/tenant-client';
 import { notifyReviewAssigned } from '@/lib/communication/notification-service';
 import { resolveRequiresBlindReview, type ProposalKind } from '@/domain/proposals/call-rules';
@@ -73,6 +75,7 @@ export type ReviewErrorCode =
   | 'INVALID_TRANSITION'
   | 'QUORUM_NOT_REACHED'
   | 'FORBIDDEN'
+  | 'INVALID_INPUT'
   | 'INTERNAL';
 
 export class ReviewError extends Error {
@@ -531,6 +534,13 @@ export interface AssignReviewerInput {
   assignedById: string;
   /** Prazo para entrega do parecer. */
   dueAt?: Date | null;
+  /**
+   * O DIA do prazo, como o `<input type="date">` manda (`"2026-12-18"`) — F185 · ADR-663.
+   * Vira o fim daquele dia no fuso do EVENTO. `new Date("2026-12-18")` seria a
+   * meia-noite UTC, ou seja, 21h da VÉSPERA em Salvador: o prazo venceria antes do
+   * dia escrito. Quando presente, vence `dueAt`.
+   */
+  dueDay?: string | null;
   /** Justificativa da escolha, registrada para auditoria. */
   matchReason?: string | null;
   /**
@@ -585,11 +595,19 @@ export async function assignReviewer(
            * envio cobrou deixava de proteger alguma coisa.
            */
           call: { select: { kind: true, requiresBlindReview: true } },
+          event: { select: { timezone: true } },
         },
       });
 
       if (!submission) {
         throw new ReviewError('NOT_FOUND', 'Submissão não encontrada.');
+      }
+
+      const dueAt = input.dueDay
+        ? dueAtFromDay(input.dueDay, submission.event.timezone)
+        : (input.dueAt ?? null);
+      if (input.dueDay && !dueAt) {
+        throw new ReviewError('INVALID_INPUT', 'O prazo do parecer não é uma data válida.');
       }
 
       const already = await tx.reviewAssignment.findFirst({
@@ -699,7 +717,7 @@ export async function assignReviewer(
             kind: (submission.call?.kind as ProposalKind | undefined) ?? null,
           }).requiresBlindReview,
           assignedById: input.assignedById,
-          ...(input.dueAt ? { dueAt: input.dueAt } : {}),
+          ...(dueAt ? { dueAt } : {}),
         },
         select: { id: true },
       });
@@ -936,6 +954,8 @@ export interface ReviewerTask {
    * o componente apenas exibe.
    */
   isOverdue: boolean;
+  /** Quanto falta, por DIA no fuso do evento (F185 · ADR-663). */
+  due: ReviewDueSummary;
   /** Artefatos visíveis a este revisor (respeita a revisão cega). */
   files: { id: string; kind: string; fileName: string; sizeBytes: number }[];
 }
@@ -972,7 +992,7 @@ export async function listReviewerTasks(
             keywords: true,
             status: true,
             track: { select: { name: true } },
-            event: { select: { title: true } },
+            event: { select: { title: true, timezone: true } },
             files: {
               where: { isCurrent: true, deletedAt: null },
               select: {
@@ -1000,7 +1020,7 @@ export async function listReviewerTasks(
   });
 
   const submittedSet = new Set(submitted.map((review) => review.submissionId));
-  const now = Date.now();
+  const now = new Date();
 
   return assignments.map((assignment) => {
     // Revisão cega: apenas o PDF cego é exposto.
@@ -1009,6 +1029,12 @@ export async function listReviewerTasks(
       : assignment.submission.files;
 
     const hasReview = submittedSet.has(assignment.submission.id);
+    const due = reviewDueSummary({
+      dueAt: assignment.dueAt,
+      hasReview,
+      now,
+      timeZone: assignment.submission.event.timezone,
+    });
 
     return {
       assignmentId: assignment.id,
@@ -1023,7 +1049,10 @@ export async function listReviewerTasks(
       dueAt: assignment.dueAt,
       status: assignment.status,
       hasReview,
-      isOverdue: Boolean(assignment.dueAt && assignment.dueAt.getTime() < now && !hasReview),
+      // O atraso sai do MESMO resumo que a tela mostra (F185): "vence hoje" e "prazo
+      // vencido" na mesma linha seriam duas réguas para um prazo só.
+      isOverdue: due.tone === 'overdue',
+      due,
       files: visibleFiles.map((file) => ({
         id: file.id,
         kind: file.kind,
@@ -1547,4 +1576,20 @@ function toFailure<T>(operation: string, error: unknown): ReviewResult<T> & { ok
     code: 'INTERNAL',
     message: 'Não foi possível concluir a operação. Tente novamente.',
   };
+}
+
+/**
+ * A pessoa tem alguma atribuição de parecer nesta instituição? (F185 · ADR-665)
+ *
+ * É o que põe "Meus pareceres" no painel de quem avalia sem o papel `REVIEWER` — o dono
+ * que o comitê também designou —, e o que o TIRA de quem nunca foi revisor.
+ */
+export async function hasReviewAssignments(tenantId: string, reviewerId: string): Promise<boolean> {
+  const found = await readTenant(tenantId, (tx) =>
+    tx.reviewAssignment.findFirst({
+      where: { reviewerId, status: { notIn: ['DECLINED', 'RECUSED'] } },
+      select: { id: true },
+    }),
+  );
+  return found !== null;
 }

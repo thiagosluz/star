@@ -103,9 +103,9 @@ export async function getCheckinDeskSummary(
   tenantId: string,
   eventId: string,
   existingTx?: TxClient,
-): Promise<{ confirmedRegistrations: number; insideNowCount: number }> {
+): Promise<{ confirmedRegistrations: number; eligibleParticipants: number; insideNowCount: number }> {
   const run = async (tx: TxClient) => {
-    const [confirmedRegistrations, insideNowCount] = await Promise.all([
+    const [confirmedRegistrations, distinctParticipants, insideNowCount] = await Promise.all([
       tx.registration.count({
         where: {
           tenantId,
@@ -113,6 +113,16 @@ export async function getCheckinDeskSummary(
           deletedAt: null,
           status: { in: ['CONFIRMED', 'ATTENDED'] as RegistrationStatusValue[] },
         },
+      }),
+      tx.registration.findMany({
+        where: {
+          tenantId,
+          eventId,
+          deletedAt: null,
+          status: { in: ['CONFIRMED', 'ATTENDED'] as RegistrationStatusValue[] },
+        },
+        distinct: ['userId'],
+        select: { userId: true },
       }),
       tx.attendance.count({
         where: {
@@ -123,7 +133,11 @@ export async function getCheckinDeskSummary(
       }),
     ]);
 
-    return { confirmedRegistrations, insideNowCount };
+    return {
+      confirmedRegistrations,
+      eligibleParticipants: distinctParticipants.length,
+      insideNowCount,
+    };
   };
 
   return existingTx ? run(existingTx) : withTenant(tenantId, run);

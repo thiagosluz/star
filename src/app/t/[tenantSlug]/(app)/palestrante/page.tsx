@@ -219,7 +219,7 @@ export default async function SpeakerPortalPage({
                         className="flex items-center gap-2 text-lg font-semibold tracking-tight"
                       >
                         <UserRound className="size-5" aria-hidden />
-                        Meu perfil público
+                        Ficha de palestrante
                       </h2>
                       <span
                         className="inline-flex items-center rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground"
@@ -468,16 +468,15 @@ export default async function SpeakerPortalPage({
                       {status.certificate.validationCode}
                     </span>
                   </div>
-                ) : (
+                ) : status.eligible ? (
                   <CertificateRequestButton
                     tenantSlug={tenantSlug}
                     eventId={status.eventId}
                     kind="SPEAKER"
                     label="Emitir meu certificado de palestrante"
-                    eligible={status.eligible}
                     action={requestSpeakerCertificateAction}
                   />
-                )}
+                ) : null}
 
                 {status.eligible && status.breakdown.length > 0 ? (
                   <details className="text-xs text-muted-foreground">

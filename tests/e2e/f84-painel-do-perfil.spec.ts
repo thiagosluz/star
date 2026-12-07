@@ -230,7 +230,7 @@ test.beforeAll(async ({ playwright, baseURL }) => {
     await e2eDb.user.update({ where: { id: gestor.id }, data: { emailVerified: true } });
 
     /**
-     * O perfil do EXCESSO: gestão + palestrante + patrocínio + prazo. Ele é o único
+     * O perfil do EXCESSO: gestão + revisão + palestrante + patrocínio + prazo. Ele é o único
      * que chega a SETE destinos distintos (o `acuacao-prazo` colapsa com
      * `participacao`), e é o caso em que a frase "e mais N atalhos" aparece.
      */
@@ -238,6 +238,9 @@ test.beforeAll(async ({ playwright, baseURL }) => {
     emailDoExcesso = excesso.email;
     await linkUser({ tenantId, userId: excesso.id });
     await grantRole({ tenantId, userId: excesso.id, role: 'OWNER' });
+    // F185 (ADR-665): "Meus pareceres" deixou de vir de brinde com a permissão do dono — é de
+    // quem revisa. O papel de revisor mantém os SETE destinos que este caso existe para medir.
+    await grantRole({ tenantId, userId: excesso.id, role: 'REVIEWER' });
     await grantRole({
       tenantId,
       userId: excesso.id,

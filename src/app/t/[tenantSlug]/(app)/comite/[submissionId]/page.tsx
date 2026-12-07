@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Ban, CalendarPlus, ShieldCheck, Star, UserPlus } from 'lucide-react';
 
@@ -10,6 +11,8 @@ import {
   formatAffinitySummary,
   formatAssignmentStatusLabel,
   formatRecommendationLabel,
+  formatScorePtBr,
+  decisionRecordedMessage,
   formatSubmissionStatusLabel,
   submissionStatusTone,
   type AssignmentStatusTone,
@@ -36,6 +39,7 @@ const STATUS_TONE_CLASS: Record<SubmissionStatusTone | AssignmentStatusTone, str
   neutral: 'border-border text-muted-foreground',
 };
 
+export const metadata: Metadata = { title: 'Análise da submissão' };
 export const dynamic = 'force-dynamic';
 
 /**
@@ -309,7 +313,7 @@ export default async function ChairSubmissionPage({
                     ) : null}
                     {review.weightedScore !== null ? (
                       <span className="font-semibold tabular-nums">
-                        {review.weightedScore.toFixed(1)}
+                        {formatScorePtBr(review.weightedScore)}
                       </span>
                     ) : null}
                   </span>
@@ -360,24 +364,43 @@ export default async function ChairSubmissionPage({
           Decisão do comitê
         </h2>
 
-        {acceptanceContext && !isDecided ? (
-          <p className="rounded-md border border-border bg-surface-low/60 px-3 py-2 text-xs text-muted-foreground">
-            Esta proposta veio de uma chamada: para <strong className="text-foreground">aceitar</strong> já
-            criando a atividade na programação ou convidando o proponente como palestrante, use o{' '}
-            <strong className="text-foreground">Protocolo de aceite</strong> logo abaixo. Para solicitar
-            revisão ou rejeitar, use este formulário.
-          </p>
-        ) : null}
+        {/*
+          Decidida, a tela diz a decisão em vez de oferecer o formulário de novo (F185 ·
+          ADR-664). A ação revalida esta rota, e o MESMO texto da confirmação passa a vir
+          do servidor — o retorno da ação não some no re-render (armadilha 76).
+        */}
+        {isDecided ? (
+          <div
+            className="space-y-1 rounded-lg border border-success/40 bg-card p-4"
+            data-testid="decision-recorded"
+          >
+            <p className="font-medium text-success-strong">{decisionRecordedMessage(panel.status)}</p>
+            <p className="text-xs text-muted-foreground">
+              A decisão é definitiva para o autor e fica registrada para auditoria.
+            </p>
+          </div>
+        ) : (
+          <>
+            {acceptanceContext ? (
+              <p className="rounded-md border border-border bg-surface-low/60 px-3 py-2 text-xs text-muted-foreground">
+                Esta proposta veio de uma chamada: o <strong className="text-foreground">aceite</strong> é
+                pelo <strong className="text-foreground">Protocolo de aceite</strong>, logo abaixo, que
+                também cria a atividade e convida o proponente. Aqui você solicita revisão ou rejeita.
+              </p>
+            ) : null}
 
-        <DecisionForm
-          tenantSlug={tenantSlug}
-          submissionId={submissionId}
-          consensus={panel.consensus}
-          quorumSatisfied={panel.quorum.satisfied}
-          quorumMessage={panel.quorum.message}
-          suggested={panel.suggestedRecommendation}
-          action={recordDecisionAction}
-        />
+            <DecisionForm
+              tenantSlug={tenantSlug}
+              submissionId={submissionId}
+              consensus={panel.consensus}
+              quorumSatisfied={panel.quorum.satisfied}
+              quorumMessage={panel.quorum.message}
+              suggested={panel.suggestedRecommendation}
+              acceptViaProtocol={acceptanceContext !== null}
+              action={recordDecisionAction}
+            />
+          </>
+        )}
       </section>
 
       {/*

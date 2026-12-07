@@ -383,7 +383,7 @@ test.describe('mídia e agendamento', () => {
     await expect(page.getByTestId('landing-status')).toContainText(/agendada/i, { timeout: 20_000 });
 
     // A mensagem diz em que fuso a data foi lida.
-    await expect(settings.getByTestId('save-page-feedback')).toContainText(/America\/Bahia/i);
+    await expect(settings.getByTestId('save-page-feedback')).toContainText(/horário de Salvador/i);
 
     const stored = await e2eDb.eventPage.findFirstOrThrow({
       where: { eventId },

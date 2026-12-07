@@ -149,7 +149,7 @@ export async function checkOutAction(
     ok: true,
     message: result.countedForXp
       ? `Saída registrada: ${result.minutesAttended} min de presença. +${xp} XP.`
-      : `Saída registrada: ${result.minutesAttended} min. Presença insuficiente para pontuar (mínimo de 75% da carga).`,
+      : `Saída registrada: ${result.minutesAttended} min (abaixo de 75% da carga — sem bônus de conclusão).`,
     data: {
       minutesAttended: result.minutesAttended,
       countedForXp: result.countedForXp,

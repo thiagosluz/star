@@ -16,6 +16,7 @@ import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { withTenant, type TxClient } from '@/lib/db/tenant-client';
 import { EmptyState, PageHeader } from '@/components/ui';
+import { formatScorePtBr } from '@/domain/review/review-ux-rules';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import { ComiteFilterBar } from '@/components/review/comite-filter-bar';
 import { SubmissionsListSkeleton } from '@/components/review/submissions-list-skeleton';
@@ -309,7 +310,7 @@ async function ComiteResults({
                       {submission.trackName ? ` · ${submission.trackName}` : ''}
                       {` · ${STATUS_LABEL[submission.status] ?? submission.status}`}
                       {submission.averageScore !== null
-                        ? ` · média ${submission.averageScore.toFixed(1)}`
+                        ? ` · média ${formatScorePtBr(submission.averageScore)}`
                         : ''}
                     </p>
                   </div>

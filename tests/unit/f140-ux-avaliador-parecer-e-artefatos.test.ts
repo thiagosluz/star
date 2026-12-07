@@ -42,7 +42,7 @@ describe('FASE 140 — UX do Avaliador (Feedback Imediato, Leitura do Parecer e 
     );
 
     expect(html).toContain('review-already-submitted');
-    expect(html).toContain('82.5 / 100');
+    expect(html).toContain('82,5 / 100');
     expect(html).toContain('Aceitar');
     expect(html).toContain('8.5 / 10');
     expect(html).toContain('Excelente contribuição metodológica.');

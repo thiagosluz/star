@@ -6,6 +6,7 @@ import { requireUuidParam } from '@/lib/validation/id';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
+import { ACTIVITY_TYPE_OPTIONS } from '@/domain/events/activity-rules';
 import { roomCapacityLabel } from '@/domain/events/event-rules';
 import { toLocalInput } from '@/lib/events/activity-presentation';
 import { saveActivityAction } from '@/app/actions/admin-actions';
@@ -13,18 +14,6 @@ import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import { AdminForm } from '@/components/admin/admin-form';
 import { ActivityCreateFields } from '@/components/admin/activity-create-fields';
-
-const ACTIVITY_TYPES = [
-  { value: 'LECTURE', label: 'Palestra' },
-  { value: 'MINI_COURSE', label: 'Minicurso' },
-  { value: 'WORKSHOP', label: 'Oficina' },
-  { value: 'ROUND_TABLE', label: 'Mesa-redonda' },
-  { value: 'HACKATHON', label: 'Hackathon' },
-  { value: 'POSTER_SESSION', label: 'Sessão de pôsteres' },
-  { value: 'ORAL_PRESENTATION', label: 'Apresentação oral' },
-  { value: 'CULTURAL', label: 'Atividade cultural' },
-  { value: 'OTHER', label: 'Outra' },
-];
 
 export const metadata = { title: 'Nova atividade' };
 export const dynamic = 'force-dynamic';
@@ -101,6 +90,14 @@ export default async function NewActivityPage({
         <AdminForm
           action={saveActivityAction}
           submitLabel="Criar atividade"
+          submitName="afterSave"
+          submitValue="redirect"
+          secondarySubmit={{
+            label: 'Salvar e adicionar outra',
+            name: 'afterSave',
+            value: 'stay',
+            testId: 'admin-submit-stay',
+          }}
           testId="create-activity"
           backHref={tenantPath(tenantSlug, `/administracao/eventos/${eventId}/programacao`)}
           backLabel="Ver programação"
@@ -109,7 +106,7 @@ export default async function NewActivityPage({
           <input type="hidden" name="eventId" value={event.id} />
 
           <ActivityCreateFields
-            activityTypes={ACTIVITY_TYPES}
+            activityTypes={ACTIVITY_TYPE_OPTIONS}
             roomOptions={roomOptions}
             hasRooms={event.rooms.length > 0}
             roomsHref={tenantPath(tenantSlug, `/administracao/eventos/${eventId}/salas`)}
