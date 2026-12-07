@@ -26,7 +26,7 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import { round2 } from '@/domain/shared/number-rules';
-import { concordarPt } from '@/domain/shared/text-rules';
+import { concordarPt, pluralPt } from '@/domain/shared/text-rules';
 
 // ───────────────────────────────────────────────────────────────────────────────
 //  Normalização de texto
@@ -428,6 +428,7 @@ export function evaluateReviewQuorum(
     message:
       missing === 0
         ? concordarPt(`${submittedCount} parecer(es) recebido(s) — quórum atingido.`)
-        : concordarPt(`Faltam ${missing} parecer(es) de ${requiredReviews} exigidos.`),
+        : // "Faltam 1 parecer de 1 exigidos" (F185): o verbo e o particípio também concordam.
+          `${missing === 1 ? 'Falta' : 'Faltam'} ${pluralPt(missing, 'parecer', 'pareceres')} de ${requiredReviews} ${requiredReviews === 1 ? 'exigido' : 'exigidos'}.`,
   };
 }

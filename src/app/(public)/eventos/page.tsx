@@ -17,6 +17,7 @@ import { PublicLegalLinks } from '@/components/privacy/public-legal-links';
 import { ThemeChoice } from '@/components/theme/theme-choice';
 import { GetSearchForm } from '@/components/ui';
 import { KovenoMark } from '@/components/ui/brand-mark';
+import { EventCoverDate } from '@/components/platform/event-cover-date';
 import {
   EVENT_CATEGORIES,
   getEventCategoryLabel,
@@ -39,7 +40,8 @@ import { MediaImage } from '@/components/ui/media-image';
 import { concordarPt } from '@/domain/shared/text-rules';
 
 export const metadata: Metadata = {
-  title: 'Explorar Eventos e Instituições · Koveno',
+  // Sem "· Koveno": o modelo do layout raiz já acrescenta a marca (F185 · ADR-661).
+  title: 'Explorar Eventos e Instituições',
   description:
     'Descubra eventos acadêmicos, corporativos e comunitários com inscrições abertas, submissão de trabalhos e certificação digital.',
 };
@@ -415,11 +417,7 @@ export default async function PublicEventsDirectoryPage({ searchParams }: Evento
                             className="size-full object-cover transition duration-300 group-hover:scale-105"
                           />
                         ) : (
-                          <div className="flex size-full items-center justify-center bg-gradient-to-br from-primary/15 via-muted to-muted/80 p-6 text-center">
-                            <span className="text-sm font-semibold tracking-wide text-primary">
-                              {getEventCategoryLabel(event.category)}
-                            </span>
-                          </div>
+                          <EventCoverDate startsAt={new Date(event.startsAt)} />
                         )}
 
                         {/* Badges sobre a capa */}

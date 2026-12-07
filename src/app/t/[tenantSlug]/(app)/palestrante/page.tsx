@@ -468,16 +468,15 @@ export default async function SpeakerPortalPage({
                       {status.certificate.validationCode}
                     </span>
                   </div>
-                ) : (
+                ) : status.eligible ? (
                   <CertificateRequestButton
                     tenantSlug={tenantSlug}
                     eventId={status.eventId}
                     kind="SPEAKER"
                     label="Emitir meu certificado de palestrante"
-                    eligible={status.eligible}
                     action={requestSpeakerCertificateAction}
                   />
-                )}
+                ) : null}
 
                 {status.eligible && status.breakdown.length > 0 ? (
                   <details className="text-xs text-muted-foreground">

@@ -154,3 +154,21 @@ export const SUBMISSION_FILE_KIND_LABELS: Readonly<Record<string, string>> = {
 export function formatSubmissionFileKindLabel(kind: string): string {
   return SUBMISSION_FILE_KIND_LABELS[kind] ?? kind;
 }
+
+// ─── O que o comitê lê depois de decidir (F185 · ADR-664) ───────────────────────
+/**
+ * A decisão em português, do jeito que se fala dela.
+ *
+ * A ação respondia "Decisão registrada: ACCEPTED." — o enum cru, na única frase que
+ * confirma um ato definitivo para o autor.
+ */
+export const DECISION_RESULT_LABELS: Readonly<Record<string, string>> = {
+  ACCEPTED: 'trabalho aceito',
+  REJECTED: 'trabalho rejeitado',
+  REVISION_REQUESTED: 'revisão solicitada ao autor',
+};
+
+export function decisionRecordedMessage(status: string): string {
+  const label = DECISION_RESULT_LABELS[status] ?? formatSubmissionStatusLabel(status).toLowerCase();
+  return `Decisão registrada: ${label}.`;
+}

@@ -30,6 +30,7 @@ import {
 } from '@/lib/platform/global-repository';
 import {
   formatMetricCount,
+  shouldShowPlatformMetrics,
 } from '@/domain/platform/platform-metrics-rules';
 import {
   HOME_INSTITUTION_HIGHLIGHTS,
@@ -351,9 +352,13 @@ export default async function PlatformHomePage() {
                 >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="rounded-full border border-border bg-muted/60 px-2.5 py-0.5 font-medium text-foreground text-xs">
-                        {getEventCategoryLabel(event.category)}
-                      </span>
+                      {event.category ? (
+                        <span className="rounded-full border border-border bg-muted/60 px-2.5 py-0.5 font-medium text-foreground text-xs">
+                          {getEventCategoryLabel(event.category)}
+                        </span>
+                      ) : (
+                        <span aria-hidden />
+                      )}
                       <span className="text-muted-foreground">
                         {eventModalityLabel(event.modality)}
                       </span>
@@ -461,6 +466,8 @@ export default async function PlatformHomePage() {
       </section>
 
       {/* ─── MÉTRICAS PÚBLICAS DA PLATAFORMA ───────────────────────────────── */}
+      {/* F185 (ADR-660): a faixa só vai ao ar quando os números depõem a favor. */}
+      {shouldShowPlatformMetrics(metrics) ? (
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6" data-testid="public-metrics-section">
         <div className="rounded-2xl border border-border bg-card p-8 sm:p-12 space-y-8">
           <div className="text-center space-y-2 max-w-xl mx-auto">
@@ -516,6 +523,7 @@ export default async function PlatformHomePage() {
           </div>
         </div>
       </section>
+      ) : null}
 
       {/* ─── BANNER PARA ORGANIZADORES & INSTITUIÇÕES ───────────────────────── */}
       <section className="border-t border-border bg-muted/40 py-16 sm:py-20" data-testid="institutions-banner-section">

@@ -9,7 +9,6 @@ import { saveReviewerProfileAction } from '@/app/actions/review-actions';
 import { ReviewerProfileCard } from '@/components/review/reviewer-profile-card';
 import { EmptyState, PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
-import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 export const metadata = { title: 'Revisões' };
 export const dynamic = 'force-dynamic';
@@ -203,7 +202,25 @@ function TaskCard({
             </span>
           ) : null}
 
-          {overdue ? (
+          {/*
+            Quanto falta (F185 · ADR-663), contado por DIA no fuso do evento: "vence hoje",
+            "faltam 3 dias", "atrasado há 2 dias". A data sozinha obrigava a fazer a conta.
+          */}
+          {task.due.countdown ? (
+            <span
+              data-testid={`review-due-${task.assignmentId}`}
+              data-tone={task.due.tone}
+              className={`rounded border px-2 py-0.5 text-xs ${
+                task.due.tone === 'overdue'
+                  ? 'border-destructive/40 text-destructive'
+                  : task.due.tone === 'today' || task.due.tone === 'soon'
+                    ? 'border-warning/40 text-warning-strong'
+                    : 'border-border text-muted-foreground'
+              }`}
+            >
+              {task.due.countdown}
+            </span>
+          ) : overdue ? (
             <span className="rounded border border-destructive/40 px-2 py-0.5 text-xs text-destructive">
               Prazo vencido
             </span>
@@ -217,9 +234,7 @@ function TaskCard({
         <p className="text-xs text-muted-foreground">
           <span className="font-semibold text-foreground/80">{task.eventTitle}</span>
           {task.trackName ? ` · Trilha: ${task.trackName}` : ''}
-          {task.dueAt
-            ? ` · Prazo: ${dateTimeFormat('pt-BR', { dateStyle: 'short' }).format(task.dueAt)}`
-            : ''}
+          {task.due.dateLabel ? ` · Prazo: ${task.due.dateLabel}` : ''}
         </p>
 
         {/* Arquivos já filtrados pelo servidor conforme a revisão cega. */}
