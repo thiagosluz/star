@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Ban, CalendarPlus, ShieldCheck, Star, UserPlus } from 'lucide-react';
 
@@ -10,6 +11,7 @@ import {
   formatAffinitySummary,
   formatAssignmentStatusLabel,
   formatRecommendationLabel,
+  formatScorePtBr,
   decisionRecordedMessage,
   formatSubmissionStatusLabel,
   submissionStatusTone,
@@ -37,6 +39,7 @@ const STATUS_TONE_CLASS: Record<SubmissionStatusTone | AssignmentStatusTone, str
   neutral: 'border-border text-muted-foreground',
 };
 
+export const metadata: Metadata = { title: 'Análise da submissão' };
 export const dynamic = 'force-dynamic';
 
 /**
@@ -310,7 +313,7 @@ export default async function ChairSubmissionPage({
                     ) : null}
                     {review.weightedScore !== null ? (
                       <span className="font-semibold tabular-nums">
-                        {review.weightedScore.toFixed(1)}
+                        {formatScorePtBr(review.weightedScore)}
                       </span>
                     ) : null}
                   </span>

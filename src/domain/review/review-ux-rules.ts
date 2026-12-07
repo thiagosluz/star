@@ -12,6 +12,16 @@
  */
 import type { ProposalKind } from '@/domain/proposals/call-rules';
 
+const PT_BR_SCORE_FORMATTER = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+/** Formata notas de avaliação com vírgula decimal em pt-BR (ex.: `80,0`). */
+export function formatScorePtBr(score: number): string {
+  return PT_BR_SCORE_FORMATTER.format(score);
+}
+
 export const RECOMMENDATION_LABELS: Readonly<Record<string, string>> = {
   ACCEPT: 'Aceitar',
   MINOR_REVISION: 'Aceitar com revisões menores',

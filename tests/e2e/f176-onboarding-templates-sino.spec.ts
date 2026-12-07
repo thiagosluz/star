@@ -50,10 +50,14 @@ test('FASE 176: template no cadastro, guia de 4 passos e sino de notificações'
   await expect(page.getByTestId('event-create-module-scientific')).not.toBeChecked();
   await form.getByTestId('admin-submit').click();
 
-  const feedback = page.getByTestId('create-event-feedback');
-  await expect(feedback).toContainText('Template Workshop Rápido', { timeout: 15_000 });
-  await expect(feedback).toContainText('página em rascunho com 6 blocos');
-  await expect(feedback).toContainText('modelo de certificado criado');
+  await expect(page).toHaveURL(
+    new RegExp(`/t/${tenant.slug}/administracao/eventos/[0-9a-f-]{36}\\?`),
+    { timeout: 15_000 },
+  );
+  const notice = page.getByTestId('event-created-notice');
+  await expect(notice).toContainText('Template Workshop Rápido');
+  await expect(notice).toContainText('página em rascunho com 6 blocos');
+  await expect(notice).toContainText('modelo de certificado criado');
 
   const evento = await e2eDb.event.findFirstOrThrow({
     where: { tenantId: tenant.id, slug: `oficina-f176-${RUN_ID}` },
@@ -66,7 +70,7 @@ test('FASE 176: template no cadastro, guia de 4 passos e sino de notificações'
   expect([blocos, modelos, evento.status]).toEqual([6, 1, 'DRAFT']);
 
   // ── 2. O guia na raiz do evento ───────────────────────────────────────────
-  await page.getByTestId('create-event-next-link').click();
+  await expect(page).toHaveURL(new RegExp(`/t/${tenant.slug}/administracao/eventos/${evento.id}\\?`));
   const guia = page.getByTestId('event-launch-path');
   await expect(guia).toBeVisible();
   await expect(guia.getByRole('heading', { name: 'Coloque seu evento no ar em 4 passos' })).toBeVisible();

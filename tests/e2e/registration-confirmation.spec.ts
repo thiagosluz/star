@@ -271,13 +271,10 @@ test.describe('confirmação de vaga com prazo', () => {
 
     await form.getByTestId('admin-submit').click();
 
-    await expect(form.getByTestId('create-activity-feedback')).toContainText(/criad/i, {
-      timeout: 30_000,
-    });
+    await expect(page).toHaveURL(/\/programacao(\?|$)/, { timeout: 30_000 });
+    await expect(page.getByTestId('activity-created-notice')).toContainText(/atividade criada/i);
 
     /** O resumo da atividade na programação assume a escolha. */
-    await page.goto(scheduleUrl());
-
     const item = page.locator('li', { hasText: ACTIVITY_TITLE }).first();
     await expect(item).toContainText(/exige confirmação/i);
     await expect(item).toContainText(/3 dia/i);

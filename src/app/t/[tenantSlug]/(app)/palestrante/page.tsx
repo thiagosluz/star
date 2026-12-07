@@ -219,7 +219,7 @@ export default async function SpeakerPortalPage({
                         className="flex items-center gap-2 text-lg font-semibold tracking-tight"
                       >
                         <UserRound className="size-5" aria-hidden />
-                        Meu perfil público
+                        Ficha de palestrante
                       </h2>
                       <span
                         className="inline-flex items-center rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground"

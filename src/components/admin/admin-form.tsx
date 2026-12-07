@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useEffect, useRef, useState, useTransition } from 'react';
-import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Save, X } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Plus, Save } from 'lucide-react';
 
 import type { AdminActionState } from '@/app/actions/admin-actions';
 import { AppLink, Checkbox, Input, Select, Textarea, SubmitButton as UiSubmitButton } from '@/components/ui';
@@ -57,10 +57,22 @@ function AdminFieldShell({
  *  ciclo de envio, não do conteúdo.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
-function SubmitButton({ label, pendingOverride = false }: { label: string; pendingOverride?: boolean }) {
+function SubmitButton({
+  label,
+  name,
+  value,
+  pendingOverride = false,
+}: {
+  label: string;
+  name?: string;
+  value?: string;
+  pendingOverride?: boolean;
+}) {
   return (
     <UiSubmitButton
       label={label}
+      name={name}
+      value={value}
       pendingLabel="Salvando…"
       pendingOverride={pendingOverride}
       icon={<Save className="size-4" aria-hidden />}
@@ -73,6 +85,9 @@ function SubmitButton({ label, pendingOverride = false }: { label: string; pendi
 export function AdminForm({
   action,
   submitLabel,
+  submitName,
+  submitValue,
+  secondarySubmit,
   testId,
   children,
   compact = false,
@@ -84,13 +99,18 @@ export function AdminForm({
 }: {
   action: (prev: AdminActionState | null, formData: FormData) => Promise<AdminActionState>;
   submitLabel: string;
+  /** Nome e valor enviados quando o botão primário é acionado (`submitter` no `FormData`). */
+  submitName?: string;
+  submitValue?: string;
+  /** Botão secundário opcional (ex.: "Salvar e adicionar outra") enviado com `submitter`. */
+  secondarySubmit?: { label: string; name?: string; value?: string; testId?: string };
   testId: string;
   children: React.ReactNode;
   /** Formulários de edição ficam fechados por padrão (ver `<details>` nas páginas). */
   compact?: boolean;
   /**
-   * Destino de retorno exibido no banner de confirmação pós-salvamento e no toast
-   * flutuante nas rotas dedicadas `/novo`, `/nova` e `/editar` (FASE 97 · ADR-411).
+   * Destino de retorno exibido no banner de confirmação pós-salvamento nas rotas
+   * dedicadas `/novo`, `/nova` e `/editar`.
    */
   backHref?: string;
   backLabel?: string;
@@ -102,9 +122,9 @@ export function AdminForm({
   /** Ativa proteção contra perda de alterações não salvas (padrão: ativo nas rotas dedicadas com `backHref`). */
   warnUnsaved?: boolean;
   /**
-   * Limpa o formulário via `form.reset()` após `{ ok: true }` (padrão `true` para
-   * cadastros). Em formulários de EDIÇÃO com campos controlados (`<Select>`),
-   * passe `false` para não resetar os selects para a primeira opção após salvar.
+   * Limpa o formulário após `{ ok: true }` (padrão `true` para cadastros). Em formulários
+   * de EDIÇÃO com campos controlados (`<Select>`), passe `false` para não resetar os
+   * valores após salvar.
    */
   resetOnSuccess?: boolean;
 }) {
@@ -121,19 +141,16 @@ export function AdminForm({
     setLastSavedState(state);
     setDirty(false);
   }
-  const [dismissedState, setDismissedState] = useState<AdminActionState | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
   const feedbackRef = useRef<HTMLDivElement | null>(null);
-  const toastVisible = state !== null && state !== dismissedState;
   const nextStepId =
     state?.ok && nextStep && typeof state.data?.[nextStep.dataKey] === 'string'
       ? (state.data[nextStep.dataKey] as string)
       : null;
   const nextStepHref = nextStep && nextStepId ? `${nextStep.hrefPrefix}${nextStepId}` : null;
 
-  // Não condiciona a `!state?.ok`: `lastSavedState` acima já limpa `dirty` após o
-  // salvamento, e uma 2ª edição deve rearmar o guardião normalmente.
-  useUnsavedChanges(Boolean(warnUnsaved ?? backHref) && dirty);
+  // Desarma também durante submissão/redirecionamento para evitar falso alerta de saída.
+  useUnsavedChanges(Boolean(warnUnsaved ?? backHref) && dirty && !(actionPending || isTransitionPending));
 
   useEffect(() => {
     if (!state) return;
@@ -145,17 +162,12 @@ export function AdminForm({
     }
 
     feedbackRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
-
-    const timer = setTimeout(() => {
-      setDismissedState(state);
-    }, 6_000);
-
-    return () => clearTimeout(timer);
   }, [state, resetOnSuccess]);
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
+    const formData = new FormData(event.currentTarget, submitter ?? undefined);
     startTransition(() => {
       formAction(formData);
     });
@@ -173,7 +185,34 @@ export function AdminForm({
     >
       {children}
 
-      <SubmitButton label={submitLabel} pendingOverride={actionPending || isTransitionPending} />
+      {secondarySubmit ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <SubmitButton
+            label={submitLabel}
+            name={submitName}
+            value={submitValue}
+            pendingOverride={actionPending || isTransitionPending}
+          />
+          <UiSubmitButton
+            label={secondarySubmit.label}
+            name={secondarySubmit.name}
+            value={secondarySubmit.value}
+            pendingLabel="Salvando…"
+            pendingOverride={actionPending || isTransitionPending}
+            variant="outline"
+            icon={<Plus className="size-4" aria-hidden />}
+            data-testid={secondarySubmit.testId ?? 'admin-submit-secondary'}
+            className="h-auto rounded-md px-4 py-2 transition hover:opacity-90 disabled:opacity-60"
+          />
+        </div>
+      ) : (
+        <SubmitButton
+          label={submitLabel}
+          name={submitName}
+          value={submitValue}
+          pendingOverride={actionPending || isTransitionPending}
+        />
+      )}
 
       {state ? (
         <div
@@ -227,47 +266,6 @@ export function AdminForm({
               ))}
             </ul>
           ) : null}
-        </div>
-      ) : null}
-
-      {toastVisible && state ? (
-        <div
-          aria-hidden="true"
-          data-testid={`${testId}-toast`}
-          className="fixed right-4 bottom-4 z-50 flex max-w-md items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground shadow-lg"
-        >
-          {state.ok ? (
-            <CheckCircle2 className="size-4 shrink-0 text-success-strong" aria-hidden />
-          ) : (
-            <AlertCircle className="size-4 shrink-0 text-destructive" aria-hidden />
-          )}
-          <span className="min-w-0 flex-1 text-xs font-medium">{state.message}</span>
-          {state.ok && nextStepHref && nextStep ? (
-            <AppLink
-              href={nextStepHref}
-              tabIndex={-1}
-              className="shrink-0 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90"
-            >
-              {nextStep.label}
-            </AppLink>
-          ) : state.ok && backHref ? (
-            <AppLink
-              href={backHref}
-              tabIndex={-1}
-              className="shrink-0 rounded-md border border-border bg-surface-low px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted"
-            >
-              {backLabel ?? 'Ver na listagem'}
-            </AppLink>
-          ) : null}
-          <button
-            type="button"
-            tabIndex={-1}
-            onClick={() => setDismissedState(state)}
-            className="shrink-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-            aria-label="Fechar aviso"
-          >
-            <X className="size-3.5" aria-hidden />
-          </button>
         </div>
       ) : null}
     </form>

@@ -235,9 +235,8 @@ test.describe('checklist item por item e impressão de crachá', () => {
 
     await form.getByTestId('admin-submit').click();
 
-    await expect(form.getByTestId('create-activity-feedback')).toContainText(/criad/i, {
-      timeout: 30_000,
-    });
+    await expect(page).toHaveURL(/\/programacao(\?|$)/, { timeout: 30_000 });
+    await expect(page.getByTestId('activity-created-notice')).toContainText(/atividade criada/i);
 
     /**
      * ── O QUE FOI GRAVADO, E NÃO O QUE A TELA MOSTRA ─────────────────────────

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { redirect, notFound } from 'next/navigation';
 import { Download, EyeOff, ShieldAlert } from 'lucide-react';
 
@@ -16,6 +17,7 @@ import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import { dateTimeFormat } from '@/domain/shared/intl-format';
 
+export const metadata: Metadata = { title: 'Parecer' };
 export const dynamic = 'force-dynamic';
 
 /**

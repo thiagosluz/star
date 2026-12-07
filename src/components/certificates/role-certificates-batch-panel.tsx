@@ -187,12 +187,19 @@ function RoleBatchCard({
             </Field>
           </div>
 
-          <RoleSubmitButton
-            kind={group.kind}
-            shortLabel={meta.shortLabel}
-            totalPeople={group.totalPeople}
-            pendingToIssue={group.pendingToIssue}
-          />
+          <div className="space-y-1">
+            <RoleSubmitButton
+              kind={group.kind}
+              shortLabel={meta.shortLabel}
+              totalPeople={group.totalPeople}
+              pendingToIssue={group.pendingToIssue}
+            />
+            {group.pendingToIssue === 0 && group.totalPeople > 0 ? (
+              <p className="text-xs text-muted-foreground" data-testid={`role-cert-recheck-hint-${group.kind.toLowerCase()}`}>
+                Confere se entrou alguém novo neste papel sem duplicar certificados já emitidos.
+              </p>
+            ) : null}
+          </div>
         </div>
 
         {state && !state.ok ? (
@@ -246,7 +253,7 @@ function RoleSubmitButton({
         ? 'Emitindo…'
         : pendingToIssue > 0
           ? `Emitir ${shortLabel} (${pendingToIssue})`
-          : `Revalidar ${shortLabel} (${totalPeople})`}
+          : `Verificar novos ${shortLabel} (${totalPeople})`}
     </Button>
   );
 }

@@ -5,7 +5,7 @@ import { AlertCircle, Gavel } from 'lucide-react';
 
 import type { ActionState } from '@/app/actions/review-actions';
 import type { ReviewConsensus } from '@/domain/review/review-rules';
-import { formatRecommendationLabel } from '@/domain/review/review-ux-rules';
+import { formatRecommendationLabel, formatScorePtBr } from '@/domain/review/review-ux-rules';
 import { SubmitButton as UiSubmitButton } from '@/components/ui';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import { concordarPt } from '@/domain/shared/text-rules';
@@ -93,10 +93,10 @@ export function DecisionForm({
         <p className="text-xs text-muted-foreground">
           {concordarPt(`${consensus.reviewCount} parecer(es)`)}
           {consensus.averageScore !== null
-            ? ` · média ${consensus.averageScore.toFixed(1)}`
+            ? ` · média ${formatScorePtBr(consensus.averageScore)}`
             : ''}
           {consensus.scoreStdDev !== null
-            ? ` · desvio ${consensus.scoreStdDev.toFixed(1)}`
+            ? ` · desvio ${formatScorePtBr(consensus.scoreStdDev)}`
             : ''}
         </p>
 

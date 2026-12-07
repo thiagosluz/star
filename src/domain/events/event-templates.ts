@@ -279,3 +279,72 @@ function juntar(itens: readonly string[]): string {
 
   return `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1]}`;
 }
+
+/**
+ * Serializa apenas tokens estruturados na query pós-redirect de criação de evento,
+ * sem nunca refletir texto livre da URL na tela.
+ */
+export function buildEventCreatedQuery(
+  outcome: EventTemplateOutcome | null,
+  modulesFromTemplate: boolean,
+): URLSearchParams {
+  const query = new URLSearchParams({ criado: '1' });
+  if (!outcome) return query;
+
+  query.set('tpl', outcome.template);
+  query.set('mod', modulesFromTemplate ? '1' : '0');
+  if (outcome.pageBlocks > 0) query.set('blocos', String(outcome.pageBlocks));
+  if (outcome.certificateCreated) query.set('cert', '1');
+  if (outcome.trackCreated) query.set('trilha', '1');
+
+  const skips: string[] = [];
+  if (outcome.plan.page === 'SKIP_NO_PERMISSION') skips.push('page');
+  if (outcome.plan.certificate === 'SKIP_NO_PERMISSION') skips.push('certificate');
+  if (outcome.plan.track === 'SKIP_NO_PERMISSION') skips.push('track');
+  if (skips.length > 0) query.set('skip', skips.join(','));
+  if (outcome.failed.length > 0) query.set('fail', outcome.failed.join(','));
+
+  return query;
+}
+
+const VALID_FAILED_PARTS = new Set<'page' | 'certificate' | 'track'>(['page', 'certificate', 'track']);
+
+/** Reconstrói com segurança a frase de confirmação da criação a partir de tokens validados. */
+export function parseEventCreatedNotice(params: Record<string, string | undefined>): string | null {
+  if (params.criado !== '1') return null;
+
+  const templateId = parseEventTemplateId(params.tpl);
+  if (!templateId) return 'Evento criado.';
+
+  const rawBlocks = Number(params.blocos ?? '0');
+  const pageBlocks = Number.isInteger(rawBlocks) && rawBlocks > 0 ? Math.min(rawBlocks, 50) : 0;
+  const skips = new Set((params.skip ?? '').split(',').filter(Boolean));
+  const failed = (params.fail ?? '')
+    .split(',')
+    .filter((item): item is 'page' | 'certificate' | 'track' =>
+      VALID_FAILED_PARTS.has(item as 'page' | 'certificate' | 'track'),
+    );
+
+  const outcome: EventTemplateOutcome = {
+    template: templateId,
+    pageBlocks,
+    certificateCreated: params.cert === '1',
+    trackCreated: params.trilha === '1',
+    plan: {
+      page: skips.has('page') ? 'SKIP_NO_PERMISSION' : pageBlocks > 0 ? 'CREATE' : 'SKIP_NOT_EMPTY',
+      certificate: skips.has('certificate')
+        ? 'SKIP_NO_PERMISSION'
+        : params.cert === '1'
+          ? 'CREATE'
+          : 'SKIP_EXISTS',
+      track: skips.has('track')
+        ? 'SKIP_NO_PERMISSION'
+        : params.trilha === '1'
+          ? 'CREATE'
+          : 'SKIP_NOT_APPLICABLE',
+    },
+    failed,
+  };
+
+  return `Evento criado. ${eventTemplateSummary(outcome, { modulesFromTemplate: params.mod === '1' })}`;
+}

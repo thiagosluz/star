@@ -85,6 +85,10 @@ export const ACTIVITY_STATUS_LABELS: Record<ActivityStatus, string> = {
 export const ACTIVITY_TYPES = Object.keys(ACTIVITY_TYPE_LABELS) as ActivityType[];
 export const ACTIVITY_STATUSES = Object.keys(ACTIVITY_STATUS_LABELS) as ActivityStatus[];
 
+/** Lista única de opções de tipo para selects — evita cópias locais que divergem do domínio. */
+export const ACTIVITY_TYPE_OPTIONS: readonly { value: ActivityType; label: string }[] =
+  ACTIVITY_TYPES.map((value) => ({ value, label: ACTIVITY_TYPE_LABELS[value] }));
+
 // ─── A SITUAÇÃO DA ATIVIDADE: A INTENÇÃO É ESCOLHIDA, O ESTADO É CALCULADO ─────────
 // (FASE 183 · ADR-649). O formulário oferecia seis situações, e "Lotada" e "Em
 // andamento" eram escolhidas À MÃO — o mesmo defeito que a F181 resolveu para o

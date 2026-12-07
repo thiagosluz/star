@@ -60,8 +60,10 @@ import {
   MOMENT_HEADING,
   MOMENT_SHORTCUTS,
   orderGroupsForMoment,
+  showsEventLiveBanner,
   showsLaunchPath,
 } from '@/domain/events/event-moment-rules';
+import { parseEventCreatedNotice } from '@/domain/events/event-templates';
 import { eventReadiness } from '@/domain/events/event-readiness';
 import { canExportEventData } from '@/domain/exports/export-rules';
 import { getDataExport, listRecentDataExports, type ExportRecordView } from '@/lib/exports/export-service';
@@ -70,7 +72,8 @@ import { isUuid } from '@/domain/validation/id-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { formatEventPeriod } from '@/domain/events/event-rules';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
-import { Card, CardContent, PageHeader, SectionHeading } from '@/components/ui';
+import { publicBaseUrl } from '@/lib/public-url';
+import { Card, CardContent, CopyButton, PageHeader, SectionHeading } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 
 export const metadata = { title: 'Gerenciar evento' };
@@ -104,12 +107,23 @@ export default async function AdminEventDetailPage({
     exportacao?: string;
     /** Motivo da recusa, quando o pedido não deu certo. */
     erro?: string;
+    /** Aviso estruturado pós-criação de evento (FASE 186). */
+    criado?: string;
+    tpl?: string;
+    blocos?: string;
+    cert?: string;
+    trilha?: string;
+    mod?: string;
+    skip?: string;
+    fail?: string;
   }>;
 }) {
   const resolvedParams = await params;
   const eventId = requireUuidParam(resolvedParams, 'eventId');
   const { tenantSlug } = resolvedParams;
-  const { exportacao, erro } = (await searchParams) ?? {};
+  const resolvedSearchParams = (await searchParams) ?? {};
+  const { exportacao, erro } = resolvedSearchParams;
+  const createdNotice = parseEventCreatedNotice(resolvedSearchParams);
 
   const { tenantId, principal } = await requirePagePermission({
     tenantSlug,
@@ -470,6 +484,17 @@ export default async function AdminEventDetailPage({
         }
       />
 
+      {createdNotice ? (
+        <div
+          role="status"
+          data-testid="event-created-notice"
+          className="flex items-center gap-2 rounded-lg border border-success/40 bg-success-soft px-4 py-3 text-sm font-medium text-success-strong"
+        >
+          <CheckCircle2 className="size-4 shrink-0" aria-hidden />
+          <span>{createdNotice}</span>
+        </div>
+      ) : null}
+
       {/**
        * ═══════════════════════════════════════════════════════════════════════
        *  O QUE FALTA PARA ESTE EVENTO FICAR PRONTO (FASE 53)
@@ -523,6 +548,39 @@ export default async function AdminEventDetailPage({
               podeAbrirInscricoes ? { tenantSlug, eventId: event.id } : null
             }
           />
+        ) : showsEventLiveBanner(moment, caminhoDePartida) ? (
+          <div
+            data-testid="event-live-banner"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-success/40 bg-success-soft px-4 py-3 text-sm text-foreground"
+          >
+            <div className="min-w-0 space-y-0.5">
+              <p className="flex items-center gap-2 font-medium text-success-strong">
+                <CheckCircle2 className="size-4 shrink-0" aria-hidden />
+                Seu evento está no ar
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Os quatro passos de partida foram concluídos: página publicada e inscrições abertas ao público.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href={tenantPath(tenantSlug, `/eventos/${event.slug}`)}
+                target="_blank"
+                rel="noreferrer"
+                data-testid="event-live-public-link"
+                className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+              >
+                Ver página pública
+                <ExternalLink className="size-3.5" aria-hidden />
+              </Link>
+              <CopyButton
+                value={`${publicBaseUrl()}${tenantPath(tenantSlug, `/eventos/${event.slug}`)}`}
+                label="Copiar endereço"
+                toastMessage="Endereço da página copiado."
+                data-testid="event-live-copy-url"
+              />
+            </div>
+          </div>
         ) : null}
 
         {pendencias.length === 0 ? (

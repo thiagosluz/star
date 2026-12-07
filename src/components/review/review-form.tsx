@@ -7,7 +7,7 @@ import { AlertCircle, ArrowLeft, CheckCircle2, Send, ShieldCheck } from 'lucide-
 
 import type { ActionState } from '@/app/actions/review-actions';
 import type { RubricCriterion } from '@/domain/review/review-rules';
-import { formatRecommendationLabel } from '@/domain/review/review-ux-rules';
+import { formatRecommendationLabel, formatScorePtBr } from '@/domain/review/review-ux-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { AppLink } from '@/components/ui';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
@@ -136,7 +136,7 @@ export function ReviewForm({
               <span>
                 Nota ponderada:{' '}
                 <strong className="text-sm tabular-nums text-foreground">
-                  {summary.weightedScore.toFixed(1)} / 100
+                  {formatScorePtBr(summary.weightedScore)} / 100
                 </strong>
               </span>
             ) : null}
@@ -299,7 +299,7 @@ export function ReviewForm({
           <p className="text-sm text-muted-foreground">
             Nota ponderada estimada:{' '}
             <span className="font-semibold tabular-nums text-foreground">
-              {preview.toFixed(1)}
+              {formatScorePtBr(preview)}
             </span>{' '}
             / 100
             <span className="ml-2 text-xs">

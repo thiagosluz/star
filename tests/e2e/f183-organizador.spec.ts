@@ -63,7 +63,11 @@ test('FASE 183: o caminho do organizador, do cadastro à comunicação', async (
   const fuso = form.getByLabel('Fuso horário');
   await fuso.selectOption({ label: 'Manaus, Amazonas (UTC−4)' });
   await form.getByTestId('admin-submit').click();
-  await expect(page.getByTestId('create-event-feedback')).toContainText('Evento criado', { timeout: 15_000 });
+  await expect(page).toHaveURL(
+    new RegExp(`/t/${tenant.slug}/administracao/eventos/[0-9a-f-]{36}\\?criado=1`),
+    { timeout: 15_000 },
+  );
+  await expect(page.getByTestId('event-created-notice')).toContainText('Evento criado');
 
   const criado = await e2eDb.event.findFirstOrThrow({
     where: { tenantId: tenant.id, slug: `encontro-f183-${RUN_ID}` },

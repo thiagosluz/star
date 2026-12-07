@@ -27,7 +27,7 @@
  *  acima já cobre o alvo: era exatamente esse o furo de IDOR da fatia.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
-import { decisionRecordedMessage } from '@/domain/review/review-ux-rules';
+import { decisionRecordedMessage, formatScorePtBr } from '@/domain/review/review-ux-rules';
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -945,7 +945,7 @@ export async function submitReviewAction(
 
   return {
     ok: true,
-    message: `Parecer registrado. Nota ponderada: ${result.weightedScore.toFixed(1)}.`,
+    message: `Parecer registrado. Nota ponderada: ${formatScorePtBr(result.weightedScore)}.`,
     data: {
       reviewId: result.reviewId,
       weightedScore: result.weightedScore,

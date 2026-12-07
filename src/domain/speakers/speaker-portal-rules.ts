@@ -23,7 +23,7 @@ export type SpeakerPortalTab = (typeof SPEAKER_PORTAL_TABS)[number];
 export const SPEAKER_PORTAL_TAB_LABELS: Record<SpeakerPortalTab, string> = {
   'visao-geral': 'Visão geral',
   atividades: 'Atividades & materiais',
-  perfil: 'Meu perfil público',
+  perfil: 'Ficha de palestrante',
   certificados: 'Certificados',
 };
 

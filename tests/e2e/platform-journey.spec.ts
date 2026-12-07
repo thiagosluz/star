@@ -125,12 +125,17 @@ test.describe('jornada completa da plataforma', () => {
     await createEvent.getByLabel('Término').fill(endsAt);
     await createEvent.getByTestId('admin-submit').click();
 
-    await expect(createEvent.getByTestId('create-event-feedback')).toContainText(/criado/i, {
-      timeout: 30_000,
-    });
+    await expect(page).toHaveURL(
+      new RegExp(`/t/${tenant.slug}/administracao/eventos/[0-9a-f-]{36}\\?criado=1`),
+      { timeout: 30_000 },
+    );
+    await expect(page.getByTestId('event-created-notice')).toContainText(/evento criado/i);
 
     // Retorna para a listagem e gerencia o evento criado.
-    await page.getByRole('link', { name: /voltar para eventos/i }).click();
+    await page
+      .getByRole('navigation', { name: 'Trilha de navegação' })
+      .getByRole('link', { name: 'Eventos', exact: true })
+      .click();
     await expect(page).toHaveURL(new RegExp(`/t/${tenant.slug}/administracao/eventos$`));
     await expect(page.getByTestId('admin-event-list')).toContainText(title);
 
@@ -192,11 +197,11 @@ test.describe('jornada completa da plataforma', () => {
     await createActivity.getByLabel('Vagas').fill('80');
     await createActivity.getByTestId('admin-submit').click();
 
-    await expect(createActivity.getByTestId('create-activity-feedback')).toContainText(/criada/i, {
-      timeout: 30_000,
-    });
-
-    await page.goto(`/t/${tenant.slug}/administracao/eventos/${event.id}/programacao`);
+    await expect(page).toHaveURL(
+      new RegExp(`/t/${tenant.slug}/administracao/eventos/${event.id}/programacao(\\?|$)`),
+      { timeout: 30_000 },
+    );
+    await expect(page.getByTestId('activity-created-notice')).toContainText(/atividade criada/i);
     await expect(page.getByTestId('activity-list')).toContainText('Cerimônia de abertura');
 
     // ── 5. O SERVIDOR recusa conflito de sala ───────────────────────────────

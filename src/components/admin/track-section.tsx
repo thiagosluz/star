@@ -27,6 +27,7 @@ import { saveTrackAction } from '@/app/actions/admin-actions';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
 import { AdminForm, CheckboxField, Field } from '@/components/admin/admin-form';
 import { RubricEditor } from '@/components/admin/rubric-editor';
+import { TrackIdentityFields } from '@/components/admin/track-identity-fields';
 import { ColorField } from '@/components/ui';
 import { Disclosure } from '@/components/ui/disclosure';
 import { THEME_COLOR_PRESETS } from '@/domain/events/landing-page';
@@ -92,6 +93,7 @@ export function TrackSection({ tenantSlug, eventId, tracks, reviewCounts }: Trac
     <input type="hidden" name="trackId" value={track.id} />
 
     <div className="grid gap-3 sm:grid-cols-2">
+    <Field label="Nome" name="name" required defaultValue={track.name} />
     <Field
     label="Identificador"
     name="slug"
@@ -99,7 +101,6 @@ export function TrackSection({ tenantSlug, eventId, tracks, reviewCounts }: Trac
     defaultValue={track.slug}
     hint="Mudar o identificador muda o endereço público da trilha."
     />
-    <Field label="Nome" name="name" required defaultValue={track.name} />
     <ColorField label="Cor" name="color" defaultValue={track.color} placeholder="#1d4ed8" hint="Hexadecimal ou oklch()" suggestions={THEME_COLOR_PRESETS.primaryColor} testId={`track-color-${track.id}`} />
     <Field
     label="Limite por autor (0 = ilimitado)"
@@ -176,8 +177,7 @@ export function TrackSection({ tenantSlug, eventId, tracks, reviewCounts }: Trac
     <input type="hidden" name="eventId" value={eventId} />
 
     <div className="grid gap-3 sm:grid-cols-2">
-    <Field label="Identificador" name="slug" required placeholder="ex.: tecnologia-educacional" />
-    <Field label="Nome" name="name" required placeholder="ex.: Tecnologia Educacional" />
+    <TrackIdentityFields />
     <ColorField label="Cor" name="color" placeholder="#1d4ed8" hint="Hexadecimal ou oklch()" suggestions={THEME_COLOR_PRESETS.primaryColor} testId="track-color-new" />
     <Field label="Limite por autor (0 = ilimitado)" name="maxSubmissionsPerAuthor" type="number" min={0} defaultValue={3} />
     <Field label="Pareceres exigidos" name="requiredReviews" type="number" min={1} defaultValue={2} />

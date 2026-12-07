@@ -76,6 +76,8 @@ export default async function NewAdminEventPage({
         <AdminForm
           action={saveEventAction}
           submitLabel="Criar evento"
+          submitName="afterSave"
+          submitValue="redirect"
           testId="create-event"
           backHref={tenantPath(tenantSlug, '/administracao/eventos')}
           backLabel="Ver eventos"

@@ -158,8 +158,8 @@ test.describe.serial('FASE 116 — Cache público, invalidação imediata e jane
     });
 
     await page.goto(`/t/${tenantSlug}/credenciamento?evento=${eventId}`);
-    await expect(page.getByTestId('checkin-desk-summary')).toContainText('Inscrições elegíveis: 30');
-    await expect(page.getByTestId('queue-total')).toContainText('30 inscrições confirmadas');
+    await expect(page.getByTestId('checkin-desk-summary')).toContainText('Participantes elegíveis: 30');
+    await expect(page.getByTestId('queue-total')).toContainText('30 participantes na fila');
 
     // Janela inicial sem busca exibe 25 cards (redução de payload) com aviso honesto de truncamento
     const rows = page.locator('[data-testid="checkin-queue"] > li');
@@ -168,7 +168,9 @@ test.describe.serial('FASE 116 — Cache público, invalidação imediata e jane
 
     // Buscar pela 30ª participante ("Zuleide") localiza direto no banco
     await page.getByLabel('Buscar').fill('Zuleide');
-    await expect(page.locator('[data-testid="checkin-queue"]')).toContainText('Zuleide Ultima F116 30', {
+    await expect(
+      page.getByRole('region', { name: /Sem crachá à mão/i }).getByTestId('checkin-queue'),
+    ).toContainText('Zuleide Ultima F116 30', {
       timeout: 15_000,
     });
   });

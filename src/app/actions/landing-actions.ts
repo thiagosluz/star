@@ -30,6 +30,7 @@ import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
 import { formNullableText as nullable, formText as text } from '@/lib/http/form-data';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { timeZoneShortLabel } from '@/domain/shared/time-zone-options';
 import { ASSET_TARGETS, type AssetTarget } from '@/domain/events/image-rules';
 import { PAGE_BLOCK_TYPES, type PageBlockType } from '@/domain/events/landing-page';
 import {
@@ -293,7 +294,7 @@ export async function savePageSettingsAction(
    */
   return {
     ok: true,
-    message: `${result.message} (horário em ${timeZone}.)`,
+    message: `${result.message} (${timeZoneShortLabel(timeZone)})`,
     data: { publication: result.publication, timeZone },
   };
 }
