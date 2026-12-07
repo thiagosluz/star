@@ -434,6 +434,7 @@ export async function updateTenantProfile(
         segment: profile.segment,
         city: profile.city,
         state: profile.state,
+        cityIbgeCode: profile.cityIbgeCode,
         isPublic: profile.isPublic,
       },
     });

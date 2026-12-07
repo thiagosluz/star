@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { municipalitiesOf } from '@/domain/shared/brazil-locations';
 import { notFound } from 'next/navigation';
 import { ExternalLink, Globe, Mail, UserCog } from 'lucide-react';
 
@@ -136,6 +137,7 @@ export default async function PlatformTenantDetailPage({
           segment={tenant.segment}
           city={tenant.city}
           state={tenant.state}
+          stateCities={municipalitiesOf(tenant.state).map((municipality) => municipality.name)}
           isPublic={tenant.isPublic}
         />
       </section>

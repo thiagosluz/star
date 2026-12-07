@@ -19,6 +19,8 @@ import { EVENT_CATEGORY_OPTIONS } from '@/domain/events/event-category-rules';
 import { AdminForm, CheckboxField, Field, SelectField } from '@/components/admin/admin-form';
 import { EventModulesPanel } from '@/components/admin/event-modules-panel';
 import { timeZoneOptionsFor } from '@/domain/shared/time-zone-options';
+import { municipalitiesOf } from '@/domain/shared/brazil-locations';
+import { CityStateFields } from '@/components/admin/city-state-fields';
 
 /**
  * A lista `MODALITY` que morava AQUI virou a fonte única do domínio (FASE 69):
@@ -77,6 +79,7 @@ export default async function EventDataPage({
 
   const event = await getAdminEvent(tenantId, eventId);
   if (!event) notFound();
+  const isBrazilEvent = !event.country || event.country.toUpperCase() === 'BR';
 
   /**
    * ─────────────────────────────────────────────────────────────────────────────
@@ -153,8 +156,19 @@ export default async function EventDataPage({
                 hint={salaOnline.hint}
               />
             ) : null}
-            <Field label="Cidade" name="city" defaultValue={event.city} placeholder="Salvador" />
-            <Field label="UF" name="state" defaultValue={event.state} placeholder="BA" />
+            {/* F187 (ADR-669): no Brasil, estado por lista e cidade conferida pelo IBGE. */}
+            {isBrazilEvent ? (
+              <CityStateFields
+                defaultState={event.state}
+                defaultCity={event.city}
+                initialCities={municipalitiesOf(event.state).map((municipality) => municipality.name)}
+              />
+            ) : (
+              <>
+                <Field label="Cidade" name="city" defaultValue={event.city} />
+                <Field label="Estado ou região" name="state" defaultValue={event.state} />
+              </>
+            )}
             <Field label="Início" name="startsAt" type="datetime-local" required defaultValue={toLocalInput(event.startsAt, event.timezone)} />
             <Field label="Término" name="endsAt" type="datetime-local" required defaultValue={toLocalInput(event.endsAt, event.timezone)} />
             {/* F183 (ADR-648): fuso por lista; o valor gravado fora dela continua como opção. */}

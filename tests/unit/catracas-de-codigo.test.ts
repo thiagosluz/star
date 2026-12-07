@@ -173,4 +173,14 @@ describe('F175 · catracas de código', () => {
       .map(({ rel }) => rel);
     expect(repetidos).toEqual([]);
   });
+
+  it('nenhum componente cliente importa a lista de municípios do IBGE (~140 KB no pacote, F187)', () => {
+    // A tela recebe as cidades do estado escolhido pela página ou por `/api/localidades/municipios`;
+    // o componente cliente só pode importar `brazil-states` (as 27 UFs, sem a lista).
+    const lista = /brazil-locations|ibge-municipios\.json/;
+    expect(CLIENTES.filter(({ texto }) => lista.test(texto)).map(({ rel }) => rel)).toEqual([]);
+    const ufs = FONTES.find(({ rel }) => rel === 'src/domain/shared/brazil-states.ts');
+    expect(ufs, 'brazil-states.ts existe').toBeDefined();
+    expect(lista.test(ufs!.texto)).toBe(false);
+  });
 });

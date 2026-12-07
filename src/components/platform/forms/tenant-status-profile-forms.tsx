@@ -4,6 +4,7 @@ import { useActionState, useState } from 'react';
 import { Ban, CheckCircle2, ShieldCheck } from 'lucide-react';
 
 import { setTenantStatusAction, updateTenantProfileAction } from '@/app/actions/platform-actions';
+import { CityStateFields } from '@/components/admin/city-state-fields';
 import { Feedback, INITIAL, Submit, inputClass, labelClass } from './platform-form-primitives';
 
 export function TenantStatusForm({
@@ -87,6 +88,7 @@ export function TenantProfileForm({
   segment,
   city,
   state,
+  stateCities = [],
   isPublic,
 }: {
   tenantId: string;
@@ -97,6 +99,8 @@ export function TenantProfileForm({
   segment?: string | null;
   city?: string | null;
   state?: string | null;
+  /** As cidades do estado gravado, entregues pela página (F187: funciona sem JavaScript). */
+  stateCities?: readonly string[];
   isPublic: boolean;
 }) {
   const [actionState, action] = useActionState(updateTenantProfileAction, INITIAL);
@@ -106,8 +110,6 @@ export function TenantProfileForm({
     websiteUrl: websiteUrl ?? '',
     coverImageUrl: coverImageUrl ?? '',
     segment: segment ?? '',
-    city: city ?? '',
-    state: state ?? '',
     isPublic,
   });
 
@@ -183,35 +185,13 @@ export function TenantProfileForm({
             />
           </div>
 
-          <div>
-            <label className={labelClass} htmlFor="profile-city">
-              Cidade
-            </label>
-            <input
-              id="profile-city"
-              name="city"
-              placeholder="Ex: São Paulo"
-              value={values.city}
-              onChange={(event) => setValues((c) => ({ ...c, city: event.target.value }))}
-              data-testid="profile-city"
-              className={inputClass}
-            />
-          </div>
-
-          <div>
-            <label className={labelClass} htmlFor="profile-state">
-              Estado (UF)
-            </label>
-            <input
-              id="profile-state"
-              name="state"
-              placeholder="Ex: SP"
-              value={values.state}
-              onChange={(event) => setValues((c) => ({ ...c, state: event.target.value }))}
-              data-testid="profile-state"
-              className={inputClass}
-            />
-          </div>
+          {/* F187 (ADR-669): estado por lista e cidade conferida pelo IBGE. */}
+          <CityStateFields
+            defaultState={state}
+            defaultCity={city}
+            initialCities={stateCities}
+            stateLabel="Estado (UF)"
+          />
         </div>
 
         <div>

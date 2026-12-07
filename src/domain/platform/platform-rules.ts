@@ -23,7 +23,8 @@
  *  permite testar slug reservado, quota por plano, agregação do diretório e
  *  ordenação por relevância sem tocar em banco.
  * ═══════════════════════════════════════════════════════════════════════════════
- */
+ */
+import { resolveBrazilLocation } from '@/domain/shared/brazil-locations';
 import { safeUrlSchema } from '@/domain/events/landing-page';
 import { formatBytes } from '@/domain/events/image-rules';
 import { normalizePageSize } from '@/domain/platform/pagination-rules';
@@ -951,6 +952,8 @@ export interface PublicProfileResult {
     segment: string | null;
     city: string | null;
     state: string | null;
+    /** F187 (ADR-669): o código IBGE da cidade, conferido com o estado. */
+    cityIbgeCode: number | null;
     isPublic: boolean;
   } | null;
 }
@@ -976,15 +979,13 @@ export function validatePublicProfile(input: PublicProfileInput): PublicProfileR
     errors.push('O segmento de atuação não pode passar de 100 caracteres.');
   }
 
-  const city = input.city?.trim() || null;
-  if (city && city.length > 100) {
-    errors.push('A cidade não pode passar de 100 caracteres.');
-  }
-
-  const state = input.state?.trim() || null;
-  if (state && state.length > 50) {
-    errors.push('O estado (UF) não pode passar de 50 caracteres.');
-  }
+  /**
+   * F187 (ADR-669): a sede é brasileira — o produto é para instituições do Brasil —,
+   * então estado e cidade passam pela lista do IBGE. Grava-se a sigla, o nome oficial
+   * e o código; "Goiás", "GOIAS" e "go" viram GO, e "Gooaiss" é recusado.
+   */
+  const location = resolveBrazilLocation({ state: input.state, city: input.city });
+  if (!location.ok) errors.push(location.message);
 
   const parseUrl = (value: string | null | undefined, label: string): string | null => {
     const trimmed = value?.trim() || null;
@@ -1016,8 +1017,9 @@ export function validatePublicProfile(input: PublicProfileInput): PublicProfileR
       websiteUrl,
       coverImageUrl,
       segment,
-      city,
-      state,
+      city: location.ok ? location.city : null,
+      state: location.ok ? location.state : null,
+      cityIbgeCode: location.ok ? location.cityIbgeCode : null,
       isPublic: input.isPublic ?? true,
     },
   };

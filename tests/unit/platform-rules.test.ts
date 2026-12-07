@@ -463,6 +463,7 @@ describe('validatePublicProfile()', () => {
       segment: null,
       city: null,
       state: null,
+      cityIbgeCode: null,
       isPublic: true,
     });
   });
@@ -481,6 +482,7 @@ describe('validatePublicProfile()', () => {
       segment: 'Ensino Superior',
       city: 'Belo Horizonte',
       state: 'MG',
+      cityIbgeCode: 3106200,
     });
 
     const invalid = validatePublicProfile({
@@ -491,7 +493,10 @@ describe('validatePublicProfile()', () => {
     });
 
     expect(invalid.valid).toBe(false);
-    expect(invalid.errors.length).toBe(4);
+    // F187: cidade e estado deixaram de ser medidos pelo tamanho — o estado tem de
+    // existir na lista, e a cidade só é conferida depois dele (um erro para o par).
+    expect(invalid.errors.length).toBe(3);
+    expect(invalid.errors.join(' ')).toMatch(/Escolha um da lista/);
   });
 
   it('recusa descrição longa demais', () => {

@@ -38,6 +38,8 @@ import { searchPublicEvents } from '@/lib/platform/global-repository';
 import { dateTimeFormat } from '@/domain/shared/intl-format';
 import { MediaImage } from '@/components/ui/media-image';
 import { concordarPt } from '@/domain/shared/text-rules';
+import { BRAZIL_STATES, parseBrazilState } from '@/domain/shared/brazil-states';
+import { municipalitiesOf } from '@/domain/shared/brazil-locations';
 
 export const metadata: Metadata = {
   // Sem "· Koveno": o modelo do layout raiz já acrescenta a marca (F185 · ADR-661).
@@ -93,6 +95,7 @@ export default async function PublicEventsDirectoryPage({ searchParams }: Evento
   const modality = (params.modalidade ?? '').trim();
   const city = (params.cidade ?? '').trim();
   const state = (params.uf ?? '').trim().toUpperCase();
+  const filterUf = parseBrazilState(state);
   const period = (params.periodo ?? 'upcoming') as 'upcoming' | 'all' | 'this_week' | 'this_month' | 'past';
   const page = Number.parseInt(params.pagina ?? '1', 10);
   const validPage = Number.isFinite(page) && page > 0 ? page : 1;
@@ -356,22 +359,44 @@ export default async function PublicEventsDirectoryPage({ searchParams }: Evento
                     <option value="past">Apenas realizados</option>
                   </select>
 
-                  <input
-                    type="text"
-                    name="cidade"
-                    defaultValue={city}
-                    placeholder="Cidade"
-                    className="w-28 rounded-lg border border-input bg-background px-2.5 py-1 text-xs placeholder:text-muted-foreground focus:border-primary focus:outline-hidden"
-                  />
+                  {/*
+                    * F187 (ADR-669): o estado é uma lista (a sigla vai na URL) e a cidade
+                    * sugere os municípios do estado escolhido — o filtro compara o código
+                    * do IBGE, então "goiania" acha "Goiânia". É um formulário GET: sem
+                    * JavaScript, escolher o estado e filtrar já traz as sugestões.
+                    */}
+                  <select
+                    name="uf"
+                    aria-label="Estado"
+                    defaultValue={filterUf ?? ''}
+                    data-testid="events-filter-uf"
+                    className="rounded-lg border border-input bg-background px-2.5 py-1 text-xs text-foreground focus:border-primary focus:outline-hidden"
+                  >
+                    <option value="">Estado</option>
+                    {BRAZIL_STATES.map((option) => (
+                      <option key={option.uf} value={option.uf}>
+                        {option.uf} · {option.name}
+                      </option>
+                    ))}
+                  </select>
 
                   <input
                     type="text"
-                    name="uf"
-                    maxLength={2}
-                    defaultValue={state}
-                    placeholder="UF"
-                    className="w-14 rounded-lg border border-input bg-background px-2.5 py-1 text-xs uppercase placeholder:text-muted-foreground focus:border-primary focus:outline-hidden"
+                    name="cidade"
+                    aria-label="Cidade"
+                    defaultValue={city}
+                    placeholder="Cidade"
+                    list={filterUf ? 'events-filter-cities' : undefined}
+                    data-testid="events-filter-city"
+                    className="w-36 rounded-lg border border-input bg-background px-2.5 py-1 text-xs placeholder:text-muted-foreground focus:border-primary focus:outline-hidden"
                   />
+                  {filterUf ? (
+                    <datalist id="events-filter-cities">
+                      {municipalitiesOf(filterUf).map((municipality) => (
+                        <option key={municipality.code} value={municipality.name} />
+                      ))}
+                    </datalist>
+                  ) : null}
                 </div>
 
                 <div className="flex items-center gap-2">

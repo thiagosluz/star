@@ -96,6 +96,7 @@ describe('evento, sala e atividade', () => {
       timezone: 'America/Bahia',
       capacity: 300,
       city: 'Salvador',
+      state: 'BA',
     });
 
     expect(result.ok, result.ok ? 'ok' : result.message).toBe(true);

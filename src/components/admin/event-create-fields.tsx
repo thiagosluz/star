@@ -3,6 +3,7 @@
 import { useState } from 'react';
 
 import { CheckboxField, Field, SelectField } from '@/components/admin/admin-form';
+import { CityStateFields } from '@/components/admin/city-state-fields';
 import { useIsInteractive } from '@/hooks/use-is-interactive';
 import { EVENT_CATEGORY_OPTIONS } from '@/domain/events/event-category-rules';
 import {
@@ -148,8 +149,8 @@ export function EventCreateFields({
             defaultValue={defaultEndLocal}
           />
           <Field label="Local" name="venueName" placeholder="Centro de Convenções" />
-          <Field label="Cidade" name="city" placeholder="Salvador" />
-          <Field label="UF" name="state" placeholder="BA" />
+          {/* F187 (ADR-669): estado por lista e cidade conferida pelo IBGE. */}
+          <CityStateFields initialCities={[]} />
 
           {salaOnline.show ? (
             <Field

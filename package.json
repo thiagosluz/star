@@ -44,6 +44,8 @@
     "raffle:audit": "tsx prisma/scripts/audit-raffle.ts",
     "registrations:expire": "tsx prisma/scripts/expire-registrations.ts",
     "events:status": "tsx prisma/scripts/sync-event-status.ts",
+    "locations:normalize": "tsx prisma/scripts/normalize-locations.ts",
+    "ibge:municipios": "tsx prisma/scripts/ibge-municipios.ts",
     "media:reprocess": "tsx prisma/scripts/reprocess-media.ts",
     "infra:up": "docker compose up -d",
     "infra:down": "docker compose down",
