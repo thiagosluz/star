@@ -41,6 +41,8 @@ import { DashboardContextLink } from '@/components/shell/dashboard-context';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import { Alert, AppLink, Card, CardContent, EmptyState, PageHeader, StatCard } from '@/components/ui';
 import { claimReminderTitle } from '@/domain/gamification/mission-options-rules';
+import { nextCommitment, recentCertificate } from '@/domain/events/next-commitment-rules';
+import { dashboardTitle, welcomeAfterAcceptance } from '@/domain/tenancy/entry-messages-rules';
 
 export const metadata = { title: 'Painel' };
 export const dynamic = 'force-dynamic';
@@ -161,10 +163,13 @@ function hasPendingDeadline(
 
 export default async function DashboardPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ tenantSlug: string }>;
+  searchParams?: Promise<{ 'boas-vindas'?: string | string[] }>;
 }) {
   const { tenantSlug } = await params;
+  const boasVindasParam = (await searchParams)?.['boas-vindas'];
   const context = await getRequestContext();
 
   if (!context?.activeTenant) {
@@ -250,6 +255,31 @@ export default async function DashboardPage({
       canReadOwnXp ? getXpProfile(tenantId, context.user.id) : Promise.resolve(null),
     ]);
   const xpProfile = xpResult?.ok ? xpResult.profile : null;
+
+  /**
+   * ─── O QUE EU FAÇO AGORA? (F184 · ADR-653) ────────────────────────────────
+   *  O próximo compromisso sai da MESMA lista de inscrições que o painel já leu, e
+   *  o certificado pronto, da mesma lista de certificados do bloco de participação:
+   *  nenhuma leitura nova. As boas-vindas do aceite só aparecem para quem tem MESMO
+   *  o papel que a URL nomeia — o parâmetro é rótulo, não autoridade.
+   */
+  const agora = new Date();
+  const compromisso = nextCommitment(registrations, agora);
+  const certificadoPronto =
+    certificateResult?.ok === true
+      ? recentCertificate(
+          certificateResult.certificates.flatMap((certificate) =>
+            certificate.status === 'ISSUED' && certificate.issuedAt
+              ? [{ ...certificate, issuedAt: certificate.issuedAt }]
+              : [],
+          ),
+          agora,
+        )
+      : null;
+  const papelAceito = typeof boasVindasParam === 'string' && roles.includes(boasVindasParam as never)
+    ? boasVindasParam
+    : null;
+  const boasVindas = welcomeAfterAcceptance(papelAceito);
 
   const deadlineRegistrations = registrations.filter(hasPendingDeadline);
   const pendingReviews = reviewerTasks?.filter((task) => !task.hasReview).length ?? 0;
@@ -337,7 +367,7 @@ export default async function DashboardPage({
        *  percebe que está na instituição errada.
        */}
       <PageHeader
-        title={`Painel de ${tenantName}`}
+        title={dashboardTitle(tenantName)}
         eyebrow={TENANT_NAV_GROUPS.geral}
         description="Os atalhos que importam para o seu perfil nesta instituição — e o que está esperando por você."
         actions={<DashboardContextLink tenantName={tenantName} />}
@@ -354,6 +384,55 @@ export default async function DashboardPage({
             Resgatar agora
           </AppLink>
         </Alert>
+      ) : null}
+
+      {boasVindas ? (
+        <Alert tone="success" title={boasVindas.title} data-testid="dashboard-welcome">
+          {boasVindas.description}
+        </Alert>
+      ) : null}
+
+      {compromisso || certificadoPronto ? (
+        <section className="grid gap-4 sm:grid-cols-2" aria-label="Agora" data-testid="dashboard-now">
+          {compromisso ? (
+            <Card data-testid="dashboard-next-commitment">
+              <CardContent className="space-y-1">
+                <p className="label-caps text-muted-foreground">
+                  {compromisso.isLive ? 'Acontecendo agora' : 'Seu próximo compromisso'}
+                </p>
+                <p className="font-medium text-foreground">{compromisso.title}</p>
+                <p className="text-sm text-muted-foreground" data-testid="dashboard-next-commitment-when">
+                  {compromisso.whenLabel}
+                  {compromisso.place ? ` · ${compromisso.place}` : ''}
+                </p>
+                {!compromisso.isEvent ? (
+                  <p className="text-xs text-muted-foreground">{compromisso.eventTitle}</p>
+                ) : null}
+                <AppLink
+                  href={`/t/${tenantSlug}/minha-agenda?evento=${compromisso.eventId}`}
+                  className="inline-block pt-1 text-sm font-medium underline underline-offset-2"
+                >
+                  Ver minha agenda
+                </AppLink>
+              </CardContent>
+            </Card>
+          ) : null}
+          {certificadoPronto ? (
+            <Card data-testid="dashboard-certificate-ready">
+              <CardContent className="space-y-1">
+                <p className="label-caps text-muted-foreground">Certificado pronto</p>
+                <p className="font-medium text-foreground">{certificadoPronto.eventTitle}</p>
+                <p className="text-sm text-muted-foreground">{certificadoPronto.title}</p>
+                <AppLink
+                  href={`/t/${tenantSlug}/certificados`}
+                  className="inline-block pt-1 text-sm font-medium underline underline-offset-2"
+                >
+                  Baixar o certificado
+                </AppLink>
+              </CardContent>
+            </Card>
+          ) : null}
+        </section>
       ) : null}
 
       {/**

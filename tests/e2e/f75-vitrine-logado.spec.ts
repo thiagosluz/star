@@ -197,7 +197,7 @@ test.describe('a vitrine com e sem sessão', () => {
     });
 
     /** E o painel é o DESTA instituição — não um painel qualquer que respondeu. */
-    await expect(page.getByRole('heading', { name: `Painel de ${tenantName}` })).toBeVisible();
+    await expect(page.getByRole('heading', { name: `Painel · ${tenantName}` })).toBeVisible();
   });
 
   test('4. logado sem vínculo: "Minha área" leva ao seletor, não ao login', async ({ page }) => {

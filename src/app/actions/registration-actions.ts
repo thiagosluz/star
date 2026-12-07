@@ -37,7 +37,8 @@ import {
   updateEventRegistrationData,
   type RegistrationOutcome,
 } from '@/lib/events/registration-service';
-import { readEventRegistrationFields } from '@/lib/events/registration-read-service';
+import { findEventConsent, readEventRegistrationFields } from '@/lib/events/registration-read-service';
+import { REGISTRATION_CONSENT_VERSION } from '@/domain/events/registration-consent-rules';
 import { eraseMyFormResponses } from '@/lib/events/registration-response-service';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
@@ -207,6 +208,24 @@ export async function registerForActivityAction(
       `/eventos/${data.eventSlug}/atividades/${data.activitySlug}`,
     );
     redirect(`/login?redirectTo=${encodeURIComponent(target)}`);
+  }
+
+  /**
+   * F184 (ADR-658): quem já consentiu na inscrição do EVENTO, no mesmo termo, não
+   * responde de novo. O formulário só PEDE o reaproveitamento; quem decide é a linha
+   * gravada — sem ela, a regra de sempre (consentimento obrigatório) vale.
+   */
+  if (!data.consentData && formData.get('reuseEventConsent') === '1') {
+    const prior = await findEventConsent({
+      tenantId: context.tenantId,
+      userId: context.userId,
+      eventSlug: data.eventSlug,
+      consentVersion: REGISTRATION_CONSENT_VERSION,
+    });
+    if (prior) {
+      data.consentData = true;
+      data.consentImage = prior.consentImage;
+    }
   }
 
   // LGPD: o consentimento de tratamento de dados é obrigatório para inscrever.

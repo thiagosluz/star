@@ -302,9 +302,31 @@ export default async function EventRegistrationPage({
                     <>
                       <p className="font-medium">Sua inscrição no evento está ativa</p>
                       <p className="text-sm opacity-70">
-                        Você já pode participar das atividades abertas. Os minicursos continuam
-                        exigindo inscrição própria, na página de cada um.
+                        Você já pode participar das atividades abertas.
+                        {individualActivities.length > 0
+                          ? ' Os minicursos continuam exigindo inscrição própria:'
+                          : ''}
                       </p>
+
+                      {/**
+                        * F184 (P10): a frase mandava a pessoa à "página de cada um" sem
+                        * dizer onde ficava — e no celular a lista da coluna principal
+                        * está ACIMA, longe deste cartão. O próximo passo vem com o link.
+                        */}
+                      {individualActivities.length > 0 ? (
+                        <ul className="space-y-1 text-sm" data-testid="enrolled-next-individual">
+                          {individualActivities.map((activity) => (
+                            <li key={activity.id}>
+                              <Link
+                                href={tenantPath(tenantSlug, `/eventos/${eventSlug}/atividades/${activity.slug}`)}
+                                className="underline underline-offset-4"
+                              >
+                                Inscrever-se em {activity.title}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
 
                       {openActivities.length > 0 ? (
                         <ul className="space-y-1 text-sm opacity-80" data-testid="enrolled-open-activities">

@@ -428,7 +428,11 @@ test.describe('confirmação de vaga com prazo', () => {
     // ── Duas inscrições na atividade de capacidade 1 ──────────────────────────
     await signInAs(page, pendenteEmail);
     await page.goto(activityUrl(RELEASE_SLUG));
-    await page.getByRole('checkbox', { name: /tratamento dos meus dados/i }).check();
+    /**
+     * F184 (ADR-658): esta pessoa já tem a inscrição no EVENTO (criada pela atividade
+     * do cenário 2), com o termo vigente — o formulário não pergunta de novo.
+     */
+    await expect(page.getByTestId('registration-consent-reused')).toBeVisible();
     await page.getByRole('button', { name: /confirmar inscrição/i }).click();
 
     /** Mesmo cuidado do cenário 2: o estado durável é o que a página passa a renderizar. */

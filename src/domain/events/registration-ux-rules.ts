@@ -108,17 +108,51 @@ export interface MyRegistrationsSummary {
   readonly pendingConfirmation: number;
   readonly waitlisted: number;
   readonly attended: number;
+  /** F184: atividades que vieram JUNTO com a inscrição no evento (fora do total). */
+  readonly included: number;
+}
+
+/**
+ * A atividade que entrou SOZINHA, por causa da inscrição no evento (F184 · P9).
+ *
+ * A pessoa se inscrevia no evento e a tela dizia "2 inscrições · 2 confirmadas" — a
+ * palestra aberta vinha junto e contava como escolha dela. E oferecia "Cancelar"
+ * nessa linha, que a pessoa nunca pediu. A linha do evento também pode nascer
+ * automática (quando uma atividade a materializa), por isso a régua exige as duas
+ * coisas: é ATIVIDADE e é automática.
+ */
+export function isIncludedActivity(item: { isEventRegistration?: boolean; isAutomatic?: boolean }): boolean {
+  return item.isEventRegistration === false && item.isAutomatic === true;
+}
+
+/**
+ * Quem pode desistir pela própria tela. A atividade incluída sai junto quando a
+ * pessoa cancela a inscrição no EVENTO (o serviço já leva as linhas `EVENT_AUTO`);
+ * cancelá-la sozinha deixaria a pessoa no evento sem a palestra aberta a todos.
+ */
+export function canCancelOwnRegistration(item: {
+  status: string;
+  isEventRegistration?: boolean;
+  isAutomatic?: boolean;
+}): boolean {
+  if (isIncludedActivity(item)) return false;
+  return item.status === 'CONFIRMED' || item.status === 'WAITLISTED' || item.status === 'PENDING';
 }
 
 export function summarizeMyRegistrations(
-  items: readonly { status: string }[],
+  items: readonly { status: string; isEventRegistration?: boolean; isAutomatic?: boolean }[],
 ): MyRegistrationsSummary {
   let confirmed = 0;
   let pendingConfirmation = 0;
   let waitlisted = 0;
   let attended = 0;
+  let included = 0;
 
   for (const item of items) {
+    if (isIncludedActivity(item)) {
+      if (item.status !== 'CANCELED') included += 1;
+      continue;
+    }
     if (item.status === 'CONFIRMED') confirmed += 1;
     else if (item.status === 'PENDING') pendingConfirmation += 1;
     else if (item.status === 'WAITLISTED') waitlisted += 1;
@@ -126,10 +160,11 @@ export function summarizeMyRegistrations(
   }
 
   return {
-    total: items.length,
+    total: items.length - items.filter(isIncludedActivity).length,
     confirmed,
     pendingConfirmation,
     waitlisted,
     attended,
+    included,
   };
 }

@@ -101,7 +101,7 @@ const TELAS: readonly Tela[] = [
     n: 1,
     nome: 'o painel da instituição',
     url: () => `/t/${tenantSlug}/dashboard`,
-    titulo: `Painel de ${TENANT_NAME}`,
+    titulo: `Painel · ${TENANT_NAME}`,
     eyebrow: 'Geral',
     conta: 'admin',
   },

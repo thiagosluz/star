@@ -192,7 +192,8 @@ function baseFactsFrom(input: {
  * Na FASE 85 este caminho continua sendo o da EMISSÃO (sete consultas por pessoa).
  * A tela NÃO o usa: `loadEventFacts` abaixo faz a projeção em lote do evento.
  */
-async function loadFacts(
+/** Exportada para `certificate-requestable-service` (F184): a MESMA montagem de fatos da emissão. */
+export async function loadFacts(
   tx: TxClient,
   input: { tenantId: string; eventId: string; userId: string; now?: Date },
 ): Promise<{ facts: EligibilityFacts; policy: CertificatePolicy }> {

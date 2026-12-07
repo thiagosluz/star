@@ -2,12 +2,13 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Building2 } from 'lucide-react';
 
-import { getRequestContext } from '@/lib/auth/session';
+import { getRequestContext, loadSuspendedTenantNames } from '@/lib/auth/session';
 import { signOutAction } from '@/app/actions/auth-actions';
 import { FormStatusButton, PageHeader } from '@/components/ui';
 import { TenantSwitcher } from '@/components/tenancy/tenant-switcher';
 import { ENTRY_DISCOVERY_PATH } from '@/domain/platform/entry-destination-rules';
 import { tenantDashboardPath } from '@/domain/platform/vitrine-account-rules';
+import { noActiveMembershipMessage } from '@/domain/tenancy/entry-messages-rules';
 
 export const metadata = { title: 'Selecionar instituição' };
 
@@ -52,12 +53,18 @@ export default async function SelectTenantPage() {
   const { user, memberships, activeTenant } = context;
 
   if (memberships.length === 0) {
+    /**
+     * F184 (ADR-652): quem foi SUSPENSO lia que a conta "não está ligada a nenhuma
+     * instituição" e devia pedir um convite — falso, e um pedido à instituição do que
+     * ela acabou de tirar. A frase diz a verdade, sem o motivo.
+     */
+    const message = noActiveMembershipMessage(await loadSuspendedTenantNames(user.id));
     return (
       <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-6 px-6 py-16">
         <PageHeader
-          title="Nenhuma instituição vinculada"
+          title={message.title}
           icon={<Building2 className="size-6 text-muted-foreground" aria-hidden />}
-          description="Sua conta ainda não está ligada a nenhuma instituição. Peça um convite ao organizador do evento, ou aguarde a aprovação do seu cadastro."
+          description={message.description}
         />
 
         {/**
@@ -106,6 +113,7 @@ export default async function SelectTenantPage() {
    *  seletor continua sendo onde o convite aparece, mas o link de saída aponta
    *  para a descoberta — o mesmo `/eventos` do ramo acima.
    */
+  const activeCount = memberships.filter((membership) => membership.status === 'ACTIVE').length;
   const exitLink = activeTenant
     ? { href: tenantDashboardPath(activeTenant.tenantSlug), label: PANEL_LINK_LABEL }
     : { href: ENTRY_DISCOVERY_PATH, label: DISCOVERY_LINK_LABEL };
@@ -115,11 +123,18 @@ export default async function SelectTenantPage() {
       <PageHeader
         title={`Olá, ${user.name.split(' ')[0]}`}
         description={
-          <>
-            Você tem acesso a {memberships.length}{' '}
-            {memberships.length === 1 ? 'instituição' : 'instituições'}. Escolha onde deseja
-            trabalhar — você pode trocar a qualquer momento sem sair da conta.
-          </>
+          /**
+           * F184: o convite pendente não é acesso. "Você tem acesso a 1 instituição"
+           * para quem só tem um convite prometia o que o "Entrar" desabilitado negava.
+           */
+          activeCount === 0 ? (
+            <>Você tem um convite pendente. Abra o link do e-mail para aceitar — ou peça o e-mail de novo abaixo.</>
+          ) : (
+            <>
+              Você tem acesso a {activeCount} {activeCount === 1 ? 'instituição' : 'instituições'}. Escolha onde
+              deseja trabalhar — você pode trocar a qualquer momento sem sair da conta.
+            </>
+          )
         }
       />
 

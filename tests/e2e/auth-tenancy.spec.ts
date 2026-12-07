@@ -396,7 +396,8 @@ test.describe('isolamento entre instituições', () => {
     await expect(row).toBeVisible();
     await expect(row.getByText(/convite pendente/i)).toBeVisible();
 
-    const enterButton = row.getByRole('button', { name: 'Entrar' });
-    await expect(enterButton).toBeDisabled();
+    // F184: no lugar do "Entrar" desabilitado, o caminho que resolve — pedir o e-mail de novo.
+    await expect(row.getByRole('button', { name: 'Entrar' })).toHaveCount(0);
+    await expect(row.getByTestId('tenant-invite-resend')).toBeVisible();
   });
 });

@@ -1974,13 +1974,18 @@ test.describe('desktop', () => {
     await expect(barra).toHaveScreenshot('barra-recolhida-escuro.png', TOLERANCIA);
   });
 
+  /**
+   * F184: o painel ganhou "Seu próximo compromisso", e a linha do quando ("ter., 05/01,
+   * 18:25") é relativa ao dia da rodada — fica mascarada, como o endereço. O resto do
+   * cartão (título, evento, link) é fixture e continua medido.
+   */
   test('4. o painel no claro', async ({ page }) => {
     await preparar(page, { tema: 'claro' });
     await abrirPainel(page);
 
     await expect(page).toHaveScreenshot('painel-desktop-claro.png', {
       ...TOLERANCIA,
-      mask: [mascaraDoEndereco(barraLateral(page))],
+      mask: [mascaraDoEndereco(barraLateral(page)), page.getByTestId('dashboard-next-commitment-when')],
     });
   });
 
@@ -1992,7 +1997,7 @@ test.describe('desktop', () => {
 
     await expect(page).toHaveScreenshot('painel-desktop-escuro.png', {
       ...TOLERANCIA,
-      mask: [mascaraDoEndereco(barraLateral(page))],
+      mask: [mascaraDoEndereco(barraLateral(page)), page.getByTestId('dashboard-next-commitment-when')],
     });
   });
 
@@ -2052,7 +2057,7 @@ test.describe('celular', () => {
 
     await expect(page).toHaveScreenshot('painel-celular-claro.png', {
       ...TOLERANCIA,
-      mask: [mascaraDoEndereco(gavetaDoCelular(page))],
+      mask: [mascaraDoEndereco(gavetaDoCelular(page)), page.getByTestId('dashboard-next-commitment-when')],
     });
   });
 
@@ -2063,7 +2068,7 @@ test.describe('celular', () => {
 
     await expect(page).toHaveScreenshot('painel-celular-escuro.png', {
       ...TOLERANCIA,
-      mask: [mascaraDoEndereco(gavetaDoCelular(page))],
+      mask: [mascaraDoEndereco(gavetaDoCelular(page)), page.getByTestId('dashboard-next-commitment-when')],
     });
   });
 

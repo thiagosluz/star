@@ -158,8 +158,13 @@ export default async function AchievementsPage({
         />
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="space-y-3" aria-labelledby="extrato">
+      {/**
+        * F184 (P6): item de grade tem `min-width: auto` — o extrato com texto truncado
+        * empurrava a coluna para 486 px e a tela inteira rolava de lado a 375 px.
+        * `minmax(0,1fr)` deixa o `truncate` fazer o trabalho dele.
+        */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
+        <section className="min-w-0 space-y-3" aria-labelledby="extrato">
           <h2 id="extrato" className="text-lg font-semibold tracking-tight">
             Extrato de XP
           </h2>
@@ -170,7 +175,7 @@ export default async function AchievementsPage({
                 Nenhum XP registrado ainda. Faça o credenciamento no evento para começar.
               </p>
               <Link
-                href={tenantPath(tenantSlug, '/eventos')}
+                href={tenantPath(tenantSlug, '/explorar')}
                 className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3.5 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
               >
                 Ver eventos disponíveis
@@ -203,7 +208,7 @@ export default async function AchievementsPage({
           )}
         </section>
 
-        <section className="space-y-3" aria-labelledby="ranking">
+        <section className="min-w-0 space-y-3" aria-labelledby="ranking">
           <h2 id="ranking" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
             <Medal className="size-4 text-warning" aria-hidden />
             {rankingEvent ? `Ranking de ${rankingEvent.title}` : 'Ranking da instituição'}

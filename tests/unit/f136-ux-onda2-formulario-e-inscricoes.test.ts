@@ -83,6 +83,7 @@ describe('FASE 136 — UX Onda 2 (Formulário Progressivo, Presets e Minhas Insc
       pendingConfirmation: 1,
       waitlisted: 1,
       attended: 1,
+      included: 0,
     });
 
     expect(registrationStatusTone('CONFIRMED')).toBe('success');

@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 
 import { setNavViewAction } from '@/app/actions/nav-actions';
 import { FormStatusButton } from '@/components/ui/form-status-button';
-import { resolveNavView, type NavView, type NavViewSpec } from '@/domain/navigation/nav-view-rules';
+import { NAV_VIEW_LABELS, resolveNavView, type NavView, type NavViewSpec } from '@/domain/navigation/nav-view-rules';
 import { cn } from '@/lib/utils/cn';
 
 /**
@@ -26,7 +26,7 @@ export function NavViewPick({
   return view === 'organizador' ? organizer : participant;
 }
 
-const LABEL: Record<NavView, string> = { organizador: 'Organizador', participante: 'Participante' };
+const LABEL = NAV_VIEW_LABELS;
 
 /** O alternador: um `<form>` por modo, para funcionar antes do JavaScript. */
 export function NavViewSwitch({

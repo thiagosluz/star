@@ -85,6 +85,17 @@ export interface MyRegistration {
   activityTitle: string;
   activitySlug: string;
   activityStartsAt: Date;
+  /**
+   * F184 (ADR-653): o que o painel precisa para dizer "o próximo compromisso" —
+   * quando termina, em que sala e, na inscrição do evento, as datas e o local do
+   * evento. Vêm na MESMA consulta da lista: o painel já a paga.
+   */
+  activityEndsAt: Date | null;
+  activityRoomName: string | null;
+  eventStartsAt: Date;
+  eventEndsAt: Date;
+  eventTimezone: string;
+  eventVenueName: string | null;
   eventId: string;
   eventTitle: string;
   eventSlug: string;
@@ -180,12 +191,16 @@ export async function listMyRegistrations(
             title: true,
             slug: true,
             startsAt: true,
+            endsAt: true,
+            room: { select: { name: true } },
             confirmationPolicy: true,
             confirmationRequirements: true,
             confirmationPlace: true,
           },
         },
-        event: { select: { title: true, slug: true, timezone: true } },
+        event: {
+          select: { title: true, slug: true, timezone: true, startsAt: true, endsAt: true, venueName: true },
+        },
         /**
          * O checklist da PRÓPRIA inscrição (FASE 37). Uma consulta só para todas as
          * inscrições da lista: o Prisma resolve a relação por `IN`, e pedir os itens
@@ -222,6 +237,12 @@ export async function listMyRegistrations(
     activityTitle: row.activity?.title ?? (row.activityId ? 'Atividade removida' : 'Inscrição no evento'),
     activitySlug: row.activity?.slug ?? '',
     activityStartsAt: row.activity?.startsAt ?? row.createdAt,
+    activityEndsAt: row.activity?.endsAt ?? null,
+    activityRoomName: row.activity?.room?.name ?? null,
+    eventStartsAt: row.event.startsAt,
+    eventEndsAt: row.event.endsAt,
+    eventTimezone: row.event.timezone,
+    eventVenueName: row.event.venueName ?? null,
     eventId: row.eventId,
     eventTitle: row.event.title,
     eventSlug: row.event.slug,
@@ -446,6 +467,40 @@ export async function findMyRegistrationFor(
     status: row.status as RegistrationStatus,
     waitlistPosition: row.waitlistPosition,
   };
+}
+
+/**
+ * O consentimento que a pessoa JÁ DEU na inscrição do evento (F184 · P10 · ADR-658).
+ *
+ * Inscrita no evento, ela abria o minicurso e o formulário pedia os mesmos dois
+ * consentimentos de novo, com o mesmo texto — a pergunta repetida sugere que a
+ * primeira resposta se perdeu. Vale só o aceite do MESMO termo: se a versão mudou,
+ * o texto mudou, e aí perguntar de novo é a obrigação, não o defeito. A leitura é
+ * por slug do evento porque é o que o formulário carrega; o servidor confere aqui,
+ * e o cliente nunca afirma consentimento que não está gravado.
+ */
+export async function findEventConsent(input: {
+  tenantId: string;
+  userId: string;
+  eventSlug: string;
+  consentVersion: string;
+}): Promise<{ consentImage: boolean } | null> {
+  const row = await withTenant(input.tenantId, (tx) =>
+    tx.registration.findFirst({
+      where: {
+        tenantId: input.tenantId,
+        userId: input.userId,
+        activityId: null,
+        deletedAt: null,
+        consentData: true,
+        consentVersion: input.consentVersion,
+        status: { in: ['PENDING', 'CONFIRMED', 'ATTENDED', 'WAITLISTED'] },
+        event: { slug: input.eventSlug, deletedAt: null },
+      },
+      select: { consentImage: true },
+    }),
+  );
+  return row ? { consentImage: row.consentImage } : null;
 }
 
 /**

@@ -281,7 +281,7 @@ test.describe('a porta de entrada', () => {
     await page.goto('/selecionar-instituicao');
 
     await expect(page.getByTestId('tenant-options')).toContainText(tenant.name);
-    await expect(page.getByTestId('tenant-options')).toContainText('convite pendente');
+    await expect(page.getByTestId('tenant-options')).toContainText('Convite pendente');
 
     const link = page.getByRole('link', { name: 'Explorar eventos' });
 

@@ -198,10 +198,11 @@ describe('modos do menu', () => {
   });
 
   it('modo inicial por papel', () => {
-    for (const role of ['OWNER', 'ADMIN', 'ORGANIZER'] as const) {
+    /** F184 (ADR-654): equipe, comitê e financeiro também começam na gestão. */
+    for (const role of ['OWNER', 'ADMIN', 'ORGANIZER', 'STAFF', 'CHAIR', 'FINANCE'] as const) {
       expect(defaultNavView(principal({ role, scope: 'TENANT' }))).toBe('organizador');
     }
-    for (const role of ['STAFF', 'REVIEWER', 'PARTICIPANT'] as const) {
+    for (const role of ['REVIEWER', 'PARTICIPANT', 'SPEAKER', 'SPONSOR'] as const) {
       expect(defaultNavView(principal({ role, scope: 'TENANT' }))).toBe('participante');
     }
   });

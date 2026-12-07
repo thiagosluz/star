@@ -69,10 +69,10 @@ const STATUS_LABEL: Partial<Record<EventStatus, string>> = {
  * "Anteriores" da página 2 tem de voltar para o endereço limpo, que é o que a pessoa
  * compartilha. É a mesma régua do diretório de instituições (`directoryHref`).
  */
-export function eventListHref(tenantSlug: string, target: number): string {
+export function eventListHref(tenantSlug: string, target: number, listPath = '/eventos'): string {
   return target <= 1
-    ? tenantPath(tenantSlug, '/eventos')
-    : `${tenantPath(tenantSlug, '/eventos')}?pagina=${target}`;
+    ? tenantPath(tenantSlug, listPath)
+    : `${tenantPath(tenantSlug, listPath)}?pagina=${target}`;
 }
 
 /** Um cartão de evento da lista. */
@@ -173,6 +173,8 @@ export function PublicEventList({
   page,
   events,
   identity = null,
+  listPath = '/eventos',
+  eyebrow,
 }: {
   tenantSlug: string;
   tenantName: string;
@@ -185,6 +187,13 @@ export function PublicEventList({
    * `/eventos` a identidade não vem: lá a pessoa já sabe onde está.
    */
   identity?: { logoUrl: string | null; description: string | null } | null;
+  /**
+   * F184: a mesma lista montada DENTRO da conta (`/explorar`) pagina para lá — senão
+   * "Próximos →" devolveria a pessoa ao site público, o defeito que a rota corrige.
+   */
+  listPath?: string;
+  /** O grupo do menu quando a lista é montada dentro do painel (F184). */
+  eyebrow?: string;
 }) {
   return (
     <>
@@ -214,6 +223,7 @@ export function PublicEventList({
 
       <PageHeader
         title="Eventos"
+        eyebrow={eyebrow}
         description={
           page.total === 0
             ? 'Nenhum evento publicado no momento.'
@@ -248,7 +258,7 @@ export function PublicEventList({
         >
           {page.hasPrev ? (
             <Link
-              href={eventListHref(tenantSlug, page.page - 1)}
+              href={eventListHref(tenantSlug, page.page - 1, listPath)}
               className="underline underline-offset-4"
               data-testid="events-prev"
             >
@@ -266,7 +276,7 @@ export function PublicEventList({
 
           {page.hasNext ? (
             <Link
-              href={eventListHref(tenantSlug, page.page + 1)}
+              href={eventListHref(tenantSlug, page.page + 1, listPath)}
               className="underline underline-offset-4"
               data-testid="events-next"
             >

@@ -184,6 +184,8 @@ test.describe.serial('FASE 115 — Sincronização Portaria × Atividade e Fila 
     await expect(banner).toContainText('Portaria do evento — registra a chegada');
 
     // 3. Muda o Modo Monitor para "Atividade — registra a frequência" -> "Cerimônia de abertura e conferência magna".
+    // F184: contexto, sentido e fechamento moram em "Configurar balcão".
+    await page.getByTestId('monitor-settings').evaluate((el) => { (el as HTMLDetailsElement).open = true; });
     await page.getByTestId('monitor-context-kind').selectOption('ACTIVITY');
     await page.getByTestId('monitor-activity').selectOption(ceremonyId);
 
@@ -203,6 +205,8 @@ test.describe.serial('FASE 115 — Sincronização Portaria × Atividade e Fila 
     await expect(brunoRow).toHaveAttribute('data-inside', 'true');
 
     // 5. Troca no Modo Monitor para "Minicurso: Programação em Rust": Bruno aparece como "Inscrito nesta atividade" e ainda fora da 2ª sessão!
+    // F184: contexto, sentido e fechamento moram em "Configurar balcão".
+    await page.getByTestId('monitor-settings').evaluate((el) => { (el as HTMLDetailsElement).open = true; });
     await page.getByTestId('monitor-activity').selectOption(rustId);
     await expect(banner).toContainText('Atividade: Minicurso: Programação em Rust para iniciantes');
     const brunoBadge = page.getByTestId(`queue-enrollment-${brunoRegId}`);
@@ -219,6 +223,8 @@ test.describe.serial('FASE 115 — Sincronização Portaria × Atividade e Fila 
     await expect(brunoRow).toHaveAttribute('data-inside', 'false');
 
     // 6. Volta para Cerimônia de abertura e registra a saída do Bruno pela fila manual.
+    // F184: contexto, sentido e fechamento moram em "Configurar balcão".
+    await page.getByTestId('monitor-settings').evaluate((el) => { (el as HTMLDetailsElement).open = true; });
     await page.getByTestId('monitor-activity').selectOption(ceremonyId);
     await expect(brunoRow).toHaveAttribute('data-inside', 'true');
     await brunoRow.getByTestId('checkout-button').click();

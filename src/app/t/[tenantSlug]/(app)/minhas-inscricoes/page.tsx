@@ -9,6 +9,8 @@ import { pluralPt } from '@/domain/shared/text-rules';
 import {
   registrationStatusTone,
   summarizeMyRegistrations,
+  canCancelOwnRegistration,
+  isIncludedActivity,
   type RegistrationStatusTone,
 } from '@/domain/events/registration-ux-rules';
 import { CancelRegistrationButton } from '@/components/events/cancel-registration-button';
@@ -124,6 +126,16 @@ export default async function MyRegistrationsPage({
                 {summary.pendingConfirmation} aguardando confirmação
               </span>
             ) : null}
+            {summary.included > 0 ? (
+              <span
+                className="rounded-md border border-border bg-card px-2.5 py-1 text-muted-foreground"
+                data-testid="my-registrations-included"
+              >
+                {summary.included === 1
+                  ? '+ 1 atividade incluída pelo evento'
+                  : `+ ${summary.included} atividades incluídas pelo evento`}
+              </span>
+            ) : null}
             {summary.waitlisted > 0 ? (
               <span className="rounded-md border border-primary/30 bg-primary/10 px-2.5 py-1 font-medium text-primary">
                 {summary.waitlisted} na fila de espera
@@ -140,7 +152,7 @@ export default async function MyRegistrationsPage({
             Você ainda não se inscreveu em nenhuma atividade.
           </p>
           <Link
-            href={tenantPath(tenantSlug, '/eventos')}
+            href={tenantPath(tenantSlug, '/explorar')}
             className="inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90"
           >
             Ver eventos disponíveis
@@ -427,15 +439,17 @@ export default async function MyRegistrationsPage({
                   * não vai confirmar, é melhor que a vaga volte para a fila agora do que
                   * no fim do prazo. O cancelamento é terminal e devolve a vaga.
                   */}
-                {(registration.status === 'CONFIRMED' ||
-                  registration.status === 'WAITLISTED' ||
-                  registration.status === 'PENDING') && (
+                {canCancelOwnRegistration(registration) ? (
                   <CancelRegistrationButton
                     tenantSlug={tenantSlug}
                     eventSlug={registration.eventSlug}
                     registrationId={registration.id}
                   />
-                )}
+                ) : isIncludedActivity(registration) && registration.status !== 'CANCELED' ? (
+                  <p className="max-w-56 text-xs text-muted-foreground" data-testid="registration-included-note">
+                    Vem com a inscrição no evento — sai junto se você cancelar o evento.
+                  </p>
+                ) : null}
               </div>
             </li>
           ))}

@@ -42,6 +42,7 @@ import {
   isInvitableRole,
   type InvitationState,
 } from '@/domain/communication/invitation-rules';
+import { canResendOwnInvitation, minutesUntilResend } from '@/domain/tenancy/entry-messages-rules';
 import { queueEmail } from './email-service';
 import { appBaseUrl } from './links';
 
@@ -117,8 +118,15 @@ export async function inviteMember(input: {
   role: string;
   eventId?: string | null;
   message?: string | null;
+  /**
+   * Quem convidou, quando não é quem age (F184): o reenvio pedido pelo próprio
+   * convidado mantém o nome de quem convidou no e-mail e na página de aceite. A
+   * auditoria continua registrando `actorId`.
+   */
+  inviterId?: string;
 }): Promise<InvitationResult<CreatedInvitation>> {
   const email = normalizeEmailAddress(input.email ?? '');
+  const inviterId = input.inviterId ?? input.actorId;
   const eventId = input.eventId?.trim() || null;
 
   if (!isPlausibleEmailAddress(email)) {
@@ -209,7 +217,7 @@ export async function inviteMember(input: {
           tokenHash,
           expiresAt: invitationExpiry(now, INVITATION_TTL_DAYS),
           message: input.message?.trim() ? input.message.trim().slice(0, 400) : null,
-          invitedById: input.actorId,
+          invitedById: inviterId,
           sendCount: 0,
         },
         select: { id: true, expiresAt: true },
@@ -217,7 +225,7 @@ export async function inviteMember(input: {
 
       // Nome de quem convida: aparece no e-mail e na página de aceite.
       const inviter = await tx.user.findFirst({
-        where: { id: input.actorId },
+        where: { id: inviterId },
         select: { name: true },
       });
 
@@ -322,6 +330,7 @@ export async function reissueInvitation(input: {
   tenantId: string;
   actorId: string;
   invitationId: string;
+  inviterId?: string;
 }): Promise<InvitationResult<CreatedInvitation>> {
   try {
     const current = await withTenant(input.tenantId, (tx) =>
@@ -350,9 +359,62 @@ export async function reissueInvitation(input: {
       role: current.role,
       eventId: current.eventId,
       message: current.message,
+      inviterId: input.inviterId,
     });
   } catch (error) {
     return failure('reissueInvitation', error);
+  }
+}
+
+/**
+ * ─── O CONVIDADO PEDE O E-MAIL DE NOVO (FASE 184 · ADR-652) ──────────────────
+ *  O seletor mostrava a instituição com "Entrar" desabilitado e nenhum caminho. Quem
+ *  foi convidado agora pode pedir o convite de novo: o serviço procura o convite
+ *  PENDENTE do PRÓPRIO endereço (a pessoa não escolhe para quem vai) e o reemite
+ *  pelo caminho de sempre — o link antigo para de valer, quem convidou continua o
+ *  mesmo. Um pedido a cada dez minutos, medido pelo último envio.
+ */
+export async function resendOwnInvitation(input: {
+  tenantId: string;
+  userId: string;
+  email: string;
+  now?: Date;
+}): Promise<InvitationResult<{ email: string }>> {
+  const email = normalizeEmailAddress(input.email);
+  const now = input.now ?? new Date();
+  try {
+    const current = await withTenant(input.tenantId, (tx) =>
+      tx.tenantInvitation.findFirst({
+        where: { email, status: 'PENDING', expiresAt: { gt: now } },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true, lastSentAt: true, invitedById: true },
+      }),
+    );
+    if (!current) {
+      return {
+        ok: false,
+        code: 'NOT_FOUND',
+        message: `Não há convite em aberto para ${email}. Peça um novo à organização.`,
+      };
+    }
+    if (!canResendOwnInvitation(current.lastSentAt, now)) {
+      const minutos = minutesUntilResend(current.lastSentAt as Date, now);
+      return {
+        ok: false,
+        code: 'REFUSED',
+        message: `O convite acabou de ser enviado. Confira a caixa de entrada (e o spam) ou peça de novo em ${minutos} min.`,
+      };
+    }
+    const reissued = await reissueInvitation({
+      tenantId: input.tenantId,
+      actorId: input.userId,
+      invitationId: current.id,
+      inviterId: current.invitedById ?? undefined,
+    });
+    if (!reissued.ok) return reissued;
+    return { ok: true, email };
+  } catch (error) {
+    return failure('resendOwnInvitation', error);
   }
 }
 

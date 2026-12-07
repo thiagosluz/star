@@ -16,7 +16,8 @@ import { getAuthenticatedUser, loadPrincipal } from '@/lib/auth/session';
 import { readMembership } from '@/lib/tenancy/membership';
 import { getPublicActivity, getTenantContext } from '@/lib/events/event-repository';
 import { resolveOnlineRoomViewer } from '@/lib/events/online-room-service';
-import { findMyRegistrationFor } from '@/lib/events/registration-read-service';
+import { findEventConsent, findMyRegistrationFor } from '@/lib/events/registration-read-service';
+import { REGISTRATION_CONSENT_VERSION } from '@/domain/events/registration-consent-rules';
 import { listActivityMaterials, resolveActivityViewer } from '@/lib/speakers/material-service';
 import { loadActivityNotes } from '@/lib/speakers/speaker-service';
 
@@ -78,6 +79,7 @@ export default async function ActivityPage({
   let membershipStatus: string | null = null;
   let alreadyRegistered: 'PENDING' | 'CONFIRMED' | 'WAITLISTED' | null = null;
   let myRegistrationId: string | null = null;
+  let priorConsent: { consentImage: boolean } | null = null;
   let canRegister = false;
   let isOrganizer = false;
 
@@ -103,6 +105,15 @@ export default async function ActivityPage({
       ) {
         alreadyRegistered = mine.status;
       }
+    }
+
+    if (!alreadyRegistered) {
+      priorConsent = await findEventConsent({
+        tenantId: tenant.tenantId,
+        userId: user.id,
+        eventSlug,
+        consentVersion: REGISTRATION_CONSENT_VERSION,
+      });
     }
   }
 
@@ -198,6 +209,7 @@ export default async function ActivityPage({
               alreadyRegistered={alreadyRegistered}
               myRegistrationId={myRegistrationId}
               loginHref={loginHref}
+              priorConsent={priorConsent}
             />
           </div>
         </Section>

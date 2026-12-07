@@ -40,12 +40,15 @@ export function RegistrationForm({
   activitySlug,
   isWaitlist,
   alreadyRegistered,
+  priorConsent = null,
 }: {
   tenantSlug: string;
   eventSlug: string;
   activitySlug: string;
   isWaitlist: boolean;
   alreadyRegistered: 'PENDING' | 'CONFIRMED' | 'WAITLISTED' | null;
+  /** F184: o aceite já gravado na inscrição do evento, no termo vigente. */
+  priorConsent?: { consentImage: boolean } | null;
 }) {
   const [state, formAction] = useActionState<RegistrationActionState | null, FormData>(
     registerForActivityAction,
@@ -217,6 +220,14 @@ export function RegistrationForm({
         />
       </div>
 
+      {priorConsent ? (
+        <p className="ef-muted-on-card text-xs" data-testid="registration-consent-reused">
+          <input type="hidden" name="reuseEventConsent" value="1" />
+          Seus consentimentos (termo {REGISTRATION_CONSENT_VERSION}) já foram registrados na
+          inscrição do evento e valem para esta atividade
+          {priorConsent.consentImage ? ', inclusive o uso de imagem' : ''}.
+        </p>
+      ) : (
       <fieldset className="space-y-2.5">
         <legend className="mb-1 text-sm font-medium">
           Consentimentos{' '}
@@ -254,6 +265,7 @@ export function RegistrationForm({
           </span>
         </label>
       </fieldset>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
         <p className="ef-muted-on-card text-xs">

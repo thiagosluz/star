@@ -81,7 +81,7 @@ describe('a página do painel consome a regra e não a reescreve', () => {
   });
 
   it('o topo é o MESMO de antes: título e eyebrow preservados', () => {
-    expect(codigo).toContain('title={`Painel de ${tenantName}`}');
+    expect(codigo).toContain('title={dashboardTitle(tenantName)}');
     expect(codigo).toContain('eyebrow={TENANT_NAV_GROUPS.geral}');
     expect(codigo).toContain('<DashboardContextLink tenantName={tenantName} />');
   });

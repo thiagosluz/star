@@ -145,6 +145,8 @@ test.describe.serial('FASE 114 — Ergonomia de Balcão, Abas e Refinos de UX no
     await expect(page.getByTestId('self-checkin-manager')).toHaveCount(0);
 
     // Fixa contexto na Portaria e modo Somente Entrada para registrar chegada de Alice via crachá.
+    // F184: contexto, sentido e fechamento moram em "Configurar balcão".
+    await page.getByTestId('monitor-settings').evaluate((el) => { (el as HTMLDetailsElement).open = true; });
     await page.getByTestId('monitor-context-kind').selectOption('EVENT');
     await page.getByTestId('monitor-mode-in').click();
     await page.getByTestId('monitor-code').fill(badgeCode);
@@ -167,6 +169,8 @@ test.describe.serial('FASE 114 — Ergonomia de Balcão, Abas e Refinos de UX no
 
     // Usa "Registrar saída imediata" na Portaria/Atividade e confirma que modo salvo continua Somente Entrada.
     await page.getByTestId('monitor-code').fill(badgeCode);
+    // F184: contexto, sentido e fechamento moram em "Configurar balcão".
+    await page.getByTestId('monitor-settings').evaluate((el) => { (el as HTMLDetailsElement).open = true; });
     await page.getByTestId('monitor-checkout').click();
     await expect(page.getByTestId('monitor-feedback')).toContainText(/Saída registrada/i, {
       timeout: 15_000,
@@ -180,6 +184,8 @@ test.describe.serial('FASE 114 — Ergonomia de Balcão, Abas e Refinos de UX no
     expect(savedMode).toBe('IN');
 
     // Clicar em "Fechar as presenças abertas" abre o diálogo de confirmação antes de enviar.
+    // F184: contexto, sentido e fechamento moram em "Configurar balcão".
+    await page.getByTestId('monitor-settings').evaluate((el) => { (el as HTMLDetailsElement).open = true; });
     await page.getByTestId('monitor-close-sessions').click();
     const closeDialog = page.getByTestId('monitor-close-sessions-dialog');
     await expect(closeDialog).toBeVisible();

@@ -234,12 +234,20 @@ function clamp01(value: number): number {
 // ───────────────────────────────────────────────────────────────────────────────
 //  Títulos
 // ───────────────────────────────────────────────────────────────────────────────
+/**
+ * F184 (P5): "Nível 4 · Iniciante" lia como contradição — a pessoa subiu três vezes e
+ * o nome não se mexeu. É no começo que a subida é mais rápida e mais frequente, então
+ * é ali que o nome precisa acompanhar: 1 Iniciante, 2–3 Aprendiz, 4 Entusiasta. Os
+ * degraus de cima continuam os mesmos.
+ */
 const TITLE_BANDS: readonly { minLevel: number; title: string }[] = [
   { minLevel: 50, title: 'Lenda' },
   { minLevel: 35, title: 'Mestre' },
   { minLevel: 20, title: 'Especialista' },
   { minLevel: 10, title: 'Veterano' },
   { minLevel: 5, title: 'Explorador' },
+  { minLevel: 4, title: 'Entusiasta' },
+  { minLevel: 2, title: 'Aprendiz' },
   { minLevel: 1, title: 'Iniciante' },
 ];
 

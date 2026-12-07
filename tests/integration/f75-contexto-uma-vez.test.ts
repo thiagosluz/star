@@ -485,7 +485,7 @@ describe('o contexto da requisição é resolvido UMA vez por render', () => {
 
     const html = await renderizar(pagina);
 
-    expect(html).toContain(`Painel de Instituição do contexto único ${RUN}`);
+    expect(html).toContain(`Painel · Instituição do contexto único ${RUN}`);
     expect(html).toContain('data-testid="dashboard-context"');
     expect(contagem.memberships).toBe(1);
     expect(contagem.principals).toBe(1);
@@ -535,7 +535,7 @@ describe('o contexto da requisição é resolvido UMA vez por render', () => {
     const html = await renderizar(layout);
 
     expect(html).toContain('Koveno');
-    expect(html).toContain(`Painel de Instituição do contexto único ${RUN}`);
+    expect(html).toContain(`Painel · Instituição do contexto único ${RUN}`);
     expect(contagem.sponsorAccess).toBe(1);
   });
 

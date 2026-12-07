@@ -9,12 +9,11 @@ import {
   type CredentialActionState,
 } from '@/app/actions/credential-actions';
 import {
-  MonitorContextCard,
-  MonitorModeSelector,
   type MonitorActivity,
   type MonitorContextKind,
   type MonitorMode,
 } from '@/components/credentials/monitor-context-selector';
+import { MonitorSettingsPanel } from '@/components/credentials/monitor-settings-panel';
 import { MonitorFeedbackCard, type MonitorFeedback } from '@/components/credentials/monitor-feedback-card';
 import { MonitorOfflineBanner } from '@/components/credentials/monitor-offline-banner';
 import { QrCameraReader } from '@/components/credentials/qr-camera-reader';
@@ -23,7 +22,6 @@ import {
   anunciarContextoDoBalcao,
   esquecerContextoDoBalcao,
 } from '@/components/credentials/checkin-context-channel';
-import { ConfirmSubmitButton } from '@/components/ui/dialog';
 import { cameraDeviceStorageKey } from '@/domain/events/camera-device-rules';
 import { describeAttendanceContext } from '@/domain/events/credential-rules';
 import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
@@ -106,12 +104,10 @@ export function MonitorConsole({
   });
 
   const [state, formAction] = useActionState<CredentialActionState | null, FormData>(action, null);
-  const [closeState, closeFormAction] = useActionState<CredentialActionState | null, FormData>(closeAction, null);
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
   const modeInputRef = useRef<HTMLInputElement | null>(null);
-  const closeFormRef = useRef<HTMLFormElement | null>(null);
   const scanInFlightRef = useRef(false);
 
   const feedback: MonitorFeedback | null = localFeedback
@@ -247,17 +243,6 @@ export function MonitorConsole({
         onSyncQueue={() => void syncQueue()}
       />
 
-      <MonitorContextCard
-        contextKind={contextKind}
-        activityId={activityId}
-        activities={activities}
-        contextLabel={contextLabel}
-        onContextKindChange={setContextKind}
-        onActivityChange={setActivityId}
-      />
-
-      <MonitorModeSelector mode={mode} onChange={handleModeChange} />
-
       <form ref={formRef} action={formAction} onSubmit={handleFormSubmit} className="space-y-3" data-testid="monitor-form">
         <input type="hidden" name="tenantSlug" value={tenantSlug} />
         <input type="hidden" name="eventId" value={eventId} />
@@ -290,16 +275,6 @@ export function MonitorConsole({
           </label>
 
           <SubmitButton label="Registrar" />
-
-          <button
-            type="button"
-            onClick={handleOneShotCheckout}
-            data-testid="monitor-checkout"
-            title="Registra uma saída pontual para este código sem trocar o modo ativo"
-            className="rounded-md border border-border bg-background px-3 py-2.5 text-xs font-medium transition hover:bg-muted"
-          >
-            Registrar saída imediata
-          </button>
         </div>
 
         {feedback ? (
@@ -309,40 +284,20 @@ export function MonitorConsole({
         <ScanGate onRead={submitCode} storageKey={cameraDeviceStorageKey(eventId)} />
       </form>
 
-      <form ref={closeFormRef} action={closeFormAction} className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
-        <input type="hidden" name="tenantSlug" value={tenantSlug} />
-        <input type="hidden" name="eventId" value={eventId} />
-        {contextKind === 'ACTIVITY' ? <input type="hidden" name="activityId" value={activityId} /> : null}
-        <ConfirmSubmitButton
-          formRef={closeFormRef}
-          label="Fechar as presenças abertas deste contexto"
-          title="Fechar todas as presenças abertas?"
-          description={`Todos os participantes ainda com sessão aberta em "${contextLabel}" receberão o horário de encerramento do contexto.`}
-          confirmLabel="Confirmar fechamento"
-          tone="danger"
-          variant="outline"
-          size="sm"
-          testId="monitor-close-sessions"
-        />
-        <noscript>
-          <button type="submit" className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted">
-            Fechar as presenças abertas deste contexto
-          </button>
-        </noscript>
-        <span className="text-xs text-muted-foreground">
-          Quem esqueceu de sair recebe a saída no fim da atividade — o número é o mesmo sempre.
-        </span>
-      </form>
-
-      {closeState ? (
-        <p
-          role={closeState.ok ? 'status' : 'alert'}
-          data-testid="monitor-close-feedback"
-          className={`text-xs ${closeState.ok ? 'text-success-strong' : 'text-destructive'}`}
-        >
-          {closeState.message}
-        </p>
-      ) : null}
+      <MonitorSettingsPanel
+        tenantSlug={tenantSlug}
+        eventId={eventId}
+        contextKind={contextKind}
+        activityId={activityId}
+        activities={activities}
+        contextLabel={contextLabel}
+        mode={mode}
+        onContextKindChange={setContextKind}
+        onActivityChange={setActivityId}
+        onModeChange={handleModeChange}
+        onOneShotCheckout={handleOneShotCheckout}
+        closeAction={closeAction}
+      />
     </section>
   );
 }

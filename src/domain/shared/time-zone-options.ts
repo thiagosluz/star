@@ -48,6 +48,27 @@ export function timeZoneOptionsFor(current: string | null | undefined): TimeZone
   return [{ value: valor, label: `${valor} (fuso gravado)` }, ...BRAZIL_TIME_ZONES];
 }
 
+/**
+ * A forma curta para RODAPÉ e legenda: "horário de Salvador (UTC−3)" (F184 · P8).
+ *
+ * A programação dizia "Horários em America/Bahia" — o identificador técnico na
+ * frente do participante. O rótulo longo da lista ("Brasília, São Paulo, Rio, Sul e
+ * Sudeste") é para ESCOLHER; para LER basta a primeira cidade e o deslocamento. Fuso
+ * fora da lista fica como está: inventar uma cidade seria pior que o identificador.
+ */
+export function timeZoneShortLabel(value: string, startOfSentence = false): string {
+  const label = shortLabel(value);
+  return startOfSentence ? `H${label.slice(1)}` : label;
+}
+
+function shortLabel(value: string): string {
+  const option = BRAZIL_TIME_ZONES.find((entry) => entry.value === value);
+  if (!option) return `horário de ${value}`;
+  const offset = option.label.match(/\((UTC[^)]*)\)\s*$/)?.[1] ?? '';
+  const city = option.label.replace(/\s*\([^)]*\)\s*$/, '').split(',')[0]!.trim();
+  return offset ? `horário de ${city} (${offset})` : `horário de ${city}`;
+}
+
 /** O nome que a pessoa entende ("Salvador, Bahia (UTC−3)") ou o identificador cru. */
 export function timeZoneLabel(value: string): string {
   return BRAZIL_TIME_ZONES.find((option) => option.value === value)?.label ?? value;
