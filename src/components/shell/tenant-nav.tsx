@@ -29,7 +29,7 @@ import {
   Users,
 } from 'lucide-react';
 
-import { can, holdsPermission, type Principal } from '@/domain/rbac/authorization';
+import { activeRoles, can, holdsPermission, type Principal } from '@/domain/rbac/authorization';
 import { PERMISSIONS, type RoleScope } from '@/domain/rbac/permissions';
 import { formatGamificationNavBadge } from '@/domain/gamification/dashboard-loop-rules';
 import { PLATFORM_HOME_PATH } from '@/domain/platform/platform-nav-rules';
@@ -215,6 +215,17 @@ export function buildTenantNav(input: {
   const isSpeaker = allowedFor(PERMISSIONS.SPEAKER_PROFILE_UPDATE_OWN);
 
   /**
+   * ─── A PORTA DO PAPEL VEM PRIMEIRO (F185 · ADR-662) ──────────────────────────
+   *  O palestrante achava o portal no FIM de "Minha participação", depois de nove itens
+   *  de público. Quem tem o papel `SPEAKER` (ou o convite) é palestrante antes de ser
+   *  público: o item sobe. É o PAPEL, e não a permissão, que decide — o dono detém
+   *  `speaker:profile:update:own` e não tem nada a fazer no portal; para ele o item
+   *  continua onde estava. O patrocinador só vê o item quando tem vínculo ou convite,
+   *  então para ele o item sempre sobe.
+   */
+  const speakerDoorFirst = activeRoles(principal).includes('SPEAKER') || hasPendingSpeakerInvite;
+
+  /**
    * A área do patrocinador tem DUAS portas, como o portal do palestrante: quem está
    * VINCULADO a um patrocinador e quem foi convidado e ainda não aceitou. O rótulo segue
    * a porta, e quem não é nem uma coisa nem outra não vê o item.
@@ -240,6 +251,8 @@ export function buildTenantNav(input: {
       scopes?: readonly RoleScope[];
       /** Regra própria de visibilidade; quando presente, substitui a permissão. */
       visible?: boolean;
+      /** Vai para o topo do grupo — a porta do papel que a pessoa tem (F185). */
+      pinned?: boolean;
     }[];
   }[] = [
     {
@@ -319,6 +332,7 @@ export function buildTenantNav(input: {
           label: isSponsor ? 'Área do patrocinador' : 'Convite de patrocinador',
           icon: <Handshake className="size-4" aria-hidden />,
           visible: isSponsor || hasPendingSponsorInvite,
+          pinned: true,
         },
         {
           /**
@@ -357,6 +371,7 @@ export function buildTenantNav(input: {
           label: isSpeaker ? 'Portal do palestrante' : 'Convite de palestrante',
           icon: <Mic className="size-4" aria-hidden />,
           visible: isSpeaker || hasPendingSpeakerInvite,
+          pinned: speakerDoorFirst,
         },
       ],
     },
@@ -481,6 +496,8 @@ export function buildTenantNav(input: {
         .filter((item) =>
           item.visible ?? (item.permission ? allowedFor(item.permission, item.scopes) : true),
         )
+        // `sort` é estável: os fixados sobem e cada lado mantém a ordem declarada.
+        .sort((a, b) => Number(b.pinned === true) - Number(a.pinned === true))
         .map((item) => ({
           href: item.href,
           label: item.label,

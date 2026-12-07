@@ -1,3 +1,4 @@
+import { sponsoredEventsLine } from '@/domain/events/sponsor-area-rules';
 import Link from 'next/link';
 import { Handshake, Info, QrCode, ShieldCheck, Users } from 'lucide-react';
 
@@ -229,10 +230,8 @@ export default async function SponsorAreaPage({
 
               <div className="space-y-1 sm:col-span-2">
                 <p className="text-xs uppercase tracking-wide text-muted-foreground">Eventos</p>
-                <p className="text-sm">
-                  {selected.eventTitles.length > 0
-                    ? selected.eventTitles.join(' · ')
-                    : 'Nenhum evento com QR cadastrado ainda'}
+                <p className="text-sm" data-testid="sponsor-events">
+                  {sponsoredEventsLine(selected.eventTitles)}
                 </p>
               </div>
             </CardContent>

@@ -14,7 +14,7 @@ Plataforma SaaS multi-tenant para gestão de **eventos acadêmicos, corporativos
 comunitários** — da inscrição ao certificado, passando por submissão de trabalhos,
 avaliação por pares e gamificação.
 
-> **Estado:** FASES 1 a 17, 21 a 25, 29 a 184 concluídas · **F184 entregue** (**P1 do participante, da equipe e do convidado** — próximo compromisso no painel, "Eventos" dentro da conta, certificados prontos primeiro, consentimento pedido uma vez, menu "Equipe" pelo papel, balcão simplificado e convite que se pede de novo, `ADR-652` … `ADR-659`); **38 dívidas abertas** · **5930 testes** unitários/integração (419 arquivos) · **625 testes E2E** aprovados (+ 1 skip)
+> **Estado:** FASES 1 a 17, 21 a 25, 29 a 185 concluídas · **F185 entregue** (**P1 do público, do palestrante, do patrocinador e do revisor** — números da vitrine só quando impressionam, capa com a data, certificado do palestrante sem botão morto, evento patrocinado à vista, prazo do parecer com contagem, decisão do comitê em português e "Meus pareceres" só para quem revisa, `ADR-660` … `ADR-665`); **38 dívidas abertas** · **5958 testes** unitários/integração (422 arquivos) · **626 testes E2E** aprovados (+ 1 skip)
 > · ESLint e `tsc` sem erros · isolamento multi-tenant provado contra o banco real
 > (inclusive sob PgBouncer em modo transação) · métricas em `/api/metrics`, `audit_logs`
 > particionada por mês · **quotas de plano aplicadas** (eventos, membros da equipe e
@@ -438,8 +438,8 @@ sem `FORCE ROW LEVEL SECURITY`, e o runtime **nunca** pode ter esse privilégio.
 ## 10. Testes
 
 ```bash
-npm test                  # 5930 testes (419 arquivos) — unit + integração com banco real
-npm run test:e2e          # 625 testes E2E (+1 skip) contra o container de produção
+npm test                  # 5958 testes (422 arquivos) — unit + integração com banco real
+npm run test:e2e          # 626 testes E2E (+1 skip) contra o container de produção
 npm run typecheck         # 0 erros
 npm run lint              # 0 erros / 0 warnings
 npm run db:verify         # contrato de RLS íntegro (tabelas, partições e tabelas de plataforma
@@ -482,7 +482,7 @@ reais encontrados por testes), **evidências de verificação** e **comandos**.
 > [`docs/fase-87-rebrand-koveno.md`](docs/fase-87-rebrand-koveno.md) (ADR-389/390).
 
 > A numeração de ADRs é **sequencial e global** ao projeto (não reinicia por fase):
-> são **659 decisões** registradas até aqui.
+> são **665 decisões** registradas até aqui.
 
 
 **O índice completo — um documento por fase, com o tema e os ADRs de cada um — está em
@@ -557,7 +557,7 @@ prisma/
 tests/
 ├── unit/              regras puras e de formato (sem banco)
 ├── integration/       com banco, Redis e storage reais
-└── e2e/               625 testes Playwright contra o container
+└── e2e/               626 testes Playwright contra o container
 ```
 
 **Cinco decisões que explicam o resto:**

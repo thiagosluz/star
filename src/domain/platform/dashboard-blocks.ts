@@ -90,6 +90,12 @@ export interface DashboardSubject {
    * desaparecer de quem tem um convite sem data marcada.
    */
   readonly hasPendingInvite: boolean;
+  /**
+   * A pessoa tem alguma atribuição de parecer nesta instituição (F185). É o que põe
+   * "Meus pareceres" no painel de quem avalia sem ter o papel `REVIEWER` — o dono
+   * que o comitê também designou. Opcional: ausente vale "não".
+   */
+  readonly hasReviewAssignments?: boolean;
 }
 
 /**
@@ -203,7 +209,7 @@ export const DASHBOARD_BLOCK_META: Readonly<Record<DashboardBlockId, DashboardBl
     patrocinador: {
       path: '/patrocinador',
       title: 'Área do patrocinador',
-      description: 'O QR do estande, as leituras e o que a sua empresa patrocina.',
+      description: 'O que a sua empresa patrocina, a cota e as visitas ao estande.',
     },
     equipe: {
       path: '/credenciamento',
@@ -296,11 +302,15 @@ const BLOCK_RULES: readonly {
       !subject.roles.some(isManagementRole),
   },
   {
+    /**
+     * Pareceres são de quem AVALIA (F185 · ADR-665): o papel `REVIEWER` ou uma
+     * atribuição de parecer de verdade. Era a permissão `review:submit:own` — que o
+     * dono e o organizador também detêm —, e o painel do dono mostrava "Meus
+     * pareceres · 0 pendentes" a quem nunca foi revisor, tomando o lugar de um atalho
+     * que ele usa.
+     */
     id: 'pareceres',
-    applies: (subject) =>
-      holdsPermission(subject.roles, PERMISSIONS.REVIEW_SUBMIT_OWN) ||
-      (holdsPermission(subject.roles, PERMISSIONS.SUBMISSION_READ_ANY) &&
-        subject.roles.some(isManagementRole)),
+    applies: (subject) => subject.roles.includes('REVIEWER') || subject.hasReviewAssignments === true,
   },
   {
     id: 'palestrante',

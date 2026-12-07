@@ -91,11 +91,15 @@ export const THEME_MODE_LABELS: Readonly<Record<ThemeMode, string>> = {
  * Sem ela o controle obriga a pessoa a experimentar às cegas: "Sistema" não diz
  * nada sobre seguir o sistema operacional, e "Claro" não avisa que ele vence o
  * tema do computador.
+ *
+ * Curta de propósito (F185 · ADR-660): no rodapé público ela é lida pelo leitor de tela
+ * depois do rótulo, e a frase longa ("Sempre claro, mesmo que o seu sistema…") virava o
+ * nome do botão inteiro. "Sempre" já diz que a escolha vence o sistema.
  */
 export const THEME_MODE_DESCRIPTIONS: Readonly<Record<ThemeMode, string>> = {
-  claro: 'Sempre claro, mesmo que o seu sistema operacional esteja no escuro.',
-  escuro: 'Sempre escuro, mesmo durante o dia.',
-  sistema: 'Acompanha o tema do seu sistema operacional. É o padrão.',
+  claro: 'Sempre claro.',
+  escuro: 'Sempre escuro.',
+  sistema: 'Segue o seu sistema operacional (padrão).',
 };
 
 /**

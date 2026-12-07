@@ -88,7 +88,8 @@ function blocksOf(overrides: Partial<DashboardSubject> = {}): readonly Dashboard
  *   • `gestao`       ← OWNER/ADMIN/ORGANIZER (ou `event:manage`);
  *   • `participacao` ← `registration:read:own` (quem tem "minhas inscrições");
  *   • `submissoes`   ← `submission:read:own` (quem tem trabalhos próprios);
- *   • `pareceres`    ← `review:submit:own` OU `submission:read:any` (revisor e comitê);
+ *   • `pareceres`    ← papel `REVIEWER` OU atribuição de parecer (F185 · ADR-665) — a permissão
+ *                      `review:submit:own` também está no pacote do dono, que não é revisor;
  *   • `equipe`       ← `registration:checkin` (a portaria do dia).
  *
  * Os dois papéis que dependem de VÍNCULO aparecem com o vínculo ligado, porque é
@@ -113,17 +114,22 @@ const MATRIZ: readonly {
   {
     papel: 'OWNER',
     sobre: { roles: ['OWNER'] },
-    esperado: ['gestao', 'participacao', 'submissoes', 'pareceres', 'equipe'],
+    esperado: ['gestao', 'participacao', 'submissoes', 'equipe'],
   },
   {
     papel: 'ADMIN',
     sobre: { roles: ['ADMIN'] },
-    esperado: ['gestao', 'participacao', 'submissoes', 'pareceres', 'equipe'],
+    esperado: ['gestao', 'participacao', 'submissoes', 'equipe'],
   },
   {
     papel: 'ORGANIZER',
     sobre: { roles: ['ORGANIZER'] },
-    esperado: ['gestao', 'pareceres', 'equipe'],
+    esperado: ['gestao', 'equipe'],
+  },
+  {
+    papel: 'OWNER designado como revisor (atribuição sem o papel REVIEWER)',
+    sobre: { roles: ['OWNER'], hasReviewAssignments: true },
+    esperado: ['gestao', 'participacao', 'submissoes', 'pareceres', 'equipe'],
   },
   {
     papel: 'FINANCE',
@@ -191,7 +197,6 @@ describe('a matriz perfil × blocos', () => {
       'gestao',
       'participacao',
       'submissoes',
-      'pareceres',
       'equipe',
     ]);
   });
@@ -247,6 +252,7 @@ describe('a matriz perfil × blocos', () => {
         hasSpeakerProfile: true,
         hasSponsorLink: true,
         hasPendingInvite: true,
+        hasReviewAssignments: true,
       }),
     ).toEqual(['acuacao-prazo', 'gestao', 'submissoes', 'pareceres', 'palestrante']);
   });
@@ -291,6 +297,7 @@ describe('o teto de cinco e a frase do "e mais N"', () => {
         hasSpeakerProfile: true,
         hasSponsorLink: true,
         hasPendingInvite: true,
+        hasReviewAssignments: true,
       }),
     );
 

@@ -1,3 +1,4 @@
+import { sponsorShortcutFact } from '@/domain/events/sponsor-area-rules';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import {
@@ -33,7 +34,7 @@ import {
   type MyRegistration,
 } from '@/lib/events/registration-read-service';
 import { getXpProfile } from '@/lib/gamification/xp-service';
-import { listReviewerTasks, listSubmissionsForChair } from '@/lib/review/review-service';
+import { hasReviewAssignments, listReviewerTasks, listSubmissionsForChair } from '@/lib/review/review-service';
 import { listMySubmissions } from '@/lib/review/submission-service';
 import { readSponsorAccess } from '@/lib/sponsors/sponsor-portal-service';
 import { DashboardGamificationStrip } from '@/components/gamification/dashboard-gamification-strip';
@@ -205,9 +206,11 @@ export default async function DashboardPage({
    *  primitivos `(tenantId, userId)` (FASE 88 · quita I10) — sem contrato novo de
    *  casca e sem estado global entre processos.
    */
-  const [registrations, sponsorAccess] = await Promise.all([
+  const [registrations, sponsorAccess, reviewAssignments] = await Promise.all([
     listMyRegistrations(tenantId, context.user.id),
     readSponsorAccess(tenantId, context.user.id),
+    // Quem tem o papel `REVIEWER` já tem o bloco: a consulta é só para os demais (F185).
+    roles.includes('REVIEWER') ? Promise.resolve(true) : hasReviewAssignments(tenantId, context.user.id),
   ]);
 
   const subject: DashboardSubject = {
@@ -222,6 +225,7 @@ export default async function DashboardPage({
      * vínculos que `getRequestContext` já trouxe — sem consulta nova.
      */
     hasPendingInvite: context.memberships.some((membership) => membership.status === 'INVITED'),
+    hasReviewAssignments: reviewAssignments,
   };
 
   const plan = dashboardBlocksFor(subject);
@@ -349,10 +353,8 @@ export default async function DashboardPage({
   }
 
   if (visible('patrocinador') && sponsorAccess.length > 0) {
-    facts.set(
-      'patrocinador',
-      `${sponsorAccess.map((access) => access.sponsorName).join(' · ')} — QR do estande`,
-    );
+    // F185 (ADR-662): o evento patrocinado, e o QR só quando existe.
+    facts.set('patrocinador', sponsorShortcutFact(sponsorAccess));
   }
 
   return (
