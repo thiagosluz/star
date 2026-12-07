@@ -6,6 +6,7 @@ import { getRequestContext, loadSuspendedTenantNames } from '@/lib/auth/session'
 import { signOutAction } from '@/app/actions/auth-actions';
 import { FormStatusButton, PageHeader } from '@/components/ui';
 import { TenantSwitcher } from '@/components/tenancy/tenant-switcher';
+import { pendingInvitationRolesByTenant } from '@/lib/communication/invitation-service';
 import { ENTRY_DISCOVERY_PATH } from '@/domain/platform/entry-destination-rules';
 import { tenantDashboardPath } from '@/domain/platform/vitrine-account-rules';
 import { noActiveMembershipMessage } from '@/domain/tenancy/entry-messages-rules';
@@ -114,6 +115,11 @@ export default async function SelectTenantPage() {
    *  para a descoberta — o mesmo `/eventos` do ramo acima.
    */
   const activeCount = memberships.filter((membership) => membership.status === 'ACTIVE').length;
+  // F188 · S20: só as instituições com vínculo de convite pagam a leitura.
+  const inviteRoles = await pendingInvitationRolesByTenant({
+    email: user.email,
+    tenantIds: memberships.filter((m) => m.status === 'INVITED').map((m) => m.tenantId),
+  });
   const exitLink = activeTenant
     ? { href: tenantDashboardPath(activeTenant.tenantSlug), label: PANEL_LINK_LABEL }
     : { href: ENTRY_DISCOVERY_PATH, label: DISCOVERY_LINK_LABEL };
@@ -139,7 +145,10 @@ export default async function SelectTenantPage() {
       />
 
       <TenantSwitcher
-        options={memberships}
+        options={memberships.map((membership) => ({
+          ...membership,
+          pendingInviteRoles: inviteRoles.get(membership.tenantId),
+        }))}
         currentSlug={activeTenant?.tenantSlug ?? null}
         redirectTo="/dashboard"
       />

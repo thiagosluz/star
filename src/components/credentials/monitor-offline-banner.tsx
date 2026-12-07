@@ -66,8 +66,8 @@ export function MonitorOfflineBanner({
       </div>
 
       <p className="text-xs text-muted-foreground">
-        Escolha onde a leitura vale e o sentido da portaria. Suporta operação offline-first contínua mesmo com
-        instabilidade de wi-fi ou telefonia móvel.
+        Escolha onde a leitura vale e o sentido da portaria. O balcão continua funcionando com a internet
+        instável: as leituras ficam guardadas no aparelho e são enviadas quando a conexão volta.
       </p>
       {lastSyncResult ? <p className="text-xs text-muted-foreground italic">{lastSyncResult}</p> : null}
     </header>

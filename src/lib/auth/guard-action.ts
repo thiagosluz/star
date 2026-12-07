@@ -198,9 +198,10 @@ export type SelfServiceGuard =
  *
  *  A regra tem dois ramos:
  *
- *    1. **VÍNCULO ATIVO** — vale a permissão pedida. Um patrocinador com vínculo e sem
+ *    1. **VÍNCULO ATIVO** — vale a permissão pedida. Um papel com vínculo e sem
  *       `registration:create` NÃO se inscreve: abrir a porta para quem está fora não
- *       reescreveu as regras de quem está dentro (decisão da FASE 10);
+ *       reescreveu as regras de quem está dentro (decisão da FASE 10). O patrocinador
+ *       passou a tê-la na F188, por decisão de produto — a regra é a mesma;
  *    2. **SEM VÍNCULO ATIVO** — passa, e o SERVIÇO aplica os bloqueios (vínculo
  *       suspenso ou removido) sob RLS, na transação do próprio fato.
  *
@@ -211,6 +212,8 @@ export type SelfServiceGuard =
 export async function guardSelfServiceAction(input: {
   tenantSlug: string;
   permission: ActionPermission;
+  /** Escopos aceitos (padrão: `TENANT`). O perfil público aceita EVENTO — F188 · S5. */
+  allowedScopes?: readonly ('TENANT' | 'EVENT')[];
 }): Promise<SelfServiceGuard> {
   const user = await getAuthenticatedUser();
   if (!user) return { ok: false, reason: 'NOT_AUTHENTICATED' };
@@ -236,7 +239,10 @@ export async function guardSelfServiceAction(input: {
     const principal = await loadPrincipal(user.id, tenant.id, 'ACTIVE');
     const ownership = input.permission.endsWith(':own') ? { ownerId: user.id } : undefined;
 
-    if (!can(principal, input.permission, { scope: 'TENANT' }, ownership)) {
+    const permitido = (input.allowedScopes ?? ['TENANT']).some((scope) =>
+      can(principal, input.permission, { scope }, ownership),
+    );
+    if (!permitido) {
       return { ok: false, reason: 'FORBIDDEN' };
     }
 

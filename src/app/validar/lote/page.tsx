@@ -186,7 +186,7 @@ export default async function CertificateBatchPage({
             ) : null}
           </section>
 
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full border-collapse text-sm" data-testid="batch-table">
               <caption className="sr-only">
                 Resultado da conferência, na ordem em que os códigos foram digitados

@@ -21,25 +21,31 @@ import {
 describe('bloco de trilhas da página pública', () => {
   it('evento que NÃO recebe trabalhos não anuncia chamada — nem com trilha cadastrada', () => {
     expect(
-      tracksAnnouncement({ receivesSubmissions: false, hasPublishedCall: false, trackCount: 3 }),
+      tracksAnnouncement({ receivesSubmissions: false, hasPublishedCall: false, hasOpenCall: false, trackCount: 3 }),
     ).toBe('SILENT');
   });
 
   it('sem trilha, o bloco não desenha nada (a lista vazia não vira título solto)', () => {
     expect(
-      tracksAnnouncement({ receivesSubmissions: true, hasPublishedCall: true, trackCount: 0 }),
+      tracksAnnouncement({ receivesSubmissions: true, hasPublishedCall: true, hasOpenCall: true, trackCount: 0 }),
     ).toBe('SILENT');
   });
 
   it('recebe trabalhos sem chamada publicada: mostra os eixos, MAS não convida a submeter', () => {
     expect(
-      tracksAnnouncement({ receivesSubmissions: true, hasPublishedCall: false, trackCount: 2 }),
+      tracksAnnouncement({ receivesSubmissions: true, hasPublishedCall: false, hasOpenCall: false, trackCount: 2 }),
+    ).toBe('INVENTORY');
+  });
+
+  it('F188 · chamada publicada mas encerrada (ou por abrir): mostra os eixos, sem convidar', () => {
+    expect(
+      tracksAnnouncement({ receivesSubmissions: true, hasPublishedCall: true, hasOpenCall: false, trackCount: 2 }),
     ).toBe('INVENTORY');
   });
 
   it('recebe trabalhos com chamada publicada: o convite é verdadeiro', () => {
     expect(
-      tracksAnnouncement({ receivesSubmissions: true, hasPublishedCall: true, trackCount: 2 }),
+      tracksAnnouncement({ receivesSubmissions: true, hasPublishedCall: true, hasOpenCall: true, trackCount: 2 }),
     ).toBe('ANNOUNCE');
   });
 
@@ -51,7 +57,7 @@ describe('bloco de trilhas da página pública', () => {
    */
   it('o domínio decide pelo fato recebido, e não por dedução própria', () => {
     expect(
-      tracksAnnouncement({ receivesSubmissions: true, hasPublishedCall: true, trackCount: 2 }),
+      tracksAnnouncement({ receivesSubmissions: true, hasPublishedCall: true, hasOpenCall: true, trackCount: 2 }),
     ).toBe('ANNOUNCE');
   });
 });

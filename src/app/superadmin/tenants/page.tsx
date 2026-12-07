@@ -6,7 +6,13 @@ import { Badge, buttonClasses, GetSearchForm, PageHeader } from '@/components/ui
 import { PLATFORM_CRUMB, PLATFORM_NAV_GROUP } from '@/components/shell/tenant-nav';
 import { requirePlatformPermission } from '@/lib/platform/guard';
 import { getTenantSummaries } from '@/lib/platform/tenant-service';
-import { TENANT_STATUSES, TENANT_STATUS_LABELS, type TenantStatus } from '@/domain/platform/platform-rules';
+import {
+  TENANT_PLAN_LABELS,
+  TENANT_STATUSES,
+  TENANT_STATUS_LABELS,
+  type TenantStatus,
+} from '@/domain/platform/platform-rules';
+import { formatShortDatePtBr } from '@/domain/shared/date-format';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -132,7 +138,7 @@ export default async function PlatformTenantsPage({
             Nenhuma instituição encontrada com estes critérios.
           </p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[52rem] text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
@@ -176,13 +182,13 @@ export default async function PlatformTenantsPage({
                         {TENANT_STATUS_LABELS[tenant.status]}
                       </Badge>
                     </td>
-                    <td className="px-3 py-3 code-data text-muted-foreground">{tenant.plan}</td>
+                    <td className="px-3 py-3 text-muted-foreground">{TENANT_PLAN_LABELS[tenant.plan]}</td>
                     <td className="px-3 py-3 text-right tabular-nums">{tenant.eventCount}</td>
                     <td className="px-3 py-3 text-right tabular-nums">{tenant.memberCount}</td>
                     <td className="px-3 py-3 text-right tabular-nums">{tenant.certificateCount}</td>
                     <td className="px-5 py-3 text-xs text-muted-foreground">
                       {tenant.lastActivityAt
-                        ? tenant.lastActivityAt.toISOString().slice(0, 10)
+                        ? formatShortDatePtBr(tenant.lastActivityAt)
                         : 'sem presenças'}
                     </td>
                   </tr>

@@ -14,7 +14,7 @@ Plataforma SaaS multi-tenant para gestão de **eventos acadêmicos, corporativos
 comunitários** — da inscrição ao certificado, passando por submissão de trabalhos,
 avaliação por pares e gamificação.
 
-> **Estado:** FASES 1 a 17, 21 a 25, 29 a 187 concluídas · **F187 entregue** (**Cidade e estado pela lista do IBGE** — estado entre as 27 UFs e cidade pelo município do IBGE, gravados com a grafia oficial e `cityIbgeCode`, cidade fora do estado recusada, sugestões por estado sem levar a lista ao navegador, campo aberto fora do Brasil e `locations:normalize` para os dados antigos, `ADR-669` … `ADR-672`); **38 dívidas abertas** · **5995 testes** unitários/integração (427 arquivos) · **630 testes E2E** aprovados (+ 1 skip)
+> **Estado:** FASES 1 a 17, 21 a 25, 29 a 188 concluídas · **F188 entregue** (**Rodada pré-piloto** — S1 a S21 da segunda passada: nenhuma tela rola para o lado em 375/800/1024 px, vitrine sem bloco repetido nem convite sem chamada aberta, situação manual reduzida, instituição da URL e volta do login, patrocinador se inscreve, certificado com trabalho e período por extenso e backup no ar, `ADR-673` … `ADR-680`); **38 dívidas abertas** · **6038 testes** unitários/integração (431 arquivos) · **635 testes E2E** aprovados (+ 1 skip)
 > · ESLint e `tsc` sem erros · isolamento multi-tenant provado contra o banco real
 > (inclusive sob PgBouncer em modo transação) · métricas em `/api/metrics`, `audit_logs`
 > particionada por mês · **quotas de plano aplicadas** (eventos, membros da equipe e
@@ -438,8 +438,8 @@ sem `FORCE ROW LEVEL SECURITY`, e o runtime **nunca** pode ter esse privilégio.
 ## 10. Testes
 
 ```bash
-npm test                  # 5995 testes (427 arquivos) — unit + integração com banco real
-npm run test:e2e          # 630 testes E2E (+1 skip) contra o container de produção
+npm test                  # 6038 testes (431 arquivos) — unit + integração com banco real
+npm run test:e2e          # 635 testes E2E (+1 skip) contra o container de produção
 npm run typecheck         # 0 erros
 npm run lint              # 0 erros / 0 warnings
 npm run db:verify         # contrato de RLS íntegro (tabelas, partições e tabelas de plataforma
@@ -557,7 +557,7 @@ prisma/
 tests/
 ├── unit/              regras puras e de formato (sem banco)
 ├── integration/       com banco, Redis e storage reais
-└── e2e/               630 testes Playwright contra o container
+└── e2e/               635 testes Playwright contra o container
 ```
 
 **Cinco decisões que explicam o resto:**

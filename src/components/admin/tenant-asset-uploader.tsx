@@ -143,7 +143,9 @@ export function TenantAssetUploader({
           )}
         </div>
 
-        <div className="min-w-0 flex-1 space-y-2">
+        {/* F188: com `flex-1` puro a base é 0 e a coluna nunca desce para baixo da prévia —
+            a 375 px ela ficava com ~70 px e o botão "Enviar imagem" passava da borda. */}
+        <div className="min-w-0 flex-1 basis-56 space-y-2">
           <p className="text-sm font-medium">
             {label}
             {url ? (

@@ -89,6 +89,7 @@ export function BlockRenderer({
           content={content}
           usesCall={event.usesCall}
           hasPublishedCall={publicCalls.length > 0}
+          hasOpenCall={publicCalls.some((call) => call.state === 'OPEN')}
         />
       );
     case 'CALL_FOR_PROPOSALS':

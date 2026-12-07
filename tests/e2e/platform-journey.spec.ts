@@ -151,10 +151,13 @@ test.describe('jornada completa da plataforma', () => {
     const editEvent = page.getByTestId('edit-event');
     await expect(editEvent).toBeVisible();
     /**
-     * F183 (ADR-646): o evento nasce rascunho. A jornada abre as inscrições pela
-     * situação em Dados do evento — o caminho de quem já sabe o que quer.
+     * F183 (ADR-646): o evento nasce rascunho. A jornada o publica em Dados do evento
+     * com a janela de inscrição já aberta — e, desde a F188 (S14), a situação
+     * "Inscrições abertas" vem dessa data, não de uma escolha à mão.
      */
-    await editEvent.getByLabel('Situação').selectOption('REGISTRATION_OPEN');
+    await editEvent.getByLabel('Situação').selectOption('PUBLISHED');
+    const ontem = new Date(Date.now() - 86_400_000).toISOString().slice(0, 16);
+    await editEvent.getByLabel('Inscrições abrem em').fill(ontem);
     await editEvent.getByTestId('admin-submit').click();
     await expect(editEvent.getByTestId('edit-event-feedback')).toContainText(/salvo|atualizado/i, {
       timeout: 30_000,

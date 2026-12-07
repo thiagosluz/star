@@ -183,7 +183,7 @@ export function TemplateStage({
   return (
     <div className="space-y-2">
       {/* O palco simula papel branco nos dois modos; exceção declarada em tests/unit/f61-varredura-escuro.test.ts. */}
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <div
           ref={stageRef}
           onPointerMove={handleMove}

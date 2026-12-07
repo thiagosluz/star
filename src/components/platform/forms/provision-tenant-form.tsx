@@ -91,7 +91,7 @@ export function ProvisionTenantForm() {
           >
             {TENANT_PLANS.map((option) => (
               <option key={option} value={option}>
-                {option}
+                {PLAN_DEFINITIONS[option].label}
               </option>
             ))}
           </select>

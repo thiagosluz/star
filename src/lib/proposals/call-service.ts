@@ -51,6 +51,7 @@ import {
   defaultBlindFor,
   isScientific,
   proposalFieldsFor,
+  proposalRowAction,
   resolveRequiresBlindReview,
   validateCallWindow,
   type CallState,
@@ -1090,6 +1091,8 @@ export interface CallProposalRow {
   status: string;
   /** O status em português, pronto para a linha da lista (fatia 6). */
   statusLabel: string;
+  /** O botão da linha pela situação (F188 · S12): retirada não convida a aceitar. */
+  action: { label: string; pending: boolean };
   submittedAt: Date | null;
   authorName: string | null;
   authorEmail: string | null;
@@ -1188,6 +1191,7 @@ export async function listCallProposals(input: {
             statusLabel:
               (SUBMISSION_STATUS_LABELS as Readonly<Record<string, string>>)[row.status] ??
               row.status,
+            action: proposalRowAction(row.status),
             submittedAt: row.submittedAt,
             authorName: author?.user?.name ?? author?.guestName ?? null,
             authorEmail: author?.user?.email ?? author?.guestEmail ?? null,

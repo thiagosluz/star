@@ -640,7 +640,7 @@ function BlocoCodigo({ content }: { content: unknown }) {
       <p className="mb-3 text-xs text-muted-foreground">
         Este bloco é exibido como texto por segurança. HTML não é interpretado.
       </p>
-      <pre className="code-data overflow-x-auto whitespace-pre-wrap rounded-md border border-border bg-surface-low p-4 text-muted-foreground">
+      <pre className="code-data relative overflow-x-auto whitespace-pre-wrap rounded-md border border-border bg-surface-low p-4 text-muted-foreground">
         {html}
       </pre>
     </Faixa>

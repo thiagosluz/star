@@ -102,7 +102,7 @@ export function DemandCalendar({
         </div>
       </header>
 
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <div className="min-w-[42rem] space-y-1">
           <div className="grid grid-cols-7 border-b border-border pb-1">
             {WEEKDAY_LABELS.map((label) => (

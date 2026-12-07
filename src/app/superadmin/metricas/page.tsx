@@ -23,6 +23,7 @@ import {
 } from '@/components/platform/operational-alerts-section';
 import { PLATFORM_CRUMB, PLATFORM_NAV_GROUP } from '@/components/shell/tenant-nav';
 import { concordarPt } from '@/domain/shared/text-rules';
+import { auditActionLabel, auditEntityLabel } from '@/domain/admin/audit-presentation-rules';
 
 export const dynamic = 'force-dynamic';
 
@@ -212,10 +213,10 @@ export default async function PlatformOverviewPage() {
               {audit.map((entry) => (
                 <li key={entry.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-5 py-4">
                   <Badge tone="neutral" size="sm">
-                    {entry.action}
+                    {auditActionLabel(entry.action)}
                   </Badge>
-                  <span className="text-sm text-foreground">{entry.entityType}</span>
-                  <span className="text-xs text-muted-foreground">{entry.actorName ?? 'sistema'}</span>
+                  <span className="text-sm text-foreground">{auditEntityLabel(entry.entityType)}</span>
+                  <span className="text-xs text-muted-foreground">{entry.actorName ?? 'Sistema'}</span>
                   <span className="ml-auto text-xs text-muted-foreground">
                     {formatDateTimePtBr(entry.createdAt, PLATFORM_DISPLAY_TIMEZONE)}
                   </span>

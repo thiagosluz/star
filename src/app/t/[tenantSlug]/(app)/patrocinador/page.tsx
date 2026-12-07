@@ -314,7 +314,7 @@ export default async function SponsorAreaPage({
             Nenhum contato autorizado no momento.
           </p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[640px] text-sm" data-testid="sponsor-lead-table">
               <thead className="text-left text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>

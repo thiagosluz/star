@@ -798,13 +798,12 @@ test.describe('a ausência de sessão', () => {
 
       /**
        * Quem responde primeiro ao visitante anônimo é o LAYOUT de instituição (o ponto
-       * de autorização real), com o destino padrão do painel — exatamente o mesmo
-       * comportamento de `/minhas-inscricoes`. A guarda DENTRO da página cobre a outra
-       * metade do caminho (a sessão que cai entre a leitura do layout e a da página), e
-       * por isso ela devolve o endereço desta tela.
+       * de autorização real). Desde a F188 (S19, ADR-676) ele devolve a tela PEDIDA —
+       * antes devolvia o painel, e quem abria a agenda pelo link caía no lugar errado
+       * depois do login.
        */
       const destino = new URL(page.url()).searchParams.get('redirectTo');
-      expect(destino).toBe(`/t/${tenantSlug}/dashboard`);
+      expect(destino).toBe(`/t/${tenantSlug}/minha-agenda`);
     } finally {
       await contexto.close();
     }

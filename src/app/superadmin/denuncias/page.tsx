@@ -13,7 +13,7 @@ import {
   PROFILE_REPORT_CATEGORY_MEANINGS,
   profileModerationEffect,
 } from '@/domain/profile/profile-moderation-rules';
-import { formatUtcMoment as formatMoment } from '@/domain/shared/date-format';
+import { formatDateTimePtBr } from '@/domain/shared/date-format';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -80,7 +80,7 @@ export default async function ProfileModerationPage() {
         badge={<Badge tone="primary">SuperAdmin</Badge>}
         actions={
           <p className="text-xs text-muted-foreground" data-testid="moderation-generated-at">
-            Consulta em {formatMoment(new Date())} UTC
+            Consulta em {formatDateTimePtBr(new Date())}
           </p>
         }
       />
@@ -145,7 +145,7 @@ export default async function ProfileModerationPage() {
                           </Badge>
                         ) : null}
                         <span className="text-xs text-muted-foreground">
-                          aberta em {formatMoment(item.createdAt)} UTC
+                          aberta em {formatDateTimePtBr(item.createdAt)}
                         </span>
                       </div>
 

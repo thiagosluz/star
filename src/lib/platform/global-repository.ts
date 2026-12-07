@@ -32,7 +32,12 @@ import { findMunicipality } from '@/domain/shared/brazil-locations';
 import { parseBrazilState } from '@/domain/shared/brazil-states';
 import { adminPrisma } from '@/lib/db/admin-client';
 import { errorMessage } from '@/lib/db/prisma-errors';
-import { countOpenEvents, type TenantPlan, type TenantStatus } from '@/domain/platform/platform-rules';
+import {
+  PLATFORM_AUDIT_ENTITY_TYPES,
+  countOpenEvents,
+  type TenantPlan,
+  type TenantStatus,
+} from '@/domain/platform/platform-rules';
 import type { EventCategoryKey } from '@/domain/events/event-category-rules';
 import type { EventModalityValue } from '@/domain/events/event-modality-rules';
 import type { LeadStatusKey, ValidatedLeadInput } from '@/domain/platform/lead-rules';
@@ -615,6 +620,7 @@ export async function listPlatformAudit(
     const rows = await adminPrisma.auditLog.findMany({
       where: {
         tenantId: null,
+        entityType: { in: [...PLATFORM_AUDIT_ENTITY_TYPES] },
         ...(options.entityId ? { entityId: options.entityId } : {}),
       },
       orderBy: { createdAt: 'desc' },

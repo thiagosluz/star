@@ -101,7 +101,7 @@ describe('quota de armazenamento — o tamanho do arquivo decide', () => {
 
   it('formatBytes fala a língua da quota (GB antes de MB)', () => {
     expect(formatBytes(5 * GB)).toBe('5 GB');
-    expect(formatBytes(1.5 * GB)).toBe('1.5 GB');
+    expect(formatBytes(1.5 * GB)).toBe('1,5 GB');
     expect(formatBytes(2 * MB)).toBe('2 MB');
     expect(formatBytes(900 * 1024)).toBe('900 KB');
     // Abaixo de 1 KB a mensagem desce até bytes (F47): "0 KB" mentiria sobre o que resta.

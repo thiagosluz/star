@@ -20,7 +20,9 @@ export function FinanceChartsPanel({ summary, baseHref }: FinanceChartsPanelProp
 
   return (
     <section
-      className="grid gap-4 lg:grid-cols-3"
+      // `min-w-0` nos cartões (F188): item de grade nasce com `min-width: auto`, e o nome
+      // da fonte com `truncate` alargava a página para 395 px num celular de 375.
+      className="grid gap-4 lg:grid-cols-3 [&>*]:min-w-0"
       data-testid="finance-charts-panel"
       aria-label="Gráficos de execução financeira"
     >
@@ -58,13 +60,13 @@ export function FinanceChartsPanel({ summary, baseHref }: FinanceChartsPanelProp
                           aba: 'lancamentos',
                           fonte: source.sourceId,
                         })}
-                        className="truncate font-medium text-foreground underline-offset-2 hover:underline"
+                        className="min-w-0 truncate font-medium text-foreground underline-offset-2 hover:underline"
                         data-testid={`finance-chart-filter-source-${source.sourceId}`}
                       >
                         {source.name} ({FUNDING_SOURCE_KIND_SHORT_LABELS[source.kind]})
                       </Link>
                     ) : (
-                      <span className="truncate font-medium text-foreground">
+                      <span className="min-w-0 truncate font-medium text-foreground">
                         {source.name} ({FUNDING_SOURCE_KIND_SHORT_LABELS[source.kind]})
                       </span>
                     )}
@@ -136,13 +138,13 @@ export function FinanceChartsPanel({ summary, baseHref }: FinanceChartsPanelProp
                           aba: 'lancamentos',
                           categoria: item.category,
                         })}
-                        className="truncate font-medium text-foreground underline-offset-2 hover:underline"
+                        className="min-w-0 truncate font-medium text-foreground underline-offset-2 hover:underline"
                         data-testid={`finance-chart-filter-category-${item.category}`}
                       >
                         {item.label}
                       </Link>
                     ) : (
-                      <span className="truncate font-medium text-foreground">{item.label}</span>
+                      <span className="min-w-0 truncate font-medium text-foreground">{item.label}</span>
                     )}
                     <span className="shrink-0 text-muted-foreground">
                       {formatBrlCents(item.totalActiveCents)} ({item.sharePercent}%)

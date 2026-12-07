@@ -9,6 +9,7 @@
  *    3. Formatação segura de janela da atividade no fuso do evento.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
+import { activityLiveStatus } from '@/domain/events/activity-rules';
 import type { MaterialVisibility, SocialLinks } from '@/domain/speakers/speaker-rules';
 
 export const SPEAKER_PORTAL_TABS = [
@@ -57,6 +58,9 @@ export interface SpeakerPortalKpiProfileInput {
   activities: readonly {
     eventSlug: string;
     status: string;
+    /** Com as datas (e o `now` do cálculo), "concluída" é a do relógio — F188 · S18. */
+    startsAt?: Date;
+    endsAt?: Date;
     workloadMinutes: number;
     syllabus: string | null;
     materials: readonly {
@@ -111,6 +115,7 @@ export interface SpeakerPortalKpis {
 export function computeSpeakerPortalKpis(input: {
   profiles: readonly SpeakerPortalKpiProfileInput[];
   certificates: readonly SpeakerPortalKpiCertificateInput[];
+  now?: Date;
 }): SpeakerPortalKpis {
   const primary = input.profiles[0] ?? null;
 
@@ -154,7 +159,21 @@ export function computeSpeakerPortalKpis(input: {
     for (const activity of profile.activities) {
       totalActivities += 1;
       totalWorkloadMinutes += Math.max(0, activity.workloadMinutes);
-      if (activity.status === 'COMPLETED') completedActivities += 1;
+      // F188 · S18: a mesma régua da linha da atividade logo abaixo (`activityLiveStatus`).
+      // Pela situação GRAVADA, a mesa-redonda de ontem aparecia "Concluída" na lista e
+      // "0 concluídas" no resumo.
+      const status =
+        input.now && activity.startsAt && activity.endsAt
+          ? activityLiveStatus({
+              status: activity.status,
+              startsAt: activity.startsAt,
+              endsAt: activity.endsAt,
+              capacity: null,
+              confirmedCount: 0,
+              now: input.now,
+            })
+          : activity.status;
+      if (status === 'COMPLETED') completedActivities += 1;
       if (activity.syllabus && activity.syllabus.trim().length > 0) {
         withSyllabusCount += 1;
       }

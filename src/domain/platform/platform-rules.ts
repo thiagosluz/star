@@ -46,6 +46,23 @@ export const TENANT_STATUS_LABELS: Readonly<Record<TenantStatus, string>> = {
   ARCHIVED: 'Arquivada',
 };
 
+/**
+ * O que a PLATAFORMA grava na trilha (F188 · S10). A linha de auditoria de uma
+ * instituição apagada fica com `tenantId` nulo (a chave estrangeira é `SET NULL`), e o
+ * quadro "Últimas ações de plataforma", que lia toda linha sem instituição, listava
+ * "CREATE event sistema". O quadro lê só estes tipos.
+ */
+export const PLATFORM_AUDIT_ENTITY_TYPES: readonly string[] = [
+  'Tenant',
+  'TenantMember',
+  'TenantPlan',
+  'TenantProfile',
+  'RoleAssignment',
+  'InstitutionLead',
+  'job_schedule',
+  'profile_report',
+];
+
 export const TENANT_PLAN_LABELS: Readonly<Record<TenantPlan, string>> = {
   FREE: 'Gratuito',
   STARTER: 'Inicial',
@@ -573,6 +590,24 @@ export function evaluateQuotaUsage(used: number, quota: number | null): QuotaUsa
 }
 
 /** Texto curto para a tela: `12 de 100`, `12 de 0 (bloqueado)`, `12 (ilimitado)`. */
+/**
+ * O mesmo rótulo de uso, para a quota de ARMAZENAMENTO (F188 · S4).
+ *
+ * `quotaUsageLabel` conta coisas (eventos, membros); com bytes ele escrevia
+ * "3935339 de 5368709120" na tela da Administração. Aqui os dois números passam pelo
+ * `formatBytes`, e a parte usada vai em porcentagem.
+ */
+export function storageUsageLabel(usage: QuotaUsage): string {
+  if (usage.quota === null) return `${formatBytes(usage.used)} usados (sem limite)`;
+  const percent = usage.quota > 0 ? (usage.used / usage.quota) * 100 : 0;
+  const percentLabel =
+    percent > 0 && percent < 1 ? 'menos de 1 %' : `${Math.round(percent)} %`;
+  const base = `${formatBytes(usage.used)} de ${formatBytes(usage.quota)} (${percentLabel})`;
+  if (usage.state === 'EXCEEDED') return `${base} — acima da quota`;
+  if (usage.state === 'AT_LIMIT') return `${base} — no limite`;
+  return base;
+}
+
 export function quotaUsageLabel(usage: QuotaUsage): string {
   if (usage.quota === null) return `${usage.used} (ilimitado)`;
   if (usage.state === 'EXCEEDED') return `${usage.used} de ${usage.quota} — acima da quota`;

@@ -99,7 +99,59 @@ const ENTITY_LABELS: Record<string, string> = {
   badge: 'Crachá',
   eventcredential: 'Crachá',
   attendance: 'Presença',
+  // F188 · S11: todo tipo que o código grava tem nome em português — a catraca em
+  // `catracas-de-codigo.test.ts` reprova o tipo novo sem rótulo ("Event api key").
+  auditlog: 'Trilha de auditoria',
+  demandcolumn: 'Coluna do quadro',
+  demandcomment: 'Comentário em demanda',
+  eventfinance: 'Financeiro do evento',
+  eventfinancesponsorimport: 'Importação de patrocínios no financeiro',
+  eventfinancialentry: 'Lançamento financeiro',
+  eventfundingsource: 'Fonte de recurso',
+  institutionlead: 'Contato de instituição interessada',
+  proceedingsentry: 'Trabalho nos anais',
+  proceedingsvolume: 'Volume dos anais',
+  registrationconfirmationitem: 'Item de confirmação de vaga',
+  tenant: 'Instituição',
+  tenantinvitation: 'Convite de equipe',
+  tenantmember: 'Membro da equipe',
+  tenantplan: 'Plano da instituição',
+  tenantprofile: 'Perfil da instituição',
+  activityspeaker: 'Palestrante da atividade',
+  callforproposals: 'Chamada de propostas',
+  cardtemplate: 'Carta',
+  certificatebatch: 'Lote de certificados',
+  credential: 'Crachá',
+  eventpage: 'Página do evento',
+  eventapikey: 'Chave de API do evento',
+  eventmediakit: 'Mídia kit do evento',
+  eventsurvey: 'Pesquisa do evento',
+  jobschedule: 'Agenda de rotina',
+  mediakitinquiry: 'Pedido de mídia kit',
+  pageblock: 'Bloco da página',
+  profilereport: 'Denúncia de perfil',
+  proposalacceptance: 'Aceite de proposta',
+  raffleprize: 'Prêmio de sorteio',
+  raffleround: 'Rodada de sorteio',
+  raffleroundannouncement: 'Anúncio de rodada de sorteio',
+  selfcheckinpoint: 'Ponto de autocredenciamento',
+  selfcheckinpolicy: 'Regra de autocredenciamento',
+  speakerprofile: 'Perfil de palestrante',
+  sponsorqrcode: 'QR de estande',
+  sponsorscan: 'Leitura no estande',
+  sponsoruser: 'Acesso de patrocinador',
+  taskdefinition: 'Missão',
+  usercardtrade: 'Troca de cartas repetidas',
+  userpublicprofile: 'Perfil público',
 };
+
+/** O tipo tem nome em português? (a catraca do código usa esta pergunta). */
+export function hasAuditEntityLabel(entityType: string): boolean {
+  return (
+    ENTITY_LABELS[entityType.toLowerCase()] !== undefined ||
+    ENTITY_LABELS[entityType.toLowerCase().replace(/[^a-z0-9]/g, '')] !== undefined
+  );
+}
 
 export function auditEntityLabel(entityType: string): string {
   const exact = ENTITY_LABELS[entityType.toLowerCase()];
@@ -135,6 +187,31 @@ const FIELD_LABELS: Record<string, string> = {
   email: 'E-mail',
   kind: 'Tipo',
   rowcount: 'Linhas exportadas',
+  // F188 · S11: os campos que a auditoria da chave de API e das seções exibiam crus.
+  motivo: 'Motivo',
+  reason: 'Motivo',
+  keyhash: 'Impressão da chave',
+  key_hash: 'Impressão da chave',
+  secoes: 'Seções',
+  sections: 'Seções',
+  createdat: 'Criado em',
+  updatedat: 'Alterado em',
+  deletedat: 'Excluído em',
+  revokedat: 'Revogado em',
+  expiresat: 'Vence em',
+  lastusedat: 'Último uso',
+  scopes: 'Permissões da chave',
+  label: 'Rótulo',
+  description: 'Descrição',
+  summary: 'Resumo',
+  visibility: 'Visibilidade',
+  isvisible: 'Visível',
+  ispublic: 'Pública',
+  plan: 'Plano',
+  role: 'Papel',
+  scope: 'Escopo',
+  revoked: 'Revogado',
+  count: 'Quantidade',
 };
 
 export function auditFieldLabel(field: string): string {

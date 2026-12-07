@@ -45,18 +45,22 @@ export type TracksAnnouncement = 'ANNOUNCE' | 'INVENTORY' | 'SILENT';
  *    útil sobre o evento), mas ele **não convida a submeter**: dizer "submeta seu
  *    trabalho" sem nenhuma chamada publicada mandaria o visitante procurar um
  *    formulário que não existe.
- *  • `ANNOUNCE` — há chamada publicada: o convite é verdadeiro e o bloco é o dele.
+ *  • `ANNOUNCE` — há chamada ABERTA: o convite é verdadeiro e o bloco é o dele. Chamada
+ *    publicada mas encerrada (ou ainda por abrir) volta ao inventário (F188 · S8): a
+ *    página do Congresso convidava "Submeta seu trabalho" sem nenhuma chamada aberta.
  */
 export function tracksAnnouncement(input: {
   /** `Event.usesCall` **ou** existe chamada publicada da F33 (ver o cabeçalho). */
   receivesSubmissions: boolean;
   hasPublishedCall: boolean;
+  /** Alguma das chamadas publicadas está recebendo propostas agora. */
+  hasOpenCall: boolean;
   trackCount: number;
 }): TracksAnnouncement {
   if (input.trackCount === 0) return 'SILENT';
   if (!input.receivesSubmissions) return 'SILENT';
 
-  return input.hasPublishedCall ? 'ANNOUNCE' : 'INVENTORY';
+  return input.hasPublishedCall && input.hasOpenCall ? 'ANNOUNCE' : 'INVENTORY';
 }
 
 /**

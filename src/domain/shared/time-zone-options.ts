@@ -73,3 +73,43 @@ function shortLabel(value: string): string {
 export function timeZoneLabel(value: string): string {
   return BRAZIL_TIME_ZONES.find((option) => option.value === value)?.label ?? value;
 }
+
+/**
+ * O fuso da capital de cada estado — a SUGESTÃO quando a organização escolhe o estado
+ * (F188 · S17). É sugestão, não regra: Mato Grosso do Sul e oeste do Pará, sudoeste do
+ * Amazonas e Noronha têm cidades em outro fuso, e a tela nunca troca uma escolha que a
+ * pessoa já fez no campo do fuso.
+ */
+const STATE_TIME_ZONES: Readonly<Record<string, string>> = {
+  AC: 'America/Rio_Branco',
+  AL: 'America/Maceio',
+  AP: 'America/Belem',
+  AM: 'America/Manaus',
+  BA: 'America/Bahia',
+  CE: 'America/Fortaleza',
+  DF: 'America/Sao_Paulo',
+  ES: 'America/Sao_Paulo',
+  GO: 'America/Sao_Paulo',
+  MA: 'America/Fortaleza',
+  MT: 'America/Cuiaba',
+  MS: 'America/Campo_Grande',
+  MG: 'America/Sao_Paulo',
+  PA: 'America/Belem',
+  PB: 'America/Recife',
+  PR: 'America/Sao_Paulo',
+  PE: 'America/Recife',
+  PI: 'America/Fortaleza',
+  RJ: 'America/Sao_Paulo',
+  RN: 'America/Fortaleza',
+  RS: 'America/Sao_Paulo',
+  RO: 'America/Porto_Velho',
+  RR: 'America/Boa_Vista',
+  SC: 'America/Sao_Paulo',
+  SP: 'America/Sao_Paulo',
+  SE: 'America/Maceio',
+  TO: 'America/Araguaina',
+};
+
+export function suggestedTimeZoneForState(uf: string | null | undefined): string | null {
+  return uf ? (STATE_TIME_ZONES[uf.trim().toUpperCase()] ?? null) : null;
+}

@@ -89,6 +89,8 @@ vi.mock('../../src/lib/proposals/call-service', () => ({
         reviewsCount: 0,
         finalScore: null,
         data: [],
+        // F188: a ação da linha vem pronta do serviço (`proposalRowAction`).
+        action: { label: 'Analisar e aceitar', pending: true },
       },
     ],
   })),

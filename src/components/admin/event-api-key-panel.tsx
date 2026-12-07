@@ -107,7 +107,7 @@ function KeyValue({ chave, testId }: { chave: string; testId: string }) {
         tabIndex={0}
         aria-label="Chave da API do evento"
         data-testid={testId}
-        className="code-data overflow-x-auto whitespace-pre-wrap break-all rounded-sm border border-border bg-card p-2 text-xs text-foreground"
+        className="code-data relative overflow-x-auto whitespace-pre-wrap break-all rounded-sm border border-border bg-card p-2 text-xs text-foreground"
       >
         {chave}
       </pre>

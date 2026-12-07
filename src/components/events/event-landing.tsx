@@ -4,6 +4,7 @@ import { AlertCircle, ArrowRight, CalendarDays, CheckCircle2, Clock, Eye, MapPin
 import '@/app/t/[tenantSlug]/(public)/eventos/event-theme.css';
 
 import {
+  dropRepeatedDataBlocks,
   selectRenderableBlocks,
   type ResolvedEventTheme,
 } from '@/domain/events/landing-page';
@@ -182,7 +183,8 @@ export function EventLanding({
   });
 
   const configuredBlocks = event.page
-    ? selectRenderableBlocks(
+    ? dropRepeatedDataBlocks(
+        selectRenderableBlocks(
         event.page.blocks.map((block) => ({
           id: block.id,
           type: block.type as never,
@@ -191,6 +193,7 @@ export function EventLanding({
           displayOrder: block.displayOrder,
           isVisible: block.isVisible,
         })),
+        ),
       )
     : [];
 

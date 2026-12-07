@@ -31,6 +31,13 @@ import {
   normalizePlaceName,
   parseBrazilState,
 } from '@/domain/shared/brazil-states';
+import { suggestedTimeZoneForState, timeZoneShortLabel } from '@/domain/shared/time-zone-options';
+
+/** O campo de fuso do MESMO formulário, quando ele existe (o perfil da instituição não tem). */
+function timeZoneSelectOf(wrapper: HTMLElement | null): HTMLSelectElement | null {
+  const field = wrapper?.closest('form')?.elements.namedItem('timezone');
+  return field instanceof HTMLSelectElement ? field : null;
+}
 
 const STATE_OPTIONS = [
   { value: '', label: 'Selecione o estado' },
@@ -60,6 +67,9 @@ export function CityStateFields({
   const [loading, setLoading] = useState(false);
   const listId = `cidades-${useId().replace(/:/g, '')}`;
   const requestRef = useRef(0);
+  const [timeZoneNote, setTimeZoneNote] = useState<string | null>(null);
+  /** A pessoa mexeu no fuso? Então a escolha é dela e o estado não a troca (F188 · S17). */
+  const timeZoneTouchedRef = useRef(false);
 
   /**
    * O formulário que "salva e continua" (F186) dispara o `reset` nativo: o estado
@@ -78,8 +88,39 @@ export function CityStateFields({
     return () => form.removeEventListener('reset', onReset);
   }, [parsedDefault, defaultCity, initialCities]);
 
+  useEffect(() => {
+    const select = timeZoneSelectOf(wrapperRef.current);
+    if (!select) return;
+    // `change` só dispara pela mão da pessoa: atribuir `.value` (a sugestão) não o dispara.
+    const onChange = () => {
+      timeZoneTouchedRef.current = true;
+      setTimeZoneNote(null);
+    };
+    select.addEventListener('change', onChange);
+    return () => select.removeEventListener('change', onChange);
+  }, []);
+
+  /**
+   * F188 · S17: escolher o estado sugere o fuso da capital — só no formulário que tem o
+   * campo de fuso, só enquanto a pessoa não mexeu nele, e dizendo o que fez. Quem
+   * escolheu "Rio Branco" à mão continua com Rio Branco.
+   */
+  function suggestTimeZone(next: string) {
+    const select = timeZoneSelectOf(wrapperRef.current);
+    const suggestion = suggestedTimeZoneForState(next);
+    if (!select || !suggestion || timeZoneTouchedRef.current) return;
+    if (![...select.options].some((option) => option.value === suggestion)) return;
+    if (select.value === suggestion) {
+      setTimeZoneNote(null);
+      return;
+    }
+    select.value = suggestion;
+    setTimeZoneNote(`Fuso ajustado para o ${timeZoneShortLabel(suggestion)}. Confira no campo "Fuso horário".`);
+  }
+
   async function changeState(next: string) {
     setUf(next);
+    suggestTimeZone(next);
     const request = ++requestRef.current;
 
     if (!next) {
@@ -115,7 +156,7 @@ export function CityStateFields({
           hint={
             legacyState
               ? `O valor gravado, "${legacyState}", não é um estado. Escolha um da lista.`
-              : undefined
+              : (timeZoneNote ?? undefined)
           }
         />
       </div>

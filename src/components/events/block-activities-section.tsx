@@ -144,18 +144,22 @@ function ActivityCard({
             </div>
           </dl>
 
-          <ActivityExportLinks
-            activityId={activity.id}
-            title={activity.title}
-            startsAt={activity.startsAt}
-            endsAt={activity.endsAt}
-            timezone={timezone}
-            location={activity.roomName}
-            description={activity.description}
-            icsHref={activityIcsUrl({ tenantSlug, activityId: activity.id })}
-            variant="tema"
-            collapsed
-          />
+          {/* F188 · S8: levar para a agenda só o que ainda vai acontecer — o compromisso de
+              uma atividade encerrada é lixo no calendário de quem clicou. */}
+          {activity.endsAt.getTime() > now.getTime() ? (
+            <ActivityExportLinks
+              activityId={activity.id}
+              title={activity.title}
+              startsAt={activity.startsAt}
+              endsAt={activity.endsAt}
+              timezone={timezone}
+              location={activity.roomName}
+              description={activity.description}
+              icsHref={activityIcsUrl({ tenantSlug, activityId: activity.id })}
+              variant="tema"
+              collapsed
+            />
+          ) : null}
 
           {choques.length > 0 ? (
             <AgendaClashNotice

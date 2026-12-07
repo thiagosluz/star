@@ -26,10 +26,12 @@ import { withTenant } from '@/lib/db/tenant-client';
 import { errorMessage, isUniqueViolation, violatedIndexName } from '@/lib/db/prisma-errors';
 import { diffFields, recordAudit } from '@/lib/admin/audit';
 import {
+  BLOCK_LABELS,
   BLOCK_ORDER_STEP,
   DEFAULT_BLOCK_CONTENT,
   MAX_PAGE_BLOCKS,
   RECOMMENDED_BLOCK_ORDER,
+  SINGLE_INSTANCE_BLOCK_TYPES,
   assignDisplayOrder,
   moveBlockId,
   orderBlockIds,
@@ -554,7 +556,7 @@ export async function addPageBlock(input: {
       const page = await tx.eventPage.findFirst({
         where: { eventId: input.eventId, tenantId: input.tenantId, deletedAt: null },
         orderBy: [{ isHome: 'desc' }, { displayOrder: 'asc' }],
-        select: { id: true, blocks: { select: { displayOrder: true } } },
+        select: { id: true, blocks: { select: { displayOrder: true, type: true } } },
       });
 
       if (!page) {
@@ -562,6 +564,15 @@ export async function addPageBlock(input: {
           ok: false as const,
           code: 'NOT_FOUND' as const,
           message: 'A página do evento ainda não foi criada.',
+        };
+      }
+
+      // F188 · S8: o bloco de dado desenha a mesma lista; o segundo só a repetiria.
+      if (SINGLE_INSTANCE_BLOCK_TYPES.has(input.type) && page.blocks.some((block) => block.type === input.type)) {
+        return {
+          ok: false as const,
+          code: 'INVALID_INPUT' as const,
+          message: `A página já tem o bloco "${BLOCK_LABELS[input.type]}". Ele mostra os dados do evento; um segundo repetiria a mesma lista.`,
         };
       }
 

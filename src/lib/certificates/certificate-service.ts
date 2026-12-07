@@ -55,13 +55,13 @@ import {
   renderCertificateLayoutPdf,
   renderCertificateLayoutSvg,
 } from '@/lib/certificates/layout-renderer';
+import { loadCertificateContext } from '@/lib/certificates/certificate-context';
 import { computeSpeakerWorkload } from '@/domain/speakers/speaker-rules';
 import { notifyCertificateIssued } from '@/lib/communication/notification-service';
 import { rewardCertificateIssuedById } from '@/lib/gamification/hooks';
 import { renderCertificatePdf, renderCertificateSvg } from '@/lib/certificates/renderer';
 import { getSigningConfig, isSigningConfigured, signContentHash } from '@/lib/certificates/signer';
 import { publicBaseUrl } from '@/lib/public-url';
-import { cpfFromFormResponses } from '@/domain/events/registration-form-rules';
 import { logger } from '@/lib/observability/logger';
 import {
   formatWorkloadLabel,
@@ -871,6 +871,7 @@ export async function requestCertificate(
         eventId: input.eventId,
         userId: input.userId,
         activityId: input.activityId ?? null,
+        withWorks: input.kind === 'AUTHOR',
       });
 
       if (!context) {
@@ -900,6 +901,8 @@ export async function requestCertificate(
         activityTitle: context.activityTitle,
         tenantName: context.tenantName,
         timeZone: context.timeZone,
+        issuedAt: now,
+        works: context.works,
       });
 
       const validationCode = await allocateValidationCode(tx);
@@ -1144,89 +1147,6 @@ async function allocateValidationCode(tx: TxClient): Promise<string> {
   }
 
   throw new Error('Não foi possível alocar um código de validação livre.');
-}
-
-interface CertificateContext {
-  userName: string;
-  tenantName: string;
-  eventTitle: string;
-  eventStartsAt: Date | null;
-  eventEndsAt: Date | null;
-  activityTitle: string | null;
-  timeZone: string;
-  /**
-   * CPF em DÍGITOS, lido do formulário de inscrição no evento (dívida E54) — `null`
-   * quando a pessoa não informou ou o número não confere.
-   */
-  cpf: string | null;
-  /** Título do trabalho que a pessoa enviou neste evento — `null` para quem não submeteu. */
-  presentationTitle: string | null;
-}
-
-async function loadCertificateContext(
-  tx: TxClient,
-  input: { tenantId: string; eventId: string; userId: string; activityId: string | null },
-): Promise<CertificateContext | null> {
-  const [user, tenant, event, activity, registration, submission] = await Promise.all([
-    tx.user.findUnique({ where: { id: input.userId }, select: { name: true } }),
-    tx.tenant.findUnique({ where: { id: input.tenantId }, select: { name: true, timezone: true } }),
-    tx.event.findFirst({
-      where: { id: input.eventId, deletedAt: null },
-      select: { title: true, startsAt: true, endsAt: true },
-    }),
-    input.activityId
-      ? tx.activity.findFirst({ where: { id: input.activityId }, select: { title: true } })
-      : Promise.resolve(null),
-    /**
-     * ─────────────────────────────────────────────────────────────────────────────
-     *  O CPF VEM DA INSCRIÇÃO NO EVENTO (dívida E54)
-     * ─────────────────────────────────────────────────────────────────────────────
-     *  A inscrição do EVENTO é a de `activityId: null` — é nela que o formulário é
-     *  preenchido (as inscrições em atividade herdam a pessoa, não o formulário). A
-     *  leitura é a mais recente: quem se inscreveu, cancelou e voltou tem duas linhas.
-     */
-    tx.registration.findFirst({
-      where: {
-        tenantId: input.tenantId,
-        eventId: input.eventId,
-        userId: input.userId,
-        activityId: null,
-      },
-      orderBy: { createdAt: 'desc' },
-      select: { formResponses: true },
-    }),
-    /**
-     * O TÍTULO DA APRESENTAÇÃO é o do trabalho que a pessoa enviou neste evento.
-     *
-     * Rascunho, retirada e cancelamento ficam FORA: não são apresentação — quem
-     * escreveu e desistiu antes de enviar não tem título para constar em documento.
-     */
-    tx.submission.findFirst({
-      where: {
-        tenantId: input.tenantId,
-        eventId: input.eventId,
-        submittedById: input.userId,
-        deletedAt: null,
-        status: { notIn: ['DRAFT', 'WITHDRAWN', 'CANCELED'] },
-      },
-      orderBy: { createdAt: 'desc' },
-      select: { title: true },
-    }),
-  ]);
-
-  if (!user || !tenant || !event) return null;
-
-  return {
-    userName: user.name,
-    tenantName: tenant.name,
-    eventTitle: event.title,
-    eventStartsAt: event.startsAt,
-    eventEndsAt: event.endsAt,
-    activityTitle: activity?.title ?? null,
-    timeZone: tenant.timezone ?? 'UTC',
-    cpf: cpfFromFormResponses(registration?.formResponses ?? null),
-    presentationTitle: submission?.title ?? null,
-  };
 }
 
 // ───────────────────────────────────────────────────────────────────────────────

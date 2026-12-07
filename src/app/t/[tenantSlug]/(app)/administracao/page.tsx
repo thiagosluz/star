@@ -28,7 +28,7 @@ import { storageUsage } from '@/lib/storage/storage-quota';
 import { formatBytes } from '@/domain/events/image-rules';
 import { formatDateTimePtBr } from '@/domain/shared/date-format';
 import { pluralPt } from '@/domain/shared/text-rules';
-import { quotaUsageLabel } from '@/domain/platform/platform-rules';
+import { storageUsageLabel } from '@/domain/platform/platform-rules';
 import {
   Alert,
   Badge,
@@ -242,7 +242,7 @@ export default async function AdminHomePage({
           <StatCard
             label="Armazenamento usado"
             value={formatBytes(storage.totalBytes)}
-            hint={quotaUsageLabel(storage.usage)}
+            hint={storageUsageLabel(storage.usage)}
             icon={<HardDrive className="size-4" aria-hidden />}
             tone={storage.usage.state === 'EXCEEDED' || storage.usage.state === 'AT_LIMIT' ? 'warning' : 'primary'}
             data-testid="storage-total"

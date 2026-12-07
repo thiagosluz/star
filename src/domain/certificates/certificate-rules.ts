@@ -664,6 +664,12 @@ export function eligibleKindsFor(
 // ───────────────────────────────────────────────────────────────────────────────
 //  Texto do certificado
 // ───────────────────────────────────────────────────────────────────────────────
+export interface CertificateWork {
+  title: string;
+  /** Os OUTROS autores, na ordem de autoria (quem recebe o certificado fica de fora). */
+  coauthors: readonly string[];
+}
+
 export interface CertificateTextInput {
   kind: CertificateKind;
   recipientName: string;
@@ -674,6 +680,10 @@ export interface CertificateTextInput {
   activityTitle?: string | null;
   tenantName: string;
   timeZone: string;
+  /** O momento da emissão: decide se o evento é dito no passado ou no futuro (F188). */
+  issuedAt?: Date;
+  /** Os trabalhos aprovados, para o certificado de AUTORIA (F188). */
+  works?: readonly CertificateWork[];
 }
 
 export interface CertificateText {
@@ -684,74 +694,140 @@ export interface CertificateText {
   workloadLabel: string;
 }
 
+/** "A", "A e B", "A, B e C" — a enumeração do português. */
+export function joinPt(items: readonly string[]): string {
+  if (items.length <= 1) return items[0] ?? '';
+  return `${items.slice(0, -1).join(', ')} e ${items[items.length - 1]}`;
+}
+
 /**
- * Monta o texto do certificado.
+ * ═══════════════════════════════════════════════════════════════════════════════
+ *  A REDAÇÃO DO CERTIFICADO (F188 · revisão do texto)
+ * ═══════════════════════════════════════════════════════════════════════════════
+ *  A frase era uma só para todos os tipos — "participou pela autoria de trabalho
+ *  aprovado do evento …, realizado em 18 de dezembro de 2026 a 19 de dezembro" — e
+ *  tinha três defeitos que o documento carrega para sempre:
  *
- * O corpo é escrito uma vez e CONGELADO no snapshot: se a redação mudar em uma
- * próxima versão, os certificados antigos continuam com o texto que foi emitido.
+ *    • a AUTORIA não dizia QUAL trabalho nem com QUEM: agora vão o título e os
+ *      coautores, na ordem de autoria;
+ *    • o intervalo repetia o mês e perdia o ano: agora "de 18 a 19 de dezembro de
+ *      2026" (`formatPeriod` + `periodPhrase`);
+ *    • o certificado emitido ANTES do evento (autoria, avaliação, organização) falava
+ *      dele no passado: agora "que será realizado".
+ *
+ *  O corpo é escrito uma vez e CONGELADO no snapshot e no conteúdo canônico (ele é
+ *  assinado). Por isso a redação nova vale para o que for emitido daqui em diante, e o
+ *  que já foi emitido continua com o texto — e o hash — com que nasceu.
  */
 export function buildCertificateText(input: CertificateTextInput): CertificateText {
   const workloadLabel = formatWorkload(input.workloadMinutes);
-
   const period = formatPeriod(input.eventStartsAt, input.eventEndsAt, input.timeZone);
+  const future =
+    input.issuedAt !== undefined &&
+    input.eventStartsAt !== null &&
+    input.issuedAt.getTime() < input.eventStartsAt.getTime();
 
-  const kindSentence: Record<CertificateKind, string> = {
-    ATTENDANCE: 'pela participação nas atividades',
-    SPEAKER: 'pela atuação como palestrante',
-    ORGANIZER: 'pela organização',
-    REVIEWER: 'pela atuação como avaliador(a) de trabalhos científicos',
-    AUTHOR: 'pela autoria de trabalho aprovado',
-    MINI_COURSE: 'pela conclusão do minicurso',
-    PARTICIPATION: 'pela participação',
-    MERIT: 'pelo mérito reconhecido',
-  };
+  const event = `o evento "${input.eventTitle}"`;
+  const inEvent = `no evento "${input.eventTitle}"`;
+  const activity = input.activityTitle ? `"${input.activityTitle}"` : null;
 
-  const target = input.activityTitle
-    ? `${kindSentence[input.kind]} "${input.activityTitle}"`
-    : `${kindSentence[input.kind]} do evento "${input.eventTitle}"`;
+  let action: string;
+  switch (input.kind) {
+    case 'ATTENDANCE':
+      action = `${future ? 'participa' : 'participou'} das atividades d${event}`;
+      break;
+    case 'SPEAKER':
+      action = activity
+        ? `${future ? 'atuará' : 'atuou'} como palestrante na atividade ${activity}, ${inEvent}`
+        : `${future ? 'atuará' : 'atuou'} como palestrante ${inEvent}`;
+      break;
+    case 'ORGANIZER':
+      action = `${future ? 'integra' : 'integrou'} a organização d${event}`;
+      break;
+    case 'REVIEWER':
+      action = `${future ? 'atua' : 'atuou'} na avaliação de trabalhos científicos d${event}`;
+      break;
+    case 'AUTHOR':
+      action = authorshipAction(input.works ?? [], inEvent);
+      break;
+    case 'MINI_COURSE':
+      action = activity
+        ? `concluiu o minicurso ${activity}, ${inEvent}`
+        : `concluiu minicurso ${inEvent}`;
+      break;
+    case 'PARTICIPATION':
+      action = activity
+        ? `${future ? 'participará' : 'participou'} da atividade ${activity}, ${inEvent}`
+        : `${future ? 'participará' : 'participou'} d${event}`;
+      break;
+    case 'MERIT':
+      action = `recebeu reconhecimento por mérito ${inEvent}`;
+      break;
+  }
 
-  const parts = [
-    `Certificamos que ${input.recipientName} participou ${target}`,
-    period ? `realizado em ${period}` : null,
-    `com carga horária de ${workloadLabel}.`,
-  ].filter(Boolean);
+  const when = period ? `, ${future ? 'que será realizado' : 'realizado'} ${periodPhrase(input.eventStartsAt, input.eventEndsAt, period, input.timeZone)}` : '';
 
   return {
     title: CERTIFICATE_KIND_LABELS[input.kind],
-    bodyText: `${parts.join(', ').replace(', com carga', ' com carga')}`,
+    bodyText: `Certificamos que ${input.recipientName} ${action}${when}, com carga horária de ${workloadLabel}.`,
     workloadMinutes: input.workloadMinutes,
     period,
     workloadLabel,
   };
 }
 
-/** Período legível do evento, no fuso da instituição. */
+/** A autoria com o título e os coautores — vários trabalhos, uma frase só. */
+function authorshipAction(works: readonly CertificateWork[], inEvent: string): string {
+  if (works.length === 0) return `teve trabalho aprovado ${inEvent}`;
+  const described = works.map((work) =>
+    work.coauthors.length > 0
+      ? `"${work.title}", em coautoria com ${joinPt(work.coauthors)}`
+      : `"${work.title}"`,
+  );
+  return works.length === 1
+    ? `é autor(a) do trabalho ${described[0]}, aprovado ${inEvent}`
+    : `é autor(a) dos trabalhos ${described.join('; ')}, aprovados ${inEvent}`;
+}
+
+function dayKeyIn(date: Date, timeZone: string): string {
+  return dateTimeFormat('en-CA', { timeZone, dateStyle: 'short' }).format(date);
+}
+
+/**
+ * Período legível do evento, no fuso do evento: "18 de dezembro de 2026" (um dia),
+ * "18 a 19 de dezembro de 2026" (mesmo mês), "30 de novembro a 2 de dezembro de
+ * 2026" (mesmo ano) ou "30 de dezembro de 2026 a 2 de janeiro de 2027". Antes da
+ * F188 saía "18 de dezembro de 2026 a 19 de dezembro" — o mês repetido e o ano
+ * perdido no fim.
+ */
 export function formatPeriod(startsAt: Date | null, endsAt: Date | null, timeZone: string): string | null {
   if (!startsAt) return null;
 
-  const formatter = dateTimeFormat('pt-BR', {
-    timeZone,
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric',
-  });
+  const full = dateTimeFormat('pt-BR', { timeZone, day: 'numeric', month: 'long', year: 'numeric' });
+  const start = full.format(startsAt);
+  if (!endsAt || dayKeyIn(startsAt, timeZone) === dayKeyIn(endsAt, timeZone)) return start;
 
-  const start = formatter.format(startsAt);
-  if (!endsAt) return start;
+  const parts = (date: Date) => {
+    const map = new Map(full.formatToParts(date).map((part) => [part.type, part.value]));
+    return { day: map.get('day')!, month: map.get('month')!, year: map.get('year')! };
+  };
+  const a = parts(startsAt);
+  const b = parts(endsAt);
 
-  const sameDay =
-    dateTimeFormat('en-CA', { timeZone, dateStyle: 'short' }).format(startsAt) ===
-    dateTimeFormat('en-CA', { timeZone, dateStyle: 'short' }).format(endsAt);
+  if (a.year !== b.year) return `${start} a ${full.format(endsAt)}`;
+  if (a.month !== b.month) return `${a.day} de ${a.month} a ${b.day} de ${b.month} de ${b.year}`;
+  return `${a.day} a ${b.day} de ${b.month} de ${b.year}`;
+}
 
-  if (sameDay) return start;
-
-  const end = dateTimeFormat('pt-BR', {
-    timeZone,
-    day: '2-digit',
-    month: 'long',
-  }).format(endsAt);
-
-  return `${start} a ${end}`;
+/** "em 18 de dezembro de 2026" (um dia) ou "de 18 a 19 de dezembro de 2026" (intervalo). */
+export function periodPhrase(
+  startsAt: Date | null,
+  endsAt: Date | null,
+  period: string,
+  timeZone: string,
+): string {
+  const oneDay = !startsAt || !endsAt || dayKeyIn(startsAt, timeZone) === dayKeyIn(endsAt, timeZone);
+  return oneDay ? `em ${period}` : `de ${period}`;
 }
 
 // ───────────────────────────────────────────────────────────────────────────────

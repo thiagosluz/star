@@ -85,6 +85,10 @@ export default async function MyPublicProfilePage({
   const { tenantId, userId } = await requirePagePermission({
     tenantSlug,
     permission: PERMISSIONS.PROFILE_MANAGE_OWN,
+    // F188 · S5: o menu mostra o item a quem tem a permissão em QUALQUER escopo (o
+    // palestrante a recebe no evento); a tela exigia a da instituição e devolvia ao
+    // painel sem dizer por quê. A posse continua sendo a própria sessão.
+    allowedScopes: ['TENANT', 'EVENT'],
   });
 
   const result = await getPublicProfileSettings({ tenantId, userId });

@@ -396,7 +396,7 @@ export default async function PanoramaPage({
                 ) : null}
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-sm">
+              <div className="relative overflow-x-auto rounded-xl border border-border bg-card shadow-sm">
                 <table className="w-full text-sm" data-testid="panorama-events">
                   <thead className="border-b border-border bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
                     <tr>

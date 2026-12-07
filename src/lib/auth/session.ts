@@ -37,6 +37,7 @@ import { adminPrisma } from '@/lib/db/admin-client';
 import { readTenant } from '@/lib/db/read-batch';
 import type { MembershipKind } from '@/domain/tenancy/membership-rules';
 import type { PlatformPrincipal, Principal, RoleAssignment } from '@/domain/rbac/authorization';
+import { currentTenantSlug } from '@/lib/tenancy/tenant-slug-header';
 
 /** Nome do cookie que carrega a instituição ativa. */
 export const ACTIVE_TENANT_COOKIE = 'ef_tenant';
@@ -454,7 +455,19 @@ const readRequestContext = cache(async (): Promise<RequestContext | null> => {
   const memberships = await loadMemberships(user.id);
 
   const cookieStore = await cookies();
-  const desiredSlug = parseActiveTenant(cookieStore.get(ACTIVE_TENANT_COOKIE)?.value);
+  /**
+   * F188 · S21: a instituição da URL vence o cookie quando a pessoa tem vínculo ATIVO
+   * nela. Um link direto para a outra instituição caía no seletor ("escolha a
+   * instituição") sem trocar de contexto, embora a pessoa pudesse estar lá. O slug vem
+   * do cabeçalho que o Proxy escreve (o de fora é descartado, ADR-589) e passa pela
+   * mesma conferência de vínculo ativo de `pickActiveMembership`.
+   */
+  const urlSlug = await currentTenantSlug();
+  const fromUrl = urlSlug ? pickActiveMembership(memberships, urlSlug) : null;
+  const desiredSlug =
+    fromUrl?.tenantSlug === urlSlug
+      ? urlSlug
+      : parseActiveTenant(cookieStore.get(ACTIVE_TENANT_COOKIE)?.value);
 
   /**
    * A escolha do vínculo ativo é a MESMA do fluxo de entrada (FASE 82 · fatia 2).
