@@ -154,13 +154,16 @@ export default async function AdminCertificatesPage({
           </select>
         </label>
 
-        <label className="space-y-1 text-xs font-medium">
+        {/* O <select> mede a opção mais comprida: um título de evento longo empurrava a
+            tela do celular para o lado (F188 · larguras). Mesmo padrão do filtro de
+            crachás: no celular a caixa ocupa a linha e corta o nome dentro dela. */}
+        <label className="w-full max-w-full space-y-1 text-xs font-medium sm:w-auto">
           Evento
           <select
             name="evento"
             defaultValue={selectedEventId ?? ''}
             aria-label="Evento"
-            className="block min-w-56 rounded-md border border-border bg-background px-3 py-2 text-sm"
+            className="block w-full max-w-full rounded-md border border-border bg-background px-3 py-2 text-sm sm:w-auto sm:min-w-56"
           >
             {eventOptions.map((option) => (
               <option key={option.value} value={option.value}>
