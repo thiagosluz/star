@@ -7,10 +7,10 @@
  */
 import { headers } from 'next/headers';
 
-import { isHelpVote, type HelpVote } from '@/domain/help/help-rules';
+import { isHelpReason, isHelpVote, type HelpVote } from '@/domain/help/help-rules';
 import { loadHelpLibrary } from '@/lib/help/help-content';
 import { consumePublicFormLimit } from '@/lib/http/public-form-limit';
-import { recordHelpFeedback } from '@/lib/platform/help-feedback-service';
+import { recordHelpFeedback, recordHelpReason } from '@/lib/platform/help-feedback-service';
 
 export interface HelpFeedbackState {
   status: 'idle' | 'recorded' | 'limited' | 'failed';
@@ -38,4 +38,34 @@ export async function sendHelpFeedbackAction(
 
   const recorded = await recordHelpFeedback(slug, vote);
   return { status: recorded ? 'recorded' : 'failed', vote };
+}
+
+export interface HelpReasonState {
+  status: 'idle' | 'recorded' | 'limited' | 'failed';
+}
+
+/**
+ * O motivo do "Não", depois do voto (complemento da F189). Mesmo balde de limite do
+ * voto — é a mesma conversa — e a mesma régua: artigo que existe, valor de uma lista
+ * fechada, nada da pessoa.
+ */
+export async function sendHelpReasonAction(
+  _previous: HelpReasonState,
+  formData: FormData,
+): Promise<HelpReasonState> {
+  const slug = formData.get('artigo');
+  const reason = formData.get('motivo');
+  if (typeof slug !== 'string' || !isHelpReason(reason)) return { status: 'failed' };
+
+  const library = await loadHelpLibrary();
+  if (!library.bySlug.has(slug)) return { status: 'failed' };
+
+  const allowed = await consumePublicFormLimit({
+    operation: 'HELP_FEEDBACK',
+    target: slug,
+    headers: await headers(),
+  });
+  if (!allowed) return { status: 'limited' };
+
+  return { status: (await recordHelpReason(slug, reason)) ? 'recorded' : 'failed' };
 }

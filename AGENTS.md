@@ -17,7 +17,7 @@ gamificação (XP, cartas, missões) e certificação com validação pública p
 
 ```text
 Fases concluídas ........ 1 a 17, 21 a 25, **29 a 189** (**F56 a F189 entregues**)
-Testes ................. **6076/6076** aprovados/total (Vitest: unit + integração, 434 arquivos) + **640/640** (Playwright E2E) + 1 skip
+Testes ................. **6087/6087** aprovados/total (Vitest: unit + integração, 434 arquivos) + **641/641** (Playwright E2E) + 1 skip
 ADRs ................... 685 (numeração GLOBAL e sequencial — a próxima é ADR-686)
 Permissões ............. 66 (11 papéis, 4 escopos)
 Tabelas de tenant ...... 69 sob RLS + FORCE (+ as partições mensais de audit_logs)
@@ -41,7 +41,7 @@ O projeto é construído em **fases numeradas**, com um contrato rígido:
 │        • código (domínio → aplicação → interface)                           │
 │        • testes (unitários + integração + E2E)                              │
 │        • documentação em docs/fase-NN-*.md                                  │
-│        • artigo da central criado/atualizado (conteudo/ajuda, F189)         │
+│        • artigo da central e as capturas das telas mexidas (F189)           │
 │        • comandos exatos de verificação                                     │
 │  3. O agente PARA e escreve: "Aguardando APROVADO: AVANÇAR".                │
 │  4. Só com a string literal "APROVADO: AVANÇAR" a próxima fase começa.      │
@@ -115,7 +115,7 @@ registro completo do que foi condensado segue no `docs/fase-NN-*.md` e no `READM
 ```bash
 npm run lint          # esperado: 0 erros, 0 warnings
 npm run typecheck     # esperado: 0 erros
-npm test              # esperado: 6076/6076 (434 arquivos). A suíte INTEIRA, toda fase:
+npm test              # esperado: 6087/6087 (434 arquivos). A suíte INTEIRA, toda fase:
                       # reporte aprovados/TOTAL — recorte por arquivo não é evidência (F168)
 npm run build         # esperado: "Compiled successfully" e a rota nova listada
 npm run db:verify     # esperado: "Contrato íntegro." (inclui: nenhuma tabela de plataforma
@@ -131,7 +131,7 @@ npm run db:verify:pooling     # esperado: "Pooling íntegro: contexto por transa
 # E2E exige o container rodando o código NOVO:
 docker compose --profile app up -d --build web worker
 docker images | grep eventflow/web        # conferir que a imagem é recente
-npm run test:e2e      # esperado: **640 passando + 1 skip**; nenhum vermelho
+npm run test:e2e      # esperado: **641 passando + 1 skip**; nenhum vermelho
 ```
 
 **Armadilha crítica de verificação:** se o `--build` falhar, o `docker compose`
@@ -736,7 +736,7 @@ tests/{unit,integration,e2e}
 | 186 | **Acabamento dos fluxos que escrevem (Bloco A)** — redirect pós-criação em evento/atividade (`"Salvar e adicionar outra"` com reset nativo), feedback único no `AdminForm` e tokens de URL (`ADR-666`); banner "Seu evento está no ar" em `BEFORE` 4/4 (`ADR-667`); notas pt-BR, `Maratona` única, `metadata` sem vazar cegueira, `Participantes elegíveis`, `Verificar novos` e `Ficha de palestrante` (`ADR-668`). Vitest **5967/5967** (424 arquivos); E2E **628 + 1 skip**; **38 dívidas abertas**. ADR-666 … 668 | ✅ |
 | 187 | **Cidade e estado pela lista do IBGE** — estado entre as 27 UFs e cidade pelo município do IBGE (lista gerada da API pública e guardada no projeto), validados em `saveEvent` e `validatePublicProfile` com a grafia oficial e `cityIbgeCode` (`ADR-669`/`670`); sugestões por estado pela página ou por `/api/localidades/municipios`, sem a lista no navegador (`ADR-671`); campo aberto fora do Brasil; `locations:normalize` relata e corrige os dados antigos (`ADR-672`). Vitest **5995/5995** (427 arquivos); E2E **630 + 1 skip**; **38 dívidas abertas**. ADR-669 … 672 | ✅ |
 | 188 | **Rodada pré-piloto (S1–S21)** — nenhuma tela rola para o lado: `relative` em todo `overflow-x-auto`, catraca e E2E de 26 telas em 375/800/1024 (`ADR-673`); bloco de dado uma vez por página e convite das trilhas só com chamada aberta (`ADR-674`); situação manual Rascunho/Publicado/Cancelado (`ADR-675`); instituição da URL e volta do login (`ADR-676`); lembrete de atraso no 1º e 7º dia (`ADR-677`); patrocinador se inscreve (`ADR-678`); certificado com trabalho, coautores e período por extenso (`ADR-679`); auditoria de plataforma por tipo (`ADR-680`); backup no ar. Vitest **6038** (431 arquivos); E2E **635 + 1 skip**; **38 dívidas abertas**. ADR-673 … 680 | ✅ |
-| 189 | **Central de ajuda** — 41 guias em Markdown no repositório, conferidos pelo domínio e pelas catracas (rotas, permissões, capturas; toda tela do painel com guia, `ADR-681`); perfis e trilhas pelo acesso, com "Precisa do papel X" (`ADR-682`); busca sem acento e no `Ctrl+K`; "?" com os passos da tela num painel não modal (`ADR-683`); "Isto ajudou?" só com a contagem em `help_feedback` (`ADR-684`); 56 capturas geradas (`ADR-685`). Vitest **6076** (434 arquivos); E2E **640 + 1 skip**; **38 dívidas abertas**. ADR-681 … 685 | ✅ |
+| 189 | **Central de ajuda** — 41 guias em Markdown no repositório, conferidos pelo domínio e pelas catracas (rotas, permissões, capturas; toda tela do painel com guia, `ADR-681`); perfis e trilhas pelo acesso, com "Precisa do papel X" (`ADR-682`); busca sem acento e no `Ctrl+K`; "?" com os passos da tela num painel não modal (`ADR-683`); "Isto ajudou?" só com a contagem em `help_feedback` (`ADR-684`); 56 capturas geradas (`ADR-685`); busca, nova tentativa e minimizar no "?" e motivo fechado do "Não". Vitest **6087** (434 arquivos); E2E **641 + 1 skip**; **38 dívidas abertas**. ADR-681 … 685 | ✅ |
 > **Numeração de tema, não de ordem.** O número identifica o TEMA, e o humano o escolhe
 > pelo nome: por isso a F16, a F17, a F23, a F24 e a F25 vieram antes da F15, e a F21 foi
 > entregue depois de todas. A tabela segue a ordem cronológica.

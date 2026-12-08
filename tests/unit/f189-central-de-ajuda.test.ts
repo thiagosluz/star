@@ -5,7 +5,10 @@ import { describe, expect, it } from 'vitest';
 
 import { parseHelpSource, parseInlines } from '@/domain/help/help-markdown-rules';
 import {
+  HELP_NOT_HELPFUL_REASONS,
   helpAccess,
+  helpReasonColumn,
+  isHelpReason,
   helpArticlesForScreen,
   helpOpenHref,
   helpSnippet,
@@ -245,5 +248,19 @@ describe('F189 · busca', () => {
   it('"Isto ajudou?" sem resposta é null, não zero', () => {
     expect(helpUsefulness({ sim: 0, nao: 0 })).toBeNull();
     expect(helpUsefulness({ sim: 3, nao: 1 })).toBe(0.75);
+  });
+});
+
+describe('F189 · motivo do "Não" (complemento)', () => {
+  it('só os três valores fechados são motivo; o resto é recusado', () => {
+    expect(HELP_NOT_HELPFUL_REASONS.map((reason) => reason.key)).toEqual(['tela', 'caso', 'diferente']);
+    expect(['tela', 'caso', 'diferente'].every(isHelpReason)).toBe(true);
+    for (const forjado of ['', 'TELA', 'outro', 'reasonNotFound', null, 3]) expect(isHelpReason(forjado)).toBe(false);
+  });
+
+  it('cada motivo tem o seu contador, sem repetir coluna', () => {
+    const colunas = HELP_NOT_HELPFUL_REASONS.map((reason) => helpReasonColumn(reason.key));
+    expect(colunas).toEqual(['reasonNotFound', 'reasonMissingCase', 'reasonDidNotWork']);
+    expect(new Set(colunas).size).toBe(colunas.length);
   });
 });

@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const rota = vi.hoisted(() => ({ atual: '/t/ufba/minhas-inscricoes' }));
 const votar = vi.hoisted(() => vi.fn());
+const explicar = vi.hoisted(() => vi.fn());
 
 vi.mock('next/navigation', () => ({
   usePathname: () => rota.atual,
@@ -20,6 +21,7 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@/app/actions/help-actions', () => ({
   sendHelpFeedbackAction: (prev: unknown, formData: FormData) => votar(prev, formData),
+  sendHelpReasonAction: (prev: unknown, formData: FormData) => explicar(prev, formData),
 }));
 
 import { HelpBlocks } from '@/components/help/help-blocks';
@@ -165,6 +167,99 @@ describe('F189 · o "?" de cada tela', () => {
     expect(screen.getByRole('search', { name: 'Buscar na ajuda' })).toHaveAttribute('action', '/t/ufba/ajuda');
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
+
+  // ─── Complemento da F189: busca no painel, nova tentativa e minimizar ─────────
+  function respostaPorGuia(falhas: Set<string> = new Set()) {
+    return vi.fn(async (url: string) => {
+      const slug = decodeURIComponent(String(url).split('/').pop() ?? '');
+      if (falhas.has(slug)) return new Response('', { status: 503 });
+      return new Response(
+        JSON.stringify({ slug, titulo: slug, resumo: '', passos: parseHelpSource(`1. Passo de ${slug}.`).blocks }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    }) as unknown as typeof fetch;
+  }
+
+  it('"Tentar novamente" busca os passos de novo, sem sair do painel', async () => {
+    const falhas = new Set(['minhas-inscricoes']);
+    globalThis.fetch = respostaPorGuia(falhas);
+    render(<HelpContextButton homeHref="/t/ufba/ajuda" tenantSlug="ufba" entries={entries} placement="sidebar" />);
+    fireEvent.click(screen.getByTestId('help-context-trigger'));
+
+    const tentar = await screen.findByTestId('help-panel-retry');
+    falhas.clear();
+    fireEvent.click(tentar);
+    expect(await screen.findByTestId('help-panel-steps')).toHaveTextContent('Passo de minhas-inscricoes.');
+    expect(screen.queryByTestId('help-panel-retry')).toBeNull();
+    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('reabrir depois de uma falha mostra "Carregando", não o erro da vez anterior', async () => {
+    globalThis.fetch = respostaPorGuia(new Set(['minhas-inscricoes']));
+    render(<HelpContextButton homeHref="/t/ufba/ajuda" tenantSlug="ufba" entries={entries} placement="sidebar" />);
+    const gatilho = screen.getByTestId('help-context-trigger');
+    fireEvent.click(gatilho);
+    await screen.findByTestId('help-panel-retry');
+    fireEvent.click(screen.getByTestId('help-panel-close'));
+
+    globalThis.fetch = vi.fn(() => new Promise<Response>(() => {})) as typeof fetch;
+    fireEvent.click(gatilho);
+    expect(screen.getByText('Carregando os passos…')).toBeVisible();
+    expect(screen.queryByText(/Não conseguimos carregar/)).toBeNull();
+  });
+
+  it('a busca mostra os guias no próprio painel, e o escolhido abre ali mesmo', async () => {
+    globalThis.fetch = respostaPorGuia();
+    render(<HelpContextButton homeHref="/t/ufba/ajuda" tenantSlug="ufba" entries={entries} placement="sidebar" />);
+    fireEvent.click(screen.getByTestId('help-context-trigger'));
+    await screen.findByTestId('help-panel-steps');
+
+    fireEvent.change(screen.getByTestId('help-panel-search'), { target: { value: 'evento' } });
+    const resultados = screen.getByTestId('help-panel-results');
+    expect(within(resultados).getByRole('button', { name: /Criar um evento/ })).toBeVisible();
+    expect(within(resultados).queryByRole('button', { name: /Acompanhar suas inscrições/ })).toBeNull();
+    expect(screen.getByTestId('help-panel-all-results')).toHaveAttribute('href', '/t/ufba/ajuda?busca=evento');
+
+    fireEvent.click(within(resultados).getByRole('button', { name: /Criar um evento/ }));
+    const painel = screen.getByTestId('help-panel');
+    expect(within(painel).getByRole('heading', { name: 'Criar um evento' })).toBeVisible();
+    expect(await screen.findByTestId('help-panel-steps')).toHaveTextContent('Passo de criar-evento.');
+    expect(screen.getByTestId('help-panel-full')).toHaveAttribute('href', '/t/ufba/ajuda/criar-evento');
+
+    fireEvent.click(screen.getByTestId('help-panel-back'));
+    expect(within(painel).getByRole('heading', { name: 'Acompanhar suas inscrições' })).toBeVisible();
+    expect(screen.getByTestId('help-panel-steps')).toHaveTextContent('Passo de minhas-inscricoes.');
+  });
+
+  it('Enter na busca abre o primeiro resultado no painel, em vez de navegar', async () => {
+    globalThis.fetch = respostaPorGuia();
+    render(<HelpContextButton homeHref="/t/ufba/ajuda" tenantSlug="ufba" entries={entries} placement="sidebar" />);
+    fireEvent.click(screen.getByTestId('help-context-trigger'));
+    fireEvent.change(screen.getByTestId('help-panel-search'), { target: { value: 'criar' } });
+    const enviado = fireEvent.submit(screen.getByRole('search', { name: 'Buscar na ajuda' }));
+    expect(enviado).toBe(false);
+    expect(within(screen.getByTestId('help-panel')).getByRole('heading', { name: 'Criar um evento' })).toBeVisible();
+  });
+
+  it('minimizar vira uma aba no canto, e reabrir volta ao mesmo guia sem buscar de novo', async () => {
+    globalThis.fetch = respostaPorGuia();
+    render(<HelpContextButton homeHref="/t/ufba/ajuda" tenantSlug="ufba" entries={entries} placement="sidebar" />);
+    fireEvent.click(screen.getByTestId('help-context-trigger'));
+    await screen.findByTestId('help-panel-steps');
+
+    fireEvent.click(screen.getByTestId('help-panel-minimize'));
+    expect(screen.getByTestId('help-panel')).not.toBeVisible();
+    const aba = screen.getByTestId('help-panel-restore');
+    expect(aba).toHaveTextContent('Passo a passo: Acompanhar suas inscrições');
+    await waitFor(() => expect(aba).toHaveFocus());
+
+    fireEvent.click(aba);
+    expect(screen.getByTestId('help-panel')).toBeVisible();
+    expect(screen.queryByTestId('help-panel-restore')).toBeNull();
+    await waitFor(() => expect(screen.getByTestId('help-panel-close')).toHaveFocus());
+    expect(screen.getByTestId('help-panel-steps')).toHaveTextContent('Passo de minhas-inscricoes.');
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('F189 · a página inicial da central', () => {
@@ -222,5 +317,35 @@ describe('F189 · "Isto ajudou?"', () => {
     const enviado = votar.mock.calls[0]?.[1] as FormData;
     expect([...enviado.keys()].sort()).toEqual(['artigo', 'voto']);
     expect(enviado.get('voto')).toBe('sim');
+  });
+
+  it('"Sim" não pergunta motivo', async () => {
+    votar.mockResolvedValue({ status: 'recorded', vote: 'sim' });
+    render(<HelpFeedback slug="minhas-inscricoes" />);
+    fireEvent.click(screen.getByTestId('help-feedback-yes'));
+    await waitFor(() => expect(screen.getByTestId('help-feedback-thanks')).toBeVisible());
+    expect(screen.queryByTestId('help-reason')).toBeNull();
+  });
+
+  it('"Não" oferece três motivos FECHADOS, sem campo de texto, e manda só guia e motivo', async () => {
+    votar.mockResolvedValue({ status: 'recorded', vote: 'nao' });
+    explicar.mockResolvedValue({ status: 'recorded' });
+    render(<HelpFeedback slug="minhas-inscricoes" />);
+    fireEvent.click(screen.getByTestId('help-feedback-no'));
+
+    const motivo = await screen.findByTestId('help-reason');
+    expect(within(motivo).getByRole('group', { name: 'O que faltou? (opcional)' })).toBeVisible();
+    expect(within(motivo).getAllByRole('button').map((botao) => botao.textContent)).toEqual([
+      'Não achei o botão ou a tela',
+      'Faltou o meu caso',
+      'Não funcionou como descrito',
+    ]);
+    expect(motivo.querySelector('textarea, input:not([type=hidden])')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('help-reason-diferente'));
+    await waitFor(() => expect(screen.getByTestId('help-reason-thanks')).toBeVisible());
+    const enviado = explicar.mock.calls[0]?.[1] as FormData;
+    expect([...enviado.keys()].sort()).toEqual(['artigo', 'motivo']);
+    expect(enviado.get('motivo')).toBe('diferente');
   });
 });

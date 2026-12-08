@@ -4790,10 +4790,14 @@ model CookieConsent {
 /// de PLATAFORMA (o artigo é do produto, não de uma instituição): sem RLS e sem
 /// privilégio para a role de runtime — quem escreve é `src/lib/platform/help-feedback-service.ts`.
 model HelpFeedback {
-  articleSlug String   @id @db.VarChar(80)
-  helpful     Int      @default(0)
-  notHelpful  Int      @default(0)
-  updatedAt   DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  articleSlug       String   @id @db.VarChar(80)
+  helpful           Int      @default(0)
+  notHelpful        Int      @default(0)
+  /// Motivos fechados do "Não" (complemento da F189). A soma nunca passa de `notHelpful`.
+  reasonNotFound    Int      @default(0)
+  reasonMissingCase Int      @default(0)
+  reasonDidNotWork  Int      @default(0)
+  updatedAt         DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 
   @@map("help_feedback")
 }

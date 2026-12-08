@@ -28,15 +28,15 @@ quando aparece uma tela nova sem guia.
 
 | Medida | Antes | Depois |
 |---|---|---|
-| Vitest (aprovados/total) | 6038/6038 (431 arquivos) | **6076/6076 (434 arquivos)** |
-| E2E | 635 + 1 skip | **640 + 1 skip** |
+| Vitest (aprovados/total) | 6038/6038 (431 arquivos) | **6087/6087 (434 arquivos)** |
+| E2E | 635 + 1 skip | **641 + 1 skip** |
 | ADRs | 680 | **685** (ADR-681 … 685) |
 | Dívidas abertas | 38 | **38** (a cobertura de guias é dívida medida pela catraca, não item novo — ver §8) |
-| Migrações | — | **1** (`20261207140000_f189_help_feedback`) |
+| Migrações | — | **2** (`20261207140000_f189_help_feedback` e `20261208100000_f189_help_feedback_motivos`) |
 | Permissões | 66 | **66** (a central lê as permissões; não cria nenhuma) |
 | Tabelas de plataforma | 4 | **5** (`help_feedback`) |
 | Conteúdo | — | 41 guias · 56 capturas · 10 perfis · 87 telas do painel, todas com guia |
-| Testes novos | — | 18 unitários + 6 catracas · 3 de integração · 11 de componente · 5 E2E (+ 5 telas no E2E de larguras; 15 linhas de base da F62 regeradas, §5) |
+| Testes novos | — | 20 unitários + 6 catracas · 5 de integração · 18 de componente · 6 E2E (+ 5 telas no E2E de larguras; 15 linhas de base da F62 regeradas, §5) |
 
 ### 1.1 Complemento: toda tela do painel com guia
 
@@ -62,6 +62,20 @@ cartas, sorteios, reconhecimento e pesquisa):
 A lista `TELAS_SEM_GUIA` foi **apagada**: a catraca agora diz "toda tela do painel tem guia", sem
 exceção, e o mínimo de guias subiu para 41. Escrever os guias contra as telas renderizadas achou
 **dois defeitos reais** na tela de reconhecimento (§5).
+
+### 1.2 Complemento: o painel "?" sem sair da tela, e o porquê do "Não"
+
+Uma segunda análise do humano trouxe seis pontos; quatro viraram código, um já existia e um virou
+regra do protocolo:
+
+| Ponto | Decisão |
+|---|---|
+| A busca do painel "?" levava para fora da tela | Os resultados aparecem **no painel** enquanto se digita (título, resumo e palavras-chave — o índice que o navegador já tem), o guia escolhido abre **ali**, "Voltar ao guia desta tela" e Enter abre o primeiro. "Ver todos os resultados" leva à busca completa, que também lê o texto. Sem JavaScript o formulário continua sendo o `GET` para a central |
+| Falha de rede sem "Tentar novamente" | Botão **Tentar novamente**. E um defeito junto: quem reabria o painel depois de uma falha via "Não conseguimos carregar" enquanto a nova busca corria — a falha agora vale só para a tentativa em que aconteceu |
+| "Não" sem motivo | Depois do "Não", **três motivos fechados** e opcionais: *Não achei o botão ou a tela · Faltou o meu caso · Não funcionou como descrito*. Três contadores a mais em `help_feedback`, sem texto livre; a soma nunca passa do número de "Não" (`UPDATE` condicional + `CHECK`). `/superadmin/ajuda` ganhou a coluna "Por que não ajudou" |
+| O painel cobria os botões no notebook | **Minimizar**: o painel vira uma aba no canto ("Passo a passo: …") e reabre onde estava, com os passos e a rolagem preservados (fica montado, só escondido). Trocar de lado foi descartado: à esquerda fica a barra lateral |
+| Link "Ajuda" na barra lateral | **Já existia** (grupo Geral, desde a entrega). Texto ao lado do "?" não cabe no topo |
+| Capturas que envelhecem | Comparar imagens daria alarme falso (as fontes do build e o seed mudam pixels). Virou regra: o §2 do `AGENTS.md` pede **"artigo da central e as capturas das telas mexidas"** |
 
 ---
 
@@ -162,6 +176,11 @@ booleano). A tela é decidida por `usePathname()`; os passos vêm de `/api/ajuda
 **Justificativa.** Modal cobriria justamente o que o passo manda clicar; escolher o guia no
 servidor o prenderia à primeira tela aberta (o layout não é redesenhado na navegação).
 **Consequências.** Tela sem guia mostra a busca e a central, sem inventar passos.
+**Complemento (§1.2).** A busca acontece NO painel, sobre o índice que a casca já tem (sem o corpo
+dos guias, por isso "Ver todos os resultados" leva à busca completa); o guia escolhido abre no
+painel; a falha vale para UMA tentativa (`{slug, attempt}`), com "Tentar novamente"; e o painel
+minimiza para uma aba no canto, continuando montado. Nenhum estado novo usa `setState` dentro de
+efeito: a tentativa sobe no clique, e a falha antiga deixa de valer sozinha.
 
 ### ADR-684 — "Isto ajudou?" guarda só a contagem, numa tabela de plataforma
 
@@ -175,6 +194,12 @@ migração e em `00-roles.sql`), gravada por `eventflow_platform` em `src/lib/pl
 registrada porque o guia é o mesmo para todas.
 **Consequências.** Não dá para saber "quem achou ruim" — de propósito. A leitura é da plataforma
 (`/superadmin/ajuda`), ordenada pelos "Não", com "—" sem votos (`null` não é `0`).
+**Complemento (§1.2).** O "Não" pergunta o motivo em **três opções fechadas** — três contadores
+(`reasonNotFound`, `reasonMissingCase`, `reasonDidNotWork`). Texto livre foi descartado: diria
+mais, mas abriria a porta para dado pessoal numa tabela que existe para não ter nenhum. O motivo
+só conta se a soma ainda está abaixo do número de "Não" (`UPDATE` condicional, uma consulta
+estática por coluna, escolhida pelo mapa do domínio) e o `CHECK help_feedback_reasons_check` é a
+última linha — motivo forjado sem voto não entra. Mesmo limitador do voto.
 
 ### ADR-685 — As capturas são geradas por script a partir de um registro
 
@@ -216,6 +241,10 @@ rodar o script — item do protocolo.
 | Script de leitura das telas parou por tempo no reconhecimento | `networkidle` nunca chega numa tela com conexão aberta | O registro de capturas ganhou `"espera": "load"`; `"clicar"` passou a esperar a navegação (cartão da demanda) |
 | Complemento, E2E inteiro: 634 + **6 reprovados** (F62, 1 a 99 pixels, todos na borda de letras, em telas que o complemento não tocou) | A armadilha da F188 de novo: a imagem refeita baixou do Google Fonts 4 de 11 `woff2` com bytes diferentes dos da linha de base | Hash dos `woff2` conferido (local × imagem), imagem refeita com `--no-cache` (0 diferenças) e F62 + F189 28/28. Linhas de base **não** regeradas: não era desenho |
 
+| Complemento II: quem reabria o "?" depois de uma falha de rede via o erro da vez anterior enquanto a nova busca corria | A falha ficava gravada por guia e só era limpa por um sucesso; reabrir disparava a busca, mas a tela já lia a falha antiga | A falha guarda a TENTATIVA (`{slug, attempt}`) e cada abertura ou "Tentar novamente" soma uma; o teste de componente reprova com o código antigo (conferido quebrando a condição) |
+| `npx prisma format` reescreveu 330 linhas do `schema.prisma` para mudar um modelo | O schema do projeto não está no alinhamento do formatador; o comando formata o arquivo inteiro | Desfeito; a mudança entrou à mão (12 linhas). **Não rodar `prisma format` no schema** — mesma régua do "não rodar prettier no arquivo inteiro" |
+| Complemento II, E2E inteiro: F188 (larguras) reprovou `/conta` a 375 px (378/375; sozinho, 380/375) **sem apontar elemento** | Quem estourava era TEXTO, não caixa: o e-mail da conta é uma "palavra" sem ponto de quebra, e o do teste leva dois ids aleatórios — a largura muda a cada rodada, por isso passou antes. Defeito real: e-mail comprido rolava a tela do celular | `break-words` no aviso "Confirme seu e-mail" e no "E-mail da conta"; F188 + F62 + F189 31/31 |
+
 ---
 
 ## 6. Evidência de Verificação
@@ -246,6 +275,20 @@ imagem web .................. eventflow/web 2026-12-08 09:21:40 (--no-cache; 11 
 npm run test:e2e              → 640 passed · 1 skipped (14.4m)
 ```
 
+**Complemento II (painel "?", motivo do "Não", e-mail longo em `/conta`), números reais de 2026-12-08:**
+
+```text
+npm run lint · typecheck      → 0 · 0
+npm test                      → Test Files  434 passed (434) · Tests  6087 passed (6087)
+npm run build                 → ✓ Compiled successfully
+npm run db:migrate:deploy     → Applying migration `20261208100000_f189_help_feedback_motivos`
+npm run db:verify             → Contrato íntegro. · isolation 9/9 · partições já existentes
+imagem web .................. eventflow/web 2026-12-08 11:18:47 (11 woff2 iguais aos da linha de base)
+npm run test:e2e              → 641 passed · 1 skipped (14.1m)
+```
+
+A rodada anterior deu 640 + 1 reprovado (F188, `/conta` a 375 px — ver §5); com o `break-words`, F188 + F62 + F189 deram 31/31 e a rodada acima foi a suíte inteira.
+
 A rodada completa anterior (622 + 18 reprovados + 1 skip) achou as 15 linhas de base da F62 e a corrida de contraste no teste da F189 — ver §5; com as correções, F62 + F189 deram 28/28 e a rodada final acima foi inteira, sem recorte.
 
 ---
@@ -264,7 +307,9 @@ npx playwright test tests/e2e/f189-central-de-ajuda.spec.ts
 
 **Escrever ou atualizar um guia:** criar `conteudo/ajuda/<slug>.md` com o cabeçalho e as quatro
 seções (copiar um existente), apontar `abrir` e `telas` para as rotas, listar as `permissoes` do
-catálogo, registrar as capturas em `capturas.json` e rodar `npm run ajuda:capturas -- <id>`. Tela
+catálogo, registrar as capturas em `capturas.json` e rodar `npm run ajuda:capturas -- <id>`.
+**Mexeu numa tela que tem guia?** Rode também as capturas dela — é item do protocolo (§2 do
+`AGENTS.md`), porque a catraca prova que a imagem existe, não que ela ainda é a tela. Tela
 com conexão aberta (palco do sorteio, ranking ao vivo) declara `"espera": "load"`; tela que se
 abre por um clique usa `"clicar"` (o script espera a navegação).
 
@@ -300,5 +345,7 @@ abre por um clique usa `"clicar"` (o script espera a navegação).
 - [x] Protocolo de fase com "artigo da central criado/atualizado"
 - [x] Celular, dois temas e acessibilidade (axe nas telas da central; larguras 375/800/1024)
 - [x] Bateria completa com os números reais (§6)
+- [x] Busca e guia dentro do painel "?", "Tentar novamente" e "Minimizar" (§1.2)
+- [x] Motivo fechado do "Não", só contagem e nunca acima do número de "Não" (§1.2, ADR-684)
 - [ ] Estados vazios ligando ao guia — fora desta fase (§8)
 - [ ] Guias escritos pela instituição — depois do piloto, por decisão

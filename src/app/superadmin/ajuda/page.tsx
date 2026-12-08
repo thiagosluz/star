@@ -4,7 +4,8 @@ import { LifeBuoy } from 'lucide-react';
 
 import { PLATFORM_CRUMB, PLATFORM_NAV_GROUP } from '@/components/shell/tenant-nav';
 import { EmptyState, PageHeader, TBody, TD, TH, THead, TR, Table, TableWrapper } from '@/components/ui';
-import { helpProfileLabel, helpUsefulness } from '@/domain/help/help-rules';
+import { HELP_NOT_HELPFUL_REASONS, helpProfileLabel, helpUsefulness } from '@/domain/help/help-rules';
+import type { HelpFeedbackCount } from '@/lib/platform/help-feedback-service';
 import { loadHelpLibrary } from '@/lib/help/help-content';
 import { listHelpFeedback } from '@/lib/platform/help-feedback-service';
 import { requirePlatformPermission } from '@/lib/platform/guard';
@@ -32,6 +33,7 @@ export default async function PlatformHelpFeedbackPage() {
       publico: article.publico,
       helpful: bySlug.get(article.slug)?.helpful ?? 0,
       notHelpful: bySlug.get(article.slug)?.notHelpful ?? 0,
+      reasons: reasonsOf(bySlug.get(article.slug)),
       exists: true,
     })),
     // Votos de um guia que saiu do repositório: a contagem fica, e a tela diz por quê.
@@ -44,6 +46,7 @@ export default async function PlatformHelpFeedbackPage() {
         publico: false,
         helpful: row.helpful,
         notHelpful: row.notHelpful,
+        reasons: reasonsOf(row),
         exists: false,
       })),
   ].sort((a, b) => b.notHelpful - a.notHelpful || b.helpful + b.notHelpful - (a.helpful + a.notHelpful) || a.titulo.localeCompare(b.titulo, 'pt-BR'));
@@ -77,6 +80,7 @@ export default async function PlatformHelpFeedbackPage() {
               <TH className="text-right">Sim</TH>
               <TH className="text-right">Não</TH>
               <TH className="text-right">Ajudou</TH>
+              <TH>Por que não ajudou</TH>
             </TR>
           </THead>
           <TBody>
@@ -98,6 +102,11 @@ export default async function PlatformHelpFeedbackPage() {
                   <TD className="text-right tabular-nums">{row.helpful}</TD>
                   <TD className="text-right tabular-nums">{row.notHelpful}</TD>
                   <TD className="text-right tabular-nums">{usefulness === null ? '—' : percent.format(usefulness)}</TD>
+                  <TD className="text-sm text-muted-foreground" data-testid="help-feedback-reasons">
+                    {row.reasons.length === 0
+                      ? '—'
+                      : row.reasons.map((reason) => `${reason.short} ${reason.count}`).join(' · ')}
+                  </TD>
                 </TR>
               );
             })}
@@ -105,5 +114,16 @@ export default async function PlatformHelpFeedbackPage() {
         </Table>
       </TableWrapper>
     </main>
+  );
+}
+
+/**
+ * Os motivos com contagem, na ordem da pergunta. Motivo zerado não aparece: "Não achou
+ * 0 · Faltou o caso 0" seria ruído, e "—" já diz que ninguém explicou o "Não".
+ */
+function reasonsOf(row: HelpFeedbackCount | undefined): { short: string; count: number }[] {
+  if (!row) return [];
+  return HELP_NOT_HELPFUL_REASONS.map((reason) => ({ short: reason.short, count: row[reason.column] })).filter(
+    (reason) => reason.count > 0,
   );
 }

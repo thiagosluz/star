@@ -62,7 +62,9 @@ export function VerificationNotice({
       className="mb-6"
     >
       <div className="space-y-3">
-        <p>
+        {/* O e-mail é uma "palavra" sem ponto de quebra: comprido, empurrava a tela do
+            celular para o lado (F188 · larguras). `break-words` quebra só quando não cabe. */}
+        <p className="break-words">
           {state.ok
             ? state.message
             : `Enviamos um link de confirmação para ${email}. Confirmar o endereço é o que permite recuperar a senha e receber os avisos do evento.`}

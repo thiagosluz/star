@@ -439,6 +439,31 @@ export function isHelpVote(value: unknown): value is HelpVote {
   return value === 'sim' || value === 'nao';
 }
 
+/**
+ * Por que o guia não ajudou — três respostas FECHADAS (complemento da F189). Saber que
+ * um guia teve 15 "Não" diz onde mexer, não o quê. Texto livre diria, mas abriria a
+ * porta para dado pessoal ("meu CPF não passa…") numa tabela que existe para NÃO ter
+ * pessoa nenhuma (ADR-684). Opção fechada vira só mais um contador.
+ *
+ * A ordem é a da tela; a `key` é o valor do formulário e a `column`, o contador.
+ */
+export const HELP_NOT_HELPFUL_REASONS = [
+  { key: 'tela', label: 'Não achei o botão ou a tela', short: 'Não achou', column: 'reasonNotFound' },
+  { key: 'caso', label: 'Faltou o meu caso', short: 'Faltou o caso', column: 'reasonMissingCase' },
+  { key: 'diferente', label: 'Não funcionou como descrito', short: 'Não funcionou', column: 'reasonDidNotWork' },
+] as const;
+
+export type HelpReason = (typeof HELP_NOT_HELPFUL_REASONS)[number]['key'];
+export type HelpReasonColumn = (typeof HELP_NOT_HELPFUL_REASONS)[number]['column'];
+
+export function isHelpReason(value: unknown): value is HelpReason {
+  return HELP_NOT_HELPFUL_REASONS.some((reason) => reason.key === value);
+}
+
+export function helpReasonColumn(reason: HelpReason): HelpReasonColumn {
+  return HELP_NOT_HELPFUL_REASONS.find((item) => item.key === reason)!.column;
+}
+
 /** Proporção de "sim"; `null` sem resposta — nenhuma resposta não é 0% de utilidade. */
 export function helpUsefulness(counts: { sim: number; nao: number }): number | null {
   const total = counts.sim + counts.nao;

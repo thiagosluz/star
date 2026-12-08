@@ -66,7 +66,7 @@ async function semViolacoes(page: Page, tela: string) {
 test.beforeAll(async () => {
   contagemOriginal = await e2eDb.helpFeedback.findUnique({
     where: { articleSlug: VOTADO },
-    select: { helpful: true, notHelpful: true },
+    select: { helpful: true, notHelpful: true, reasonNotFound: true, reasonMissingCase: true, reasonDidNotWork: true },
   });
 });
 
@@ -140,9 +140,46 @@ test.describe('FASE 189 — central de ajuda', () => {
     await expect(painel).toBeVisible();
     await expect(painel.getByTestId('help-panel-steps')).toBeVisible();
     await expect(painel.getByTestId('help-panel-full')).toHaveAttribute('href', `/t/${tenant.slug}/ajuda/minhas-inscricoes`);
+
+    // Complemento: buscar e abrir outro guia SEM sair da tela em que se estava.
+    await painel.getByTestId('help-panel-search').fill('certificado');
+    await expect(painel.getByTestId('help-panel-results')).toBeVisible();
+    await painel.getByTestId('help-panel-results').getByRole('button').first().click();
+    await expect(painel.getByTestId('help-panel-steps')).toBeVisible();
+    await expect(painel.getByTestId('help-panel-back')).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/t/${tenant.slug}/minhas-inscricoes$`));
+
+    // Minimizar vira a aba do canto; reabrir volta ao mesmo guia.
+    await painel.getByTestId('help-panel-minimize').click();
+    await expect(painel).toBeHidden();
+    const aba = page.getByTestId('help-panel-restore');
+    await expect(aba).toBeFocused();
+    await aba.click();
+    await expect(painel.getByTestId('help-panel-back')).toBeVisible();
+
     await page.keyboard.press('Escape');
     await expect(painel).toBeHidden();
     await expect(gatilho).toBeFocused();
+  });
+
+  test('"Não" pergunta o motivo, em opções fechadas, e conta só o motivo', async ({ page }) => {
+    const tenant = await createTenant({ label: 'f189-nao', name: `Instituição F189 motivo ${RUN_ID}` });
+    const pessoa = await createAccount(page, 'motivo', `Motivo F189 ${RUN_ID}`);
+    await linkUser({ tenantId: tenant.id, userId: pessoa.id, kind: 'PARTICIPANT' });
+    await signIn(page, pessoa.email);
+
+    const antes = await e2eDb.helpFeedback.findUnique({ where: { articleSlug: VOTADO } });
+    await page.goto(`/t/${tenant.slug}/ajuda/${VOTADO}`);
+    await page.getByTestId('help-feedback-no').click();
+    const motivo = page.getByTestId('help-reason');
+    await expect(motivo.getByRole('button')).toHaveCount(3);
+    await expect(motivo.locator('textarea, input[type=text]')).toHaveCount(0);
+    await page.getByTestId('help-reason-caso').click();
+    await expect(page.getByTestId('help-reason-thanks')).toBeVisible();
+    await expect
+      .poll(async () => (await e2eDb.helpFeedback.findUnique({ where: { articleSlug: VOTADO } }))?.reasonMissingCase ?? 0)
+      .toBe((antes?.reasonMissingCase ?? 0) + 1);
+    await semViolacoes(page, 'motivo do Não');
   });
 
   test('dono: guia de organizador com quem pode e o atalho para a tela', async ({ page }) => {
