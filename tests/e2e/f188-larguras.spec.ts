@@ -109,6 +109,8 @@ test.describe('FASE 188 — nenhuma tela rola para o lado', () => {
       '/login',
       '/signup',
       '/privacidade',
+      '/ajuda',
+      '/ajuda/criar-conta-e-entrar',
       `/t/${tenant.slug}`,
       `/t/${tenant.slug}/eventos/${event.slug}`,
     ]);
@@ -161,6 +163,9 @@ test.describe('FASE 188 — nenhuma tela rola para o lado', () => {
       `${t}/explorar`,
       `${t}/minhas-inscricoes`,
       `${t}/certificados`,
+      `${t}/ajuda`,
+      `${t}/ajuda?perfil=organizador&busca=certificado`,
+      `${t}/ajuda/emitir-certificados`,
       '/conta',
     ]);
     expect(estouros, estouros.join('\n')).toEqual([]);

@@ -56,6 +56,7 @@ BEGIN
       ('job_runs', 'SELECT, INSERT, UPDATE'),
       ('email_messages', 'SELECT, INSERT, UPDATE'),
       ('cookie_consents', 'SELECT, INSERT'),
+      ('help_feedback', 'SELECT, INSERT, UPDATE'),
       ('institution_leads', 'SELECT, INSERT, UPDATE'),
       ('profile_reports', 'SELECT, UPDATE'),
       ('events', 'SELECT'),

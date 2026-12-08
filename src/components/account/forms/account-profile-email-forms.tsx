@@ -79,7 +79,7 @@ export function AccountEmailForm({
     <form action={formAction} className="space-y-3" data-testid="account-email-form">
       <div className="space-y-0.5">
         <p className="text-sm font-medium">E-mail da conta</p>
-        <p className="text-sm text-muted-foreground" data-testid="account-current-email">
+        <p className="break-words text-sm text-muted-foreground" data-testid="account-current-email">
           {currentEmail}
           {emailVerified ? (
             <span className="ml-2 inline-flex items-center gap-1 text-xs text-success-strong">

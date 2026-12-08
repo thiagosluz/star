@@ -253,7 +253,7 @@ export const GLOBAL_TABLES_WITH_RLS = ['user', 'session', 'tenants'];
  * Sem isso, o padrão do banco deixaria o runtime ler ou escrever dados de plataforma.
  * `PLATFORM_ONLY_TABLES` é o que a verificação de contrato usa para exigir a revogação.
  */
-export const PLATFORM_ONLY_TABLES = ['job_runs', 'institution_leads', 'cookie_consents'];
+export const PLATFORM_ONLY_TABLES = ['job_runs', 'institution_leads', 'cookie_consents', 'help_feedback'];
 
 /**
  * Tabelas de IDENTIDADE que o runtime não pode alcançar (FASE 47 · ampliada na 49).
@@ -305,6 +305,8 @@ export const PLATFORM_ROLE_GRANTS: Readonly<Record<string, readonly string[]>> =
   job_runs: ['SELECT', 'INSERT', 'UPDATE'],
   email_messages: ['SELECT', 'INSERT', 'UPDATE'],
   cookie_consents: ['SELECT', 'INSERT'],
+  /** F189: só contagem por artigo; o voto é `INSERT ... ON CONFLICT DO UPDATE`. */
+  help_feedback: ['SELECT', 'INSERT', 'UPDATE'],
   institution_leads: ['SELECT', 'INSERT', 'UPDATE'],
   profile_reports: ['SELECT', 'UPDATE'],
   events: ['SELECT'],

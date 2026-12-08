@@ -12,6 +12,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { hasAuditEntityLabel } from '@/domain/admin/audit-presentation-rules';
+import type { HelpBlock, HelpInline } from '@/domain/help/help-markdown-rules';
+import { HELP_PROFILES, parseHelpArticle } from '@/domain/help/help-rules';
 import { GAMIFICATION_FACTS } from '@/domain/gamification/gamification-facts';
 import { MISSION_FILTER_TRIGGERS } from '@/domain/gamification/mission-form-rules';
 
@@ -212,3 +214,115 @@ describe('F175 · catracas de código', () => {
     expect([...tipos].filter((tipo) => !hasAuditEntityLabel(tipo))).toEqual([]);
   });
 });
+
+// ─── FASE 189 · a central de ajuda acompanha o sistema ─────────────────────────────
+// O manual só presta se descreve o sistema de HOJE. Os artigos vivem no repositório e
+// estas catracas reprovam o PR que deixa um guia apontando para tela, permissão ou
+// captura que não existe — e o que cria tela nova sem guia, salvo se a declarar abaixo.
+const PASTA_DA_AJUDA = 'conteudo/ajuda';
+const ARTIGOS = readdirSync(join(RAIZ, PASTA_DA_AJUDA))
+  .filter((arquivo) => arquivo.endsWith('.md'))
+  .map((arquivo) => {
+    const slug = arquivo.slice(0, -3);
+    return { slug, resultado: parseHelpArticle(slug, readFileSync(join(RAIZ, PASTA_DA_AJUDA, arquivo), 'utf8')) };
+  });
+const VALIDOS = ARTIGOS.flatMap(({ resultado }) => (resultado.ok ? [resultado.article] : []));
+
+/** As rotas como padrão de tela: `[param]` vira `*` e grupo `(x)` some. */
+function rotasDe(pasta: string, prefixo: string): Set<string> {
+  return new Set(
+    (readdirSync(join(RAIZ, pasta), { recursive: true }) as string[])
+      .map((rel) => rel.replace(/\\/g, '/'))
+      .filter((rel) => rel.endsWith('/page.tsx') || rel === 'page.tsx')
+      .map((rel) => {
+        const segmentos = rel
+          .replace(/\/?page\.tsx$/, '')
+          .split('/')
+          .filter((segmento) => segmento && !/^\(.*\)$/.test(segmento))
+          .map((segmento) => (/^\[.*\]$/.test(segmento) ? '*' : segmento));
+        return `${prefixo}/${segmentos.join('/')}`.replace(/\/$/, '') || '/';
+      }),
+  );
+}
+const ROTAS = rotasDe('src/app', '');
+/** O painel autenticado da instituição: é dele que o "?" cuida. */
+const PAINEL = rotasDe('src/app/t/[tenantSlug]/(app)', '/t/*');
+
+function comoTela(caminho: string): string {
+  return caminho.split(/[?#]/)[0]!.replaceAll('{tenant}', '*').replace(/\/$/, '') || '/';
+}
+
+describe('F189 · a central de ajuda acompanha o sistema', () => {
+  it('todo artigo passa na conferência (cabeçalho, perfis, permissões e as quatro seções)', () => {
+    const erros = ARTIGOS.flatMap(({ slug, resultado }) =>
+      resultado.ok ? [] : resultado.errors.map((erro) => `${slug}: ${erro}`),
+    );
+    expect(erros).toEqual([]);
+    expect(VALIDOS.length).toBeGreaterThanOrEqual(41);
+  });
+
+  it('"Abrir esta tela", as telas do "?" e os links do corpo apontam para rotas que existem', () => {
+    const quebrados: string[] = [];
+    for (const artigo of VALIDOS) {
+      if (artigo.abrir && !ROTAS.has(comoTela(artigo.abrir))) quebrados.push(`${artigo.slug}: abrir ${artigo.abrir}`);
+      for (const tela of artigo.telas) if (!ROTAS.has(comoTela(tela))) quebrados.push(`${artigo.slug}: tela ${tela}`);
+      for (const link of artigo.blocks.flatMap(linksDoBloco)) {
+        if (link.startsWith('artigo:') && !VALIDOS.some((outro) => outro.slug === link.slice(7))) {
+          quebrados.push(`${artigo.slug}: ${link}`);
+        }
+        if (link.startsWith('/') && !ROTAS.has(comoTela(link))) quebrados.push(`${artigo.slug}: link ${link}`);
+      }
+      for (const relacionado of artigo.relacionados) {
+        if (!VALIDOS.some((outro) => outro.slug === relacionado)) quebrados.push(`${artigo.slug}: relacionado ${relacionado}`);
+      }
+    }
+    expect(quebrados).toEqual([]);
+  });
+
+  it('toda captura citada está no registro E tem o arquivo gerado (npm run ajuda:capturas)', () => {
+    const registro = JSON.parse(readFileSync(join(RAIZ, PASTA_DA_AJUDA, 'capturas.json'), 'utf8')) as { id: string }[];
+    const ids = new Set(registro.map((entrada) => entrada.id));
+    const arquivos = new Set(readdirSync(join(RAIZ, 'public/ajuda/capturas')));
+    const citadas = VALIDOS.flatMap((artigo) => artigo.blocks.flatMap(capturasDoBloco));
+
+    expect(citadas.filter((id) => !ids.has(id)), 'citada fora do registro').toEqual([]);
+    expect([...ids].filter((id) => !arquivos.has(`${id}.jpg`)), 'registrada sem arquivo').toEqual([]);
+    expect([...ids].filter((id) => !citadas.includes(id)), 'registrada e não usada').toEqual([]);
+  });
+
+  // ─── Até o fechamento da F189 havia uma lista de 28 telas sem guia que "só descia".
+  // Ela chegou a zero, e a regra virou absoluta: tela nova do painel nasce com guia
+  // (o protocolo de fase pede o artigo junto com o código), sem lista de exceção.
+  it('toda tela do painel tem guia', () => {
+    const cobertas = new Set(VALIDOS.flatMap((artigo) => artigo.telas));
+    expect([...PAINEL].filter((rota) => !cobertas.has(rota)), 'tela do painel sem guia').toEqual([]);
+  });
+
+  it('cada perfil tem guia, e a ordem da trilha não se repete dentro do perfil', () => {
+    for (const perfil of HELP_PROFILES) {
+      const trilha = VALIDOS.filter((artigo) => artigo.perfis.includes(perfil.key));
+      expect(trilha.length, `perfil sem guia: ${perfil.key}`).toBeGreaterThan(0);
+      const posicoes = trilha.map((artigo) => artigo.trilha).filter((posicao) => posicao !== null);
+      expect(new Set(posicoes).size, `posição repetida na trilha ${perfil.key}`).toBe(posicoes.length);
+    }
+  });
+
+  it('a imagem do contêiner leva os artigos (sem a linha, a central sobe vazia)', () => {
+    expect(readFileSync(join(RAIZ, 'Dockerfile'), 'utf8')).toContain('COPY --from=builder --chown=nextjs:nodejs /app/conteudo ./conteudo');
+  });
+});
+
+function linksDoBloco(bloco: HelpBlock): string[] {
+  const deInlines = (inlines: readonly HelpInline[]) =>
+    inlines.flatMap((inline) => (inline.kind === 'link' ? [inline.href] : []));
+  if (bloco.kind === 'paragraph' || bloco.kind === 'callout') return deInlines(bloco.inlines);
+  if (bloco.kind === 'list') return bloco.items.flatMap((item) => deInlines(item.inlines));
+  return [];
+}
+
+function capturasDoBloco(bloco: HelpBlock): string[] {
+  if (bloco.kind === 'image') return [bloco.id];
+  if (bloco.kind === 'list') return bloco.items.flatMap((item) => (item.image ? [item.image.id] : []));
+  return [];
+}
+

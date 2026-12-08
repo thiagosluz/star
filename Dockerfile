@@ -125,6 +125,9 @@ COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/src/generated ./src/generated
 COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
 COPY --from=builder --chown=nextjs:nodejs /app/ops/web ./ops/web
+# Os artigos da central de ajuda (FASE 189): lidos em tempo de execução de `conteudo/ajuda`.
+# Sem esta linha a central sobe VAZIA — a catraca `catracas-de-codigo.test.ts` a prende.
+COPY --from=builder --chown=nextjs:nodejs /app/conteudo ./conteudo
 COPY --from=builder --chown=nextjs:nodejs /app/src/domain/platform/web-process-rules.ts ./src/domain/platform/web-process-rules.ts
 
 USER nextjs

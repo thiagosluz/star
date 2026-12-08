@@ -19,6 +19,13 @@ import { MAX_REVIEWER_AWARDS, resolveReviewerAwardCount } from '@/domain/raffles
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { AppLink } from '@/components/ui';
 import { concordarPt } from '@/domain/shared/text-rules';
+import { factForCardTrigger } from '@/domain/gamification/gamification-facts';
+
+// ─── O nome do gatilho vem do catálogo único de fatos (F178), o mesmo que o
+// formulário de carta lista. Escrito à mão aqui, ele divergiu ("Revisor destaque"
+// × "Destaque entre os revisores") e a tela mandava escolher uma opção que o
+// formulário não tem (F189).
+const GATILHO = factForCardTrigger('REVIEWER_TOP')?.label ?? 'Destaque entre os revisores';
 
 export interface ReviewerRankingRow {
   reviewerId: string;
@@ -115,8 +122,8 @@ export function ReviewerAwardPanel({
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {hasCards
-              ? 'Gatilho “Revisor destaque” configurado'
-              : 'Crie uma carta com gatilho “Revisor destaque”'}
+              ? `Gatilho “${GATILHO}” configurado`
+              : `Crie uma carta com gatilho “${GATILHO}”`}
           </p>
         </div>
       </div>
@@ -126,13 +133,12 @@ export function ReviewerAwardPanel({
           <p className="flex items-start gap-2">
             <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span>
-              Nenhuma carta com o gatilho <strong>Revisor destaque</strong> está ativa para este
-              evento. Cadastre ou ative uma carta no catálogo de gamificação para liberar a
-              premiação.
+              Nenhuma carta com o gatilho <strong>{GATILHO}</strong> está ativa para este evento.
+              Cadastre ou ative uma carta no catálogo de cartas para liberar a premiação.
             </span>
           </p>
           <AppLink
-            href={tenantPath(tenantSlug, '/administracao/gamificacao')}
+            href={tenantPath(tenantSlug, '/administracao/cartas')}
             className="rounded-md border border-warning/40 bg-card px-3 py-1.5 font-medium text-foreground transition hover:bg-muted"
           >
             Configurar cartas →

@@ -25,6 +25,7 @@ import {
   Settings2,
   ShieldCheck,
   Sparkles,
+  LifeBuoy,
   Timer,
   Users,
 } from 'lucide-react';
@@ -265,6 +266,8 @@ export function buildTenantNav(input: {
           icon: <CalendarDays className="size-4" aria-hidden />,
           permission: PERMISSIONS.EVENT_READ,
         },
+        /** A central de ajuda (F189): de todo mundo, nos dois modos do menu. */
+        { href: href('/ajuda'), label: 'Ajuda', icon: <LifeBuoy className="size-4" aria-hidden /> },
       ],
     },
     {
@@ -628,6 +631,11 @@ export function buildPlatformNav(): ShellNavGroup[] {
     {
       title: 'Referência',
       items: [
+        {
+          href: '/superadmin/ajuda',
+          label: 'Central de ajuda',
+          icon: <LifeBuoy className="size-4" aria-hidden />,
+        },
         {
           href: '/superadmin/design',
           label: 'Guia de estilo',

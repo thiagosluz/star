@@ -79,8 +79,14 @@ export function CommandPaletteTrigger({
 
 export function CommandPalette({
   items,
+  helpItems = [],
 }: {
   items: readonly CommandPaletteItem[];
+  /**
+   * Os guias da central (F189). Entram só quando há busca: a lista vazia continua sendo
+   * "para onde ir", e os guias aparecem quando a pessoa pergunta "como faço".
+   */
+  helpItems?: readonly CommandPaletteItem[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -99,8 +105,8 @@ export function CommandPalette({
   }, [items, pathname]);
 
   const filtered = useMemo(
-    () => filterCommandPaletteItems(allItems, query),
-    [allItems, query],
+    () => filterCommandPaletteItems(query.trim() ? [...allItems, ...helpItems] : allItems, query),
+    [allItems, helpItems, query],
   );
 
   const safeActiveIndex = filtered.length > 0 ? Math.min(activeIndex, filtered.length - 1) : 0;

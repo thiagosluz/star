@@ -25,6 +25,11 @@ export const PUBLIC_FORM_LIMIT_RULES = {
   /** Sem alvo: um balde comum deixaria alguém impedir o registro da escolha dos outros. */
   COOKIE_CONSENT: { ip: { window: 60, max: 60 }, target: null },
   CLIENT_ERROR: { ip: { window: 60, max: 20 }, target: { window: 60, max: 120 } },
+  /**
+   * "Isto ajudou?" (F189). Sem alvo pela mesma razão do consentimento: um balde por
+   * artigo deixaria uma pessoa esgotar a resposta dos outros naquele guia.
+   */
+  HELP_FEEDBACK: { ip: { window: 600, max: 30 }, target: null },
 } as const satisfies Record<string, { ip: Rule; target: Rule | null }>;
 
 export type PublicFormOperation = keyof typeof PUBLIC_FORM_LIMIT_RULES;

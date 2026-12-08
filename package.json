@@ -67,6 +67,7 @@
     "backup:restore": "node ops/backup/host.mjs restore",
     "backup:verify": "node ops/backup/host.mjs verify",
     "perf": "node ops/perf/bench.mjs",
+    "ajuda:capturas": "node --env-file=.env ops/ajuda/capturas.mjs",
     "e2e:clean": "tsx prisma/scripts/limpar-e2e.ts"
   },
   "dependencies": {

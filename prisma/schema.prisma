@@ -4783,6 +4783,25 @@ model CookieConsent {
   @@map("cookie_consents")
 }
 
+/// Respostas do "Isto ajudou?" da central de ajuda (FASE 189 · ADR-684).
+///
+/// Só a CONTAGEM por artigo: nem pessoa, nem sessão, nem IP, nem data de cada voto. É
+/// o que basta para saber qual guia melhorar, e o que não se guarda não vaza. Tabela
+/// de PLATAFORMA (o artigo é do produto, não de uma instituição): sem RLS e sem
+/// privilégio para a role de runtime — quem escreve é `src/lib/platform/help-feedback-service.ts`.
+model HelpFeedback {
+  articleSlug       String   @id @db.VarChar(80)
+  helpful           Int      @default(0)
+  notHelpful        Int      @default(0)
+  /// Motivos fechados do "Não" (complemento da F189). A soma nunca passa de `notHelpful`.
+  reasonNotFound    Int      @default(0)
+  reasonMissingCase Int      @default(0)
+  reasonDidNotWork  Int      @default(0)
+  updatedAt         DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@map("help_feedback")
+}
+
 /// Estado do volume de Anais de um evento (FASE 111).
 ///
 /// Publicar anais é ato explícito do organizador, não efeito automático de um
