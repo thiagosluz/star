@@ -2,12 +2,14 @@ import Link from 'next/link';
 import { Building2, ShieldCheck } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import { HelpContextButton } from '@/components/help/help-context-button';
 import { CommandPalette, CommandPaletteTrigger } from '@/components/shell/command-palette';
 import { MobileNav } from '@/components/shell/mobile-nav';
 import { NotificationBell } from '@/components/shell/notification-bell';
 import { NavCollapseToggle } from '@/components/shell/nav-collapse-toggle';
 import { NavViewPick, NavViewSwitch } from '@/components/shell/nav-view';
 import { RouteProgress } from '@/components/shell/route-progress';
+import { helpCommands, type HelpIndexEntry } from '@/domain/help/help-rules';
 import { flattenNavGroupsToCommands } from '@/domain/shell/command-palette-rules';
 import type { NavViewSpec } from '@/domain/navigation/nav-view-rules';
 import { KovenoMark, PLATFORM_BRAND_NAME } from '@/components/ui/brand-mark';
@@ -249,6 +251,7 @@ export async function AppShell({
   children,
   contentClassName,
   notifications,
+  help,
 }: {
   variant?: 'tenant' | 'platform';
   brand?: { label: string; tagline?: string; short?: string };
@@ -266,6 +269,11 @@ export async function AppShell({
    * uma instituição, e o painel de governança não tem caixa de entrada.
    */
   notifications?: { tenantSlug: string };
+  /**
+   * A central de ajuda (FASE 189): o "?" de cada tela e os guias no `Ctrl+K`. Só a casca
+   * da instituição: os guias falam das telas de uma instituição.
+   */
+  help?: { homeHref: string; tenantSlug: string; entries: readonly HelpIndexEntry[] };
 }) {
   const brandLabel = brand?.label ?? PLATFORM_BRAND_NAME;
 
@@ -293,11 +301,12 @@ export async function AppShell({
   ]);
   const recolhida = navMode === NAV_MODE_RAIL;
   const paletteItems = flattenNavGroupsToCommands(navGroups);
+  const helpPaletteItems = help ? helpCommands(help.entries, help.homeHref) : [];
 
   return (
     <div className="flex min-h-screen bg-surface">
       <RouteProgress variant={variant} />
-      <CommandPalette items={paletteItems} />
+      <CommandPalette items={paletteItems} helpItems={helpPaletteItems} />
       {/**
         * ───────────────────────────────────────────────────────────────────────────
         *  BARRA LATERAL (desktop) — DOIS ESTADOS (FASE 59)
@@ -379,6 +388,9 @@ export async function AppShell({
             <div className={cn(!recolhida && 'min-w-0 flex-1')}>
               <CommandPaletteTrigger collapsed={recolhida} />
             </div>
+            {help ? (
+              <HelpContextButton homeHref={help.homeHref} tenantSlug={help.tenantSlug} entries={help.entries} placement="sidebar" />
+            ) : null}
             {notifications ? (
               <NotificationBell tenantSlug={notifications.tenantSlug} placement="sidebar" />
             ) : null}
@@ -423,6 +435,9 @@ export async function AppShell({
             {context.name}
           </span>
           <CommandPaletteTrigger compact />
+          {help ? (
+            <HelpContextButton homeHref={help.homeHref} tenantSlug={help.tenantSlug} entries={help.entries} placement="mobile" />
+          ) : null}
           {notifications ? (
             <NotificationBell tenantSlug={notifications.tenantSlug} placement="mobile" />
           ) : null}

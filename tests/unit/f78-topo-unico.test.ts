@@ -265,9 +265,12 @@ describe('catraca — todo `page.tsx` do produto usa o topo único (FASE 78)', (
      * a FASE 179 acrescentou /administracao/missoes/engajamento (`PageHeader`, `eyebrow={TENANT_NAV_GROUPS.operacao}`).
      * a FASE 183 acrescentou /administracao/eventos/[eventId]/cracha-verso (o verso do crachá saiu de
      * Dados do evento), com `PageHeader` e `eyebrow={TENANT_NAV_GROUPS.operacao}`.
+     * a FASE 189 acrescentou a central de ajuda: /t/<slug>/ajuda e /ajuda/[artigo] (eyebrow Geral) e
+     * a ajuda pública /ajuda e /ajuda/[artigo] (eyebrow Plataforma) e as contagens da ajuda em
+     * /superadmin/ajuda (grupo da plataforma), todas com `PageHeader`.
      */
-    expect(PAGINAS.length).toBe(137);
-    expect(MIGRADAS.length).toBe(120);
+    expect(PAGINAS.length).toBe(142);
+    expect(MIGRADAS.length).toBe(125);
     expect(Object.keys(ALLOWLIST)).toHaveLength(17);
     expect(Object.keys(TOPO_COMPARTILHADO)).toHaveLength(2);
   });
@@ -405,7 +408,7 @@ describe('o `eyebrow` vem da fonte única de cada grupo (FASE 78)', () => {
         arquivo.startsWith('src/app/superadmin/') && arquivo !== 'src/app/superadmin/design/page.tsx',
     );
 
-    expect(plataforma.length, 'a varredura da plataforma não pode passar vazia').toBe(8);
+    expect(plataforma.length, 'a varredura da plataforma não pode passar vazia').toBe(9);
 
     const infratores = plataforma.filter((arquivo) => {
       const fonte = semComentarios(ler(arquivo));

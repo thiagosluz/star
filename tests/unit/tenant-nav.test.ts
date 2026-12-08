@@ -98,7 +98,8 @@ describe('menu da instituição — itens pessoais e institucionais', () => {
       hasPendingSpeakerInvite: false,
     });
 
-    expect(labels(nav)).toEqual(['Painel']);
+    // A Ajuda (F189) é de todo mundo: quem ainda não tem papel é justamente quem mais a procura.
+    expect(labels(nav)).toEqual(['Painel', 'Ajuda']);
   });
 
   it('o rótulo do portal segue a porta: quem já é palestrante não vê "convite"', () => {

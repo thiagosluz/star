@@ -30,6 +30,8 @@ import { MobileBottomNav } from '@/components/shell/mobile-bottom-nav';
 import { buildTenantNav, splitTenantNav } from '@/components/shell/tenant-nav';
 import { VerificationNotice } from '@/components/communication/verification-notice';
 import { membershipDetail } from '@/domain/tenancy/membership-label-rules';
+import { helpAccess, permissionsHeldAnywhere, toHelpIndexEntry } from '@/domain/help/help-rules';
+import { loadHelpLibrary } from '@/lib/help/help-content';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -149,7 +151,8 @@ export default async function TenantLayout({
    *  shell de todas as rotas autenticadas da instituição.
    */
   const canReadOwnXp = holdsPermission(principal, PERMISSIONS.XP_READ_OWN);
-  const [pendingSpeakerInvite, pendingSponsorInvite, sponsorAccess, claimableRewardsCount] =
+  const heldPermissions = permissionsHeldAnywhere(principal);
+  const [pendingSpeakerInvite, pendingSponsorInvite, sponsorAccess, claimableRewardsCount, helpLibrary] =
     await Promise.all([
       hasPendingSpeakerInvite({
         tenantId: tenant.id,
@@ -158,6 +161,7 @@ export default async function TenantLayout({
       hasPendingSponsorInvite(tenant.id, context.user.email),
       readSponsorAccess(tenant.id, context.user.id),
       canReadOwnXp ? readClaimableTasksCount(tenant.id, context.user.id) : Promise.resolve(0),
+      loadHelpLibrary(),
     ]);
 
   const canCheckIn =
@@ -224,6 +228,13 @@ export default async function TenantLayout({
       }}
       navGroups={navGroups}
       notifications={{ tenantSlug }}
+      help={{
+        homeHref: tenantPath(tenantSlug, '/ajuda'),
+        tenantSlug,
+        entries: helpLibrary.articles
+          .filter((article) => helpAccess(article, heldPermissions).allowed)
+          .map(toHelpIndexEntry),
+      }}
       navViews={{
         tenantSlug,
         spec: navSpec,

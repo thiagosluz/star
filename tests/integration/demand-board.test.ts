@@ -17,7 +17,7 @@ import {
   setEventTeamMembers,
   updateDemandColumn,
 } from '../../src/lib/events/demand-service';
-import { dueAtFromDay } from '../../src/domain/events/demand-rules';
+import { dueAtFromDay, localDayKey } from '../../src/domain/events/demand-rules';
 
 const RUN = randomUUID().slice(0, 8);
 const TIME_ZONE = 'America/Bahia';
@@ -740,8 +740,10 @@ describe('a varredura de prazos', () => {
   it('F188 · S13: o atraso avisa no 1º e no 7º dia — não no 3º, nem no 63º', async () => {
     const board = await boardOf();
     const first = board.columns[0]!;
+    // O dia é o do CALENDÁRIO DO EVENTO: pelo dia UTC, depois das 21h em Salvador o "7º dia"
+    // virava o 6º e o teste reprovava só à noite (F189).
     const diaAtras = (dias: number) =>
-      dueAtFromDay(new Date(now.getTime() - dias * 86_400_000).toISOString().slice(0, 10), TIME_ZONE);
+      dueAtFromDay(localDayKey(new Date(now.getTime() - dias * 86_400_000), TIME_ZONE), TIME_ZONE);
 
     const ids: Record<number, string> = {};
     for (const dias of [3, 7, 63]) {
