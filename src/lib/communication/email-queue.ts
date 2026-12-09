@@ -200,7 +200,15 @@ function getQueue(): Queue<EmailJobData> {
  */
 export async function enqueueEmailDelivery(data: EmailJobData): Promise<boolean> {
   try {
-    await (await readyQueue(getQueue())).add('deliver', data, { jobId: `email-${data.emailMessageId}` });
+    const q = await readyQueue(getQueue());
+    const jobId = `email-${data.emailMessageId}`;
+    // BullMQ ignora `add` com `jobId` já existente na lista de falhas; remove antes do reenvio manual.
+    const existing = await q.getJob(jobId);
+    if (existing && (await existing.isFailed())) {
+      await existing.remove();
+    }
+
+    await q.add('deliver', data, { jobId });
 
     incCounter('email_jobs_enqueued_total');
     return true;

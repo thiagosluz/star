@@ -95,8 +95,15 @@ export async function enqueueCertificate(
   options: { delayMs?: number } = {},
 ): Promise<boolean> {
   try {
-    await (await readyQueue(getQueue())).add('generate', data, {
-      jobId: `certificate-${data.certificateId}`,
+    const q = await readyQueue(getQueue());
+    const jobId = `certificate-${data.certificateId}`;
+    const existing = await q.getJob(jobId);
+    if (existing && (await existing.isFailed())) {
+      await existing.remove();
+    }
+
+    await q.add('generate', data, {
+      jobId,
       ...(options.delayMs ? { delay: options.delayMs } : {}),
     });
 

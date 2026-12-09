@@ -76,14 +76,22 @@ const globalForLimiter = globalThis as unknown as {
 };
 
 function client(): Redis {
-  globalForLimiter.__eventflowRateLimitClient ??= new Redis(getRedisUrl(), {
-    lazyConnect: true,
-    // Falha rápido: uma requisição de login não pode esperar o Redis voltar.
-    enableOfflineQueue: false,
-    maxRetriesPerRequest: 1,
-    connectTimeout: 1_000,
-    retryStrategy: (attempt) => (attempt > 3 ? null : Math.min(attempt * 500, 2_000)),
-  });
+  if (!globalForLimiter.__eventflowRateLimitClient) {
+    const instance = new Redis(getRedisUrl(), {
+      lazyConnect: true,
+      // Falha rápido: uma requisição de login não pode esperar o Redis voltar.
+      enableOfflineQueue: false,
+      maxRetriesPerRequest: 1,
+      connectTimeout: 1_000,
+      retryStrategy: (attempt) => (process.env.VITEST === 'true' && attempt > 3 ? null : Math.min(attempt * 500, 30_000)),
+    });
+    instance.on('error', warnUnavailable);
+    instance.on('connect', () => (instance as unknown as { stream?: { unref?: () => void } }).stream?.unref?.());
+    instance.on('ready', () => {
+      globalForLimiter.__eventflowRateLimitWarned = false;
+    });
+    globalForLimiter.__eventflowRateLimitClient = instance;
+  }
 
   return globalForLimiter.__eventflowRateLimitClient;
 }

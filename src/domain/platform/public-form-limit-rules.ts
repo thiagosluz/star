@@ -30,6 +30,9 @@ export const PUBLIC_FORM_LIMIT_RULES = {
    * artigo deixaria uma pessoa esgotar a resposta dos outros naquele guia.
    */
   HELP_FEEDBACK: { ip: { window: 600, max: 30 }, target: null },
+  SELF_CHECKIN: { ip: { window: 60, max: 30 }, target: { window: 60, max: 15 } },
+  AGENDA_ICS: { ip: { window: 60, max: 60 }, target: { window: 60, max: 120 } },
+  CERTIFICATE_DOWNLOAD: { ip: { window: 60, max: 60 }, target: null },
 } as const satisfies Record<string, { ip: Rule; target: Rule | null }>;
 
 export type PublicFormOperation = keyof typeof PUBLIC_FORM_LIMIT_RULES;

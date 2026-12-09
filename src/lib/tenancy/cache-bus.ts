@@ -92,12 +92,15 @@ function createClient(): Redis {
     enableOfflineQueue: false,
     maxRetriesPerRequest: 1,
     connectTimeout: 1_000,
-    retryStrategy: (attempt) => (attempt > 3 ? null : Math.min(attempt * 500, 2_000)),
+    retryStrategy: (attempt) => (process.env.VITEST === 'true' && attempt > 3 ? null : Math.min(attempt * 500, 30_000)),
   });
 
   // Não segura o processo vivo (testes e scripts encerram normalmente).
   client.on('error', warnOnce);
   client.on('connect', () => (client as RedisLike).stream?.unref?.());
+  client.on('ready', () => {
+    state.warned = false;
+  });
 
   return client;
 }

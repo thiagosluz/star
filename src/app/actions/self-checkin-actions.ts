@@ -15,10 +15,13 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 import { readRequestMeta } from '@/lib/http/request-meta';
 import { z } from 'zod';
 
+import { PUBLIC_FORM_LIMIT_MESSAGE } from '@/domain/platform/public-form-limit-rules';
 import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
+import { consumePublicFormLimit } from '@/lib/http/public-form-limit';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import {
@@ -292,6 +295,16 @@ export async function submitSelfCheckinAction(
   });
 
   if (!auth.ok) return auth.state;
+
+  const allowed = await consumePublicFormLimit({
+    operation: 'SELF_CHECKIN',
+    target: `${auth.userId}:${parsed.data.token}`,
+    headers: await headers(),
+  });
+
+  if (!allowed) {
+    return { ok: false, code: 'RATE_LIMITED', message: PUBLIC_FORM_LIMIT_MESSAGE };
+  }
 
   const latitude = parseOptionalCoord(formData.get('latitude'));
   const longitude = parseOptionalCoord(formData.get('longitude'));

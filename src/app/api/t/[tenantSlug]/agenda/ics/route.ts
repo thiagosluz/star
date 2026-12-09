@@ -6,6 +6,8 @@ import {
   resolveAgendaIcsUser,
 } from '@/lib/events/agenda-export';
 import { tenantApiError } from '@/lib/api/tenant-api-error';
+import { PUBLIC_FORM_LIMIT_MESSAGE } from '@/domain/platform/public-form-limit-rules';
+import { consumePublicFormLimit } from '@/lib/http/public-form-limit';
 import { isUuid } from '@/domain/validation/id-rules';
 
 export const dynamic = 'force-dynamic';
@@ -115,6 +117,16 @@ export async function GET(
       'EVENTO_NAO_ENCONTRADO',
       'Este evento não está disponível para exportação.',
     );
+  }
+
+  const allowed = await consumePublicFormLimit({
+    operation: 'AGENDA_ICS',
+    target: tenant.tenantId,
+    headers: request.headers,
+  });
+
+  if (!allowed) {
+    return tenantApiError(429, 'RATE_LIMITED', PUBLIC_FORM_LIMIT_MESSAGE);
   }
 
   const userId = await resolveAgendaIcsUser({ tenantId: tenant.tenantId, token });

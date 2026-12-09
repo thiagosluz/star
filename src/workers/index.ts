@@ -41,6 +41,7 @@ import { Worker, type Job } from 'bullmq';
 import { reportLoggedErrors } from '@/lib/observability/error-sink';
 import { flushErrorReports } from '@/lib/observability/error-tracking';
 import { logger } from '@/lib/observability/logger';
+import { incCounter } from '@/lib/observability/metrics';
 import { enforceBootSecurity } from '@/lib/platform/boot-security';
 
 /**
@@ -67,15 +68,29 @@ for (const event of ['uncaughtException', 'unhandledRejection'] as const) {
 
 const redisUrl = process.env.REDIS_URL ?? 'redis://localhost:6379';
 const concurrency = Number(process.env.WORKER_CONCURRENCY ?? 4);
+const rawRateMax = Number(process.env.EMAIL_WORKER_RATE_MAX ?? 8);
+const emailRateMax = Number.isFinite(rawRateMax) && rawRateMax > 0 ? Math.floor(rawRateMax) : 8;
+const rawRateDuration = Number(process.env.EMAIL_WORKER_RATE_DURATION_MS ?? 1_000);
+const emailRateDurationMs =
+  Number.isFinite(rawRateDuration) && rawRateDuration > 0 ? Math.floor(rawRateDuration) : 1_000;
 
 logger.info('worker: inicializando', {
   concurrency,
+  emailRateMax,
+  emailRateDurationMs,
   pid: process.pid,
 });
 
 const redis = new Redis(redisUrl, {
   maxRetriesPerRequest: null, // exigido pelo BullMQ
   lazyConnect: true,
+});
+
+// Sem listener de erro, queda momentânea do Redis emite EventEmitter uncaught e derruba o processo antes do retry.
+redis.on('error', (error) => {
+  logger.warn('worker: erro transitório no cliente Redis de heartbeat', {
+    error: error instanceof Error ? error.message : String(error),
+  });
 });
 
 let shuttingDown = false;
@@ -159,11 +174,19 @@ async function start(): Promise<void> {
   );
 
   worker.on('failed', (job, error) => {
+    const maxAttempts = job?.opts.attempts ?? 1;
+    const deadLetter = Boolean(job && job.attemptsMade >= maxAttempts);
+    if (deadLetter) {
+      incCounter('certificate_jobs_dead_letter_total');
+    }
+
     logger.error('worker: job de certificado falhou', {
       jobId: job?.id ?? null,
       certificateId: job?.data?.certificateId ?? null,
       tenantId: job?.data?.tenantId ?? undefined,
-      attempt: (job?.attemptsMade ?? 0) + 1,
+      attempt: job?.attemptsMade ?? 1,
+      maxAttempts,
+      deadLetter,
       error: error.message,
     });
   });
@@ -406,7 +429,8 @@ async function start(): Promise<void> {
         attempt: job.attemptsMade + 1,
       });
 
-      const result = await deliverEmail({ emailMessageId, tenantId });
+      const finalAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
+      const result = await deliverEmail({ emailMessageId, tenantId, finalAttempt });
 
       if (!result.ok) {
         /**
@@ -429,15 +453,28 @@ async function start(): Promise<void> {
 
       return { status: result.status, driver: result.driver };
     },
-    { connection: redisConnection(), concurrency },
+    {
+      connection: redisConnection(),
+      concurrency,
+      // Limita taxa para respeitar cotas por segundo de provedores SMTP/Resend em picos de campanha.
+      limiter: { max: emailRateMax, duration: emailRateDurationMs },
+    },
   );
 
   emailWorker.on('failed', (job, error) => {
+    const maxAttempts = job?.opts.attempts ?? 1;
+    const deadLetter = Boolean(job && job.attemptsMade >= maxAttempts);
+    if (deadLetter) {
+      incCounter('email_jobs_dead_letter_total');
+    }
+
     logger.error('worker: entrega de e-mail falhou', {
       jobId: job?.id ?? null,
       emailMessageId: job?.data?.emailMessageId ?? null,
       tenantId: job?.data?.tenantId ?? undefined,
-      attempt: (job?.attemptsMade ?? 0) + 1,
+      attempt: job?.attemptsMade ?? 1,
+      maxAttempts,
+      deadLetter,
       error: error.message,
     });
   });
