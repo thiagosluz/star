@@ -8,9 +8,9 @@ permissoes: [registration:update:any]
 abrir: /t/{tenant}/administracao/eventos
 telas: [/t/*/administracao/eventos/*/confirmacoes]
 palavras: [confirmação de vaga, retida, taxa, doação, comprovante, prazo, pendente, lista de espera, fila]
-relacionados: [programacao-e-salas, minhas-inscricoes]
+relacionados: [programacao-e-salas, minhas-inscricoes, participantes-do-evento]
 publico: nao
-atualizado: 2026-12-07
+atualizado: 2026-12-09
 ---
 
 ## O que você vai conseguir
@@ -27,7 +27,7 @@ Segurar a vaga de quem se inscreveu até a pessoa cumprir o combinado, sem plani
 
 ## O que acontece depois
 
-A pessoa recebe o aviso por e-mail e na caixa de entrada. Se o prazo vencer sem confirmação, a vaga é liberada sozinha e o próximo da lista de espera é promovido.
+A pessoa recebe o aviso por e-mail e na caixa de entrada. Se o prazo vencer sem confirmação, a vaga é liberada sozinha e o próximo da lista de espera é promovido. Vagas pendentes de atividades também podem ser confirmadas em lote a partir da seleção em [Participantes do evento](artigo:participantes-do-evento).
 
 ## Problemas comuns
 

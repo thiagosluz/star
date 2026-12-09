@@ -216,6 +216,14 @@ export const EVENT_AREAS: readonly EventArea[] = [
     legacyTestId: 'speakers-link',
   },
   {
+    id: 'participantes',
+    label: 'Participantes',
+    purpose: 'Inscritos, frequência, atividades opcionais, crachás, certificados e exportação.',
+    group: 'OPERAR',
+    href: (context) => route(context, '/participantes'),
+    permission: PERMISSIONS.PARTICIPANT_READ,
+  },
+  {
     id: 'confirmacoes',
     label: 'Confirmações de vaga',
     purpose: 'As inscrições que retêm vaga esperando conferência.',
@@ -396,6 +404,7 @@ export function groupEventAreas(
 
 /** As contagens do evento, como o serviço as carregou. `null` = não conferido. */
 export interface EventAreaCounts {
+  registrations: number | null;
   calls: number | null;
   rooms: number | null;
   activities: number | null;
@@ -450,6 +459,10 @@ function quantidade(value: number, singular: string, plural: string, zero: strin
  */
 export function eventAreaMetric(areaId: string, counts: EventAreaCounts): string | null {
   switch (areaId) {
+    case 'participantes':
+      return counts.registrations === null
+        ? null
+        : quantidade(counts.registrations, 'inscrito', 'inscritos', 'nenhum inscrito');
     case 'programacao':
       return counts.activities === null
         ? null
@@ -534,6 +547,7 @@ export function eventAreaMetric(areaId: string, counts: EventAreaCounts): string
  * que tem três, só porque a consulta caiu.
  */
 export const EMPTY_EVENT_AREA_COUNTS: EventAreaCounts = {
+  registrations: null,
   calls: null,
   rooms: null,
   activities: null,

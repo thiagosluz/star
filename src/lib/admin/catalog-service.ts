@@ -31,6 +31,7 @@ import {
   periodConflictMessage,
   SEAT_HOLDING_STATUSES,
 } from '@/domain/events/event-moment-rules';
+import { summarizeEventParticipantStatuses } from '@/domain/events/event-participants-rules';
 import { withTenant, type TxClient } from '@/lib/db/tenant-client';
 import { canDeleteActivity, defaultRequiresRegistration } from '@/domain/events/activity-rules';
 import {
@@ -512,8 +513,8 @@ export async function listAdminEvents(
   tenantId: string,
   tx?: TxClient,
 ): Promise<AdminEventRow[]> {
-  const query = (client: TxClient) =>
-    client.event.findMany({
+  const query = async (client: TxClient): Promise<AdminEventRow[]> => {
+    const rows = await client.event.findMany({
       where: { tenantId, deletedAt: null },
       orderBy: { startsAt: 'desc' },
       take: 100,
@@ -530,27 +531,51 @@ export async function listAdminEvents(
         _count: { select: EVENT_COUNT_SELECT },
       },
     });
+    if (rows.length === 0) return [];
 
-  const rows = tx ? await query(tx) : await withTenant(tenantId, query);
+    const registrationRows = await client.registration.findMany({
+      where: {
+        tenantId,
+        eventId: { in: rows.map((row) => row.id) },
+        deletedAt: null,
+      },
+      select: { eventId: true, userId: true, activityId: true, status: true },
+    });
 
-  return rows.map((row) => ({
-    id: row.id,
-    slug: row.slug,
-    title: row.title,
-    status: row.status,
-    timezone: row.timezone,
-    startsAt: row.startsAt,
-    endsAt: row.endsAt,
-    capacity: row.capacity,
-    confirmedCount: row.confirmedCount,
-    activityCount: row._count.activities,
-    trackCount: row._count.tracks,
-    roomCount: row._count.rooms,
-    registrationCount: eventRegistrationTotal({
-      confirmedCount: row.confirmedCount,
-      seatRows: row._count.registrations,
-    }),
-  }));
+    const regsByEvent = new Map<string, typeof registrationRows>();
+    for (const reg of registrationRows) {
+      const list = regsByEvent.get(reg.eventId) ?? [];
+      list.push(reg);
+      regsByEvent.set(reg.eventId, list);
+    }
+
+    return rows.map((row) => {
+      const summary = summarizeEventParticipantStatuses(regsByEvent.get(row.id) ?? []);
+      return {
+        id: row.id,
+        slug: row.slug,
+        title: row.title,
+        status: row.status,
+        timezone: row.timezone,
+        startsAt: row.startsAt,
+        endsAt: row.endsAt,
+        capacity: row.capacity,
+        confirmedCount: row.confirmedCount,
+        activityCount: row._count.activities,
+        trackCount: row._count.tracks,
+        roomCount: row._count.rooms,
+        registrationCount:
+          summary.totalUsers > 0
+            ? summary.seatHoldingCount
+            : eventRegistrationTotal({
+                confirmedCount: row.confirmedCount,
+                seatRows: row._count.registrations,
+              }),
+      };
+    });
+  };
+
+  return tx ? query(tx) : withTenant(tenantId, query);
 }
 
 export interface AdminEventDetail extends AdminEventRow {
@@ -791,17 +816,24 @@ export async function getAdminEvent(
     /**
      * As pendentes de confirmação, por atividade (FASE 34) — uma consulta para todas.
      */
-    const pendingRows = await client.registration.groupBy({
-      by: ['activityId'],
-      where: {
-        tenantId,
-        eventId,
-        status: 'PENDING',
-        deletedAt: null,
-        activityId: { not: null },
-      },
-      _count: { _all: true },
-    });
+    const [pendingRows, registrationRows] = await Promise.all([
+      client.registration.groupBy({
+        by: ['activityId'],
+        where: {
+          tenantId,
+          eventId,
+          status: 'PENDING',
+          deletedAt: null,
+          activityId: { not: null },
+        },
+        _count: { _all: true },
+      }),
+      client.registration.findMany({
+        where: { tenantId, eventId, deletedAt: null },
+        select: { userId: true, activityId: true, status: true },
+      }),
+    ]);
+    const regSummary = summarizeEventParticipantStatuses(registrationRows);
 
     /**
      * ─────────────────────────────────────────────────────────────────────────────
@@ -875,10 +907,13 @@ export async function getAdminEvent(
     activityCount: event._count.activities,
     trackCount: event._count.tracks,
     roomCount: event._count.rooms,
-    registrationCount: eventRegistrationTotal({
-      confirmedCount: event.confirmedCount,
-      seatRows: event._count.registrations,
-    }),
+    registrationCount:
+      regSummary.totalUsers > 0
+        ? regSummary.seatHoldingCount
+        : eventRegistrationTotal({
+            confirmedCount: event.confirmedCount,
+            seatRows: event._count.registrations,
+          }),
     activitiesOutsidePeriod: event.activities.filter(
       (activity) => activity.status !== 'CANCELED' && !fitsPeriod(activity, event),
     ).length,

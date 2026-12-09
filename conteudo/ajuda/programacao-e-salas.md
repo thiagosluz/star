@@ -8,9 +8,9 @@ permissoes: [event:update, activity:create]
 abrir: /t/{tenant}/administracao/eventos
 telas: [/t/*/administracao/eventos/*/programacao, /t/*/administracao/eventos/*/programacao/nova, /t/*/administracao/eventos/*/salas, /t/*/administracao/eventos/*/programacao/*/inscritos]
 palavras: [atividade, palestra, minicurso, oficina, mesa-redonda, sala, horário, vagas, lista de espera, carga horária, grade, inscritos]
-relacionados: [dados-do-evento, confirmacoes-de-vaga, emitir-certificados]
+relacionados: [dados-do-evento, confirmacoes-de-vaga, emitir-certificados, participantes-do-evento]
 publico: nao
-atualizado: 2026-12-07
+atualizado: 2026-12-09
 ---
 
 ## O que você vai conseguir
@@ -30,7 +30,7 @@ Ter a grade do evento pronta, com cada atividade no lugar e no horário certos.
 
 ## O que acontece depois
 
-A atividade aparece na programação pública quando a situação é **Programada**. **Lotada**, **em andamento** e **concluída** são calculadas sozinhas pelas vagas e pelo horário. Em **Inscritos** você vê a lista e a presença de cada atividade.
+A atividade aparece na programação pública quando a situação é **Programada**. **Lotada**, **em andamento** e **concluída** são calculadas sozinhas pelas vagas e pelo horário. Em **Inscritos** você vê a lista e a presença de cada atividade, enquanto [Participantes do evento](artigo:participantes-do-evento) reúne todos os inscritos do evento, a frequência geral e a ocupação da grade.
 
 ## Problemas comuns
 

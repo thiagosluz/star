@@ -111,7 +111,7 @@ test('o painel muda com o momento, com a pendência antes dos números', async (
     await expect(groups.first()).toHaveAttribute('data-testid', `event-areas-${first}`);
 
     expect(await top(readiness)).toBeLessThan(await top(page.getByTestId('event-overview-kpis')));
-    expect(await top(groups.last())).toBeLessThan(await top(page.getByTestId('event-charts-details')));
+    await expect(page.getByTestId('event-area-participantes')).toBeVisible();
   }
 
   await expect(page.getByTestId('event-moment-shortcuts')).toContainText('Certificados');

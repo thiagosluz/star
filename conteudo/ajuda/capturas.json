@@ -16,6 +16,7 @@
   { "id": "eventos-lista", "conta": "owner", "rota": "/t/{tenant}/administracao/eventos", "destaques": ["main >> text=Novo evento"] },
   { "id": "evento-novo", "conta": "owner", "rota": "/t/{tenant}/administracao/eventos/novo", "destaques": ["main >> text=Comece por um template"] },
   { "id": "evento-painel", "conta": "owner", "rota": "/t/{tenant}/administracao/eventos/{evento}", "destaques": [] },
+  { "id": "participantes-evento", "conta": "owner", "rota": "/t/{tenant}/administracao/eventos/{evento}/participantes", "espera": "load", "destaques": [] },
   { "id": "evento-dados", "conta": "owner", "rota": "/t/{tenant}/administracao/eventos/{evento}/dados", "destaques": [] },
   { "id": "programacao", "conta": "owner", "rota": "/t/{tenant}/administracao/eventos/{evento}/programacao", "destaques": ["main >> text=Nova atividade"] },
   { "id": "atividade-nova", "conta": "owner", "rota": "/t/{tenant}/administracao/eventos/{evento}/programacao/nova", "destaques": [] },

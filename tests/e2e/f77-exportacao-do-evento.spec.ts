@@ -174,7 +174,8 @@ function parseCsv(csv: string): { header: string[]; rows: Record<string, string>
   return { header, rows };
 }
 
-const painelUrl = (eventId: string) => `/t/${tenantSlug}/administracao/eventos/${eventId}`;
+const participantesUrl = (eventId: string) =>
+  `/t/${tenantSlug}/administracao/eventos/${eventId}/participantes`;
 
 test.beforeAll(async ({ playwright, baseURL }) => {
   const api = await playwright.request.newContext({ baseURL });
@@ -282,17 +283,11 @@ test.afterAll(async () => {
   await e2eDb.$disconnect();
 });
 
-test.describe('a exportação na raiz do evento', () => {
+test.describe('a exportação na página de participantes do evento', () => {
   test('1. os dois botões, e o de presenças baixa o arquivo em formato longo', async ({ page }) => {
     await signInAs(page, adminEmail);
-    await page.goto(painelUrl(eventPublicadoId));
+    await page.goto(participantesUrl(eventPublicadoId));
 
-    /**
-     * F183 (ADR-647): o painel saiu do meio dos cartões e fica recolhido no fim da
-     * raiz. Fechado, ele não aparece; aberto, é o mesmo painel.
-     */
-    await expect(page.getByTestId('event-export')).toBeHidden();
-    await page.getByTestId('event-export-details').locator('summary').click();
     const painel = page.getByTestId('event-export');
     await expect(painel).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId('event-export-notice')).toContainText('24 horas');
@@ -360,14 +355,12 @@ test.describe('a exportação na raiz do evento', () => {
     await signInAs(page, adminEmail);
 
     /** Primeiro uma exportação do evento PUBLICADO — ela não pode aparecer no outro. */
-    await page.goto(painelUrl(eventPublicadoId));
-    await page.getByTestId('event-export-details').locator('summary').click();
+    await page.goto(participantesUrl(eventPublicadoId));
     await page.getByTestId('event-export-create-participantes').click();
     await expect(page.getByTestId('event-export-ready')).toBeVisible({ timeout: 30_000 });
 
     /** Agora o RASCUNHO: o painel existe, a lista de recentes está vazia. */
-    await page.goto(painelUrl(eventRascunhoId));
-    await page.getByTestId('event-export-details').locator('summary').click();
+    await page.goto(participantesUrl(eventRascunhoId));
 
     const painel = page.getByTestId('event-export');
     await expect(painel).toBeVisible({ timeout: 30_000 });
@@ -413,8 +406,7 @@ test.describe('a exportação na raiz do evento', () => {
   }) => {
     /** O pedido é criado pela ADMINISTRADORA — o arquivo existe e é dela. */
     await signInAs(page, adminEmail);
-    await page.goto(painelUrl(eventPublicadoId));
-    await page.getByTestId('event-export-details').locator('summary').click();
+    await page.goto(participantesUrl(eventPublicadoId));
     await page.getByTestId('event-export-create-participantes').click();
 
     const href = await page
@@ -425,11 +417,10 @@ test.describe('a exportação na raiz do evento', () => {
 
     /**
      * A STAFF tem vínculo ativo e opera o dia do evento — e não tem
-     * `participant:read`. A raiz exige `event:update`, que ela também não tem, então
-     * o destino é o painel: a tela não abre e o painel não é desenhado.
+     * `participant:read`. Tanto a raiz quanto Participantes redirecionam ao painel.
      */
     await signInAs(page, staffEmail);
-    await page.goto(painelUrl(eventPublicadoId));
+    await page.goto(participantesUrl(eventPublicadoId));
 
     await expect(page).toHaveURL(new RegExp(`/t/${tenantSlug}/dashboard$`), { timeout: 30_000 });
     await expect(page.getByTestId('event-export')).toHaveCount(0);

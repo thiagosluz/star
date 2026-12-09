@@ -230,9 +230,14 @@ test.describe('FASE 126 · Panorama Executivo e Painel Gráfico na Raiz do Event
     await expect(page.getByTestId('event-kpi-academic')).toBeVisible();
     await expect(page.getByTestId('event-kpi-finance')).toContainText('3.500,00');
 
-    /** F183 (ADR-647): os gráficos ficam recolhidos; os quatro números seguem no topo. */
-    await expect(page.getByTestId('event-chart-funnel')).toBeHidden();
-    await page.getByTestId('event-charts-details').locator('summary').click();
+    await expect(page.getByTestId('event-readiness')).toBeVisible();
+    await expect(page.getByTestId('event-areas-CONFIGURAR')).toBeVisible();
+    await expect(page.locator('main details')).toHaveCount(0);
+
+    await page.getByTestId('event-overview-participants-link').click();
+    await expect(page).toHaveURL(
+      new RegExp(`/t/${tenantSlug}/administracao/eventos/${eventId}/participantes`),
+    );
 
     const funnel = page.getByTestId('event-chart-funnel');
     await expect(funnel).toBeVisible();
@@ -244,20 +249,7 @@ test.describe('FASE 126 · Panorama Executivo e Painel Gráfico na Raiz do Event
     await expect(activitiesChart).toContainText('Oficina Prática de Arquitetura');
     await expect(activitiesChart).toContainText('15/20 (75%)');
 
-    const pulseChart = page.getByTestId('event-chart-pulse');
-    await expect(pulseChart).toBeVisible();
-    await expect(pulseChart).toContainText('Teto aprovado');
-    await expect(pulseChart).toContainText('10.000,00');
-
-    await expect(page.getByTestId('event-readiness')).toBeVisible();
-    await expect(page.getByTestId('event-areas-CONFIGURAR')).toBeVisible();
-    /**
-     * As ÁREAS continuam cartões, nunca sanfona (ADR-301). Os dois únicos recolhidos
-     * da raiz são os gráficos e a exportação (F183 · ADR-647) — leitura de apoio.
-     */
-    await expect(page.locator('main details')).toHaveCount(2);
-    await expect(page.locator('[data-testid^="event-areas-"] details')).toHaveCount(0);
-
+    await page.goto(`/t/${tenantSlug}/administracao/eventos/${eventId}`);
     await page.getByTestId('event-overview-finance-link').click();
     await expect(page).toHaveURL(
       new RegExp(`/t/${tenantSlug}/administracao/eventos/${eventId}/financeiro`),

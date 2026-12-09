@@ -7,10 +7,10 @@ trilha: 2
 permissoes: [event:update]
 abrir: /t/{tenant}/administracao/eventos
 telas: [/t/*/administracao/eventos/*]
-palavras: [gerenciar, painel do evento, pendências, áreas, módulos, prontidão, números, cartões]
-relacionados: [criar-evento, abrir-inscricoes, dados-do-evento]
+palavras: [gerenciar, painel do evento, pendências, áreas, módulos, prontidão, números, cartões, participantes, inscritos, frequência, exportar]
+relacionados: [criar-evento, abrir-inscricoes, dados-do-evento, participantes-do-evento]
 publico: nao
-atualizado: 2026-12-07
+atualizado: 2026-12-09
 ---
 
 ## O que você vai conseguir
@@ -23,8 +23,9 @@ Saber em um olhar o que falta para o evento ficar pronto e chegar à tela certa 
 2. No topo, **O que precisa de atenção agora** lista as pendências — cada uma com o motivo e o atalho para resolver.
    ![O painel do evento: pendências, números e áreas](captura:evento-painel)
 3. Os números (inscrições, comparecimento, certificados, caixa) mostram o estado do evento.
-4. Abaixo, os cartões das **áreas**: **Configurar** (dados, programação, salas, chamadas), **Vitrine** (página pública, patrocinadores, palestrantes), **Operar** (confirmações, credenciamento, demandas, sorteios) e **Resultado** (certificados, anais, pesquisa).
-5. **Gerenciar módulos** liga e desliga áreas que o evento não usa.
+4. Abaixo, os cartões das **áreas**: **Configurar** (dados, programação, salas, chamadas), **Vitrine** (página pública, patrocinadores, palestrantes), **Operar** (participantes, confirmações, credenciamento, demandas, sorteios) e **Resultado** (certificados, anais, pesquisa).
+5. Abra [Participantes do evento](artigo:participantes-do-evento) para ver o funil de participação, a ocupação da programação, atividades opcionais, frequência, crachás, certificados (inclusive liberação excepcional auditada) e exportar inscritos ou presenças em PDF e CSV.
+6. **Gerenciar módulos** liga e desliga áreas que o evento não usa.
 
 ## O que acontece depois
 

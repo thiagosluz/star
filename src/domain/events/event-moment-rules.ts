@@ -75,8 +75,8 @@ export const MOMENT_HEADING: Readonly<Record<EventMoment, { title: string; descr
 export const MOMENT_SHORTCUTS: Readonly<Record<EventMoment, readonly string[]>> = {
   DRAFT: [],
   BEFORE: [],
-  DURING: ['crachas', 'confirmacoes', 'demandas'],
-  AFTER: ['certificados', 'pesquisa', 'financeiro'],
+  DURING: ['participantes', 'crachas', 'confirmacoes', 'demandas'],
+  AFTER: ['participantes', 'certificados', 'pesquisa', 'financeiro'],
   CANCELED: [],
 };
 

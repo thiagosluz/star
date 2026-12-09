@@ -8,9 +8,9 @@ permissoes: [participant:read, communication:read, participant:message]
 abrir: /t/{tenant}/participantes
 telas: [/t/*/participantes, /t/*/participantes/*, /t/*/administracao/comunicacao, /t/*/panorama]
 palavras: [participantes, recado, mensagem, e-mail, campanha, caixa de saída, exportar, csv, ficha, panorama]
-relacionados: [minhas-mensagens, auditoria-e-armazenamento]
+relacionados: [minhas-mensagens, auditoria-e-armazenamento, participantes-do-evento]
 publico: nao
-atualizado: 2026-12-07
+atualizado: 2026-12-09
 ---
 
 ## O que você vai conseguir
@@ -26,6 +26,8 @@ Avisar as pessoas certas e saber se a mensagem saiu.
 4. **Abrir ficha** mostra tudo sobre uma pessoa (a leitura fica registrada na auditoria).
 5. Para acompanhar os envios, abra **Administração → Comunicação**: **Caixa de saída** lista cada e-mail com a situação; **Campanhas e segmentos** prepara envios maiores.
    ![A caixa de saída: enviadas, na fila e falhas](captura:comunicacao)
+
+> **Dica:** este diretório reúne as pessoas de todos os eventos da instituição e o envio de recados. Para ver funil, ocupação, atividades opcionais, frequência, crachás e exportações (PDF ou CSV) de um único evento, abra [Participantes do evento](artigo:participantes-do-evento).
 
 ## O que acontece depois
 

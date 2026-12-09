@@ -269,8 +269,8 @@ describe('catraca — todo `page.tsx` do produto usa o topo único (FASE 78)', (
      * a ajuda pública /ajuda e /ajuda/[artigo] (eyebrow Plataforma) e as contagens da ajuda em
      * /superadmin/ajuda (grupo da plataforma), todas com `PageHeader`.
      */
-    expect(PAGINAS.length).toBe(142);
-    expect(MIGRADAS.length).toBe(125);
+    expect(PAGINAS.length).toBe(143);
+    expect(MIGRADAS.length).toBe(126);
     expect(Object.keys(ALLOWLIST)).toHaveLength(17);
     expect(Object.keys(TOPO_COMPARTILHADO)).toHaveLength(2);
   });

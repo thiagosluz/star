@@ -8,6 +8,7 @@ import {
   CalendarRange,
   CheckCircle2,
   ClipboardList,
+  Contact,
   DoorOpen,
   ExternalLink,
   FileText,
@@ -54,7 +55,7 @@ import {
   computeEventOverviewSummary,
   EMPTY_EVENT_OVERVIEW_DB_METRICS,
 } from '@/domain/events/event-overview-rules';
-import { EventOverviewCharts, EventOverviewKpis } from '@/components/admin/event-overview-panel';
+import { EventOverviewKpis } from '@/components/admin/event-overview-panel';
 import {
   eventMoment,
   MOMENT_HEADING,
@@ -65,10 +66,6 @@ import {
 } from '@/domain/events/event-moment-rules';
 import { parseEventCreatedNotice } from '@/domain/events/event-templates';
 import { eventReadiness } from '@/domain/events/event-readiness';
-import { canExportEventData } from '@/domain/exports/export-rules';
-import { getDataExport, listRecentDataExports, type ExportRecordView } from '@/lib/exports/export-service';
-import { EventExportPanel } from '@/components/exports/event-export-panel';
-import { isUuid } from '@/domain/validation/id-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { formatEventPeriod } from '@/domain/events/event-rules';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
@@ -78,11 +75,6 @@ import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 
 export const metadata = { title: 'Gerenciar evento' };
 export const dynamic = 'force-dynamic';
-
-/** A raiz mostra só as últimas: o histórico inteiro está em Participantes (F172). */
-const RECENT_ON_EVENT_HOME = 2;
-
-
 
 /**
  * Gestão de UM evento: dados, salas, programação e trilhas.
@@ -103,10 +95,6 @@ export default async function AdminEventDetailPage({
    * No Next, `searchParams` sempre chega.
    */
   searchParams?: Promise<{
-    /** Exportação recém-criada: a tela volta com o identificador do pedido (FASE 49). */
-    exportacao?: string;
-    /** Motivo da recusa, quando o pedido não deu certo. */
-    erro?: string;
     /** Aviso estruturado pós-criação de evento (FASE 186). */
     criado?: string;
     tpl?: string;
@@ -122,7 +110,6 @@ export default async function AdminEventDetailPage({
   const eventId = requireUuidParam(resolvedParams, 'eventId');
   const { tenantSlug } = resolvedParams;
   const resolvedSearchParams = (await searchParams) ?? {};
-  const { exportacao, erro } = resolvedSearchParams;
   const createdNotice = parseEventCreatedNotice(resolvedSearchParams);
 
   const { tenantId, principal } = await requirePagePermission({
@@ -265,9 +252,14 @@ export default async function AdminEventDetailPage({
     scope: 'TENANT',
   });
 
+  const effectiveConfirmedCount =
+    contagensLidas.ok && contagensLidas.hasRegistrationRows
+      ? overviewMetrics.confirmedRegistrations
+      : event.registrationCount;
+
   const overviewSummary = computeEventOverviewSummary({
     eventCapacity: event.capacity,
-    eventConfirmedCount: event.registrationCount,
+    eventConfirmedCount: effectiveConfirmedCount,
     activities: event.activities,
     areaCounts: contagens,
     overviewMetrics,
@@ -280,62 +272,9 @@ export default async function AdminEventDetailPage({
     },
   });
 
-  /**
-   * ═══════════════════════════════════════════════════════════════════════════
-   *  A EXPORTAÇÃO DO EVENTO (FASE 77 · fatia 2)
-   * ═══════════════════════════════════════════════════════════════════════════
-   *  O painel da F49 existia inteiro e não tinha porta na raiz: quem queria os
-   *  inscritos de UM evento saía da tela, ia ao diretório e escolhia no `<select>` —
-   *  que esconde eventos em `DRAFT`. Aqui o recorte do evento já vem preenchido.
-   *
-   *  A LEITURA só acontece para quem pode exportar (`participant:read`): a raiz
-   *  exige `event:update`, e as duas permissões não vêm juntas. Quem não tem a
-   *  segunda não vê o painel e não paga a consulta.
-   *
-   *  A lista de recentes é filtrada pelo EVENTO (e não a da instituição): uma linha
-   *  de "3 linhas · Ana" de outro evento faria o organizador achar que o arquivo
-   *  dele já existe.
-   */
-  const podeExportarDados = canExportEventData(principal);
-
-  let createdExport: ExportRecordView | null = null;
-  let exportacoesRecentes: ExportRecordView[] = [];
-
-  if (podeExportarDados) {
-    /**
-     * `?exportacao=` é consulta, não endereço: id malformado não pode derrubar a
-     * tela (a régua da FASE 76) — aqui ele simplesmente não é um pedido.
-     *
-     * A janela de recentes é maior que a que a tela mostra (`limit: 30`) porque o
-     * filtro pelo EVENTO acontece DEPOIS: pedir só as 5 últimas da instituição faria
-     * a exportação deste evento sumir da lista assim que cinco outros eventos
-     * exportassem. É a mesma janela que a tela de patrocínio usa.
-     */
-    const [recentesParticipantes, recentesPresencas, pedido] = await Promise.all([
-      listRecentDataExports({ tenantId, kind: 'PARTICIPANTS_CSV', limit: 30 }),
-      listRecentDataExports({ tenantId, kind: 'ATTENDANCES_CSV', limit: 30 }),
-      exportacao && isUuid(exportacao)
-        ? getDataExport({ tenantId, exportId: exportacao })
-        : Promise.resolve(null),
-    ]);
-
-    createdExport = pedido && pedido.eventId === event.id ? pedido : null;
-    exportacoesRecentes = [...recentesParticipantes, ...recentesPresencas]
-      .filter((registro) => registro.eventId === event.id)
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-      .slice(0, RECENT_ON_EVENT_HOME);
-  }
-
-  const painelDeExportacao = (
-    <EventExportPanel
-      tenantSlug={tenantSlug}
-      eventId={event.id}
-      principal={principal}
-      created={createdExport}
-      recent={exportacoesRecentes}
-      error={erro ?? null}
-    />
-  );
+  const podeVerParticipantes = can(principal, PERMISSIONS.PARTICIPANT_READ, {
+    scope: 'TENANT',
+  }) === true;
 
   const areasPermitidas = visibleEventAreas({
     allowed: (permission) =>
@@ -366,6 +305,7 @@ export default async function AdminEventDetailPage({
     patrocinadores: Handshake,
     midiakit: Presentation,
     palestrantes: Mic,
+    participantes: Contact,
     confirmacoes: BadgeCheck,
     demandas: ListChecks,
     sorteios: Trophy,
@@ -636,7 +576,12 @@ export default async function AdminEventDetailPage({
       </section>
 
       {/* Pendência primeiro, número depois: o gráfico informa, a pendência pede ação (F172). */}
-      <EventOverviewKpis tenantSlug={tenantSlug} eventId={event.id} summary={overviewSummary} />
+      <EventOverviewKpis
+        tenantSlug={tenantSlug}
+        eventId={event.id}
+        summary={overviewSummary}
+        showParticipantsLink={podeVerParticipantes}
+      />
 
       {/**
        * ═══════════════════════════════════════════════════════════════════════
@@ -656,42 +601,6 @@ export default async function AdminEventDetailPage({
        * cartões, para o mapa não se mover.
        */}
       {gruposDeAreas.map((grupo) => grupoDeAreas(grupo))}
-
-      {/**
-       * ═══════════════════════════════════════════════════════════════════════
-       *  O QUE SE CONSULTA DE VEZ EM QUANDO FICA RECOLHIDO (FASE 183 · ADR-647)
-       * ═══════════════════════════════════════════════════════════════════════
-       *  O funil repetia os números de cima ("2 presentes · 67%") e o histórico de
-       *  exportações ("baixado por… +7 downloads") morava no meio do grupo Operar. Os
-       *  dois continuam na raiz — a exportação PRECISA ficar no evento, porque o
-       *  diretório de Participantes esconde rascunho e a F77 existe para exportar o
-       *  rascunho —, mas fechados no fim. Abrem sozinhos quando a tela volta de um
-       *  pedido de exportação (`?exportacao=` ou `?erro=`).
-       */}
-      <details className="group rounded-xl border border-border bg-card" data-testid="event-charts-details">
-        <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium text-foreground marker:hidden">
-          Gráficos do evento
-          <span className="ml-2 text-xs font-normal text-muted-foreground">
-            funil de participação, ocupação da programação e caixa
-          </span>
-        </summary>
-        <div className="border-t border-border p-4">
-          <EventOverviewCharts tenantSlug={tenantSlug} eventId={event.id} summary={overviewSummary} />
-        </div>
-      </details>
-
-      {podeExportarDados ? (
-        <details
-          className="group rounded-xl border border-border bg-card"
-          data-testid="event-export-details"
-          open={Boolean(exportacao || erro)}
-        >
-          <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium text-foreground marker:hidden">
-            Exportar inscritos e presenças (CSV)
-          </summary>
-          <div className="border-t border-border p-4">{painelDeExportacao}</div>
-        </details>
-      ) : null}
 
       {disabledModulesCount > 0 ? (
         <div

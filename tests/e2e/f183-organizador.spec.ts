@@ -75,14 +75,14 @@ test('FASE 183: o caminho do organizador, do cadastro à comunicação', async (
   });
   expect([criado.status, criado.timezone]).toEqual(['DRAFT', 'America/Manaus']);
 
-  // ── 3. A raiz, recolhida, e o verso do crachá com tela própria ────────────
+  // ── 3. A raiz limpa, exportação em Participantes e o verso do crachá ─────
   const evento = await createEvent({ tenantId: tenant.id, slug: `vitrine-f183-${RUN_ID}`, title: `Vitrine F183 ${RUN_ID}` });
   const raiz = `/t/${tenant.slug}/administracao/eventos/${evento.id}`;
   await page.goto(raiz);
   await expect(page.getByTestId('event-overview-kpis')).toBeVisible();
-  await expect(page.getByTestId('event-charts-details')).not.toHaveAttribute('open', '');
-  await expect(page.getByTestId('event-export')).toBeHidden();
-  await openDetails(page, 'event-export-details');
+  await expect(page.locator('main details')).toHaveCount(0);
+
+  await page.goto(`${raiz}/participantes`);
   await expect(page.getByTestId('event-export-create-participantes')).toBeVisible();
 
   await page.goto(`${raiz}/dados`);
