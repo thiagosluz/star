@@ -1890,6 +1890,7 @@ async function main() {
       if (crachas.ok && concluido) {
         await moveDemand({
           tenantId: ufbaId,
+          eventId: eventoCongresso.id,
           demandId: crachas.demandId,
           actorId: bruno,
           fromColumnId: colunas[0]!.id,
@@ -1900,6 +1901,7 @@ async function main() {
       if (credenciamento.ok && emAndamento) {
         await moveDemand({
           tenantId: ufbaId,
+          eventId: eventoCongresso.id,
           demandId: credenciamento.demandId,
           actorId: ana,
           fromColumnId: colunas[0]!.id,
@@ -1910,6 +1912,7 @@ async function main() {
       if (som.ok) {
         await addDemandComment({
           tenantId: ufbaId,
+          eventId: eventoCongresso.id,
           demandId: som.demandId,
           actorId: ana,
           body: 'A proposta do fornecedor venceu; preciso de uma segunda cotação.',

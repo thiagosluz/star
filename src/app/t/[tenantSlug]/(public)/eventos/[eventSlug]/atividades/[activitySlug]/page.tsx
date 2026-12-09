@@ -139,6 +139,7 @@ export default async function ActivityPage({
       activityId: activity.id,
       viewer: await resolveActivityViewer({
         tenantId: tenant.tenantId,
+        eventId: event.id,
         activityId: activity.id,
         userId: user?.id ?? null,
         isOrganizer,

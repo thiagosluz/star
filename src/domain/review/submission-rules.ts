@@ -320,9 +320,34 @@ function matchesPdfSignature(bytes: readonly number[]): boolean {
   return PDF_MAGIC.every((byte, index) => bytes[index] === byte);
 }
 
-function isPdfMime(mimeType: string): boolean {
+export function isPdfMime(mimeType: string): boolean {
   const normalized = mimeType.trim().toLowerCase();
   return normalized === 'application/pdf' || normalized === 'application/x-pdf';
+}
+
+/**
+ * Confere se a chave do objeto pertence exatamente à submissão dentro do tenant e
+ * do evento (Fatia 1 · C1), impedindo path traversal (`..`, `\`) ou referência a
+ * objetos de outros tenants/submissões/buckets.
+ */
+export function isOwnedSubmissionObjectKey(input: {
+  tenantId: string;
+  eventId: string;
+  submissionId: string;
+  objectKey: string;
+}): boolean {
+  if (!input.objectKey) return false;
+  if (
+    input.objectKey.includes('..') ||
+    input.objectKey.includes('\\') ||
+    input.objectKey.includes('//') ||
+    /[\x00-\x1f\x7f]/.test(input.objectKey)
+  ) {
+    return false;
+  }
+
+  const prefix = `tenants/${input.tenantId}/eventos/${input.eventId}/submissoes/${input.submissionId}/`;
+  return input.objectKey.startsWith(prefix) && input.objectKey.length > prefix.length;
 }
 
 // ───────────────────────────────────────────────────────────────────────────────
@@ -339,7 +364,7 @@ export type IntegrityCheckResult =
   | { ok: true }
   | {
       ok: false;
-      reason: 'HASH_MISMATCH' | 'SIZE_MISMATCH' | 'MISSING_OBJECT' | 'INVALID_HASH';
+      reason: 'HASH_MISMATCH' | 'SIZE_MISMATCH' | 'MISSING_OBJECT' | 'INVALID_HASH' | 'MISSING_CHECKSUM';
       message: string;
     };
 
@@ -362,8 +387,10 @@ export function verifyStoredObject(input: {
   declaredChecksum: string;
   /** Checksum reportado pelo storage (quando disponível). */
   storedChecksum?: string | null;
+  /** Exige que o storage tenha reportado checksum independente (uploads assinados). */
+  requireChecksum?: boolean;
 }): IntegrityCheckResult {
-  const { declaredSize, storedSize, declaredChecksum, storedChecksum } = input;
+  const { declaredSize, storedSize, declaredChecksum, storedChecksum, requireChecksum } = input;
 
   if (!isSha256Hex(declaredChecksum)) {
     return {
@@ -389,8 +416,15 @@ export function verifyStoredObject(input: {
     };
   }
 
-  // Só comparamos checksums quando o storage realmente fornece um. Alguns
-  // backends S3 não calculam SHA-256, e exigir isso inviabilizaria a operação.
+  if (requireChecksum && !storedChecksum) {
+    return {
+      ok: false,
+      reason: 'MISSING_CHECKSUM',
+      message: 'O armazenamento não confirmou a integridade do arquivo. Reenvie o arquivo.',
+    };
+  }
+
+  // Só comparamos checksums quando o storage realmente fornece um (ou quando exigido acima).
   if (storedChecksum && storedChecksum.toLowerCase() !== declaredChecksum.toLowerCase()) {
     return {
       ok: false,

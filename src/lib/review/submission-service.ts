@@ -54,6 +54,8 @@ import {
   evaluateSubmissionReadiness,
   fileReplacementCreatesVersion,
   isEditableByAuthor,
+  isOwnedSubmissionObjectKey,
+  isPdfMime,
   normalizeKeywords,
   requiresNewVersionForResubmission,
   validateSubmissionContent,
@@ -83,6 +85,7 @@ export type SubmissionErrorCode =
   | 'INVALID_TRANSITION'
   | 'INVALID_CONTENT'
   | 'FILE_INVALID'
+  | 'INVALID_INPUT'
   | 'INTEGRITY_FAILED'
   | 'UPLOAD_MISSING'
   | 'TRACK_NOT_FOUND'
@@ -768,7 +771,7 @@ export async function confirmUpload(
     const ownership = await withTenant(input.tenantId, (tx) =>
       tx.submission.findFirst({
         where: { id: input.submissionId, deletedAt: null },
-        select: { submittedById: true },
+        select: { submittedById: true, eventId: true },
       }),
     );
 
@@ -777,6 +780,27 @@ export async function confirmUpload(
     }
 
     ensureSubmissionOwnedBy(ownership, input.userId);
+
+    // ─── Trava de alvo S3 ANTES de tocar no storage (Fatia 1 · C1) ──────────
+    // Nunca inspecionar nem apagar chaves fora do bucket/prefixo desta submissão.
+    if (input.bucket !== BUCKETS.submissions()) {
+      throw new SubmissionError('INVALID_INPUT', 'Destino de armazenamento inválido para submissão.');
+    }
+
+    if (
+      !isOwnedSubmissionObjectKey({
+        tenantId: input.tenantId,
+        eventId: ownership.eventId,
+        submissionId: input.submissionId,
+        objectKey: input.objectKey,
+      })
+    ) {
+      throw new SubmissionError('INVALID_INPUT', 'A chave do arquivo não pertence a esta submissão.');
+    }
+
+    if (!isPdfMime(input.mimeType)) {
+      throw new SubmissionError('FILE_INVALID', 'Tipo de arquivo inválido. Envie o trabalho em PDF.');
+    }
 
     const stored = await inspectObject(input.bucket, input.objectKey);
 
@@ -792,6 +816,7 @@ export async function confirmUpload(
       storedSize: stored.sizeBytes,
       declaredChecksum: input.checksum,
       storedChecksum: stored.checksum,
+      requireChecksum: true,
     });
 
     if (!integrity.ok) {

@@ -260,6 +260,15 @@ try {
     );
   }
 
+  const { rows: userDeleteRows } = await client.query(
+    `SELECT has_table_privilege($1, 'public."user"', 'DELETE') AS can_delete`,
+    [APP_ROLE],
+  );
+  check(
+    userDeleteRows.length === 1 && !userDeleteRows[0].can_delete,
+    `Role "${APP_ROLE}" tem privilégio DELETE em public."user". Revogue na migração e em 00-roles.sql.`,
+  );
+
   // ── 9. A conexão de PLATAFORMA tem exatamente a lista, nem mais nem menos (FASE 169) ─
   const { rows: platformRole } = await client.query(
     `SELECT rolsuper, rolcreaterole, rolcreatedb, rolreplication,

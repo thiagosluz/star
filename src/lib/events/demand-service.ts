@@ -837,6 +837,7 @@ async function resolveTeamId(
 // ───────────────────────────────────────────────────────────────────────────────
 export interface UpdateDemandInput {
   tenantId: string;
+  eventId: string;
   demandId: string;
   actorId: string;
   title?: string | null;
@@ -851,7 +852,7 @@ export async function updateDemand(input: UpdateDemandInput): Promise<{ ok: true
   try {
     return await withTenant(input.tenantId, async (tx) => {
       const demand = await tx.demand.findFirst({
-        where: { id: input.demandId, tenantId: input.tenantId },
+        where: { id: input.demandId, tenantId: input.tenantId, eventId: input.eventId },
         select: {
           id: true,
           eventId: true,
@@ -954,6 +955,7 @@ export async function updateDemand(input: UpdateDemandInput): Promise<{ ok: true
 // ───────────────────────────────────────────────────────────────────────────────
 export interface MoveDemandInput {
   tenantId: string;
+  eventId: string;
   demandId: string;
   actorId: string;
   /** A coluna em que a tela VIU o cartão — é o que detecta a corrida. */
@@ -984,14 +986,14 @@ export async function moveDemand(
   try {
     return await withTenant(input.tenantId, async (tx) => {
       const demand = await tx.demand.findFirst({
-        where: { id: input.demandId, tenantId: input.tenantId },
+        where: { id: input.demandId, tenantId: input.tenantId, eventId: input.eventId },
         select: { id: true, boardId: true, columnId: true, completedAt: true, title: true },
       });
 
       if (!demand) return fail('NOT_FOUND', 'Demanda não encontrada.');
 
       const target = await tx.demandColumn.findFirst({
-        where: { id: input.toColumnId, tenantId: input.tenantId },
+        where: { id: input.toColumnId, tenantId: input.tenantId, boardId: demand.boardId },
         select: { id: true, name: true, isDone: true },
       });
 
@@ -1105,6 +1107,7 @@ export async function moveDemand(
 // ───────────────────────────────────────────────────────────────────────────────
 export async function setDemandAssignees(input: {
   tenantId: string;
+  eventId: string;
   demandId: string;
   actorId: string;
   userIds: readonly string[];
@@ -1119,7 +1122,7 @@ export async function setDemandAssignees(input: {
   try {
     const result = await withTenant(input.tenantId, async (tx) => {
       const demand = await tx.demand.findFirst({
-        where: { id: input.demandId, tenantId: input.tenantId },
+        where: { id: input.demandId, tenantId: input.tenantId, eventId: input.eventId },
         select: {
           id: true,
           eventId: true,
@@ -1267,6 +1270,7 @@ export async function setDemandAssignees(input: {
 // ───────────────────────────────────────────────────────────────────────────────
 export async function addDemandComment(input: {
   tenantId: string;
+  eventId: string;
   demandId: string;
   actorId: string;
   body: string;
@@ -1278,7 +1282,7 @@ export async function addDemandComment(input: {
   try {
     const result = await withTenant(input.tenantId, async (tx) => {
       const demand = await tx.demand.findFirst({
-        where: { id: input.demandId, tenantId: input.tenantId },
+        where: { id: input.demandId, tenantId: input.tenantId, eventId: input.eventId },
         select: { id: true, title: true },
       });
 
@@ -1357,13 +1361,14 @@ export async function addDemandComment(input: {
 // ───────────────────────────────────────────────────────────────────────────────
 export async function deleteDemand(input: {
   tenantId: string;
+  eventId: string;
   demandId: string;
   actorId: string;
 }): Promise<{ ok: true } | DemandFailure> {
   try {
     return await withTenant(input.tenantId, async (tx) => {
       const demand = await tx.demand.findFirst({
-        where: { id: input.demandId, tenantId: input.tenantId },
+        where: { id: input.demandId, tenantId: input.tenantId, eventId: input.eventId },
         select: { id: true, title: true, boardId: true, columnId: true },
       });
 
@@ -1466,6 +1471,7 @@ export async function createDemandColumn(input: {
 
 export async function updateDemandColumn(input: {
   tenantId: string;
+  eventId: string;
   columnId: string;
   actorId: string;
   name?: string | null;
@@ -1474,7 +1480,7 @@ export async function updateDemandColumn(input: {
   try {
     return await withTenant(input.tenantId, async (tx) => {
       const column = await tx.demandColumn.findFirst({
-        where: { id: input.columnId, tenantId: input.tenantId },
+        where: { id: input.columnId, tenantId: input.tenantId, board: { eventId: input.eventId } },
         select: { id: true, boardId: true, name: true, isDone: true },
       });
 
@@ -1543,13 +1549,14 @@ export async function updateDemandColumn(input: {
 
 export async function deleteDemandColumn(input: {
   tenantId: string;
+  eventId: string;
   columnId: string;
   actorId: string;
 }): Promise<{ ok: true } | DemandFailure> {
   try {
     return await withTenant(input.tenantId, async (tx) => {
       const column = await tx.demandColumn.findFirst({
-        where: { id: input.columnId, tenantId: input.tenantId },
+        where: { id: input.columnId, tenantId: input.tenantId, board: { eventId: input.eventId } },
         select: { id: true, boardId: true, name: true, isDone: true },
       });
 
@@ -1724,6 +1731,7 @@ export async function createEventTeam(input: {
  */
 export async function setEventTeamMembers(input: {
   tenantId: string;
+  eventId: string;
   teamId: string;
   actorId: string;
   memberIds: readonly string[];
@@ -1732,7 +1740,7 @@ export async function setEventTeamMembers(input: {
   try {
     return await withTenant(input.tenantId, async (tx) => {
       const team = await tx.eventTeam.findFirst({
-        where: { id: input.teamId, tenantId: input.tenantId },
+        where: { id: input.teamId, tenantId: input.tenantId, eventId: input.eventId },
         select: { id: true, eventId: true, name: true },
       });
 
@@ -1796,13 +1804,14 @@ export async function setEventTeamMembers(input: {
 
 export async function deleteEventTeam(input: {
   tenantId: string;
+  eventId: string;
   teamId: string;
   actorId: string;
 }): Promise<{ ok: true } | DemandFailure> {
   try {
     return await withTenant(input.tenantId, async (tx) => {
       const team = await tx.eventTeam.findFirst({
-        where: { id: input.teamId, tenantId: input.tenantId },
+        where: { id: input.teamId, tenantId: input.tenantId, eventId: input.eventId },
         select: { id: true, name: true },
       });
 

@@ -390,6 +390,7 @@ export async function revokeCredentialAction(
 
   const result = await revokeCredential({
     tenantId: auth.tenantId,
+    eventId: parsed.data.eventId,
     credentialId: parsed.data.credentialId,
     actorId: auth.userId,
     reason: parsed.data.reason ?? '',

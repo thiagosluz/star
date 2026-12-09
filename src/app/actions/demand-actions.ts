@@ -259,6 +259,7 @@ export async function updateDemandAction(
 
   const result = await updateDemand({
     tenantId: auth.tenantId,
+    eventId: parsed.data.eventId,
     demandId: parsed.data.demandId,
     actorId: auth.userId,
     title: parsed.data.title,
@@ -317,6 +318,7 @@ export async function moveDemandAction(
 
   const result = await moveDemand({
     tenantId: auth.tenantId,
+    eventId: parsed.data.eventId,
     demandId: parsed.data.demandId,
     actorId: auth.userId,
     fromColumnId: parsed.data.fromColumnId,
@@ -378,6 +380,7 @@ export async function deleteDemandAction(
 
   const result = await deleteDemand({
     tenantId: auth.tenantId,
+    eventId: parsed.data.eventId,
     demandId: parsed.data.demandId,
     actorId: auth.userId,
   });
@@ -424,6 +427,7 @@ export async function assignDemandAction(
 
   const result = await setDemandAssignees({
     tenantId: auth.tenantId,
+    eventId: parsed.data.eventId,
     demandId: parsed.data.demandId,
     actorId: auth.userId,
     userIds,
@@ -480,6 +484,7 @@ export async function commentDemandAction(
 
   const result = await addDemandComment({
     tenantId: auth.tenantId,
+    eventId: parsed.data.eventId,
     demandId: parsed.data.demandId,
     actorId: auth.userId,
     body: parsed.data.body,
@@ -575,6 +580,7 @@ export async function updateColumnAction(
 
   const result = await updateDemandColumn({
     tenantId: auth.tenantId,
+    eventId: parsed.data.eventId,
     columnId: parsed.data.columnId,
     actorId: auth.userId,
     ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
@@ -613,6 +619,7 @@ export async function deleteColumnAction(
 
   const result = await deleteDemandColumn({
     tenantId: auth.tenantId,
+    eventId: parsed.data.eventId,
     columnId: parsed.data.columnId,
     actorId: auth.userId,
   });
@@ -752,6 +759,7 @@ export async function setTeamMembersAction(
 
   const result = await setEventTeamMembers({
     tenantId: auth.tenantId,
+    eventId: parsed.data.eventId,
     teamId: parsed.data.teamId,
     actorId: auth.userId,
     memberIds: formData.getAll('memberIds').map((value) => String(value)),
@@ -790,6 +798,7 @@ export async function deleteTeamAction(
 
   const result = await deleteEventTeam({
     tenantId: auth.tenantId,
+    eventId: parsed.data.eventId,
     teamId: parsed.data.teamId,
     actorId: auth.userId,
   });

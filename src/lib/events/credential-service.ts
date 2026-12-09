@@ -615,6 +615,7 @@ async function uniqueBadgeCode(tx: TxClient, generate: (randomInt: (max: number)
 /** Revoga um crachá: o código sai de circulação e a trilha guarda o motivo. */
 export async function revokeCredential(input: {
   tenantId: string;
+  eventId: string;
   credentialId: string;
   actorId: string;
   reason: string;
@@ -633,7 +634,7 @@ export async function revokeCredential(input: {
   try {
     const outcome = await withTenant(input.tenantId, async (tx) => {
       const row = await tx.eventCredential.findFirst({
-        where: { id: input.credentialId, tenantId: input.tenantId },
+        where: { id: input.credentialId, tenantId: input.tenantId, eventId: input.eventId },
         select: { id: true, code: true, revokedAt: true, eventId: true },
       });
 
@@ -699,6 +700,7 @@ export async function revokeCredential(input: {
  */
 export async function setCredentialCategory(input: {
   tenantId: string;
+  eventId: string;
   credentialId: string;
   actorId: string;
   category: string;
@@ -722,7 +724,7 @@ export async function setCredentialCategory(input: {
   try {
     const outcome = await withTenant(input.tenantId, async (tx) => {
       const row = await tx.eventCredential.findFirst({
-        where: { id: input.credentialId, tenantId: input.tenantId },
+        where: { id: input.credentialId, tenantId: input.tenantId, eventId: input.eventId },
         select: { id: true, category: true, status: true, revokedAt: true },
       });
 

@@ -197,6 +197,7 @@ export async function regenerateSelfCheckinPointAction(
 
   const result = await regenerateSelfCheckinPoint({
     tenantId: auth.tenantId,
+    eventId: parsed.data.eventId,
     pointId: parsed.data.pointId,
     actorId: auth.userId,
   });
@@ -245,6 +246,7 @@ export async function deleteSelfCheckinPointAction(
 
   const result = await deleteSelfCheckinPoint({
     tenantId: auth.tenantId,
+    eventId: parsed.data.eventId,
     pointId: parsed.data.pointId,
     actorId: auth.userId,
   });

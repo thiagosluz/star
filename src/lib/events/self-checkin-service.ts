@@ -719,6 +719,7 @@ export async function upsertSelfCheckinPoint(input: {
 
 export async function regenerateSelfCheckinPoint(input: {
   tenantId: string;
+  eventId: string;
   pointId: string;
   actorId: string;
 }): Promise<SelfCheckinResult<{ point: SelfCheckinPointSummary }>> {
@@ -726,7 +727,12 @@ export async function regenerateSelfCheckinPoint(input: {
     const now = new Date();
     const outcome = await withTenant(input.tenantId, async (tx) => {
       const current = await tx.selfCheckinPoint.findFirst({
-        where: { id: input.pointId, tenantId: input.tenantId, revokedAt: null },
+        where: {
+          id: input.pointId,
+          tenantId: input.tenantId,
+          eventId: input.eventId,
+          revokedAt: null,
+        },
         select: {
           id: true,
           eventId: true,
@@ -809,6 +815,7 @@ export async function regenerateSelfCheckinPoint(input: {
  */
 export async function deleteSelfCheckinPoint(input: {
   tenantId: string;
+  eventId: string;
   pointId: string;
   actorId: string;
 }): Promise<
@@ -823,7 +830,12 @@ export async function deleteSelfCheckinPoint(input: {
     const now = new Date();
     const outcome = await withTenant(input.tenantId, async (tx) => {
       const current = await tx.selfCheckinPoint.findFirst({
-        where: { id: input.pointId, tenantId: input.tenantId, revokedAt: null },
+        where: {
+          id: input.pointId,
+          tenantId: input.tenantId,
+          eventId: input.eventId,
+          revokedAt: null,
+        },
         select: {
           id: true,
           eventId: true,

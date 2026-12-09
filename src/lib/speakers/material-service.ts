@@ -842,6 +842,7 @@ export async function deleteMaterial(input: {
  */
 export async function resolveActivityViewer(input: {
   tenantId: string;
+  eventId: string;
   activityId: string;
   userId: string | null;
   isOrganizer: boolean;
@@ -862,6 +863,7 @@ export async function resolveActivityViewer(input: {
       tx.registration.findFirst({
         where: {
           tenantId: input.tenantId,
+          eventId: input.eventId,
           userId: input.userId!,
           deletedAt: null,
           status: { in: ['CONFIRMED', 'ATTENDED'] },
@@ -903,7 +905,7 @@ export async function resolveMaterialViewer(input: {
   const material = await withTenant(input.tenantId, (tx) =>
     tx.speakerMaterial.findFirst({
       where: { id: input.materialId, tenantId: input.tenantId, deletedAt: null },
-      select: { activityId: true },
+      select: { activityId: true, activity: { select: { eventId: true } } },
     }),
   );
 
@@ -918,6 +920,7 @@ export async function resolveMaterialViewer(input: {
 
   return resolveActivityViewer({
     tenantId: input.tenantId,
+    eventId: material.activity.eventId,
     activityId: material.activityId,
     userId: input.userId,
     isOrganizer: false,
