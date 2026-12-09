@@ -133,7 +133,7 @@ export function ActivityExportLinks({
 
   if (!collapsed) {
     return (
-      <div className="flex flex-wrap items-center gap-2" data-testid={`exportacao-${activityId}`}>
+      <div className="flex max-w-full flex-wrap items-center gap-2" data-testid={`exportacao-${activityId}`}>
         {links}
       </div>
     );

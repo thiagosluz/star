@@ -32,10 +32,16 @@ import { readEventApiConfig } from '@/domain/api/event-api-key-rules';
 
 import type { EventAreaCounts } from '@/domain/events/event-areas';
 import type { EventOverviewDbMetrics } from '@/domain/events/event-overview-rules';
+import { summarizeEventParticipantStatuses } from '@/domain/events/event-participants-rules';
 import { logger } from '@/lib/observability/logger';
 
 export type EventAreaCountsResult =
-  | { ok: true; counts: EventAreaCounts; overview: EventOverviewDbMetrics }
+  | {
+      ok: true;
+      counts: EventAreaCounts;
+      overview: EventOverviewDbMetrics;
+      hasRegistrationRows: boolean;
+    }
   | { ok: false; code: 'READ_FAILED'; message: string };
 
 /**
@@ -67,7 +73,7 @@ export async function getEventAreaCounts(input: {
         speakers,
         page,
         estadoDoEvento,
-        registrationGroups,
+        registrationRows,
         attendanceByUser,
         submissionsCount,
         completedDemandsCount,
@@ -143,11 +149,10 @@ export async function getEventAreaCounts(input: {
                 apiKey: readEventApiKeyState(api),
               };
             }),
-          /** Inscrições no evento (`activityId: null`) agrupadas por estado para o painel executivo (FASE 126). */
-          tx.registration.groupBy({
-            by: ['status'],
-            where: { ...escopo, activityId: null, deletedAt: null },
-            _count: { _all: true },
+          /** Inscrições no evento e nas atividades para consolidação por pessoa única. */
+          tx.registration.findMany({
+            where: { ...escopo, deletedAt: null },
+            select: { userId: true, activityId: true, status: true },
           }),
           /** Frequência distinta por pessoa e minutos acumulados no evento (FASE 126). */
           tx.attendance.groupBy({
@@ -174,25 +179,11 @@ export async function getEventAreaCounts(input: {
           }),
         ]);
 
-      let confirmedRegistrations = 0;
-      let pendingEventRegistrations = 0;
-      let waitlistedRegistrations = 0;
-      let attendedRegistrations = 0;
-
-      for (const row of registrationGroups) {
-        if (row.status === 'CONFIRMED' || row.status === 'ATTENDED') {
-          confirmedRegistrations += row._count._all;
-        }
-        if (row.status === 'ATTENDED') {
-          attendedRegistrations += row._count._all;
-        }
-        if (row.status === 'PENDING') {
-          pendingEventRegistrations += row._count._all;
-        }
-        if (row.status === 'WAITLISTED') {
-          waitlistedRegistrations += row._count._all;
-        }
-      }
+      const regSummary = summarizeEventParticipantStatuses(registrationRows);
+      const confirmedRegistrations = regSummary.confirmedCount;
+      const pendingEventRegistrations = regSummary.pendingCount;
+      const waitlistedRegistrations = regSummary.waitlistedCount;
+      const attendedRegistrations = regSummary.attendedCount;
 
       let attendanceVisitsCount = 0;
       let attendanceMinutesTotal = 0;
@@ -214,7 +205,9 @@ export async function getEventAreaCounts(input: {
 
       return {
         ok: true as const,
+        hasRegistrationRows: regSummary.totalUsers > 0,
         counts: {
+          registrations: regSummary.activeCount,
           calls,
           rooms,
           activities,

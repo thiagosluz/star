@@ -41,6 +41,8 @@ export interface EventExportPanelProps {
   tenantSlug: string;
   eventId: string;
   principal: Principal;
+  /** Destino do redirect após pedir exportação (padrão: Participantes do evento). */
+  returnTo?: string;
   /** Exportação recém-criada (`?exportacao=<id>`), quando a tela volta do pedido. */
   created?: ExportRecordView | null;
   /** Exportações recentes DESTE evento (a página já filtra). */
@@ -53,6 +55,7 @@ export function EventExportPanel({
   tenantSlug,
   eventId,
   principal,
+  returnTo,
   created = null,
   recent = [],
   error = null,
@@ -63,18 +66,15 @@ export function EventExportPanel({
     <ExportPanel
       tenantSlug={tenantSlug}
       kinds={['PARTICIPANTS_CSV', 'ATTENDANCES_CSV']}
-      returnTo={tenantPath(tenantSlug, `/administracao/eventos/${eventId}`)}
+      returnTo={
+        returnTo ?? tenantPath(tenantSlug, `/administracao/eventos/${eventId}/participantes`)
+      }
       filters={{ evento: eventId }}
       created={created}
       recent={recent}
       error={error}
       testId="event-export"
-      title="Exportar os dados deste evento (CSV)"
-      /**
-       * `div`, e não `section`: o painel entra DENTRO do grupo "Operar", e a raiz
-       * tem cinco `<section>` por contrato (prontidão + quatro grupos). Uma sexta
-       * seria a seção que a F53/F77 evitaram — e ela desceria o mapa de 17 cartões.
-       */
+      title="Exportar inscritos e presenças (CSV)"
       surface="div"
     />
   );

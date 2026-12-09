@@ -256,15 +256,15 @@ export default async function MyAgendaPage({
         </div>
       ) : (
         <>
-          <GetSearchForm className="flex flex-wrap items-end gap-3">
-            <label className="w-full max-w-full sm:w-auto space-y-1 text-xs font-medium">
+          <GetSearchForm className="flex flex-wrap items-end gap-2 sm:gap-3">
+            <label className="min-w-0 flex-1 space-y-1 text-xs font-medium sm:flex-initial">
               Evento
               <select
                 name="evento"
                 defaultValue={selectedEventId ?? ''}
                 aria-label="Evento"
                 data-testid="minha-agenda-evento"
-                className="block w-full max-w-full rounded-md border border-border bg-background px-3 py-2 sm:w-auto sm:min-w-64 text-sm font-normal"
+                className="block w-full max-w-full truncate rounded-md border border-border bg-background py-2 pl-3 pr-8 text-sm font-normal sm:w-auto sm:min-w-64"
               >
                 {events.map((event) => (
                   <option key={event.id} value={event.id}>
@@ -284,7 +284,7 @@ export default async function MyAgendaPage({
 
             <button
               type="submit"
-              className="rounded-md border border-border px-4 py-2 text-sm font-medium transition hover:bg-muted"
+              className="shrink-0 rounded-md border border-border px-4 py-2 text-sm font-medium transition hover:bg-muted"
             >
               Ver
             </button>
@@ -498,7 +498,7 @@ export default async function MyAgendaPage({
                           ) : null}
                         </div>
 
-                        <div className="flex shrink-0 flex-wrap items-center gap-2">
+                        <div className="flex w-full min-w-0 max-w-full flex-wrap items-center gap-2 sm:w-auto">
                           <Link
                             href={tenantPath(
                               tenantSlug,

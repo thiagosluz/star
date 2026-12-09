@@ -35,6 +35,7 @@ import { logger } from '@/lib/observability/logger';
 import { concordarPt } from '@/domain/shared/text-rules';
 
 export type CertificateErrorCode =
+  | 'INVALID_INPUT'
   | 'NOT_FOUND'
   | 'NOT_ELIGIBLE'
   | 'ALREADY_ISSUED'

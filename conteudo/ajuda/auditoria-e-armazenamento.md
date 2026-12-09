@@ -10,7 +10,7 @@ telas: [/t/*/administracao, /t/*/administracao/auditoria, /t/*/administracao/pag
 palavras: [auditoria, trilha, lgpd, exportar, armazenamento, espaço, quota, plano, página da instituição, logs]
 relacionados: [equipe-e-papeis, comunicacao-e-recados]
 publico: nao
-atualizado: 2026-12-07
+atualizado: 2026-12-09
 ---
 
 ## O que você vai conseguir
@@ -28,7 +28,7 @@ Responder a "quem mudou isso?" e manter a instituição dentro do plano.
 
 ## O que acontece depois
 
-Leituras de ficha e exportações de dados pessoais também ficam registradas (LGPD). Quando o armazenamento chega ao teto do plano, só o envio de arquivo novo é bloqueado — certificados continuam sendo emitidos.
+Leituras de ficha, liberações excepcionais de certificado e exportações em PDF ou CSV de dados pessoais também ficam registradas (LGPD). Quando o armazenamento chega ao teto do plano, só o envio de arquivo novo é bloqueado — certificados continuam sendo emitidos.
 
 ## Problemas comuns
 

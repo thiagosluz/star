@@ -61,6 +61,7 @@ import { notifyCertificateIssued } from '@/lib/communication/notification-servic
 import { rewardCertificateIssuedById } from '@/lib/gamification/hooks';
 import { renderCertificatePdf, renderCertificateSvg } from '@/lib/certificates/renderer';
 import { getSigningConfig, isSigningConfigured, signContentHash } from '@/lib/certificates/signer';
+import { maybeRecordManualCertificateOverride, resolveManualOverrideReason, type ManualCertificateOverrideInput } from '@/lib/certificates/manual-override-audit';
 import { publicBaseUrl } from '@/lib/public-url';
 import { logger } from '@/lib/observability/logger';
 import {
@@ -781,6 +782,8 @@ export interface RequestCertificateInput {
     workload: WorkloadResult;
     reason: string;
   };
+  /** Liberação excepcional manual pela equipe autorizada (`certificate:issue`). */
+  manualOverride?: ManualCertificateOverrideInput;
 }
 
 export interface RequestCertificateOutput {
@@ -811,6 +814,12 @@ export async function requestCertificate(
           'A assinatura de certificados não está configurada (CERTIFICATE_HMAC_SECRET). Emissão bloqueada.',
       };
     }
+
+    const manualCheck = resolveManualOverrideReason(input.manualOverride);
+    if (!manualCheck.ok) {
+      return { ok: false as const, code: 'INVALID_INPUT' as const, message: manualCheck.message };
+    }
+    const validatedManualReason = manualCheck.reason;
 
     const now = input.now ?? new Date();
 
@@ -858,13 +867,15 @@ export async function requestCertificate(
             policy,
           );
 
-      if (!verdict.eligible) {
+      if (!verdict.eligible && !input.manualOverride) {
         return {
           ok: false as const,
           code: 'NOT_ELIGIBLE' as const,
           message: verdict.reason,
         };
       }
+
+      const usedManualOverride = !verdict.eligible && Boolean(input.manualOverride && validatedManualReason);
 
       const context = await loadCertificateContext(tx, {
         tenantId: input.tenantId,
@@ -1094,6 +1105,19 @@ export async function requestCertificate(
           issuedAt,
         },
         select: { id: true, validationCode: true, status: true },
+      });
+
+      await maybeRecordManualCertificateOverride(tx, {
+        used: usedManualOverride,
+        override: input.manualOverride,
+        reason: validatedManualReason,
+        tenantId: input.tenantId,
+        certificateId: created.id,
+        eventId: input.eventId,
+        userId: input.userId,
+        kind: input.kind,
+        ineligibleReason: verdict.reason,
+        workloadMinutes: text.workloadMinutes,
       });
 
       return {

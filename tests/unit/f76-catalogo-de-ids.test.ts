@@ -242,8 +242,11 @@ const PAGINAS: readonly PaginaEsperada[] = [
     params: ['eventId'],
   },
   {
-    arquivo:
-      'src/app/t/[tenantSlug]/(app)/administracao/eventos/[eventId]/palestrantes/page.tsx',
+    arquivo: 'src/app/t/[tenantSlug]/(app)/administracao/eventos/[eventId]/palestrantes/page.tsx',
+    params: ['eventId'],
+  },
+  {
+    arquivo: 'src/app/t/[tenantSlug]/(app)/administracao/eventos/[eventId]/participantes/page.tsx',
     params: ['eventId'],
   },
   {
@@ -463,6 +466,11 @@ const ROTAS: readonly RotaEsperada[] = [
     arquivo: 'src/app/api/t/[tenantSlug]/palestrantes/materiais/[materialId]/arquivo/route.ts',
     paramsDoCaminho: ['materialId'],
     paramsDaQuery: [],
+  },
+  {
+    arquivo: 'src/app/api/t/[tenantSlug]/participantes/evento-pdf/route.ts',
+    paramsDoCaminho: [],
+    paramsDaQuery: ['atividade', 'eventId'],
   },
   {
     arquivo: 'src/app/api/t/[tenantSlug]/patrocinadores/qr/[qrId]/route.ts',
@@ -838,15 +846,15 @@ describe('FASE 76 · o catálogo das páginas com id na URL', () => {
      * segmentos foi validado" — a igualdade por página já pega, e a contagem
      * torna a regressão visível de relance.
      */
-    expect(PAGINAS).toHaveLength(48);
-    expect(PAGINAS.reduce((total, pagina) => total + pagina.params.length, 0)).toBe(55);
+    expect(PAGINAS).toHaveLength(49);
+    expect(PAGINAS.reduce((total, pagina) => total + pagina.params.length, 0)).toBe(56);
     expect(PAGINAS_FORA_DA_REGRA).toHaveLength(4);
 
     const paramsEncontrados = PAGINAS_COM_ID.reduce(
       (total, pagina) => total + pagina.params.length,
       0,
     );
-    expect(paramsEncontrados).toBe(59); // 55 positivos + 4 das exceções
+    expect(paramsEncontrados).toBe(60); // 56 positivos + 4 das exceções
   });
 
   it('cada página chama `requireUuidParam` com o MESMO param do segmento', () => {
@@ -929,10 +937,10 @@ describe('FASE 76 · o catálogo das rotas de API com id', () => {
     ).toEqual([]);
   });
 
-  it('são 17 rotas — 8 params de caminho e 13 de query (21 no total)', () => {
-    expect(ROTAS).toHaveLength(17);
+  it('são 18 rotas — 8 params de caminho e 15 de query (23 no total)', () => {
+    expect(ROTAS).toHaveLength(18);
     expect(ROTAS.reduce((total, rota) => total + rota.paramsDoCaminho.length, 0)).toBe(8);
-    expect(ROTAS.reduce((total, rota) => total + rota.paramsDaQuery.length, 0)).toBe(13);
+    expect(ROTAS.reduce((total, rota) => total + rota.paramsDaQuery.length, 0)).toBe(15);
     expect(ROTAS_FORA_DA_REGRA).toHaveLength(1);
   });
 

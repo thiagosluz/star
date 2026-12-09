@@ -20,6 +20,10 @@ interface EventOverviewPanelProps {
   tenantSlug: string;
   eventId: string;
   summary: EventOverviewSummary;
+  showFinance?: boolean;
+  showParticipantsLink?: boolean;
+  variant?: 'full' | 'participants';
+  participantsBaseHref?: string;
 }
 
 const KPI_CARD_CLS = 'min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm';
@@ -40,6 +44,8 @@ export function EventOverviewKpis({
   tenantSlug,
   eventId,
   summary,
+  showFinance = true,
+  showParticipantsLink = true,
 }: EventOverviewPanelProps) {
   const {
     registrationKpi,
@@ -51,6 +57,7 @@ export function EventOverviewKpis({
   } = summary;
 
   const baseEventHref = tenantPath(tenantSlug, `/administracao/eventos/${eventId}`);
+  const gridColsClass = showFinance ? 'grid gap-3 @md:grid-cols-2 @4xl:grid-cols-4' : 'grid gap-3 @md:grid-cols-2 @4xl:grid-cols-3';
 
   return (
     <div
@@ -59,9 +66,9 @@ export function EventOverviewKpis({
       data-testid="event-overview-panel"
       className="@container"
     >
-      {/* ── Faixa 1: 4 Cartões Executivos (KPIs do Evento) ─────────────────── */}
+      {/* ── Faixa: Cartões Executivos (KPIs do Evento) ───────────────────────── */}
       <div
-        className="grid gap-3 @md:grid-cols-2 @4xl:grid-cols-4"
+        className={gridColsClass}
         data-testid="event-overview-kpis"
       >
         <div className={KPI_CARD_CLS} data-testid="event-kpi-registrations">
@@ -90,6 +97,17 @@ export function EventOverviewKpis({
             {registrationKpi.waitlistedCount} em fila ·{' '}
             {pluralPt(registrationKpi.activitiesCount, 'atividade', 'atividades')}
           </p>
+          {showParticipantsLink ? (
+            <div className="mt-2 border-t border-border/60 pt-2">
+              <Link
+                href={`${baseEventHref}/participantes`}
+                className="text-xs font-medium text-primary underline-offset-2 hover:underline"
+                data-testid="event-overview-participants-link"
+              >
+                Ver participantes →
+              </Link>
+            </div>
+          ) : null}
         </div>
 
         <div className={KPI_CARD_CLS} data-testid="event-kpi-attendance">
@@ -137,7 +155,7 @@ export function EventOverviewKpis({
           </p>
         </div>
 
-        {canViewFinance ? (
+        {!showFinance ? null : canViewFinance ? (
           <div className={KPI_CARD_CLS} data-testid="event-kpi-finance">
             <div className={KPI_HEADER_CLS}>
               <span>Caixa & Fomento</span>
@@ -198,10 +216,20 @@ export function EventOverviewKpis({
   );
 }
 
-/** Os gráficos, no fim da página: informam, e quem precisa agir já foi atendido acima (F172). */
-export function EventOverviewCharts({ tenantSlug, eventId, summary }: EventOverviewPanelProps) {
+/** Os gráficos informativos e interativos do evento (funil e ocupação em Participantes). */
+export function EventOverviewCharts({
+  tenantSlug,
+  eventId,
+  summary,
+  variant = 'full',
+  participantsBaseHref,
+}: EventOverviewPanelProps) {
   const { participationFunnel, topActivitiesOccupation, financialAndOperationalPulse } = summary;
   const baseEventHref = tenantPath(tenantSlug, `/administracao/eventos/${eventId}`);
+  const showPulse = variant !== 'participants';
+  const chartsGridClass = showPulse
+    ? 'grid gap-4 @xl:grid-cols-2 @4xl:grid-cols-3'
+    : 'grid gap-4 @xl:grid-cols-2';
   const funnelTotal = participationFunnel.total;
   const pctAttended = funnelTotal > 0 ? (participationFunnel.attendedCount / funnelTotal) * 100 : 0;
   const pctAwaiting =
@@ -212,9 +240,9 @@ export function EventOverviewCharts({ tenantSlug, eventId, summary }: EventOverv
 
   return (
     <div className="@container">
-      {/* ── Faixa 2: 3 Painéis Gráficos SSR ─────────────────────────────────── */}
+      {/* ── Faixa 2: Painéis Gráficos SSR ──────────────────────────────────── */}
       <div
-        className="grid gap-4 @xl:grid-cols-2 @4xl:grid-cols-3"
+        className={chartsGridClass}
         data-testid="event-overview-charts"
       >
         {/* Gráfico 1: Funil de Participação e Presença */}
@@ -289,38 +317,82 @@ export function EventOverviewCharts({ tenantSlug, eventId, summary }: EventOverv
 
               <ul className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
                 <li className="flex items-center justify-between gap-1">
-                  <span className="flex items-center gap-1.5 text-muted-foreground">
-                    <span className="size-2 rounded-full bg-success" aria-hidden />
-                    Presentes
-                  </span>
+                  {participantsBaseHref ? (
+                    <Link
+                      href={`${participantsBaseHref}?status=ATTENDED#lista-participantes`}
+                      className="flex items-center gap-1.5 text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                      data-testid="event-chart-funnel-link-ATTENDED"
+                    >
+                      <span className="size-2 rounded-full bg-success" aria-hidden />
+                      Presentes
+                    </Link>
+                  ) : (
+                    <span className="flex items-center gap-1.5 text-muted-foreground">
+                      <span className="size-2 rounded-full bg-success" aria-hidden />
+                      Presentes
+                    </span>
+                  )}
                   <span className="font-medium text-foreground">
                     {participationFunnel.attendedCount} ({participationFunnel.attendedPercent}%)
                   </span>
                 </li>
                 <li className="flex items-center justify-between gap-1">
-                  <span className="flex items-center gap-1.5 text-muted-foreground">
-                    <span className="size-2 rounded-full bg-primary" aria-hidden />
-                    A chegar
-                  </span>
+                  {participantsBaseHref ? (
+                    <Link
+                      href={`${participantsBaseHref}?status=CONFIRMED#lista-participantes`}
+                      className="flex items-center gap-1.5 text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                      data-testid="event-chart-funnel-link-CONFIRMED"
+                    >
+                      <span className="size-2 rounded-full bg-primary" aria-hidden />
+                      A chegar
+                    </Link>
+                  ) : (
+                    <span className="flex items-center gap-1.5 text-muted-foreground">
+                      <span className="size-2 rounded-full bg-primary" aria-hidden />
+                      A chegar
+                    </span>
+                  )}
                   <span className="font-medium text-foreground">
                     {participationFunnel.awaitingArrivalCount} (
                     {participationFunnel.awaitingArrivalPercent}%)
                   </span>
                 </li>
                 <li className="flex items-center justify-between gap-1">
-                  <span className="flex items-center gap-1.5 text-muted-foreground">
-                    <span className="size-2 rounded-full bg-warning" aria-hidden />
-                    Retidas
-                  </span>
+                  {participantsBaseHref ? (
+                    <Link
+                      href={`${participantsBaseHref}?status=PENDING#lista-participantes`}
+                      className="flex items-center gap-1.5 text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                      data-testid="event-chart-funnel-link-PENDING"
+                    >
+                      <span className="size-2 rounded-full bg-warning" aria-hidden />
+                      Retidas
+                    </Link>
+                  ) : (
+                    <span className="flex items-center gap-1.5 text-muted-foreground">
+                      <span className="size-2 rounded-full bg-warning" aria-hidden />
+                      Retidas
+                    </span>
+                  )}
                   <span className="font-medium text-foreground">
                     {participationFunnel.pendingCount} ({participationFunnel.pendingPercent}%)
                   </span>
                 </li>
                 <li className="flex items-center justify-between gap-1">
-                  <span className="flex items-center gap-1.5 text-muted-foreground">
-                    <span className="size-2 rounded-full bg-muted-foreground" aria-hidden />
-                    Lista de espera
-                  </span>
+                  {participantsBaseHref ? (
+                    <Link
+                      href={`${participantsBaseHref}?status=WAITLISTED#lista-participantes`}
+                      className="flex items-center gap-1.5 text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                      data-testid="event-chart-funnel-link-WAITLISTED"
+                    >
+                      <span className="size-2 rounded-full bg-muted-foreground" aria-hidden />
+                      Lista de espera
+                    </Link>
+                  ) : (
+                    <span className="flex items-center gap-1.5 text-muted-foreground">
+                      <span className="size-2 rounded-full bg-muted-foreground" aria-hidden />
+                      Lista de espera
+                    </span>
+                  )}
                   <span className="font-medium text-foreground">
                     {participationFunnel.waitlistedCount} ({participationFunnel.waitlistedPercent}%)
                   </span>
@@ -376,9 +448,19 @@ export function EventOverviewCharts({ tenantSlug, eventId, summary }: EventOverv
                 return (
                   <div key={activity.id} className="space-y-1 text-xs">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate font-medium text-foreground">
-                        {activity.title}
-                      </span>
+                      {participantsBaseHref ? (
+                        <Link
+                          href={`${participantsBaseHref}?atividade=${activity.id}#lista-participantes`}
+                          className="truncate font-medium text-foreground underline-offset-2 hover:text-primary hover:underline"
+                          data-testid={`event-chart-activity-link-${activity.id}`}
+                        >
+                          {activity.title}
+                        </Link>
+                      ) : (
+                        <span className="truncate font-medium text-foreground">
+                          {activity.title}
+                        </span>
+                      )}
                       <span className="shrink-0 text-muted-foreground">
                         {activity.effectiveCapacity !== null
                           ? `${activity.confirmedCount}/${activity.effectiveCapacity} (${activity.occupationPercent}%)`
@@ -427,6 +509,7 @@ export function EventOverviewCharts({ tenantSlug, eventId, summary }: EventOverv
         </div>
 
         {/* Gráfico 3: Execução Financeira & Pulso Operacional */}
+        {showPulse ? (
         <div
           className="space-y-3 min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm"
           data-testid="event-chart-pulse"
@@ -549,6 +632,7 @@ export function EventOverviewCharts({ tenantSlug, eventId, summary }: EventOverv
             </span>
           </div>
         </div>
+        ) : null}
       </div>
     </div>
   );

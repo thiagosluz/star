@@ -8,9 +8,9 @@ permissoes: [attendance:manage]
 abrir: /t/{tenant}/credenciamento/crachas
 telas: [/t/*/credenciamento/crachas, /t/*/administracao/eventos/*/cracha-verso]
 palavras: [crachá, emitir, imprimir, etiqueta, impressora térmica, zpl, categoria, qr code, verso, revogar]
-relacionados: [balcao-de-credenciamento, cracha-e-agenda]
+relacionados: [balcao-de-credenciamento, cracha-e-agenda, participantes-do-evento]
 publico: nao
-atualizado: 2026-12-07
+atualizado: 2026-12-09
 ---
 
 ## O que você vai conseguir
@@ -28,7 +28,7 @@ Ter o crachá de cada pessoa pronto antes de o evento começar.
 
 ## O que acontece depois
 
-O participante também vê o crachá em **Meu crachá**, no celular. O QR Code carrega só o código — nome e e-mail não vão na etiqueta.
+O participante também vê o crachá em **Meu crachá**, no celular. O QR Code carrega só o código — nome e e-mail não vão na etiqueta. Também é possível gerar o cartão QR Code individual ou imprimir etiquetas de pessoas selecionadas direto em [Participantes do evento](artigo:participantes-do-evento).
 
 ## Problemas comuns
 

@@ -2663,7 +2663,7 @@ test.describe('telas autenticadas', () => {
    *  `participant:read`, que a administradora tem — o teste NÃO pode passar se o
    *  gate começar a negar por engano).
    */
-  test('a raiz do evento com o caminho de partida e a exportação não tem violação crítica', async ({
+  test('a raiz do evento com o caminho de partida e a nova tela de participantes não têm violação crítica', async ({
     page,
   }) => {
     await signInAs(page, adminEmail);
@@ -2672,15 +2672,20 @@ test.describe('telas autenticadas', () => {
 
     await expect(page.getByTestId('event-launch-path')).toBeVisible();
     await expect(page.getByTestId('event-launch-path-summary')).toBeVisible();
-    /** F183 (ADR-647): a exportação fica recolhida — aberta, para a varredura medir o painel. */
-    await page.getByTestId('event-export-details').locator('summary').click();
+
+    await expectNoCriticalViolations(
+      page,
+      `raiz do evento com caminho de partida (/t/${tenantSlug}/administracao/eventos/<id>)`,
+    );
+
+    await page.goto(`/t/${tenantSlug}/administracao/eventos/${eventId}/participantes`);
     await expect(page.getByTestId('event-export')).toBeVisible();
     await expect(page.getByTestId('event-export-create-participantes')).toBeVisible();
     await expect(page.getByTestId('event-export-create-presencas')).toBeVisible();
 
     await expectNoCriticalViolations(
       page,
-      `raiz do evento com caminho de partida e exportação (/t/${tenantSlug}/administracao/eventos/<id>)`,
+      `participantes do evento (/t/${tenantSlug}/administracao/eventos/<id>/participantes)`,
     );
   });
 

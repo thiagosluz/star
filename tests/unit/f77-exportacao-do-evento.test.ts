@@ -63,6 +63,19 @@ const PAGINA_DO_EVENTO = join(
   '[eventId]',
   'page.tsx',
 );
+const PAGINA_PARTICIPANTES = join(
+  RAIZ,
+  'src',
+  'app',
+  't',
+  '[tenantSlug]',
+  '(app)',
+  'administracao',
+  'eventos',
+  '[eventId]',
+  'participantes',
+  'page.tsx',
+);
 const PAINEL_DO_EVENTO = join(RAIZ, 'src', 'components', 'exports', 'event-export-panel.tsx');
 
 /** Comentário que cita uma seção não é uma seção (a precaução das catracas da casa). */
@@ -208,45 +221,35 @@ describe('o painel não existe sem `participant:read` no TENANT', () => {
 });
 
 // ═══════════════════════════════════════════════════════════════════════════════
-describe('a raiz do evento não ganha a 6ª seção e o mapa não se move', () => {
+describe('a raiz do evento não ganha a 6ª seção e a exportação vive em Participantes', () => {
   const pagina = semComentarios(readFileSync(PAGINA_DO_EVENTO, 'utf8'));
+  const paginaParticipantes = semComentarios(readFileSync(PAGINA_PARTICIPANTES, 'utf8'));
   const painel = semComentarios(readFileSync(PAINEL_DO_EVENTO, 'utf8'));
 
-  it('o mapa continua com 21 cartões (F151 Mídia Kit + F153 Pesquisa) e o grupo "Operar" com 4', () => {
-    expect(EVENT_AREAS).toHaveLength(21);
-    expect(groupEventAreas(EVENT_AREAS).find((grupo) => grupo.group === 'OPERAR')?.areas).toHaveLength(4);
+  it('o mapa tem 22 cartões (inclui Participantes) e o grupo "Operar" tem 5', () => {
+    expect(EVENT_AREAS).toHaveLength(22);
+    expect(groupEventAreas(EVENT_AREAS).find((grupo) => grupo.group === 'OPERAR')?.areas).toHaveLength(5);
   });
 
-  it('a página tem DUAS declarações de `<section>`: prontidão + o molde de UM grupo', () => {
+  it('a página raiz tem DUAS declarações de `<section>`: prontidão + o molde de UM grupo', () => {
     /**
      * A raiz tem cinco seções no DOM porque o molde é usado quatro vezes (um grupo
      * cada) e a prontidão é a primeira. Uma `<section>` a mais no arquivo seria a
      * sexta — e o teste do E2E da última fatia conta o DOM.
      */
     expect((pagina.match(/<section/g) ?? []).length).toBe(2);
+    expect(pagina).not.toContain('data-testid="event-export-details"');
+    expect(pagina).not.toContain('<EventExportPanel');
   });
 
-  it('o painel fica recolhido no fim da raiz, fora dos grupos — a posição do mapa não muda (F183 · ADR-647)', () => {
-    /**
-     * Até a F182 o painel entrava em "Operar", no meio da grade, e empurrava os
-     * cartões de "Resultado" para baixo. Agora é um `<details>` depois dos grupos,
-     * aberto sozinho só quando há pedido ou erro para mostrar.
-     */
-    expect(pagina).not.toContain("grupo.group === 'OPERAR' ? painelDeExportacao");
-    const fimDosGrupos = pagina.lastIndexOf('</ul>');
-    const recolhido = pagina.indexOf('data-testid="event-export-details"');
-    expect(fimDosGrupos).toBeGreaterThan(0);
-    expect(recolhido).toBeGreaterThan(fimDosGrupos);
-    expect(pagina).toContain('open={Boolean(exportacao || erro)}');
-    expect(pagina).toContain('{painelDeExportacao}');
+  it('o painel de exportação do evento fica na página dedicada de Participantes', () => {
+    expect(paginaParticipantes).toContain('id="exportar-csv"');
+    expect(paginaParticipantes).toContain('<EventExportPanel');
+    expect(paginaParticipantes).not.toContain('<ExportPanel');
   });
 
-  it('o painel é renderizado como `div` e não como uma seção nova', () => {
+  it('o painel é renderizado como `div` e decide o gate antes de renderizar', () => {
     expect(painel).toContain('surface="div"');
-    /** A página NÃO monta o `<ExportPanel>` por conta própria: o gate está no componente. */
-    expect(pagina).not.toContain('<ExportPanel');
-    expect(pagina).toContain('<EventExportPanel');
-    /** E o componente decide antes de renderizar — o gate é a primeira linha do corpo. */
     expect(painel).toContain('if (!canExportEventData(principal)) return null;');
   });
 });
