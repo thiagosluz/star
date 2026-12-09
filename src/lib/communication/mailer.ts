@@ -21,6 +21,7 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import { logger } from '@/lib/observability/logger';
+import { isLocalDeployment } from '@/domain/platform/boot-security-rules';
 import {
   isRetryableDeliveryError,
   maskEmailAddress,
@@ -96,7 +97,14 @@ export async function sendEmail(message: OutgoingEmail): Promise<DeliveryResult>
  * instituição mostra o que teria saído. É o que permite desenvolver e testar o
  * fluxo de ponta a ponta sem disparar e-mail para endereço de pessoa real.
  */
+let warnedProductionLogDriver = false;
+
 function sendWithLogDriver(message: OutgoingEmail): DeliveryResult {
+  if (!warnedProductionLogDriver && process.env.NODE_ENV === 'production' && !isLocalDeployment(process.env)) {
+    warnedProductionLogDriver = true;
+    logger.warn('email: operando em modo log fora de ambiente local em produção');
+  }
+
   logger.info('email: driver log (mensagem registrada, sem envio externo)', {
     to: maskEmailAddress(message.to),
     subject: message.subject,

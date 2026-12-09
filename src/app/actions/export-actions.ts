@@ -8,7 +8,14 @@ import { readRequestMeta } from '@/lib/http/request-meta';
 import { z } from 'zod';
 
 import { authorizeDataExport } from '@/lib/exports/export-access';
-import { createDataExport, exportKindOf, revokeDataExport } from '@/lib/exports/export-service';
+import {
+  createDataExport,
+  exportKindOf,
+  getDataExport,
+  revokeDataExport,
+} from '@/lib/exports/export-service';
+import { getAuthenticatedUser } from '@/lib/auth/session';
+import { resolveOperationalTenant } from '@/lib/tenancy/operational-tenant';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { EXPORT_KINDS } from '@/domain/exports/export-rules';
 
@@ -144,15 +151,33 @@ export async function revokeExportAction(formData: FormData): Promise<void> {
     redirectWithError(formData, 'Dados inválidos para revogar.');
   }
 
-  const kind = exportKindOf(parsed.data.kind);
-  if (!kind) {
-    redirectWithError(formData, 'Tipo de exportação desconhecido.');
+  const user = await getAuthenticatedUser();
+  if (!user) {
+    redirectWithError(formData, 'Sessão expirada. Entre novamente.');
+  }
+
+  const operational = await resolveOperationalTenant(parsed.data.tenantSlug);
+  if (!operational.ok) {
+    redirectWithError(formData, operational.message);
+  }
+
+  /**
+   * A autorização de revogação lê `kind` e `sponsorId` do REGISTRO no banco,
+   * nunca dos campos enviados pelo formulário (Fatia 2 · H6).
+   */
+  const record = await getDataExport({
+    tenantId: operational.tenant.id,
+    exportId: parsed.data.exportId,
+  });
+
+  if (!record) {
+    redirectWithError(formData, 'Esta exportação não existe ou já foi revogada.');
   }
 
   const access = await authorizeDataExport({
     tenantSlug: parsed.data.tenantSlug,
-    kind,
-    sponsorId: parsed.data.sponsorId,
+    kind: record.kind,
+    sponsorId: record.sponsorId ?? undefined,
   });
 
   if (!access.ok) {
@@ -162,7 +187,7 @@ export async function revokeExportAction(formData: FormData): Promise<void> {
   const result = await revokeDataExport({
     tenantId: access.tenantId,
     actorId: access.userId,
-    exportId: parsed.data.exportId,
+    exportId: record.id,
   });
 
   if (!result.ok) {

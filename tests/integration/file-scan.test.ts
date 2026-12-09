@@ -33,7 +33,7 @@ import { adminPrisma } from '../../src/lib/db/admin-client';
 import { withTenant } from '../../src/lib/db/tenant-client';
 import { createSubmission } from '../../src/lib/review/submission-service';
 import { confirmUpload, getFileDownloadUrl } from '../../src/lib/review/submission-service';
-import { createUploadUrl } from '../../src/lib/storage/s3-client';
+import { buildObjectKey, createUploadUrl } from '../../src/lib/storage/s3-client';
 import { runFileScan } from '../../src/lib/review/file-scan-service';
 
 const RUN = randomUUID().slice(0, 8);
@@ -155,13 +155,22 @@ let uploadCount = 0;
 
 async function uploadPdf(name: string): Promise<string> {
   uploadCount += 1;
-  const objectKey = `tenants/${tenantId}/eventos/${eventId}/f36/${RUN}-${name}`;
+  const fileName = `${name}.pdf`;
+  const objectKey = buildObjectKey({
+    tenantId,
+    eventId,
+    submissionId,
+    kind: 'BLIND_PDF',
+    version: uploadCount,
+    fileName,
+  });
 
   const ticket = await createUploadUrl({
     bucket: BUCKET,
     objectKey,
     contentType: 'application/pdf',
     contentLength: PDF.length,
+    checksumSha256: CHECKSUM,
   });
 
   const put = await fetch(ticket.uploadUrl, {

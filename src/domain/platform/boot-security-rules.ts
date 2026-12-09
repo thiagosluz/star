@@ -126,6 +126,17 @@ export function findBootSecurityProblems(env: BootEnv, process: BootProcess): st
     problems.push('RATE_LIMIT_ENABLED=false desliga o limite de tentativas de login.');
   }
 
+  const declaredEmailDriver = env.EMAIL_DRIVER?.trim().toLowerCase();
+  if (declaredEmailDriver) {
+    if (declaredEmailDriver === 'resend') {
+      problems.push(secretProblem('RESEND_API_KEY', env.RESEND_API_KEY, MIN_SECRET));
+    } else if (declaredEmailDriver === 'log') {
+      problems.push('EMAIL_DRIVER=log desliga o envio externo de e-mails em produção.');
+    } else {
+      problems.push('EMAIL_DRIVER possui valor desconhecido (use resend ou log).');
+    }
+  }
+
   return problems.filter((problem): problem is string => problem !== null);
 }
 

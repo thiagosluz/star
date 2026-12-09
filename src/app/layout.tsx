@@ -8,6 +8,7 @@ import { UnsavedChangesDialog } from '@/components/ui/unsaved-changes-dialog';
 import { themeMarkup } from '@/lib/theme/theme-mode';
 import { readThemeMode } from '@/lib/theme/theme-mode-server';
 import { cn } from '@/lib/utils/cn';
+import { resolveMetadataBase } from '@/domain/shared/site-url-rules';
 
 import './globals.css';
 
@@ -64,6 +65,7 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
+  metadataBase: resolveMetadataBase(process.env.APP_URL),
   title: {
     default: 'Koveno',
     template: '%s · Koveno',

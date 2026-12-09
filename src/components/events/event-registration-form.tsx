@@ -5,6 +5,7 @@ import { useFormStatus } from 'react-dom';
 import { CalendarDays, CheckCircle2, IdCard, Ticket, UserPlus } from 'lucide-react';
 
 import { AppLink } from '@/components/ui/app-link';
+import { useIsInteractive } from '@/hooks/use-is-interactive';
 import { tenantPath } from '@/domain/tenancy/resolution';
 
 import {
@@ -62,6 +63,7 @@ export function EventRegistrationForm({
   /** Os campos DECLARADOS pelo organizador (FASE 70) — vazios no formulário de sempre. */
   fields?: readonly RegistrationFormField[];
 }) {
+  const interactive = useIsInteractive();
   const [state, formAction] = useActionState<RegistrationActionState | null, FormData>(
     registerForEventAction,
     null,
@@ -123,9 +125,20 @@ export function EventRegistrationForm({
      *  `tests/unit/f66-contraste-do-rotulo.test.ts`. O `opacity-80` do resumo
      *  continua onde está: ele mede 7,75:1 sobre o cartão e não é o defeito.
      */
-    <form action={formAction} className="ef-card space-y-4 p-5" data-testid="event-registration-form">
+    <form
+      action={interactive ? formAction : `/api/t/${encodeURIComponent(tenantSlug)}/inscricoes/acao`}
+      method={interactive ? undefined : 'post'}
+      className="ef-card space-y-4 p-5"
+      data-testid="event-registration-form"
+    >
       <input type="hidden" name="tenantSlug" value={tenantSlug} />
       <input type="hidden" name="eventSlug" value={eventSlug} />
+      <input type="hidden" name="kind" value="event" />
+      <input
+        type="hidden"
+        name="returnTo"
+        value={tenantPath(tenantSlug, `/eventos/${eventSlug}/inscricao`)}
+      />
 
       {state && !state.ok && state.message ? (
         <p role="alert" className="ef-badge w-full text-destructive" data-testid="event-registration-error">

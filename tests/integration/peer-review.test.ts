@@ -177,6 +177,7 @@ async function uploadPdf(
     objectKey,
     contentType: 'application/pdf',
     contentLength: PDF.length,
+    checksumSha256: checksum,
   });
 
   const put = await fetch(ticket.uploadUrl, {
@@ -405,13 +406,24 @@ describe('submissão com upload real', () => {
 
   it('recusa arquivo cuja assinatura não é PDF', async () => {
     const submissionId = await createDraft();
+    const submission = await withTenant(tenantId, (tx) =>
+      tx.submission.findUniqueOrThrow({ where: { id: submissionId }, select: { eventId: true } }),
+    );
+    const objectKey = buildObjectKey({
+      tenantId,
+      eventId: submission.eventId,
+      submissionId,
+      kind: 'BLIND_PDF',
+      version: 1,
+      fileName: 'inexistente.pdf',
+    });
 
     const result = await confirmUpload({
       tenantId,
       submissionId,
       userId: authorId,
       kind: 'BLIND_PDF',
-      objectKey: 'inexistente.pdf',
+      objectKey,
       bucket: BUCKETS.submissions(),
       fileName: 'falso.pdf',
       mimeType: 'application/pdf',

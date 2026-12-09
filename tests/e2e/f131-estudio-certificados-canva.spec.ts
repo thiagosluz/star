@@ -118,6 +118,8 @@ test.describe('FASE 131 — Estúdio Visual de Certificados (Estilo Canva)', () 
 
     await page.getByTestId('template-name').fill(`Estúdio Canva F131 ${RUN_ID}`);
     await page.getByTestId('template-submit').click();
-    await expect(page.getByTestId('template-saved')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('template-editor').getByTestId('template-saved')).toBeVisible({
+      timeout: 20_000,
+    });
   });
 });

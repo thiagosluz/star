@@ -89,7 +89,7 @@ function seriesKey(name: string, labels: MetricLabels): string {
 export const MAX_SERIES = 500;
 
 function tooManySeries(): boolean {
-  return state.counters.size + state.gauges.size > MAX_SERIES;
+  return state.counters.size + state.gauges.size + state.durations.size >= MAX_SERIES;
 }
 
 export function incCounter(name: string, labels: MetricLabels = {}, by = 1): void {
@@ -107,7 +107,10 @@ export function incCounter(name: string, labels: MetricLabels = {}, by = 1): voi
 }
 
 export function setGauge(name: string, value: number, labels: MetricLabels = {}): void {
-  state.gauges.set(seriesKey(name, labels), { name, labels, value });
+  const key = seriesKey(name, labels);
+  if (!state.gauges.has(key) && tooManySeries()) return;
+
+  state.gauges.set(key, { name, labels, value });
 }
 
 /** Buckets em milissegundos, do mais comum (p95 de página) ao extremo. */
@@ -115,7 +118,10 @@ const DURATION_BUCKETS = [5, 25, 100, 250, 500, 1000, 2500, 5000, 10_000];
 
 export function observeDuration(name: string, milliseconds: number, labels: MetricLabels = {}): void {
   const key = seriesKey(name, labels);
-  const current = state.durations.get(key) ?? {
+  const existing = state.durations.get(key);
+  if (!existing && tooManySeries()) return;
+
+  const current = existing ?? {
     labels,
     buckets: DURATION_BUCKETS,
     counts: DURATION_BUCKETS.map(() => 0),
@@ -132,12 +138,16 @@ export function observeDuration(name: string, milliseconds: number, labels: Metr
   state.durations.set(key, current);
 }
 
+function escapeLabelValue(value: string | number): string {
+  return String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n');
+}
+
 function formatLabels(labels: MetricLabels, extra: MetricLabels = {}): string {
   const entries = Object.entries({ ...labels, ...extra });
 
   if (entries.length === 0) return '';
 
-  return `{${entries.map(([key, value]) => `${key}="${String(value)}"`).join(',')}}`;
+  return `{${entries.map(([key, value]) => `${key}="${escapeLabelValue(value)}"`).join(',')}}`;
 }
 
 export function sumCounterValues(

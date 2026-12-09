@@ -219,6 +219,7 @@ describe('FASE 113 — Autocredenciamento com Geofence, PIN, TOTP, Anti-Ubiquida
     // Regenera QR: token antigo é recusado como revogado.
     const regen = await regenerateSelfCheckinPoint({
       tenantId: tenantAId,
+      eventId,
       pointId: portaria.point.id,
       actorId: staffId,
     });
@@ -443,6 +444,7 @@ describe('FASE 113 — Autocredenciamento com Geofence, PIN, TOTP, Anti-Ubiquida
 
     const deleted = await deleteSelfCheckinPoint({
       tenantId: tenantAId,
+      eventId,
       pointId: activePoint.id,
       actorId: staffId,
     });

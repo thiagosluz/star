@@ -97,18 +97,83 @@ export function MonitorConsole({
     [tenantSlug, eventId],
   );
 
-  const { isOnline, summary, isSyncing, lastSyncResult, enqueue, syncQueue } = useOfflineQueue({
+  const { isOnline, summary, isSyncing, lastSyncResult, enqueue, syncQueue, retryFailed } = useOfflineQueue({
     tenantSlug,
     eventId,
     onSyncBatch,
   });
 
-  const [state, formAction] = useActionState<CredentialActionState | null, FormData>(action, null);
-
   const inputRef = useRef<HTMLInputElement | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
   const modeInputRef = useRef<HTMLInputElement | null>(null);
   const scanInFlightRef = useRef(false);
+
+  const recordLocally = useCallback(
+    async (val: string, targetMode: MonitorMode, noticeMessage?: string) => {
+      const trimmed = val.trim().toUpperCase();
+      if (!trimmed) return;
+
+      const readAt = new Date().toISOString();
+      await enqueue({
+        code: trimmed,
+        mode: targetMode,
+        contextKind,
+        activityId: contextKind === 'ACTIVITY' ? activityId : null,
+        readAt,
+      });
+
+      setCode('');
+      setLocalFeedback({
+        ok: true,
+        message: noticeMessage ?? 'Leitura guardada localmente no dispositivo (offline).',
+        details: [
+          `Instante: ${new Date(readAt).toLocaleTimeString('pt-BR', { timeZone: PLATFORM_TIME_ZONE })}. Será sincronizada assim que a rede retornar.`,
+        ],
+        data: {
+          action: targetMode === 'OUT' ? 'CHECKED_OUT' : 'CHECKED_IN',
+          userName: trimmed,
+          code: trimmed,
+        },
+      });
+
+      inputRef.current?.focus();
+    },
+    [activityId, contextKind, enqueue],
+  );
+
+  // Fallback para fila offline quando o Wi-Fi está conectado ao AP mas a ação falha por rede/5xx.
+  const resilientAction = useCallback(
+    async (prev: CredentialActionState | null, formData: FormData): Promise<CredentialActionState | null> => {
+      try {
+        const result = await action(prev, formData);
+        if (result?.ok) {
+          setCode('');
+        }
+        return result;
+      } catch {
+        const rawCode = String(formData.get('code') ?? '');
+        const rawModeValue = String(formData.get('mode') ?? mode);
+        const fallbackMode: MonitorMode =
+          rawModeValue === 'IN' || rawModeValue === 'OUT' || rawModeValue === 'TOGGLE'
+            ? rawModeValue
+            : mode;
+
+        if (rawCode.trim()) {
+          await recordLocally(
+            rawCode,
+            fallbackMode,
+            'Rede instável — leitura guardada no dispositivo e será sincronizada.',
+          );
+        }
+        return null;
+      } finally {
+        scanInFlightRef.current = false;
+      }
+    },
+    [action, mode, recordLocally],
+  );
+
+  const [state, formAction] = useActionState<CredentialActionState | null, FormData>(resilientAction, null);
 
   const feedback: MonitorFeedback | null = localFeedback
     ? localFeedback
@@ -143,37 +208,12 @@ export function MonitorConsole({
   useEffect(() => {
     scanInFlightRef.current = false;
     if (state) {
+      if (!state.ok) {
+        inputRef.current?.select();
+      }
       inputRef.current?.focus();
     }
   }, [state]);
-
-  const recordLocally = async (val: string, targetMode: MonitorMode) => {
-    const trimmed = val.trim().toUpperCase();
-    if (!trimmed) return;
-
-    const readAt = new Date().toISOString();
-    await enqueue({
-      code: trimmed,
-      mode: targetMode,
-      contextKind,
-      activityId: contextKind === 'ACTIVITY' ? activityId : null,
-      readAt,
-    });
-
-    setCode('');
-    setLocalFeedback({
-      ok: true,
-      message: `Leitura guardada localmente no dispositivo (offline).`,
-      details: [`Instante: ${new Date(readAt).toLocaleTimeString('pt-BR', { timeZone: PLATFORM_TIME_ZONE })}. Será sincronizada assim que a rede retornar.`],
-      data: {
-        action: targetMode === 'OUT' ? 'CHECKED_OUT' : 'CHECKED_IN',
-        userName: trimmed,
-        code: trimmed,
-      },
-    });
-
-    inputRef.current?.focus();
-  };
 
   const submitCode = (value: string) => {
     if (scanInFlightRef.current) return;
@@ -238,9 +278,11 @@ export function MonitorConsole({
       <MonitorOfflineBanner
         isOnline={isOnline}
         isSyncing={isSyncing}
-        pendingCount={summary.pending}
+        pendingCount={summary.pending + summary.syncing}
+        failedCount={summary.failed}
         lastSyncResult={lastSyncResult}
         onSyncQueue={() => void syncQueue()}
+        onRetryFailed={() => void retryFailed()}
       />
 
       <form ref={formRef} action={formAction} onSubmit={handleFormSubmit} className="space-y-3" data-testid="monitor-form">

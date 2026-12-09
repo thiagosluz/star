@@ -7,3 +7,4 @@ export { ProvisionTenantForm } from './forms/provision-tenant-form';
 export { TenantProfileForm, TenantStatusForm } from './forms/tenant-status-profile-forms';
 export { TenantMemberForm, TenantPlanForm } from './forms/tenant-plan-member-forms';
 export { RevokeSuperAdminButton, SuperAdminGrantForm } from './forms/superadmin-access-forms';
+export { TwoFactorRecoveryForm } from './forms/two-factor-recovery-form';

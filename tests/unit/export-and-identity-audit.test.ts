@@ -256,6 +256,10 @@ describe('trilha de identidade — o que NUNCA é gravado', () => {
     expect(PLATFORM_ONLY_TABLES).toContain('institution_leads');
     expect(IDENTITY_ONLY_TABLES).toContain('two_factor');
     expect(IDENTITY_ONLY_TABLES).toContain('identity_audit_logs');
+    expect(IDENTITY_ONLY_TABLES).toContain('account');
+    expect(IDENTITY_ONLY_TABLES).toContain('verification');
+    expect(IDENTITY_ONLY_TABLES).toContain('session');
+    expect(sql).toContain('REVOKE DELETE ON TABLE public."user" FROM eventflow_app');
   });
 });
 

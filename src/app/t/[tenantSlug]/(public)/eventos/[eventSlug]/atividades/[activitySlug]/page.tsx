@@ -139,6 +139,7 @@ export default async function ActivityPage({
       activityId: activity.id,
       viewer: await resolveActivityViewer({
         tenantId: tenant.tenantId,
+        eventId: event.id,
         activityId: activity.id,
         userId: user?.id ?? null,
         isOrganizer,
@@ -162,10 +163,7 @@ export default async function ActivityPage({
     ? activity.onlineUrl
     : null;
 
-  const loginHref = `/login?redirectTo=${encodeURIComponent(
-    tenantPath(tenantSlug, `/eventos/${eventSlug}/atividades/${activitySlug}`),
-  )}`;
-
+  const loginHref = `/login?redirectTo=${encodeURIComponent(tenantPath(tenantSlug, `/eventos/${eventSlug}/atividades/${activitySlug}`))}`;
   return (
     <ThemeScope theme={event.theme}>
       <main>

@@ -52,6 +52,8 @@ import {
   insertInstitutionLead,
   updateInstitutionLeadStatus,
 } from '@/lib/platform/global-repository';
+import { resetUserTwoFactorBySupport } from '@/lib/platform/two-factor-recovery-service';
+import { readRequestMeta } from '@/lib/http/request-meta';
 import {
   validateLeadInput,
   isLeadStatus,
@@ -678,5 +680,42 @@ export async function updateLeadStatusAction(
   return {
     ok: true,
     message: 'Situação do lead atualizada com sucesso.',
+  };
+}
+
+/**
+ * Resgate auditado de segundo fator pelo painel de governança (FASE 190 · E68).
+ */
+export async function resetUserTwoFactorAction(
+  _prev: PlatformActionState | null,
+  formData: FormData,
+): Promise<PlatformActionState> {
+  const operator = await requirePlatformPermission();
+  const rawEmail = formData.get('email');
+  const rawReason = formData.get('reason');
+  const email = typeof rawEmail === 'string' ? rawEmail : '';
+  const reason = typeof rawReason === 'string' ? rawReason : '';
+  const values = { email, message: reason };
+
+  const meta = await readRequestMeta();
+  const result = await resetUserTwoFactorBySupport({
+    email,
+    reason,
+    actorId: operator.userId,
+    source: 'superadmin',
+    ipAddress: meta.ipAddress,
+    userAgent: meta.userAgent,
+  });
+
+  if (!result.ok) {
+    return { ...failure(result.code, result.message), values };
+  }
+
+  revalidatePath('/superadmin/governanca');
+  revalidatePath('/superadmin/auditoria');
+
+  return {
+    ok: true,
+    message: `Segundo fator desativado para ${result.email} (${concordarPt(`${result.sessionsRevoked} sessão(ões) encerrada(s)`)}).`,
   };
 }

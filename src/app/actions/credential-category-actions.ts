@@ -76,6 +76,7 @@ export async function setCredentialCategoryAction(
 
   const result = await setCredentialCategory({
     tenantId: auth.tenantId,
+    eventId: parsed.data.eventId,
     credentialId: parsed.data.credentialId,
     actorId: auth.userId,
     category: parsed.data.category,

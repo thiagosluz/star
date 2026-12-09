@@ -44,6 +44,7 @@
  */
 import { errorMessage } from '@/lib/db/prisma-errors';
 import { withTenant } from '@/lib/db/tenant-client';
+import { getDirectJsonCache, setDirectJsonCache } from '@/lib/cache/redis-json-cache';
 import { logger } from '@/lib/observability/logger';
 import { isUnsubscribeChannel, type UnsubscribeChannel } from '@/domain/communication/campaign-rules';
 import {
@@ -123,20 +124,72 @@ export async function resolveUnsubscribeUser(input: {
   if (!isUnsubscribeTokenShaped(token)) return null;
 
   try {
-    return await withTenant(input.tenantId, async (tx) => {
-      const vinculos = await tx.userTenantProfile.findMany({
-        where: { tenantId: input.tenantId, status: 'ACTIVE', deletedAt: null },
+    const tokenHash = hashUnsubscribeToken(token);
+    const cacheKey = `ef:tok:unsub:${input.tenantId}:${tokenHash}`;
+    const cached = await getDirectJsonCache<{ userId: string }>(cacheKey);
+
+    if (cached?.userId) {
+      const candidate = unsubscribeToken({ tenantId: input.tenantId, userId: cached.userId });
+      if (candidate && sameUnsubscribeToken(candidate, token)) {
+        const active = await withTenant(input.tenantId, (tx) =>
+          tx.userTenantProfile.findFirst({
+            where: { tenantId: input.tenantId, userId: cached.userId, status: 'ACTIVE', deletedAt: null },
+            select: { userId: true },
+          }),
+        );
+        if (active) return active.userId;
+      }
+    }
+
+    const matchedUserId = await withTenant(input.tenantId, async (tx) => {
+      // Caminho O(1) para quem já registrou saída antes (índice em tokenHash).
+      const recorded = await tx.communicationUnsubscribe.findFirst({
+        where: { tenantId: input.tenantId, tokenHash },
         select: { userId: true },
       });
 
-      for (const vinculo of vinculos) {
-        const candidato = unsubscribeToken({ tenantId: input.tenantId, userId: vinculo.userId });
-
-        if (candidato && sameUnsubscribeToken(candidato, token)) return vinculo.userId;
+      if (recorded) {
+        const candidato = unsubscribeToken({ tenantId: input.tenantId, userId: recorded.userId });
+        if (candidato && sameUnsubscribeToken(candidato, token)) {
+          const active = await tx.userTenantProfile.findFirst({
+            where: { tenantId: input.tenantId, userId: recorded.userId, status: 'ACTIVE', deletedAt: null },
+            select: { userId: true },
+          });
+          if (active) return active.userId;
+        }
       }
 
-      return null;
+      // Varredura fria paginada em lotes de 500 vínculos ativos.
+      const BATCH_SIZE = 500;
+      let cursorId: string | undefined;
+
+      for (;;) {
+        const vinculos = await tx.userTenantProfile.findMany({
+          where: { tenantId: input.tenantId, status: 'ACTIVE', deletedAt: null },
+          orderBy: { id: 'asc' },
+          take: BATCH_SIZE,
+          ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+          select: { id: true, userId: true },
+        });
+
+        if (vinculos.length === 0) return null;
+
+        for (const vinculo of vinculos) {
+          const candidato = unsubscribeToken({ tenantId: input.tenantId, userId: vinculo.userId });
+
+          if (candidato && sameUnsubscribeToken(candidato, token)) return vinculo.userId;
+        }
+
+        if (vinculos.length < BATCH_SIZE) return null;
+        cursorId = vinculos[vinculos.length - 1]!.id;
+      }
     });
+
+    if (matchedUserId) {
+      await setDirectJsonCache(cacheKey, { userId: matchedUserId }, 300);
+    }
+
+    return matchedUserId;
   } catch (error) {
     logger.error('unsubscribe: falha ao resolver o token', { error: errorMessage(error) });
 

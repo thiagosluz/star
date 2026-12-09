@@ -71,10 +71,13 @@ function defaultClient(): Redis {
       enableOfflineQueue: false,
       maxRetriesPerRequest: 1,
       connectTimeout: 500,
-      retryStrategy: (attempt) => (attempt > 3 ? null : Math.min(attempt * 500, 2_000)),
+      retryStrategy: (attempt) => (process.env.VITEST === 'true' && attempt > 3 ? null : Math.min(attempt * 500, 30_000)),
     });
     client.on('error', warnUnavailableOnce);
     client.on('connect', () => (client as unknown as RedisWithStream).stream?.unref?.());
+    client.on('ready', () => {
+      globalForCache.__eventflowPublicCacheWarned = false;
+    });
     globalForCache.__eventflowPublicCacheClient = client;
   }
 

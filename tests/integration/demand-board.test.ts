@@ -315,6 +315,7 @@ describe('mover o cartão', () => {
 
     const moved = await moveDemand({
       tenantId,
+      eventId,
       demandId: cards[2]!.id,
       actorId: anaId,
       fromColumnId: todo.id,
@@ -341,6 +342,7 @@ describe('mover o cartão', () => {
     /** Duas telas com o MESMO quadro na mão: as duas viram "A fazer" = origem. */
     const first = await moveDemand({
       tenantId,
+      eventId,
       demandId: created.demandId,
       actorId: anaId,
       fromColumnId: todo.id,
@@ -349,6 +351,7 @@ describe('mover o cartão', () => {
 
     const second = await moveDemand({
       tenantId,
+      eventId,
       demandId: created.demandId,
       actorId: brunoId,
       fromColumnId: todo.id,
@@ -381,6 +384,7 @@ describe('mover o cartão', () => {
 
     const completed = await moveDemand({
       tenantId,
+      eventId,
       demandId: created.demandId,
       actorId: anaId,
       fromColumnId: todo.id,
@@ -399,6 +403,7 @@ describe('mover o cartão', () => {
 
     const reopened = await moveDemand({
       tenantId,
+      eventId,
       demandId: created.demandId,
       actorId: anaId,
       fromColumnId: done.id,
@@ -425,6 +430,7 @@ describe('mover o cartão', () => {
 
     const result = await updateDemandColumn({
       tenantId,
+      eventId,
       columnId: done.id,
       actorId: organizerId,
       isDone: false,
@@ -449,6 +455,7 @@ describe('comentários e menções', () => {
 
     const comment = await addDemandComment({
       tenantId,
+      eventId,
       demandId: created.demandId,
       actorId: organizerId,
       /** O `@Ana` no TEXTO não menciona ninguém: quem menciona é a lista de ids. */
@@ -476,6 +483,7 @@ describe('comentários e menções', () => {
 
     const comment = await addDemandComment({
       tenantId,
+      eventId,
       demandId: created.demandId,
       actorId: organizerId,
       body: 'Preciso de ajuda aqui',
@@ -513,6 +521,7 @@ describe('comentários e menções', () => {
 
     const result = await addDemandComment({
       tenantId,
+      eventId,
       demandId: created.demandId,
       actorId: organizerId,
       body: '   ',
@@ -541,6 +550,7 @@ describe('equipes do evento', () => {
 
     const swapped = await setEventTeamMembers({
       tenantId,
+      eventId,
       teamId: team.teamId,
       actorId: organizerId,
       memberIds: [anaId, brunoId],
@@ -577,7 +587,7 @@ describe('equipes do evento', () => {
     });
     if (!demand.ok) throw new Error('não criou demanda');
 
-    const refused = await deleteEventTeam({ tenantId, teamId: team.teamId, actorId: organizerId });
+    const refused = await deleteEventTeam({ tenantId, eventId, teamId: team.teamId, actorId: organizerId });
 
     expect(refused.ok).toBe(false);
     if (refused.ok) return;
@@ -606,6 +616,7 @@ describe('equipes do evento', () => {
     /** A demanda não é da equipe dele: o caminho estreito recusa. */
     const refused = await setDemandAssignees({
       tenantId,
+      eventId,
       demandId: demand.demandId,
       actorId: anaId,
       userIds: [brunoId],
@@ -628,6 +639,7 @@ describe('equipes do evento', () => {
 
     const allowed = await setDemandAssignees({
       tenantId,
+      eventId,
       demandId: own.demandId,
       actorId: anaId,
       userIds: [brunoId],
@@ -648,6 +660,7 @@ describe('equipes do evento', () => {
 
     const assigned = await setDemandAssignees({
       tenantId,
+      eventId,
       demandId: demand.demandId,
       actorId: organizerId,
       userIds: [brunoId],
@@ -784,6 +797,7 @@ describe('a varredura de prazos', () => {
 
     await moveDemand({
       tenantId,
+      eventId,
       demandId: created.demandId,
       actorId: anaId,
       fromColumnId: first.id,

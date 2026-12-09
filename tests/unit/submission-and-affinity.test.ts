@@ -30,6 +30,8 @@ import {
   evaluateSubmissionReadiness,
   fileReplacementCreatesVersion,
   isEditableByAuthor,
+  isOwnedSubmissionObjectKey,
+  isPdfMime,
   isSha256Hex,
   isTerminalStatus,
   normalizeKeywords,
@@ -548,6 +550,72 @@ describe('verifyStoredObject() — integridade pós-upload', () => {
     expect(isSha256Hex('A'.repeat(64))).toBe(false);
     expect(isSha256Hex('a'.repeat(63))).toBe(false);
     expect(isSha256Hex('g'.repeat(64))).toBe(false);
+  });
+
+  it('recusa checksum ausente quando requireChecksum está ativo', () => {
+    const result = verifyStoredObject({
+      declaredSize: 1024,
+      storedSize: 1024,
+      declaredChecksum: hash,
+      storedChecksum: null,
+      requireChecksum: true,
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.reason).toBe('MISSING_CHECKSUM');
+  });
+
+  it('isOwnedSubmissionObjectKey exige prefixo estrito e bloqueia traversal', () => {
+    const base = {
+      tenantId: 't-1',
+      eventId: 'e-1',
+      submissionId: 's-1',
+    };
+
+    expect(
+      isOwnedSubmissionObjectKey({
+        ...base,
+        objectKey: 'tenants/t-1/eventos/e-1/submissoes/s-1/blind_pdf/v1/artigo.pdf',
+      }),
+    ).toBe(true);
+
+    expect(
+      isOwnedSubmissionObjectKey({
+        ...base,
+        objectKey: 'tenants/t-2/eventos/e-1/submissoes/s-1/blind_pdf/v1/artigo.pdf',
+      }),
+    ).toBe(false);
+
+    expect(
+      isOwnedSubmissionObjectKey({
+        ...base,
+        objectKey: 'tenants/t-1/eventos/e-1/submissoes/s-2/blind_pdf/v1/artigo.pdf',
+      }),
+    ).toBe(false);
+
+    expect(
+      isOwnedSubmissionObjectKey({
+        ...base,
+        objectKey: 'tenants/t-1/eventos/e-1/submissoes/s-1/../s-2/artigo.pdf',
+      }),
+    ).toBe(false);
+
+    expect(
+      isOwnedSubmissionObjectKey({
+        ...base,
+        objectKey: 'tenants/t-1/eventos/e-1/submissoes/s-1\\artigo.pdf',
+      }),
+    ).toBe(false);
+
+    expect(
+      isOwnedSubmissionObjectKey({
+        ...base,
+        objectKey: 'tenants/t-1/eventos/e-1/submissoes/s-1/',
+      }),
+    ).toBe(false);
+
+    expect(isPdfMime('application/pdf')).toBe(true);
+    expect(isPdfMime('text/html')).toBe(false);
   });
 });
 

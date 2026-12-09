@@ -27,6 +27,11 @@ import { parseTaskTarget } from '@/domain/gamification/task-rules';
 import type { CatalogScope } from '@/domain/gamification/catalog-rules';
 import type { CardRarity, CardTrigger, TaskKind, XpSourceKind } from '@/domain/gamification/types';
 import type { AdminResult } from '@/lib/admin/catalog-service';
+import {
+  ADMIN_CERTIFICATES_PAGE_SIZE,
+  computeCertificatePagination,
+  type CertificateAdminPagination,
+} from '@/domain/certificates/certificate-admin-filter-rules';
 import { CATALOG_ENTITY_TYPE, readCatalogArchiveTrail } from '@/lib/admin/catalog-archive-service';
 import { logger } from '@/lib/observability/logger';
 import { concordarPt } from '@/domain/shared/text-rules';
@@ -933,35 +938,59 @@ export interface AdminCertificateRow {
   hasFile: boolean;
 }
 
-/**
- * Lista certificados da instituição com o estado do ARQUIVO.
- *
- * `failureReason` e `attempts` aparecem na tela porque um certificado preso em
- * "na fila" sem explicação é o tipo de problema que o suporte descobre por
- * reclamação do participante — melhor que o painel mostre a falha e ofereça o
- * reprocessamento.
- */
-export async function listCertificatesForAdmin(
+export interface AdminCertificateListPage extends CertificateAdminPagination {
+  items: AdminCertificateRow[];
+  failedTotal: number;
+}
+
+function certificateAdminWhere(
   tenantId: string,
-  options: { status?: string; eventId?: string; query?: string } = {},
-): Promise<AdminCertificateRow[]> {
-  const rows = await withTenant(tenantId, (tx) =>
-    tx.certificate.findMany({
-      where: {
-        tenantId,
-        ...(options.status && options.status !== 'ALL' ? { status: options.status as never } : {}),
-        ...(options.eventId ? { eventId: options.eventId } : {}),
-        ...(options.query
-          ? {
-              OR: [
-                { recipientName: { contains: options.query, mode: 'insensitive' as const } },
-                { validationCode: { contains: options.query, mode: 'insensitive' as const } },
-              ],
-            }
-          : {}),
-      },
+  options: { status?: string; eventId?: string; query?: string },
+) {
+  return {
+    tenantId,
+    ...(options.status && options.status !== 'ALL' ? { status: options.status as never } : {}),
+    ...(options.eventId ? { eventId: options.eventId } : {}),
+    ...(options.query
+      ? {
+          OR: [
+            { recipientName: { contains: options.query, mode: 'insensitive' as const } },
+            { validationCode: { contains: options.query, mode: 'insensitive' as const } },
+          ],
+        }
+      : {}),
+  };
+}
+
+/**
+ * Lista paginada dos certificados da instituição (FASE 190 · quita E96).
+ *
+ * Conta o total real de documentos e o total com falha dentro da mesma transação
+ * `withTenant`, evitando truncar silenciosamente acima de 100 registros.
+ */
+export async function listCertificatesPaginatedForAdmin(
+  tenantId: string,
+  options: { status?: string; eventId?: string; query?: string; page?: number; pageSize?: number } = {},
+): Promise<AdminCertificateListPage> {
+  const where = certificateAdminWhere(tenantId, options);
+  const requestedPage = options.page ?? 1;
+  const pageSize = Math.max(1, options.pageSize ?? ADMIN_CERTIFICATES_PAGE_SIZE);
+
+  const { rows, total, failedTotal } = await withTenant(tenantId, async (tx) => {
+    const [countTotal, countFailed] = await Promise.all([
+      tx.certificate.count({ where }),
+      tx.certificate.count({ where: { ...where, failureReason: { not: null } } }),
+    ]);
+    const pageMeta = computeCertificatePagination({
+      total: countTotal,
+      page: requestedPage,
+      pageSize,
+    });
+    const list = await tx.certificate.findMany({
+      where,
       orderBy: { createdAt: 'desc' },
-      take: 100,
+      skip: pageMeta.skip,
+      take: pageMeta.pageSize,
       select: {
         id: true,
         validationCode: true,
@@ -977,10 +1006,12 @@ export async function listCertificatesForAdmin(
         storageKey: true,
         event: { select: { title: true } },
       },
-    }),
-  );
+    });
+    return { rows: list, total: countTotal, failedTotal: countFailed };
+  });
 
-  return rows.map((row) => ({
+  const pagination = computeCertificatePagination({ total, page: requestedPage, pageSize });
+  const items: AdminCertificateRow[] = rows.map((row) => ({
     id: row.id,
     validationCode: row.validationCode,
     kind: row.kind,
@@ -995,6 +1026,32 @@ export async function listCertificatesForAdmin(
     validationCount: row.validationCount,
     hasFile: Boolean(row.storageKey),
   }));
+
+  return {
+    items,
+    failedTotal,
+    ...pagination,
+  };
+}
+
+/**
+ * Lista certificados da instituição com o estado do ARQUIVO.
+ *
+ * `failureReason` e `attempts` aparecem na tela porque um certificado preso em
+ * "na fila" sem explicação é o tipo de problema que o suporte descobre por
+ * reclamação do participante — melhor que o painel mostre a falha e ofereça o
+ * reprocessamento.
+ */
+export async function listCertificatesForAdmin(
+  tenantId: string,
+  options: { status?: string; eventId?: string; query?: string } = {},
+): Promise<AdminCertificateRow[]> {
+  const result = await listCertificatesPaginatedForAdmin(tenantId, {
+    ...options,
+    page: 1,
+    pageSize: ADMIN_CERTIFICATES_PAGE_SIZE,
+  });
+  return result.items;
 }
 
 /** Reprocessa a geração de um certificado que ficou preso ou falhou. */

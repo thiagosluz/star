@@ -275,7 +275,7 @@ export const PLATFORM_ONLY_TABLES = ['job_runs', 'institution_leads', 'cookie_co
  * `twoFactorEnabled` fica em `user`, que o runtime lê: a tela da conta precisa saber
  * se o segundo fator está ligado, e isso não é segredo.
  */
-export const IDENTITY_ONLY_TABLES = ['two_factor', 'identity_audit_logs'];
+export const IDENTITY_ONLY_TABLES = ['two_factor', 'identity_audit_logs', 'account', 'verification', 'session'];
 
 /** Role do contêiner de backup: lê tudo, não escreve nada (FASE 170 · ADR-595). */
 export const BACKUP_ROLE = 'eventflow_backup';
@@ -324,7 +324,8 @@ export const PLATFORM_ROLE_GRANTS: Readonly<Record<string, readonly string[]>> =
 export const TABLES_WITHOUT_RLS = [
   'account',
   'verification',
-  ...IDENTITY_ONLY_TABLES,
+  'two_factor',
+  'identity_audit_logs',
   ...PLATFORM_ONLY_TABLES,
 ];
 

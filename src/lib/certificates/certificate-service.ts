@@ -1106,8 +1106,31 @@ export async function requestCertificate(
     });
   } catch (error) {
     if (isUniqueViolation(error)) {
-      // Corrida no `validationCode` (ou na chave natural): o chamador pode tentar
-      // de novo e encontrará o registro existente.
+      // Corrida no índice parcial único da conquista (userId, eventId, activityId, kind):
+      // devolve o registro vencedor para tornar pedidos simultâneos idempotentes.
+      const winner = await withTenant(input.tenantId, (tx) =>
+        tx.certificate.findFirst({
+          where: {
+            tenantId: input.tenantId,
+            userId: input.userId,
+            eventId: input.eventId,
+            activityId: input.activityId ?? null,
+            kind: input.kind,
+          },
+          select: { id: true, validationCode: true, status: true },
+        }),
+      ).catch(() => null);
+
+      if (winner) {
+        return {
+          ok: true as const,
+          certificateId: winner.id,
+          validationCode: winner.validationCode,
+          status: winner.status,
+          existing: true,
+        };
+      }
+
       return {
         ok: false as const,
         code: 'ALREADY_ISSUED',
@@ -1170,6 +1193,7 @@ export async function generateCertificate(input: {
   tenantId: string;
   certificateId: string;
 }): Promise<CertificateResult<GenerateCertificateOutput>> {
+  let previousStatus: string = 'QUEUED';
   try {
     const record = await withTenant(input.tenantId, async (tx) => {
       const certificate = await tx.certificate.findFirst({
@@ -1201,11 +1225,26 @@ export async function generateCertificate(input: {
 
       if (!certificate) return null;
 
-      // Marca GENERATING e incrementa a tentativa (auditoria de retry do worker).
-      await tx.certificate.update({
-        where: { id: certificate.id },
+      // Certificado revogado não pode ser renderizado nem voltar a ISSUED.
+      if (certificate.revokedAt !== null || certificate.status === 'REVOKED') {
+        return { state: 'REVOKED' as const };
+      }
+
+      previousStatus = certificate.status;
+
+      // Marca GENERATING de forma condicional à não-revogação (auditoria de retry do worker).
+      const claimed = await tx.certificate.updateMany({
+        where: {
+          id: certificate.id,
+          status: { in: ['QUEUED', 'GENERATING', 'ISSUED'] },
+          revokedAt: null,
+        },
         data: { status: 'GENERATING', attempts: { increment: 1 } },
       });
+
+      if (claimed.count === 0) {
+        return { state: 'SKIP' as const };
+      }
 
       const context = await loadCertificateContext(tx, {
         tenantId: input.tenantId,
@@ -1214,11 +1253,19 @@ export async function generateCertificate(input: {
         activityId: certificate.activityId,
       });
 
-      return { certificate, context };
+      return { state: 'OK' as const, certificate, context };
     });
 
     if (!record) {
       return { ok: false as const, code: 'NOT_FOUND', message: 'Certificado não encontrado.' };
+    }
+
+    if (record.state === 'REVOKED' || record.state === 'SKIP') {
+      return {
+        ok: false as const,
+        code: 'NOT_ELIGIBLE',
+        message: 'Certificado revogado ou indisponível para geração.',
+      };
     }
 
     const { certificate, context } = record;
@@ -1311,9 +1358,9 @@ export async function generateCertificate(input: {
       }),
     ]);
 
-    await withTenant(input.tenantId, (tx) =>
-      tx.certificate.update({
-        where: { id: certificate.id },
+    const finalized = await withTenant(input.tenantId, (tx) =>
+      tx.certificate.updateMany({
+        where: { id: certificate.id, status: { in: ['GENERATING', 'ISSUED'] }, revokedAt: null },
         data: {
           status: 'ISSUED',
           issuedAt,
@@ -1325,6 +1372,15 @@ export async function generateCertificate(input: {
         },
       }),
     );
+
+    // Se o certificado foi revogado enquanto o PDF era renderizado, não notifica nem premia.
+    if (finalized.count === 0) {
+      return {
+        ok: false as const,
+        code: 'NOT_ELIGIBLE',
+        message: 'Certificado foi revogado durante a geração.',
+      };
+    }
 
     /**
      * Aviso de certificado emitido (D6), depois do commit e sem poder falhar: o
@@ -1361,13 +1417,12 @@ export async function generateCertificate(input: {
       contentHash,
     };
   } catch (error) {
-    // Registra a falha para que o operador veja o motivo no painel, em vez de um
-    // certificado eternamente "em processamento".
+    // Registra a falha sem nunca sobrescrever certificado revogado durante o job.
     await withTenant(input.tenantId, (tx) =>
       tx.certificate.updateMany({
-        where: { id: input.certificateId },
+        where: { id: input.certificateId, status: 'GENERATING', revokedAt: null },
         data: {
-          status: 'QUEUED',
+          status: previousStatus === 'ISSUED' ? 'ISSUED' : 'QUEUED',
           failureReason: errorMessage(error).slice(0, 500),
         },
       }),

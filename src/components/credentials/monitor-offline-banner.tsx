@@ -8,14 +8,18 @@ export function MonitorOfflineBanner({
   isOnline,
   isSyncing,
   pendingCount,
+  failedCount = 0,
   lastSyncResult,
   onSyncQueue,
+  onRetryFailed,
 }: {
   isOnline: boolean;
   isSyncing: boolean;
   pendingCount: number;
+  failedCount?: number;
   lastSyncResult: string | null;
   onSyncQueue: () => void;
+  onRetryFailed?: () => void;
 }) {
   return (
     <header className="space-y-1">
@@ -50,6 +54,15 @@ export function MonitorOfflineBanner({
             </span>
           ) : null}
 
+          {failedCount > 0 ? (
+            <span
+              data-testid="monitor-failed-count"
+              className="rounded-full bg-destructive/15 px-2 py-0.5 text-xs font-semibold text-destructive"
+            >
+              {concordarPt(`${failedCount} falha(s)`)}
+            </span>
+          ) : null}
+
           {pendingCount > 0 && isOnline ? (
             <button
               type="button"
@@ -60,6 +73,19 @@ export function MonitorOfflineBanner({
             >
               <RefreshCw className={`size-3 ${isSyncing ? 'animate-spin' : ''}`} aria-hidden />
               Sincronizar
+            </button>
+          ) : null}
+
+          {failedCount > 0 && onRetryFailed ? (
+            <button
+              type="button"
+              onClick={onRetryFailed}
+              disabled={isSyncing}
+              data-testid="retry-failed-queue"
+              className="inline-flex items-center gap-1 rounded border border-destructive/40 bg-background px-2 py-1 text-xs font-medium text-destructive hover:bg-destructive/10 disabled:opacity-60"
+            >
+              <RefreshCw className={`size-3 ${isSyncing ? 'animate-spin' : ''}`} aria-hidden />
+              Reenviar falhas
             </button>
           ) : null}
         </div>

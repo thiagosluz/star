@@ -377,6 +377,7 @@ export async function verifyCertificateIntegrity(
         createdAt: true,
         contentHash: true,
         signature: true,
+        signatureKeyId: true,
         layoutSnapshot: true,
         variableSnapshot: true,
       },
@@ -427,7 +428,11 @@ export async function verifyCertificateIntegrity(
   const signatureValid =
     hashMatches &&
     Boolean(row.signature) &&
-    verifySignature({ contentHash: recomputedHash, signature: row.signature ?? '' });
+    verifySignature({
+      contentHash: recomputedHash,
+      signature: row.signature ?? '',
+      keyId: row.signatureKeyId ?? undefined,
+    });
 
   const hasSignature = Boolean(row.signature);
 

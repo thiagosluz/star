@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useOptimistic, useState, useTransition } from 'react';
+import { useOptimistic, useState, useTransition } from 'react';
 import { Loader2 } from 'lucide-react';
 
 import { resolveConfirmationItemAction } from '@/app/actions/admin-actions';
@@ -53,7 +53,6 @@ export function ConfirmationItemsChecklist({
   );
 
   const [isPending, startTransition] = useTransition();
-  const [, formAction] = useActionState(resolveConfirmationItemAction, null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const handleFormSubmit = (
@@ -81,6 +80,9 @@ export function ConfirmationItemsChecklist({
     (item) => item.status === 'RECEIVED' || item.status === 'WAIVED',
   ).length;
   const currentSummary = `${completedCount} de ${optimisticItems.length} itens`;
+
+  const actionUrl = `/api/t/${encodeURIComponent(tenantSlug)}/confirmacoes/item`;
+  const returnTo = `/t/${tenantSlug}/administracao/eventos/${eventId}/confirmacoes`;
 
   return (
     <div
@@ -132,7 +134,8 @@ export function ConfirmationItemsChecklist({
             {item.status === 'PENDING' ? (
               <span className="flex shrink-0 gap-1">
                 <form
-                  action={formAction}
+                  action={actionUrl}
+                  method="post"
                   onSubmit={(e) => handleFormSubmit(item.id, 'RECEIVED', e)}
                   data-testid={`receive-item-${registrationId}-${item.position}`}
                 >
@@ -141,6 +144,7 @@ export function ConfirmationItemsChecklist({
                   <input type="hidden" name="registrationId" value={registrationId} />
                   <input type="hidden" name="itemId" value={item.id} />
                   <input type="hidden" name="status" value="RECEIVED" />
+                  <input type="hidden" name="returnTo" value={returnTo} />
                   <button
                     type="submit"
                     disabled={isPending}
@@ -153,7 +157,8 @@ export function ConfirmationItemsChecklist({
                 </form>
 
                 <form
-                  action={formAction}
+                  action={actionUrl}
+                  method="post"
                   onSubmit={(e) => handleFormSubmit(item.id, 'WAIVED', e)}
                   data-testid={`waive-item-${registrationId}-${item.position}`}
                 >
@@ -162,6 +167,7 @@ export function ConfirmationItemsChecklist({
                   <input type="hidden" name="registrationId" value={registrationId} />
                   <input type="hidden" name="itemId" value={item.id} />
                   <input type="hidden" name="status" value="WAIVED" />
+                  <input type="hidden" name="returnTo" value={returnTo} />
                   <button
                     type="submit"
                     disabled={isPending}

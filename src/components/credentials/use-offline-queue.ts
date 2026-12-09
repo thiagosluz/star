@@ -7,6 +7,8 @@ import {
   listPendingScans,
   markScanStatus,
   pruneSyncedScans,
+  recoverStuckSyncingScans,
+  retryFailedScans,
   type OfflineScanInput,
   type OfflineScanRecord,
   type QueueSummary,
@@ -75,7 +77,9 @@ export function useOfflineQueue({
 
   useEffect(() => {
     let cancelled = false;
-    getOfflineQueueSummary(tenantSlug, eventId)
+    recoverStuckSyncingScans(tenantSlug, eventId)
+      .catch(() => 0)
+      .then(() => getOfflineQueueSummary(tenantSlug, eventId))
       .then((s) => {
         if (!cancelled) setSummary(s);
       })
@@ -124,6 +128,8 @@ export function useOfflineQueue({
         concordarPt(`${results.filter((r) => r.ok).length} sincronizada(s), ${results.filter((r) => !r.ok).length} falha(s).`),
       );
     } catch (err) {
+      // Devolve leituras ainda em `SYNCING` para `PENDING` para nunca prender a fila.
+      await recoverStuckSyncingScans(tenantSlug, eventId).catch(() => 0);
       setLastSyncResult(`Erro ao sincronizar: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       syncingRef.current = false;
@@ -132,18 +138,26 @@ export function useOfflineQueue({
     }
   }, [tenantSlug, eventId, onSyncBatch, refreshSummary]);
 
-  // Auto-sync periódico quando online e com pendências
+  // Auto-sync periódico quando online e com pendências (inclui eventuais `syncing` recuperáveis)
   useEffect(() => {
     if (!isOnline) return;
 
     const timer = setInterval(() => {
-      if (summary.pending > 0 && !syncingRef.current) {
+      if (summary.pending + summary.syncing > 0 && !syncingRef.current) {
         void syncQueue();
       }
     }, autoSyncIntervalMs);
 
     return () => clearInterval(timer);
-  }, [isOnline, summary.pending, syncQueue, autoSyncIntervalMs]);
+  }, [isOnline, summary.pending, summary.syncing, syncQueue, autoSyncIntervalMs]);
+
+  const retryFailed = useCallback(async () => {
+    await retryFailedScans(tenantSlug, eventId).catch(() => 0);
+    await refreshSummary();
+    if (navigator.onLine) {
+      await syncQueue();
+    }
+  }, [tenantSlug, eventId, refreshSummary, syncQueue]);
 
   // Enfileira nova leitura
   const enqueue = useCallback(
@@ -166,6 +180,7 @@ export function useOfflineQueue({
     lastSyncResult,
     enqueue,
     syncQueue,
+    retryFailed,
     refreshSummary,
   };
 }

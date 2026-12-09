@@ -239,6 +239,8 @@ export type DeliverEmailResult =
 export async function deliverEmail(input: {
   emailMessageId: string;
   tenantId: string | null;
+  /** Verdadeiro na última tentativa do BullMQ: falha transitória passa a FAILED definitivo. */
+  finalAttempt?: boolean;
 }): Promise<DeliverEmailResult> {
   try {
     const message = input.tenantId
@@ -298,12 +300,14 @@ export async function deliverEmail(input: {
     }
 
     /**
-     * Falha retentável fica em `QUEUED` de propósito: marcar como `FAILED` faria o
-     * outbox dizer que desistiu quando o BullMQ ainda vai tentar de novo. O motivo
-     * fica gravado desde já, para quem estiver olhando a tela agora.
+     * Falha retentável fica em `QUEUED` apenas enquanto o BullMQ ainda tem tentativas
+     * restantes (`!finalAttempt`). Na tentativa final, o outbox não pode ficar preso em
+     * `QUEUED` para sempre: registra `FAILED` para o operador enxergar e poder reenviar.
      */
+    const willRetry = delivery.retryable && !input.finalAttempt;
+
     await persistDelivery(input, {
-      status: delivery.retryable ? 'QUEUED' : 'FAILED',
+      status: willRetry ? 'QUEUED' : 'FAILED',
       driver: delivery.driver,
       providerId: null,
       error: delivery.message,
@@ -311,7 +315,13 @@ export async function deliverEmail(input: {
       attempts,
     });
 
-    incCounter(delivery.retryable ? 'email_delivery_retry_total' : 'email_delivery_failed_total');
+    incCounter(
+      willRetry
+        ? 'email_delivery_retry_total'
+        : delivery.retryable
+          ? 'email_delivery_dead_letter_total'
+          : 'email_delivery_failed_total',
+    );
 
     return {
       ok: false,

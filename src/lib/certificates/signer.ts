@@ -80,6 +80,28 @@ export function signContentHash(input: {
   return createHmac('sha256', secret).update(`${keyId}.${input.contentHash}`, 'utf8').digest('base64');
 }
 
+function parsePreviousSecrets(): Map<string, string> {
+  const raw = process.env.CERTIFICATE_HMAC_PREVIOUS_SECRETS?.trim();
+  const map = new Map<string, string>();
+  if (!raw) return map;
+
+  for (const entry of raw.split(',')) {
+    const idx = entry.indexOf(':');
+    if (idx <= 0) continue;
+    const keyId = entry.slice(0, idx).trim();
+    const secret = entry.slice(idx + 1).trim();
+    if (keyId && secret) {
+      map.set(keyId, secret);
+    }
+  }
+  return map;
+}
+
+function resolveVerificationSecret(keyId: string | undefined, config: SigningConfig): string {
+  if (!keyId || keyId === config.keyId) return config.secret;
+  return parsePreviousSecrets().get(keyId) ?? config.secret;
+}
+
 /**
  * Verifica uma assinatura em tempo constante.
  *
@@ -94,10 +116,12 @@ export function verifySignature(input: {
   secret?: string;
 }): boolean {
   try {
+    const config = getSigningConfig();
+    const secret = input.secret ?? resolveVerificationSecret(input.keyId, config);
     const expected = signContentHash({
       contentHash: input.contentHash,
       keyId: input.keyId,
-      secret: input.secret,
+      secret,
     });
 
     const a = Buffer.from(expected, 'utf8');

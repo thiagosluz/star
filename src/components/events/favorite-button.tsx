@@ -1,11 +1,13 @@
 'use client';
 
-import { useOptimistic, useState, useTransition } from 'react';
+import { useOptimistic, useState, useSyncExternalStore, useTransition } from 'react';
 import { unstable_rethrow } from 'next/navigation';
 import { Heart } from 'lucide-react';
 
 import { toggleFavoriteAction } from '@/app/actions/agenda-actions';
 import type { AgendaMarksVariant } from '@/components/events/agenda-marks';
+
+const subscribeNoop = () => () => {};
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -73,6 +75,12 @@ export function FavoriteButton({
   const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<string | null>(null);
   const [hasInteracted, setHasInteracted] = useState(false);
+  const announcedFromRedirect = useSyncExternalStore(
+    subscribeNoop,
+    () => new URLSearchParams(window.location.search).get('agenda') === activityId,
+    () => false,
+  );
+  const shouldAnnounce = hasInteracted || announcedFromRedirect;
 
   const rotuloVisivel = optimisticFavorited ? 'Remover da minha agenda' : 'Adicionar à minha agenda';
 
@@ -143,7 +151,7 @@ export function FavoriteButton({
       </button>
 
       <span aria-live="polite" className="sr-only" data-testid={`agenda-live-${activityId}`}>
-        {hasInteracted
+        {shouldAnnounce
           ? optimisticFavorited
             ? 'Atividade adicionada à sua agenda'
             : 'Atividade removida da sua agenda'

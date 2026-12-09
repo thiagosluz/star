@@ -1815,14 +1815,21 @@ export async function cancelRegistration(input: CancelInput): Promise<CancelOutc
           );
         }
 
-        await tx.registration.update({
-          where: { id: registration.id },
+        const claimed = await tx.registration.updateMany({
+          where: { id: registration.id, status: from },
           data: {
             status: 'CANCELED',
             canceledAt: new Date(),
             cancelReason: reason ?? null,
           },
         });
+
+        if (claimed.count === 0) {
+          throw new RegistrationError(
+            'INVALID_TRANSITION',
+            'Esta inscrição já foi cancelada.',
+          );
+        }
 
         /**
          * ── O CONTADOR DO EVENTO É DA LINHA DO EVENTO (FASE 70) ─────────────────
@@ -1902,14 +1909,19 @@ export async function cancelRegistration(input: CancelInput): Promise<CancelOutc
           });
 
           for (const row of automatic) {
-            await tx.registration.update({
-              where: { id: row.id },
+            const childClaimed = await tx.registration.updateMany({
+              where: {
+                id: row.id,
+                status: { in: ['PENDING', 'CONFIRMED', 'ATTENDED'] },
+              },
               data: {
                 status: 'CANCELED',
                 canceledAt: new Date(),
                 cancelReason: reason ?? 'Inscrição no evento cancelada',
               },
             });
+
+            if (childClaimed.count === 0) continue;
 
             await tx.$executeRaw`
               UPDATE activities
@@ -2048,11 +2060,17 @@ export async function promoteNextFromWaitlist(
   tx: TxClient,
   activityId: string,
 ): Promise<{ registrationId: string } | null> {
-  const next = await tx.registration.findFirst({
-    where: { activityId, status: 'WAITLISTED', deletedAt: null },
-    orderBy: [{ waitlistPosition: 'asc' }, { createdAt: 'asc' }],
-    select: { id: true, userId: true, tenantId: true },
-  });
+  const rows = await tx.$queryRaw<Array<{ id: string; userId: string; tenantId: string }>>`
+    SELECT id, "userId", "tenantId"
+      FROM registrations
+     WHERE "activityId" = ${activityId}::uuid
+       AND status = 'WAITLISTED'
+       AND "deletedAt" IS NULL
+     ORDER BY "waitlistPosition" ASC NULLS LAST, "createdAt" ASC
+     LIMIT 1
+     FOR UPDATE SKIP LOCKED
+  `;
+  const next = rows[0] ?? null;
 
   if (!next) return null;
 
@@ -2067,24 +2085,23 @@ export async function promoteNextFromWaitlist(
 
   if (reserved !== 1) return null;
 
-  /**
-   * ── A PROMOÇÃO RETÉM A VAGA COM PRAZO (dívida E1) ──────────────────────────
-   *
-   *  Antes daqui a vaga virava `CONFIRMED` no mesmo instante. Quem era chamado e não
-   *  respondia (ou já não queria) ficava com ela — e a fila inteira atrás dele esperava
-   *  por quem não vinha. Agora a promoção grava `PENDING` com `confirmationDueAt` em
-   *  `PROMOTION_WINDOW_HOURS`: a vaga CONTINUA retida (é o que `PENDING` significa desde
-   *  a FASE 34, ADR-171), mas vence sozinha — e a varredura que já existe libera a vaga
-   *  e chama esta função de novo para o próximo da fila (ADR-175/178).
-   */
-  await tx.registration.update({
-    where: { id: next.id },
+  const promoted = await tx.registration.updateMany({
+    where: { id: next.id, status: 'WAITLISTED' },
     data: {
       status: 'PENDING',
       waitlistPosition: null,
       confirmationDueAt: promotionDeadline(new Date()),
     },
   });
+
+  if (promoted.count === 0) {
+    await tx.$executeRaw`
+      UPDATE activities
+         SET "confirmedCount" = GREATEST("confirmedCount" - 1, 0)
+       WHERE id = ${activityId}::uuid
+    `;
+    return null;
+  }
 
   await tx.$executeRaw`
     UPDATE activities
@@ -2157,11 +2174,27 @@ export async function promoteNextFromEventWaitlist(
   tx: TxClient,
   eventId: string,
 ): Promise<{ registrationId: string } | null> {
-  const next = await tx.registration.findFirst({
-    where: { eventId, activityId: null, status: 'WAITLISTED', deletedAt: null },
-    orderBy: [{ waitlistPosition: 'asc' }, { createdAt: 'asc' }],
-    select: { id: true, userId: true, tenantId: true, consentImage: true, consentData: true, accessibilityNotes: true },
-  });
+  const rows = await tx.$queryRaw<
+    Array<{
+      id: string;
+      userId: string;
+      tenantId: string;
+      consentImage: boolean;
+      consentData: boolean;
+      accessibilityNotes: string | null;
+    }>
+  >`
+    SELECT id, "userId", "tenantId", "consentImage", "consentData", "accessibilityNotes"
+      FROM registrations
+     WHERE "eventId" = ${eventId}::uuid
+       AND "activityId" IS NULL
+       AND status = 'WAITLISTED'
+       AND "deletedAt" IS NULL
+     ORDER BY "waitlistPosition" ASC NULLS LAST, "createdAt" ASC
+     LIMIT 1
+     FOR UPDATE SKIP LOCKED
+  `;
+  const next = rows[0] ?? null;
 
   if (!next) return null;
 
@@ -2169,14 +2202,19 @@ export async function promoteNextFromEventWaitlist(
 
   if (!reserved) return null;
 
-  await tx.registration.update({
-    where: { id: next.id },
+  const promoted = await tx.registration.updateMany({
+    where: { id: next.id, status: 'WAITLISTED' },
     data: {
       status: 'PENDING',
       waitlistPosition: null,
       confirmationDueAt: promotionDeadline(new Date()),
     },
   });
+
+  if (promoted.count === 0) {
+    await openEventSeat(tx, eventId);
+    return null;
+  }
 
   await enrollEventRegistrationInOpenActivities(tx, {
     tenantId: next.tenantId,
@@ -2209,11 +2247,20 @@ async function reindexWaitlist(
   // sem isso, a posição exibida ao participante ficaria cheia de buracos.
   if ('activityId' in scope) {
     await tx.$executeRaw`
+      UPDATE registrations
+         SET "waitlistPosition" = -"waitlistPosition"
+       WHERE "activityId" = ${scope.activityId}::uuid
+         AND status = 'WAITLISTED'
+         AND "deletedAt" IS NULL
+         AND "waitlistPosition" > 0
+    `;
+
+    await tx.$executeRaw`
       UPDATE registrations r
          SET "waitlistPosition" = ordered.new_position
         FROM (
           SELECT id, ROW_NUMBER() OVER (
-                   ORDER BY "waitlistPosition" ASC NULLS LAST, "createdAt" ASC
+                   ORDER BY ABS("waitlistPosition") ASC NULLS LAST, "createdAt" ASC
                  ) AS new_position
             FROM registrations
            WHERE "activityId" = ${scope.activityId}::uuid
@@ -2227,11 +2274,21 @@ async function reindexWaitlist(
   }
 
   await tx.$executeRaw`
+    UPDATE registrations
+       SET "waitlistPosition" = -"waitlistPosition"
+     WHERE "eventId" = ${scope.eventId}::uuid
+       AND "activityId" IS NULL
+       AND status = 'WAITLISTED'
+       AND "deletedAt" IS NULL
+       AND "waitlistPosition" > 0
+  `;
+
+  await tx.$executeRaw`
     UPDATE registrations r
        SET "waitlistPosition" = ordered.new_position
       FROM (
         SELECT id, ROW_NUMBER() OVER (
-                 ORDER BY "waitlistPosition" ASC NULLS LAST, "createdAt" ASC
+                 ORDER BY ABS("waitlistPosition") ASC NULLS LAST, "createdAt" ASC
                ) AS new_position
           FROM registrations
          WHERE "eventId" = ${scope.eventId}::uuid

@@ -73,6 +73,11 @@ const PAYLOADS: { [K in EmailTemplateKey]: EmailPayloads[K] } = {
     confirmUrl: 'http://localhost:3000/api/auth/verify-email?token=abc&callbackURL=%2Fconta',
     expiresInHours: 24,
   },
+  TWO_FACTOR_RESET_BY_SUPPORT: {
+    recipientName: 'Ana Souza',
+    resetAtLabel: '08/12/2026 21:00',
+    accountUrl: 'http://localhost:3000/conta',
+  },
   MEMBER_INVITATION: {
     recipientName: 'Bruno Lima',
     tenantName: 'Universidade Federal da Bahia',
@@ -280,7 +285,7 @@ describe('templates de e-mail — todo tipo renderiza assunto, HTML e texto', ()
      *  passou despercebido até alguém contar os templates. Por isso a contagem é
      *  afirmada aqui, explicitamente.
      */
-    expect(EMAIL_TEMPLATE_KEYS).toHaveLength(23);
+    expect(EMAIL_TEMPLATE_KEYS).toHaveLength(24);
 
     for (const key of EMAIL_TEMPLATE_KEYS) {
       expect(EMAIL_TEMPLATE_LABELS[key], `rótulo ausente para ${key}`).toBeTruthy();

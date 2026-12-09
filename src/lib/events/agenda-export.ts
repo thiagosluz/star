@@ -57,9 +57,10 @@
  *  devolveria, pelo tempo de resposta, quantos caracteres do token estão certos.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
 import { withTenant, type TxClient } from '@/lib/db/tenant-client';
+import { getDirectJsonCache, setDirectJsonCache } from '@/lib/cache/redis-json-cache';
 import { isPubliclyVisible } from '@/domain/events/event-rules';
 import {
   buildMyAgenda,
@@ -124,22 +125,57 @@ export async function resolveAgendaIcsUser(input: {
   token: string;
 }): Promise<string | null> {
   const token = input.token.trim();
-  if (token.length === 0) return null;
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
 
-  return withTenant(input.tenantId, async (tx) => {
-    const vinculos = await tx.userTenantProfile.findMany({
-      where: { tenantId: input.tenantId, status: 'ACTIVE', deletedAt: null },
-      select: { userId: true },
-    });
+  const tokenHash = createHash('sha256').update(token, 'utf8').digest('hex');
+  const cacheKey = `ef:tok:ics:${input.tenantId}:${tokenHash}`;
+  const cached = await getDirectJsonCache<{ userId: string }>(cacheKey);
 
-    for (const vinculo of vinculos) {
-      const candidato = agendaIcsToken({ tenantId: input.tenantId, userId: vinculo.userId });
-
-      if (candidato && sameToken(candidato, token)) return vinculo.userId;
+  if (cached?.userId) {
+    const candidate = agendaIcsToken({ tenantId: input.tenantId, userId: cached.userId });
+    if (candidate && sameToken(candidate, token)) {
+      const stillActive = await withTenant(input.tenantId, (tx) =>
+        tx.userTenantProfile.findFirst({
+          where: { tenantId: input.tenantId, userId: cached.userId, status: 'ACTIVE', deletedAt: null },
+          select: { userId: true },
+        }),
+      );
+      if (stillActive) return stillActive.userId;
     }
+  }
 
-    return null;
+  // Fallback paginado no banco evita carregar todos os vínculos de uma só vez em tenants grandes.
+  const matchedUserId = await withTenant(input.tenantId, async (tx) => {
+    const BATCH_SIZE = 500;
+    let cursorId: string | undefined;
+
+    for (;;) {
+      const vinculos = await tx.userTenantProfile.findMany({
+        where: { tenantId: input.tenantId, status: 'ACTIVE', deletedAt: null },
+        orderBy: { id: 'asc' },
+        take: BATCH_SIZE,
+        ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+        select: { id: true, userId: true },
+      });
+
+      if (vinculos.length === 0) return null;
+
+      for (const vinculo of vinculos) {
+        const candidato = agendaIcsToken({ tenantId: input.tenantId, userId: vinculo.userId });
+
+        if (candidato && sameToken(candidato, token)) return vinculo.userId;
+      }
+
+      if (vinculos.length < BATCH_SIZE) return null;
+      cursorId = vinculos[vinculos.length - 1]!.id;
+    }
   });
+
+  if (matchedUserId) {
+    await setDirectJsonCache(cacheKey, { userId: matchedUserId }, 300);
+  }
+
+  return matchedUserId;
 }
 
 // ───────────────────────────────────────────────────────────────────────────────

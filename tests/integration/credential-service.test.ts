@@ -967,6 +967,7 @@ describe('revogação do crachá', () => {
 
     const revoked = await revokeCredential({
       tenantId,
+      eventId,
       credentialId,
       actorId,
       reason: 'Crachá perdido na portaria',
@@ -1019,6 +1020,7 @@ describe('revogação do crachá', () => {
     if (current.state !== 'REVOKED') {
       const revoked = await revokeCredential({
         tenantId,
+        eventId,
         credentialId: current.id,
         actorId,
         reason: 'Reemissão pedida no teste',

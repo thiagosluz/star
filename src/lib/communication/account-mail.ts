@@ -95,3 +95,42 @@ export async function sendAccountEmail(input: {
     });
   }
 }
+
+/**
+ * Aviso ao titular após resgate de 2FA pelo suporte (FASE 190 · E68).
+ * Nunca lança: o segundo fator já foi desativado na transação principal.
+ */
+export async function sendTwoFactorResetNoticeEmail(input: {
+  user: { id: string; email: string; name: string };
+  resetAtLabel: string;
+  accountUrl: string;
+}): Promise<void> {
+  try {
+    if (!input.user.email) return;
+
+    const result = await queueEmail({
+      tenantId: null,
+      to: input.user.email,
+      toUserId: input.user.id,
+      template: 'TWO_FACTOR_RESET_BY_SUPPORT',
+      brandName: PLATFORM_BRAND,
+      payload: {
+        recipientName: input.user.name,
+        resetAtLabel: input.resetAtLabel,
+        accountUrl: input.accountUrl,
+      },
+    });
+
+    if (!result.ok) {
+      logger.warn('aviso de resgate de 2FA não registrado', {
+        userId: input.user.id,
+        code: result.code,
+      });
+    }
+  } catch (error) {
+    logger.error('falha ao enviar aviso de resgate de 2FA', {
+      userId: input.user.id,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+}

@@ -10,7 +10,7 @@ telas: [/t/*/administracao/eventos/*/certificados, /t/*/administracao/certificad
 palavras: [certificado, emitir, lote, presença mínima, carga horária, simular, elegíveis, revogar, reemitir, pdf]
 relacionados: [modelos-de-certificado, certificados-e-validacao, balcao-de-credenciamento]
 publico: nao
-atualizado: 2026-12-07
+atualizado: 2026-12-09
 ---
 
 ## O que você vai conseguir
@@ -28,7 +28,7 @@ Entregar o certificado a todo mundo que tem direito, de uma vez, sabendo antes q
 
 ## O que acontece depois
 
-Os PDFs são gerados em fila e cada pessoa recebe o aviso por e-mail e no sino. Repetir a emissão não duplica: quem já tem o certificado não ganha outro. **Administração → Certificados** mostra o inventário, as falhas e a revogação.
+Os PDFs são gerados em fila e cada pessoa recebe o aviso por e-mail e no sino. Repetir a emissão não duplica: quem já tem o certificado não ganha outro. **Administração → Certificados** mostra o inventário paginado, as falhas, o reprocessamento e a revogação.
 
 ## Problemas comuns
 

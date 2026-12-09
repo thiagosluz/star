@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 
+import { PUBLIC_FORM_LIMIT_MESSAGE } from '@/domain/platform/public-form-limit-rules';
 import { getPublicCertificateDownloadUrl } from '@/lib/certificates/certificate-service';
+import { consumePublicFormLimit } from '@/lib/http/public-form-limit';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -24,9 +26,28 @@ import { getPublicCertificateDownloadUrl } from '@/lib/certificates/certificate-
 export const dynamic = 'force-dynamic';
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ code: string }> },
 ): Promise<NextResponse> {
+  const allowed = await consumePublicFormLimit({
+    operation: 'CERTIFICATE_DOWNLOAD',
+    target: 'certificados',
+    headers: request.headers,
+  });
+
+  if (!allowed) {
+    return NextResponse.json(
+      { ok: false, code: 'RATE_LIMITED', message: PUBLIC_FORM_LIMIT_MESSAGE },
+      {
+        status: 429,
+        headers: {
+          'Cache-Control': 'no-store',
+          'X-Robots-Tag': 'noindex, nofollow',
+        },
+      },
+    );
+  }
+
   const { code } = await context.params;
 
   const result = await getPublicCertificateDownloadUrl(decodeURIComponent(code));

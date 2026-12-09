@@ -2,6 +2,7 @@ import { ImageResponse } from 'next/og';
 
 import { getTenantContext } from '@/lib/events/event-repository';
 import { readSharedCard } from '@/lib/gamification/card-share-service';
+import { resolveSafeCardOgImage } from '@/lib/gamification/card-og-image';
 import { RARITY_LABELS } from '@/domain/gamification/card-rules';
 
 /**
@@ -77,6 +78,7 @@ export default async function CardShareImage({
   }
 
   const { card } = shared;
+  const safeArtDataUri = await resolveSafeCardOgImage(card.imageUrl);
   /** A paleta chega RESOLVIDA pelo serviço (`resolvePalette`), nunca nula. */
   const palette = card.palette;
   const rarity = RARITY_LABELS[card.rarity] ?? card.rarity;
@@ -108,17 +110,17 @@ export default async function CardShareImage({
             height: 470,
             borderRadius: 22,
             border: `3px solid ${palette.glow}`,
-            background: card.imageUrl
+            background: safeArtDataUri
               ? `linear-gradient(160deg, ${palette.secondary} 0%, ${palette.primary} 100%)`
               : `linear-gradient(160deg, ${palette.primary} 0%, ${palette.secondary} 100%)`,
             boxShadow: `0 30px 60px -20px ${palette.glow}`,
             overflow: 'hidden',
           }}
         >
-          {card.imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- a arte vive no bucket da instituição
+          {safeArtDataUri ? (
+            // eslint-disable-next-line @next/next/no-img-element -- data URI gerada internamente via S3
             <img
-              src={card.imageUrl}
+              src={safeArtDataUri}
               alt=""
               width={340}
               height={470}
@@ -238,6 +240,11 @@ export default async function CardShareImage({
         </div>
       </div>
     ),
-    size,
+    {
+      ...size,
+      headers: {
+        'Cache-Control': 'public, max-age=300, stale-while-revalidate=3600',
+      },
+    },
   );
 }

@@ -283,6 +283,7 @@ describe('trocar a categoria pela tela', () => {
 
     const changed = await setCredentialCategory({
       tenantId,
+      eventId,
       credentialId: credentialId!,
       actorId,
       category: 'VIP',
@@ -310,6 +311,7 @@ describe('trocar a categoria pela tela', () => {
 
     const refused = await setCredentialCategory({
       tenantId,
+      eventId,
       credentialId: ana!.credential!.id,
       actorId,
       category: 'CHEFE',
@@ -357,6 +359,7 @@ describe('trocar a categoria pela tela', () => {
        */
       const crossTenant = await setCredentialCategory({
         tenantId: other,
+        eventId,
         credentialId: ana!.credential!.id,
         actorId,
         category: 'STAFF',

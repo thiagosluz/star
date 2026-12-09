@@ -719,6 +719,7 @@ export async function upsertSelfCheckinPoint(input: {
 
 export async function regenerateSelfCheckinPoint(input: {
   tenantId: string;
+  eventId: string;
   pointId: string;
   actorId: string;
 }): Promise<SelfCheckinResult<{ point: SelfCheckinPointSummary }>> {
@@ -726,7 +727,12 @@ export async function regenerateSelfCheckinPoint(input: {
     const now = new Date();
     const outcome = await withTenant(input.tenantId, async (tx) => {
       const current = await tx.selfCheckinPoint.findFirst({
-        where: { id: input.pointId, tenantId: input.tenantId, revokedAt: null },
+        where: {
+          id: input.pointId,
+          tenantId: input.tenantId,
+          eventId: input.eventId,
+          revokedAt: null,
+        },
         select: {
           id: true,
           eventId: true,
@@ -809,6 +815,7 @@ export async function regenerateSelfCheckinPoint(input: {
  */
 export async function deleteSelfCheckinPoint(input: {
   tenantId: string;
+  eventId: string;
   pointId: string;
   actorId: string;
 }): Promise<
@@ -823,7 +830,12 @@ export async function deleteSelfCheckinPoint(input: {
     const now = new Date();
     const outcome = await withTenant(input.tenantId, async (tx) => {
       const current = await tx.selfCheckinPoint.findFirst({
-        where: { id: input.pointId, tenantId: input.tenantId, revokedAt: null },
+        where: {
+          id: input.pointId,
+          tenantId: input.tenantId,
+          eventId: input.eventId,
+          revokedAt: null,
+        },
         select: {
           id: true,
           eventId: true,
@@ -1441,12 +1453,20 @@ export async function submitSelfCheckin(input: {
         activityEndsAt: point.activity?.endsAt ?? null,
       });
 
-      await withTenant(input.tenantId, (tx) =>
-        tx.attendance.update({
-          where: { id: openSession.id },
+      const closed = await withTenant(input.tenantId, (tx) =>
+        tx.attendance.updateMany({
+          where: { id: openSession.id, checkedOutAt: null },
           data: { checkedOutAt: now, minutesAttended: minutes },
         }),
       );
+
+      if (closed.count === 0) {
+        return {
+          ok: false,
+          code: 'COOLDOWN_ACTIVE',
+          message: 'Sua saída já foi registrada.',
+        };
+      }
 
       return {
         ok: true,
@@ -1555,7 +1575,41 @@ export async function submitSelfCheckin(input: {
     let alreadyInside = false;
 
     try {
-      attendanceId = await withTenant(input.tenantId, async (tx) => {
+      const createdOrBlocked = await withTenant(input.tenantId, async (tx) => {
+        if (policy.blockConcurrentActivity && activityId !== null) {
+          await tx.$executeRaw`
+            SELECT id FROM "user_tenant_profiles"
+             WHERE "tenantId" = ${input.tenantId}::uuid
+               AND "userId" = ${input.userId}::uuid
+             FOR UPDATE
+          `;
+
+          const openOther = await tx.attendance.findMany({
+            where: {
+              tenantId: input.tenantId,
+              userId: input.userId,
+              activityId: { not: null },
+              checkedOutAt: null,
+            },
+            select: { activityId: true, activity: { select: { title: true } } },
+          });
+
+          const rechecked = evaluateAntiUbiquity({
+            blockConcurrentActivity: policy.blockConcurrentActivity,
+            targetActivityId: activityId,
+            openActivities: openOther
+              .filter((row) => row.activityId !== null)
+              .map((row) => ({
+                activityId: row.activityId!,
+                title: row.activity?.title ?? 'Atividade',
+              })),
+          });
+
+          if (!rechecked.ok) {
+            return { blocked: rechecked };
+          }
+        }
+
         const created = await tx.attendance.create({
           data: {
             id: randomUUID(),
@@ -1578,8 +1632,17 @@ export async function submitSelfCheckin(input: {
           },
           select: { id: true },
         });
-        return created.id;
+        return { id: created.id };
       });
+
+      if ('blocked' in createdOrBlocked && createdOrBlocked.blocked) {
+        return {
+          ok: false,
+          code: createdOrBlocked.blocked.code,
+          message: createdOrBlocked.blocked.message,
+        };
+      }
+      attendanceId = createdOrBlocked.id ?? null;
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
       alreadyInside = true;
