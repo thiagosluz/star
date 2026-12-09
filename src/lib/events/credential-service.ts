@@ -48,7 +48,12 @@ import { withTenant, type TxClient } from '@/lib/db/tenant-client';
 import { errorMessage, isUniqueViolation } from '@/lib/db/prisma-errors';
 import { recordAudit } from '@/lib/admin/audit';
 import { resolveTheme } from '@/domain/events/landing-page';
-import { checkIn, checkOut } from '@/lib/events/attendance-service';
+import {
+  MIN_ATTENDANCE_MINUTES,
+  MIN_ATTENDANCE_RATIO,
+  grantCheckinReward,
+  grantCheckoutRewards,
+} from '@/lib/events/attendance-service';
 import {
   canRecordAttendance,
   canRecordEventAttendance,
@@ -1069,367 +1074,442 @@ export async function recordCredentialPresence(input: {
      *  (evento, pessoa), então travar a linha dele serializa tudo o que acontece com
      *  aquela pessoa neste evento.
      */
-    const locked = await withTenant(input.tenantId, async (tx) => {
-      const resolved = await resolveCredential(tx, input.tenantId, input.code);
-      if (!resolved) return { error: 'NOT_FOUND' as const };
-
-      await tx.$executeRaw`
-        SELECT id FROM "event_credentials"
-         WHERE id = ${resolved.credentialId}::uuid
-           AND "tenantId" = ${input.tenantId}::uuid
-         FOR UPDATE
-      `;
-
-      return { resolved };
-    });
-
-    if ('error' in locked) {
-      return {
-        ok: false,
-        code: 'NOT_FOUND',
-        message: 'Crachá não encontrado nesta instituição. Confira o código ou busque pelo nome.',
-      };
-    }
-
-    const { resolved } = locked;
-
     /**
      * ─────────────────────────────────────────────────────────────────────────────
-     *  IDEMPOTÊNCIA POR CHAVE DE LEITURA (FASE 35 · OFFLINE-FIRST)
+     *  O CRACHÁ É TRAVADO DENTRO DA MESMA TRANSAÇÃO DE LEITURA + ESCRITA
      * ─────────────────────────────────────────────────────────────────────────────
-     *  Se a mesma leitura offline for sincronizada mais de uma vez ou reenviada por
-     *  oscilação de rede, o `qrNonce` (chave única da leitura) impede replays.
+     *  Dois monitores lendo o MESMO crachá ao mesmo tempo (ou sincronizações
+     *  concorrentes) precisam se serializar do início ao fim: manter `FOR UPDATE`
+     *  até o COMMIT evita leituras obsoletas, dupla saída ou replay de `qrNonce`.
      */
-    if (input.idempotencyKey) {
-      const existing = await withTenant(input.tenantId, (tx) =>
-        tx.attendance.findFirst({
+    const activityId = input.context.kind === 'ACTIVITY' ? (input.context.activityId ?? null) : null;
+
+    type TxOutcome =
+      | { kind: 'ERROR'; code: CredentialErrorCode; message: string; details?: string[] }
+      | {
+          kind: 'RESULT';
+          result: CredentialResult<PresenceOutcome>;
+          checkinReward?: {
+            userId: string;
+            registrationId: string;
+            activityType: string | null;
+            activityTitle: string | null;
+          };
+          checkoutRewards?: {
+            userId: string;
+            registrationId: string;
+            activityType: string | null;
+            workload: number;
+            minutes: number;
+            countedForXp: boolean;
+          };
+        };
+
+    let txOutcome: TxOutcome;
+
+    try {
+      txOutcome = await withTenant(input.tenantId, async (tx): Promise<TxOutcome> => {
+        const resolved = await resolveCredential(tx, input.tenantId, input.code);
+        if (!resolved) {
+          return {
+            kind: 'ERROR',
+            code: 'NOT_FOUND',
+            message: 'Crachá não encontrado nesta instituição. Confira o código ou busque pelo nome.',
+          };
+        }
+
+        await tx.$executeRaw`
+          SELECT id FROM "event_credentials"
+           WHERE id = ${resolved.credentialId}::uuid
+             AND "tenantId" = ${input.tenantId}::uuid
+           FOR UPDATE
+        `;
+
+        if (input.idempotencyKey) {
+          const existing = await tx.attendance.findFirst({
+            where: {
+              tenantId: input.tenantId,
+              eventId: input.eventId,
+              qrNonce: input.idempotencyKey,
+            },
+            select: {
+              id: true,
+              checkedInAt: true,
+              checkedOutAt: true,
+              minutesAttended: true,
+            },
+          });
+
+          if (existing) {
+            const target = await buildScanTarget(tx, {
+              tenantId: input.tenantId,
+              eventId: input.eventId,
+              context: input.context,
+              resolved,
+              now,
+            });
+
+            return {
+              kind: 'RESULT',
+              result: {
+                ok: true as const,
+                action: existing.checkedOutAt ? ('CHECKED_OUT' as const) : ('CHECKED_IN' as const),
+                attendanceId: existing.id,
+                minutes: existing.minutesAttended,
+                target,
+                warnings: ['Leitura já sincronizada anteriormente (idempotente).'],
+                rewarded: false,
+              },
+            };
+          }
+        }
+
+        const usable = canUseCredential({
+          status: resolved.state === 'ACTIVE' ? 'ACTIVE' : 'REVOKED',
+          revokedAt: resolved.state === 'REVOKED' ? now : null,
+        });
+
+        if (!usable.ok) {
+          const target = await buildScanTarget(tx, {
+            tenantId: input.tenantId,
+            eventId: input.eventId,
+            context: input.context,
+            resolved,
+            now,
+          });
+
+          return {
+            kind: 'ERROR',
+            code: 'ALREADY_REVOKED',
+            message: usable.reason ?? 'Crachá revogado.',
+            details: [target.userName],
+          };
+        }
+
+        const eventWindow = await tx.event.findFirst({
+          where: { id: input.eventId, tenantId: input.tenantId, deletedAt: null },
+          select: { startsAt: true, timezone: true, title: true },
+        });
+        if (eventWindow) {
+          const decision = canRecordEventAttendance({ event: eventWindow, now });
+          if (!decision.ok) {
+            return {
+              kind: 'ERROR',
+              code: 'WINDOW_NOT_OPEN',
+              message: decision.message,
+              details: [eventWindow.title],
+            };
+          }
+        }
+
+        let activityMeta: {
+          id: string;
+          title: string;
+          type: string;
+          workloadMinutes: number | null;
+          endsAt: Date | null;
+        } | null = null;
+
+        if (input.context.kind === 'ACTIVITY') {
+          if (!activityId) {
+            return {
+              kind: 'ERROR',
+              code: 'INVALID_INPUT',
+              message: 'Escolha a atividade antes de ler o crachá.',
+            };
+          }
+
+          const activity = await tx.activity.findFirst({
+            where: { id: activityId, tenantId: input.tenantId, eventId: input.eventId, deletedAt: null },
+            select: {
+              id: true,
+              title: true,
+              type: true,
+              workloadMinutes: true,
+              endsAt: true,
+              status: true,
+              checkInEnabled: true,
+              checkInOpensAt: true,
+              checkInClosesAt: true,
+            },
+          });
+
+          if (!activity) {
+            return {
+              kind: 'ERROR',
+              code: 'NOT_FOUND',
+              message: 'Atividade não encontrada neste evento.',
+            };
+          }
+
+          const window = canRecordAttendance({ activity, now });
+          if (!window.ok) {
+            return {
+              kind: 'ERROR',
+              code: window.code as CredentialErrorCode,
+              message: window.message,
+              details: [activity.title],
+            };
+          }
+
+          activityMeta = {
+            id: activity.id,
+            title: activity.title,
+            type: activity.type,
+            workloadMinutes: activity.workloadMinutes,
+            endsAt: activity.endsAt,
+          };
+        }
+
+        const registration = await tx.registration.findFirst({
           where: {
             tenantId: input.tenantId,
             eventId: input.eventId,
-            qrNonce: input.idempotencyKey,
+            userId: resolved.userId,
+            activityId,
+            deletedAt: null,
+            status: { not: 'CANCELED' },
           },
-          select: {
-            id: true,
-            checkedInAt: true,
-            checkedOutAt: true,
-            minutesAttended: true,
-          },
-        }),
-      );
+          orderBy: [{ createdAt: 'desc' }],
+          select: { id: true, status: true, checkedInAt: true },
+        });
 
-      if (existing) {
-        const target = await withTenant(input.tenantId, (tx) =>
-          buildScanTarget(tx, { tenantId: input.tenantId, eventId: input.eventId, context: input.context, resolved, now }),
-        );
-
-        return {
-          ok: true as const,
-          action: existing.checkedOutAt ? ('CHECKED_OUT' as const) : ('CHECKED_IN' as const),
-          attendanceId: existing.id,
-          minutes: existing.minutesAttended,
-          target,
-          warnings: ['Leitura já sincronizada anteriormente (idempotente).'],
-          rewarded: false,
-        };
-      }
-    }
-
-    const usable = canUseCredential({ status: resolved.state === 'ACTIVE' ? 'ACTIVE' : 'REVOKED', revokedAt: resolved.state === 'REVOKED' ? now : null });
-
-    if (!usable.ok) {
-      // A leitura continua válida: o monitor precisa VER de quem é o crachá para
-      // resolver no balcão. O que não acontece é o registro da presença.
-      const target = await withTenant(input.tenantId, (tx) =>
-        buildScanTarget(tx, { tenantId: input.tenantId, eventId: input.eventId, context: input.context, resolved, now }),
-      );
-
-      return {
-        ok: false,
-        code: 'ALREADY_REVOKED',
-        message: usable.reason ?? 'Crachá revogado.',
-        details: [target.userName],
-      };
-    }
-
-    const activityId = input.context.kind === 'ACTIVITY' ? (input.context.activityId ?? null) : null;
-
-    /**
-     * FASE 182 (ADR-640): antes da véspera do evento a leitura não vira presença —
-     * nem na portaria, nem na atividade. O código é o MESMO da janela da atividade
-     * (`WINDOW_NOT_OPEN`), que o balcão e a API móvel já sabem mostrar.
-     */
-    const eventWindow = await withTenant(input.tenantId, (tx) =>
-      tx.event.findFirst({
-        where: { id: input.eventId, tenantId: input.tenantId, deletedAt: null },
-        select: { startsAt: true, timezone: true, title: true },
-      }),
-    );
-    if (eventWindow) {
-      const decision = canRecordEventAttendance({ event: eventWindow, now });
-      if (!decision.ok) {
-        return { ok: false, code: 'WINDOW_NOT_OPEN', message: decision.message, details: [eventWindow.title] };
-      }
-    }
-
-    if (input.context.kind === 'ACTIVITY') {
-      if (!activityId) {
-        return { ok: false, code: 'INVALID_INPUT', message: 'Escolha a atividade antes de ler o crachá.' };
-      }
-
-      const activity = await withTenant(input.tenantId, (tx) =>
-        tx.activity.findFirst({
-          where: { id: activityId, tenantId: input.tenantId, eventId: input.eventId, deletedAt: null },
-          select: {
-            id: true,
-            title: true,
-            status: true,
-            checkInEnabled: true,
-            checkInOpensAt: true,
-            checkInClosesAt: true,
-          },
-        }),
-      );
-
-      if (!activity) {
-        return { ok: false, code: 'NOT_FOUND', message: 'Atividade não encontrada neste evento.' };
-      }
-
-      const window = canRecordAttendance({ activity, now });
-
-      if (!window.ok) {
-        return {
-          ok: false,
-          code: window.code,
-          message: window.message,
-          details: [activity.title],
-        };
-      }
-    }
-
-    const registration = await withTenant(input.tenantId, (tx) =>
-      tx.registration.findFirst({
-        where: {
+        const targetBefore = await buildScanTarget(tx, {
           tenantId: input.tenantId,
           eventId: input.eventId,
-          userId: resolved.userId,
-          activityId,
-          deletedAt: null,
-          status: { not: 'CANCELED' },
-        },
-        orderBy: [{ createdAt: 'desc' }],
-        select: { id: true, status: true, checkedInAt: true },
-      }),
-    );
-
-    const targetBefore = await withTenant(input.tenantId, (tx) =>
-      buildScanTarget(tx, { tenantId: input.tenantId, eventId: input.eventId, context: input.context, resolved, now }),
-    );
-
-    const wantsOut = mode === 'OUT' || (mode === 'TOGGLE' && targetBefore.openSession !== null);
-
-    if (wantsOut) {
-      if (!targetBefore.openSession) {
-        return {
-          ok: true as const,
-          action: 'NOT_INSIDE' as const,
-          attendanceId: null,
-          minutes: null,
-          target: targetBefore,
-          warnings: ['Não havia entrada registrada neste contexto — nada a fechar.'],
-          rewarded: false,
-        };
-      }
-
-      /**
-       * Com inscrição, quem fecha é o `checkOut` de sempre (XP, cartas e a conquista
-       * de presença total saem de lá). Sem inscrição, fecha aqui, com a MESMA regra de
-       * minutos do domínio.
-       */
-      if (registration && activityId !== null) {
-        const closed = await checkOut({
-          tenantId: input.tenantId,
-          registrationId: registration.id,
-          staffUserId: input.actorId,
+          context: input.context,
+          resolved,
           now,
         });
 
-        if (!closed.ok) {
-          return { ok: false, code: closed.code as CredentialErrorCode, message: closed.message };
+        const wantsOut = mode === 'OUT' || (mode === 'TOGGLE' && targetBefore.openSession !== null);
+
+        if (wantsOut) {
+          if (!targetBefore.openSession) {
+            return {
+              kind: 'RESULT',
+              result: {
+                ok: true as const,
+                action: 'NOT_INSIDE' as const,
+                attendanceId: null,
+                minutes: null,
+                target: targetBefore,
+                warnings: ['Não havia entrada registrada neste contexto — nada a fechar.'],
+                rewarded: false,
+              },
+            };
+          }
+
+          const attendance = await tx.attendance.findFirst({
+            where: { id: targetBefore.openSession.attendanceId, tenantId: input.tenantId },
+            select: { id: true, checkedInAt: true, activityId: true, activity: { select: { endsAt: true, workloadMinutes: true, type: true } } },
+          });
+
+          if (!attendance) {
+            return {
+              kind: 'RESULT',
+              result: {
+                ok: true as const,
+                action: 'NOT_INSIDE' as const,
+                attendanceId: null,
+                minutes: null,
+                target: targetBefore,
+                warnings: ['Não havia entrada registrada neste contexto — nada a fechar.'],
+                rewarded: false,
+              },
+            };
+          }
+
+          const minutes = sessionMinutes({
+            checkedInAt: attendance.checkedInAt,
+            closedAt: now,
+            activityEndsAt: attendance.activity?.endsAt ?? activityMeta?.endsAt ?? null,
+          });
+
+          const closed = await tx.attendance.updateMany({
+            where: { id: attendance.id, checkedOutAt: null },
+            data: { checkedOutAt: now, minutesAttended: minutes },
+          });
+
+          if (closed.count === 0) {
+            const refreshed = await buildScanTarget(tx, {
+              tenantId: input.tenantId,
+              eventId: input.eventId,
+              context: input.context,
+              resolved,
+              now,
+            });
+            return {
+              kind: 'RESULT',
+              result: {
+                ok: true as const,
+                action: 'NOT_INSIDE' as const,
+                attendanceId: null,
+                minutes: null,
+                target: refreshed,
+                warnings: ['Saída já registrada neste contexto.'],
+                rewarded: false,
+              },
+            };
+          }
+
+          const hasConfirmedActivityReg =
+            Boolean(registration) &&
+            activityId !== null &&
+            (registration!.status === 'CONFIRMED' || registration!.status === 'ATTENDED');
+
+          if (!registration) {
+            warnings.push('Presença registrada SEM inscrição nesta atividade.');
+          }
+
+          const target = await buildScanTarget(tx, {
+            tenantId: input.tenantId,
+            eventId: input.eventId,
+            context: input.context,
+            resolved,
+            now,
+          });
+
+          const workload = attendance.activity?.workloadMinutes ?? activityMeta?.workloadMinutes ?? 0;
+          const threshold = Math.max(MIN_ATTENDANCE_MINUTES, Math.round(workload * MIN_ATTENDANCE_RATIO));
+          const countedForXp = hasConfirmedActivityReg && minutes >= threshold;
+
+          return {
+            kind: 'RESULT',
+            result: {
+              ok: true as const,
+              action: 'CHECKED_OUT' as const,
+              attendanceId: attendance.id,
+              minutes,
+              target,
+              warnings,
+              rewarded: false,
+            },
+            ...(hasConfirmedActivityReg
+              ? {
+                  checkoutRewards: {
+                    userId: resolved.userId,
+                    registrationId: registration!.id,
+                    activityType: attendance.activity?.type ?? activityMeta?.type ?? null,
+                    workload,
+                    minutes,
+                    countedForXp,
+                  },
+                }
+              : {}),
+          };
         }
 
-        const target = await withTenant(input.tenantId, (tx) =>
-          buildScanTarget(tx, { tenantId: input.tenantId, eventId: input.eventId, context: input.context, resolved, now }),
-        );
-
-        return {
-          ok: true as const,
-          action: 'CHECKED_OUT' as const,
-          attendanceId: targetBefore.openSession.attendanceId,
-          minutes: closed.minutesAttended,
-          target,
-          warnings,
-          rewarded: closed.rewards.length > 0,
-        };
-      }
-
-      const attendance = await withTenant(input.tenantId, (tx) =>
-        tx.attendance.findFirstOrThrow({
-          where: { id: targetBefore.openSession!.attendanceId, tenantId: input.tenantId },
-          select: { id: true, checkedInAt: true, activityId: true, activity: { select: { endsAt: true } } },
-        }),
-      );
-
-      const minutes = sessionMinutes({
-        checkedInAt: attendance.checkedInAt,
-        closedAt: now,
-        activityEndsAt: attendance.activity?.endsAt ?? null,
-      });
-
-      await withTenant(input.tenantId, (tx) =>
-        tx.attendance.update({
-          where: { id: attendance.id },
-          data: { checkedOutAt: now, minutesAttended: minutes },
-        }),
-      );
-
-      if (!registration) {
-        warnings.push('Presença registrada SEM inscrição nesta atividade.');
-      }
-
-      const target = await withTenant(input.tenantId, (tx) =>
-        buildScanTarget(tx, { tenantId: input.tenantId, eventId: input.eventId, context: input.context, resolved, now }),
-      );
-
-      return {
-        ok: true as const,
-        action: 'CHECKED_OUT' as const,
-        attendanceId: attendance.id,
-        minutes,
-        target,
-        warnings,
-        rewarded: false,
-      };
-    }
-
-    // ── Entrada ────────────────────────────────────────────────────────────────
-    if (targetBefore.openSession) {
-      return {
-        ok: true as const,
-        action: 'ALREADY_INSIDE' as const,
-        attendanceId: targetBefore.openSession.attendanceId,
-        minutes: null,
-        target: targetBefore,
-        warnings: [
-          `Entrada já registrada às ${targetBefore.openSession.checkedInAt.toLocaleTimeString('pt-BR', { timeZone: PLATFORM_TIME_ZONE,
-            hour: '2-digit',
-            minute: '2-digit',
-          })}.`,
-        ],
-        rewarded: false,
-      };
-    }
-
-    if (!registration) {
-      warnings.push(
-        activityId === null
-          ? 'Esta pessoa não tem inscrição no evento — a chegada foi registrada mesmo assim.'
-          : 'Presença registrada SEM inscrição nesta atividade.',
-      );
-    } else if (registration.status !== 'CONFIRMED' && registration.status !== 'ATTENDED') {
-      warnings.push(`A inscrição desta pessoa está como ${registration.status} — confira na organização.`);
-    }
-
-    /**
-     * ── A PRIMEIRA VISITA COM INSCRIÇÃO: O SERVIÇO DE PRESENÇA DE SEMPRE ────────
-     *  `checkIn` marca a inscrição como credenciada, cria a presença, credita XP e é
-     *  idempotente por `checkedInAt`/chave de XP. Reimplementar isso aqui criaria uma
-     *  segunda versão da mesma regra (armadilha 55) e a gamificação deixaria de ver a
-     *  portaria.
-     *
-     *  ─────────────────────────────────────────────────────────────────────────────
-     *  SÓ NA PRIMEIRA VISITA — E ESTE `if` É O DEFEITO QUE O TESTE PEGOU
-     *  ─────────────────────────────────────────────────────────────────────────────
-     *  `checkIn` é idempotente por `registration.checkedInAt`: na SEGUNDA visita à
-     *  mesma atividade ele responde "já credenciado" e NÃO abre sessão nova — o que é
-     *  certo para a chegada ao evento (um fato por pessoa) e errado para FREQUÊNCIA
-     *  (a pessoa sai para o almoço e volta; a sessão da tarde é outro fato, com os
-     *  minutos dela). Depois da primeira vez, a sessão é criada aqui.
-     */
-    if (registration && registration.checkedInAt === null) {
-      const checked = await checkIn({
-        tenantId: input.tenantId,
-        registrationId: registration.id,
-        staffUserId: input.actorId,
-        now,
-        ipAddress: input.ipAddress ?? null,
-        userAgent: input.userAgent ?? null,
-        qrNonce: input.idempotencyKey ?? null,
-      });
-
-      if (!checked.ok) {
-        if (checked.code === 'NOT_CONFIRMED') {
-          warnings.push('A inscrição não está confirmada: a presença não foi registrada por este caminho.');
-        } else {
-          return { ok: false, code: checked.code as CredentialErrorCode, message: checked.message };
+        // ── Entrada ──────────────────────────────────────────────────────────
+        if (targetBefore.openSession) {
+          return {
+            kind: 'RESULT',
+            result: {
+              ok: true as const,
+              action: 'ALREADY_INSIDE' as const,
+              attendanceId: targetBefore.openSession.attendanceId,
+              minutes: null,
+              target: targetBefore,
+              warnings: [
+                `Entrada já registrada às ${targetBefore.openSession.checkedInAt.toLocaleTimeString('pt-BR', {
+                  timeZone: PLATFORM_TIME_ZONE,
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}.`,
+              ],
+              rewarded: false,
+            },
+          };
         }
-      }
 
-      const target = await withTenant(input.tenantId, (tx) =>
-        buildScanTarget(tx, { tenantId: input.tenantId, eventId: input.eventId, context: input.context, resolved, now }),
-      );
+        if (!registration) {
+          warnings.push(
+            activityId === null
+              ? 'Esta pessoa não tem inscrição no evento — a chegada foi registrada mesmo assim.'
+              : 'Presença registrada SEM inscrição nesta atividade.',
+          );
+        } else if (registration.status !== 'CONFIRMED' && registration.status !== 'ATTENDED') {
+          warnings.push(`A inscrição desta pessoa está como ${registration.status} — confira na organização.`);
+        }
 
-      if (!checked.ok) {
-        return {
-          ok: true as const,
-          action: 'NOT_INSIDE' as const,
-          attendanceId: null,
-          minutes: null,
-          target,
-          warnings,
-          rewarded: false,
-        };
-      }
+        if (registration && registration.checkedInAt === null) {
+          if (registration.status !== 'CONFIRMED' && registration.status !== 'ATTENDED') {
+            warnings.push('A inscrição não está confirmada: a presença não foi registrada por este caminho.');
+            const target = await buildScanTarget(tx, {
+              tenantId: input.tenantId,
+              eventId: input.eventId,
+              context: input.context,
+              resolved,
+              now,
+            });
+            return {
+              kind: 'RESULT',
+              result: {
+                ok: true as const,
+                action: 'NOT_INSIDE' as const,
+                attendanceId: null,
+                minutes: null,
+                target,
+                warnings,
+                rewarded: false,
+              },
+            };
+          }
 
-      return {
-        ok: true as const,
-        action: checked.alreadyCheckedIn ? ('ALREADY_INSIDE' as const) : ('CHECKED_IN' as const),
-        attendanceId: checked.attendanceId || null,
-        minutes: null,
-        target,
-        warnings,
-        rewarded: checked.reward !== null,
-      };
-    }
+          await tx.registration.updateMany({
+            where: { id: registration.id, checkedInAt: null },
+            data: { checkedInAt: now, checkedInById: input.actorId, status: 'ATTENDED' },
+          });
 
-    /**
-     * ── A SESSÃO É GRAVADA AQUI (visita nova, ou pessoa sem inscrição) ─────────
-     *  A sessão nasce aberta e o monitor fecha na saída (ou o fechamento automático
-     *  fecha no fim da atividade). Quando existe inscrição, ela vai LIGADA na linha —
-     *  é por ela que a saída encontra a sessão (`checkOut` busca por `registrationId`)
-     *  e por ela que a gamificação credita a frequência.
-     *
-     *  ─────────────────────────────────────────────────────────────────────────────
-     *  A CORRIDA AQUI É DECIDIDA PELO BANCO (defeito achado na bateria da FASE 48)
-     *  ─────────────────────────────────────────────────────────────────────────────
-     *  O caminho da PRIMEIRA visita é seguro porque passa pelo `updateMany`
-     *  condicional do credenciamento. Este caminho — segunda visita, ou pessoa sem
-     *  inscrição — LIA antes de inserir, e dois leitores do mesmo crachá no mesmo
-     *  instante criavam DUAS sessões abertas (frequência contada em dobro).
-     *
-     *  Quem perde a corrida agora recebe violação dos índices únicos parciais
-     *  (`attendances_open_session_activity_key` / `..._event_key`) e a resposta é a
-     *  MESMA do caminho "já está dentro", com a sessão que o vencedor abriu — o
-     *  monitor precisa ver os minutos dela, não uma sessão fantasma.
-     *
-     *  O `catch` fica FORA da transação de propósito (armadilha 97): um erro dentro
-     *  dela aborta o `COMMIT`, e a releitura seguinte falharia em silêncio.
-     */
-    let attendanceId: string | null = null;
-    let alreadyInside = false;
+          const created = await tx.attendance.create({
+            data: {
+              id: randomUUID(),
+              tenantId: input.tenantId,
+              eventId: input.eventId,
+              activityId,
+              registrationId: registration.id,
+              userId: resolved.userId,
+              status: 'PRESENT',
+              source: input.source ?? 'QR_CODE_CHECKIN',
+              checkedInAt: now,
+              validatedById: input.actorId,
+              ipAddress: input.ipAddress ?? null,
+              userAgent: input.userAgent?.slice(0, 500) ?? null,
+              qrNonce: input.idempotencyKey ?? null,
+              minutesAttended: 0,
+            },
+            select: { id: true },
+          });
 
-    try {
-      attendanceId = await withTenant(input.tenantId, async (tx) => {
-        const row = await tx.attendance.create({
+          const target = await buildScanTarget(tx, {
+            tenantId: input.tenantId,
+            eventId: input.eventId,
+            context: input.context,
+            resolved,
+            now,
+          });
+
+          return {
+            kind: 'RESULT',
+            result: {
+              ok: true as const,
+              action: 'CHECKED_IN' as const,
+              attendanceId: created.id,
+              minutes: null,
+              target,
+              warnings,
+              rewarded: false,
+            },
+            checkinReward: {
+              userId: resolved.userId,
+              registrationId: registration.id,
+              activityType: activityMeta?.type ?? null,
+              activityTitle: activityMeta?.title ?? null,
+            },
+          };
+        }
+
+        const created = await tx.attendance.create({
           data: {
             id: randomUUID(),
             tenantId: input.tenantId,
@@ -1449,15 +1529,64 @@ export async function recordCredentialPresence(input: {
           select: { id: true },
         });
 
-        return row.id;
+        const target = await buildScanTarget(tx, {
+          tenantId: input.tenantId,
+          eventId: input.eventId,
+          context: input.context,
+          resolved,
+          now,
+        });
+
+        return {
+          kind: 'RESULT',
+          result: {
+            ok: true as const,
+            action: 'CHECKED_IN' as const,
+            attendanceId: created.id,
+            minutes: null,
+            target,
+            warnings,
+            rewarded: false,
+          },
+        };
       });
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
 
-      alreadyInside = true;
+      const recovered = await withTenant(input.tenantId, async (tx) => {
+        const resolved = await resolveCredential(tx, input.tenantId, input.code);
+        if (!resolved) return null;
 
-      const open = await withTenant(input.tenantId, (tx) =>
-        tx.attendance.findFirst({
+        if (input.idempotencyKey) {
+          const byNonce = await tx.attendance.findFirst({
+            where: {
+              tenantId: input.tenantId,
+              eventId: input.eventId,
+              qrNonce: input.idempotencyKey,
+            },
+            select: { id: true, checkedOutAt: true, minutesAttended: true },
+          });
+          if (byNonce) {
+            const target = await buildScanTarget(tx, {
+              tenantId: input.tenantId,
+              eventId: input.eventId,
+              context: input.context,
+              resolved,
+              now,
+            });
+            return {
+              ok: true as const,
+              action: byNonce.checkedOutAt ? ('CHECKED_OUT' as const) : ('CHECKED_IN' as const),
+              attendanceId: byNonce.id,
+              minutes: byNonce.minutesAttended,
+              target,
+              warnings: ['Leitura já sincronizada anteriormente (idempotente).'],
+              rewarded: false,
+            };
+          }
+        }
+
+        const open = await tx.attendance.findFirst({
           where: {
             tenantId: input.tenantId,
             eventId: input.eventId,
@@ -1467,32 +1596,91 @@ export async function recordCredentialPresence(input: {
           },
           orderBy: { checkedInAt: 'desc' },
           select: { id: true, checkedInAt: true },
-        }),
-      );
+        });
 
-      attendanceId = open?.id ?? null;
+        const target = await buildScanTarget(tx, {
+          tenantId: input.tenantId,
+          eventId: input.eventId,
+          context: input.context,
+          resolved,
+          now,
+        });
 
-      warnings.push(
-        `Entrada já registrada${
-          open
-            ? ` às ${open.checkedInAt.toLocaleTimeString('pt-BR', { timeZone: PLATFORM_TIME_ZONE, hour: '2-digit', minute: '2-digit' })}`
-            : ''
-        }.`,
-      );
+        return {
+          ok: true as const,
+          action: 'ALREADY_INSIDE' as const,
+          attendanceId: open?.id ?? '',
+          minutes: null,
+          target,
+          warnings: [
+            `Entrada já registrada${
+              open
+                ? ` às ${open.checkedInAt.toLocaleTimeString('pt-BR', {
+                    timeZone: PLATFORM_TIME_ZONE,
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}`
+                : ''
+            }.`,
+          ],
+          rewarded: false,
+        };
+      });
+
+      if (recovered) return recovered;
+      throw error;
     }
 
-    const target = await withTenant(input.tenantId, (tx) =>
-      buildScanTarget(tx, { tenantId: input.tenantId, eventId: input.eventId, context: input.context, resolved, now }),
-    );
+    if (txOutcome.kind === 'ERROR') {
+      return {
+        ok: false,
+        code: txOutcome.code,
+        message: txOutcome.message,
+        ...(txOutcome.details ? { details: txOutcome.details } : {}),
+      };
+    }
+
+    if (!txOutcome.result.ok) {
+      return txOutcome.result;
+    }
+
+    let rewarded = txOutcome.result.rewarded;
+
+    if (txOutcome.checkinReward) {
+      const reward = await grantCheckinReward({
+        tenantId: input.tenantId,
+        userId: txOutcome.checkinReward.userId,
+        registrationId: txOutcome.checkinReward.registrationId,
+        eventId: input.eventId,
+        activityId,
+        activityType: txOutcome.checkinReward.activityType,
+        activityTitle: txOutcome.checkinReward.activityTitle,
+        staffUserId: input.actorId,
+        now,
+      });
+      if (reward) rewarded = true;
+    }
+
+    if (txOutcome.checkoutRewards) {
+      const { rewards } = await grantCheckoutRewards({
+        tenantId: input.tenantId,
+        userId: txOutcome.checkoutRewards.userId,
+        registrationId: txOutcome.checkoutRewards.registrationId,
+        eventId: input.eventId,
+        activityId,
+        activityType: txOutcome.checkoutRewards.activityType,
+        workload: txOutcome.checkoutRewards.workload,
+        minutes: txOutcome.checkoutRewards.minutes,
+        countedForXp: txOutcome.checkoutRewards.countedForXp,
+        staffUserId: input.actorId,
+        now,
+      });
+      if (rewards.length > 0) rewarded = true;
+    }
 
     return {
-      ok: true as const,
-      action: alreadyInside ? ('ALREADY_INSIDE' as const) : ('CHECKED_IN' as const),
-      attendanceId: attendanceId ?? '',
-      minutes: null,
-      target,
-      warnings,
-      rewarded: false,
+      ...txOutcome.result,
+      rewarded,
     };
   } catch (error) {
     logger.error(`[credentials] falha ao registrar presença: ${errorMessage(error)}`);

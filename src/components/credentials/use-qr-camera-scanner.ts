@@ -133,7 +133,9 @@ export function useQrCameraScanner({
         const wanted = deviceId ?? selectedDeviceId;
         const openStream = async (id: string): Promise<MediaStream> =>
           navigator.mediaDevices.getUserMedia({
-            video: id ? { deviceId: { exact: id } } : { facingMode: 'environment' },
+            video: id
+              ? { deviceId: { exact: id }, width: { ideal: 1280, max: 1280 }, height: { ideal: 720, max: 720 } }
+              : { facingMode: 'environment', width: { ideal: 1280, max: 1280 }, height: { ideal: 720, max: 720 } },
             audio: false,
           });
 
@@ -225,9 +227,11 @@ export function useQrCameraScanner({
         } else {
           const context = canvas.getContext('2d', { willReadFrequently: true });
 
-          if (context) {
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
+          if (context && video.videoWidth > 0 && video.videoHeight > 0) {
+            const maxDim = 640;
+            const scale = Math.min(1, maxDim / Math.max(video.videoWidth, video.videoHeight));
+            canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+            canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
             context.drawImage(video, 0, 0, canvas.width, canvas.height);
 
             const image = context.getImageData(0, 0, canvas.width, canvas.height);

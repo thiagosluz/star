@@ -889,7 +889,7 @@ export async function runConfirmationExpirySweep(
             deletedAt: null,
             confirmationDueAt: { not: null, lt: now },
             /** Atividade cancelada não libera vaga: não há vaga a liberar. */
-            activity: { status: { not: 'CANCELED' } },
+            OR: [{ activityId: null }, { activity: { status: { not: 'CANCELED' } } }],
           },
           orderBy: { confirmationDueAt: 'asc' },
           take: EXPIRY_BATCH,

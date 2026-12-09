@@ -286,3 +286,50 @@ export async function pruneSyncedScans(olderThanDays = 3): Promise<number> {
     req.onerror = () => reject(req.error ?? new Error('Falha ao limpar leituras sincronizadas.'));
   });
 }
+
+async function resetScansStatus(
+  tenantSlug: string,
+  eventId: string,
+  fromStatus: 'SYNCING' | 'FAILED',
+): Promise<number> {
+  const db = await openCredentialDatabase();
+
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    const index = store.index('tenant_event');
+    const req = index.getAll(IDBKeyRange.only([tenantSlug, eventId]));
+
+    req.onsuccess = () => {
+      const records = (req.result as OfflineScanRecord[]).filter((r) => r.status === fromStatus);
+      if (records.length === 0) {
+        resolve(0);
+        return;
+      }
+
+      let pendingWrites = records.length;
+      for (const rec of records) {
+        const updated: OfflineScanRecord = { ...rec, status: 'PENDING' };
+        delete updated.error;
+        const putReq = store.put(updated);
+        putReq.onsuccess = () => {
+          pendingWrites -= 1;
+          if (pendingWrites === 0) resolve(records.length);
+        };
+        putReq.onerror = () => reject(putReq.error ?? new Error('Falha ao reverter status de leitura.'));
+      }
+    };
+
+    req.onerror = () => reject(req.error ?? new Error('Falha ao listar leituras da fila offline.'));
+  });
+}
+
+/** Reverte leituras presas em `SYNCING` para `PENDING` após falha de rede ou reload. */
+export async function recoverStuckSyncingScans(tenantSlug: string, eventId: string): Promise<number> {
+  return resetScansStatus(tenantSlug, eventId, 'SYNCING');
+}
+
+/** Recoloca leituras que falharam (`FAILED`) na fila (`PENDING`) para novo envio. */
+export async function retryFailedScans(tenantSlug: string, eventId: string): Promise<number> {
+  return resetScansStatus(tenantSlug, eventId, 'FAILED');
+}

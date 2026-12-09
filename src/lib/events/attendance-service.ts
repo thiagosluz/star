@@ -28,7 +28,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { withTenant, type TxClient } from '@/lib/db/tenant-client';
-import { errorMessage } from '@/lib/db/prisma-errors';
+import { errorMessage, isUniqueViolation } from '@/lib/db/prisma-errors';
 import {
   canRecordAttendance,
   canRecordEventAttendance,
@@ -481,111 +481,145 @@ export async function checkIn(input: {
 
     // ── Contexto explícito de ATIVIDADE no balcão manual (FASE 115) ──────────
     if (input.contextKind === 'ACTIVITY' && input.targetActivityId) {
-      const activityContext = await withTenant(input.tenantId, async (tx) => {
-        const activity = await tx.activity.findFirst({
-          where: {
-            id: input.targetActivityId!,
-            tenantId: input.tenantId,
-            eventId: initialLocated.eventId,
-            deletedAt: null,
-          },
-          select: {
-            id: true,
-            title: true,
-            type: true,
-            status: true,
-            checkInEnabled: true,
-            checkInOpensAt: true,
-            checkInClosesAt: true,
-            requiresRegistration: true,
-          },
-        });
+      let activityContext:
+        | { kind: 'ACTIVITY_NOT_FOUND' }
+        | { kind: 'WINDOW_CLOSED'; message: string }
+        | { kind: 'ALREADY_OPEN'; attendanceId: string; checkedInAt: Date; registrationId: string; activityTitle: string }
+        | { kind: 'FIRST_REGISTERED_VISIT'; targetReg: typeof initialLocated; activityTitle: string }
+        | { kind: 'SESSION_OPENED'; attendanceId: string; registrationId: string; activityTitle: string; warning: string | null };
 
-        if (!activity) return { kind: 'ACTIVITY_NOT_FOUND' as const };
+      try {
+        activityContext = await withTenant(input.tenantId, async (tx) => {
+          const activity = await tx.activity.findFirst({
+            where: {
+              id: input.targetActivityId!,
+              tenantId: input.tenantId,
+              eventId: initialLocated.eventId,
+              deletedAt: null,
+            },
+            select: {
+              id: true,
+              title: true,
+              type: true,
+              status: true,
+              checkInEnabled: true,
+              checkInOpensAt: true,
+              checkInClosesAt: true,
+              requiresRegistration: true,
+            },
+          });
 
-        const window = canRecordAttendance({ activity, now });
-        if (!window.ok) {
-          return { kind: 'WINDOW_CLOSED' as const, message: window.message };
-        }
+          if (!activity) return { kind: 'ACTIVITY_NOT_FOUND' as const };
 
-        const existingOpen = await tx.attendance.findFirst({
-          where: {
-            tenantId: input.tenantId,
-            eventId: initialLocated.eventId,
-            userId: initialLocated.userId,
-            activityId: activity.id,
-            checkedOutAt: null,
-          },
-          select: { id: true, checkedInAt: true },
-        });
+          const window = canRecordAttendance({ activity, now });
+          if (!window.ok) {
+            return { kind: 'WINDOW_CLOSED' as const, message: window.message };
+          }
 
-        const targetReg = await tx.registration.findFirst({
-          where: {
-            tenantId: input.tenantId,
-            eventId: initialLocated.eventId,
-            userId: initialLocated.userId,
-            activityId: activity.id,
-            deletedAt: null,
-            status: { in: ['CONFIRMED', 'ATTENDED'] as RegistrationStatusValue[] },
-          },
-          select: {
-            id: true,
-            userId: true,
-            eventId: true,
-            activityId: true,
-            status: true,
-            checkedInAt: true,
-            activity: { select: { type: true, title: true } },
-          },
-        });
+          const existingOpen = await tx.attendance.findFirst({
+            where: {
+              tenantId: input.tenantId,
+              eventId: initialLocated.eventId,
+              userId: initialLocated.userId,
+              activityId: activity.id,
+              checkedOutAt: null,
+            },
+            select: { id: true, checkedInAt: true },
+          });
 
-        if (existingOpen) {
+          const targetReg = await tx.registration.findFirst({
+            where: {
+              tenantId: input.tenantId,
+              eventId: initialLocated.eventId,
+              userId: initialLocated.userId,
+              activityId: activity.id,
+              deletedAt: null,
+              status: { in: ['CONFIRMED', 'ATTENDED'] as RegistrationStatusValue[] },
+            },
+            select: {
+              id: true,
+              userId: true,
+              eventId: true,
+              activityId: true,
+              status: true,
+              checkedInAt: true,
+              activity: { select: { type: true, title: true } },
+            },
+          });
+
+          if (existingOpen) {
+            return {
+              kind: 'ALREADY_OPEN' as const,
+              attendanceId: existingOpen.id,
+              checkedInAt: existingOpen.checkedInAt,
+              registrationId: targetReg?.id ?? initialLocated.id,
+              activityTitle: activity.title,
+            };
+          }
+
+          if (targetReg && !targetReg.checkedInAt) {
+            return { kind: 'FIRST_REGISTERED_VISIT' as const, targetReg, activityTitle: activity.title };
+          }
+
+          const created = await tx.attendance.create({
+            data: {
+              id: randomUUID(),
+              tenantId: input.tenantId,
+              eventId: initialLocated.eventId,
+              activityId: activity.id,
+              registrationId: targetReg?.id ?? null,
+              userId: initialLocated.userId,
+              status: 'PRESENT',
+              source: input.source ?? 'MANUAL_STAFF',
+              checkedInAt: now,
+              validatedById: input.source === 'SELF_DECLARED' ? null : input.staffUserId,
+              latitude: input.latitude ?? null,
+              longitude: input.longitude ?? null,
+              ipAddress: input.ipAddress ?? null,
+              userAgent: input.userAgent?.slice(0, 500) ?? null,
+              qrNonce: input.qrNonce ?? null,
+              notes: input.notes?.slice(0, 500) ?? null,
+            },
+            select: { id: true },
+          });
+
           return {
-            kind: 'ALREADY_OPEN' as const,
-            attendanceId: existingOpen.id,
-            checkedInAt: existingOpen.checkedInAt,
+            kind: 'SESSION_OPENED' as const,
+            attendanceId: created.id,
             registrationId: targetReg?.id ?? initialLocated.id,
             activityTitle: activity.title,
+            warning:
+              !targetReg && activity.requiresRegistration
+                ? 'Presença registrada sem inscrição prévia nesta atividade.'
+                : null,
           };
-        }
-
-        if (targetReg && !targetReg.checkedInAt) {
-          return { kind: 'FIRST_REGISTERED_VISIT' as const, targetReg, activityTitle: activity.title };
-        }
-
-        const created = await tx.attendance.create({
-          data: {
-            id: randomUUID(),
-            tenantId: input.tenantId,
-            eventId: initialLocated.eventId,
-            activityId: activity.id,
-            registrationId: targetReg?.id ?? null,
-            userId: initialLocated.userId,
-            status: 'PRESENT',
-            source: input.source ?? 'MANUAL_STAFF',
-            checkedInAt: now,
-            validatedById: input.source === 'SELF_DECLARED' ? null : input.staffUserId,
-            latitude: input.latitude ?? null,
-            longitude: input.longitude ?? null,
-            ipAddress: input.ipAddress ?? null,
-            userAgent: input.userAgent?.slice(0, 500) ?? null,
-            qrNonce: input.qrNonce ?? null,
-            notes: input.notes?.slice(0, 500) ?? null,
-          },
-          select: { id: true },
         });
+      } catch (error) {
+        if (!isUniqueViolation(error)) throw error;
+
+        const open = await withTenant(input.tenantId, (tx) =>
+          tx.attendance.findFirst({
+            where: {
+              tenantId: input.tenantId,
+              eventId: initialLocated.eventId,
+              userId: initialLocated.userId,
+              activityId: input.targetActivityId!,
+              checkedOutAt: null,
+            },
+            orderBy: { checkedInAt: 'desc' },
+            select: { id: true, checkedInAt: true },
+          }),
+        );
 
         return {
-          kind: 'SESSION_OPENED' as const,
-          attendanceId: created.id,
-          registrationId: targetReg?.id ?? initialLocated.id,
-          activityTitle: activity.title,
-          warning:
-            !targetReg && activity.requiresRegistration
-              ? 'Presença registrada sem inscrição prévia nesta atividade.'
-              : null,
+          ok: true as const,
+          attendanceId: open?.id ?? '',
+          registrationId: initialLocated.id,
+          alreadyCheckedIn: true,
+          checkedInAt: open?.checkedInAt ?? now,
+          reward: null,
         };
-      });
+      }
 
       if (activityContext.kind === 'ACTIVITY_NOT_FOUND') {
         return { ok: false as const, code: 'NOT_FOUND', message: 'Atividade não encontrada neste evento.' };
@@ -621,46 +655,71 @@ export async function checkIn(input: {
 
     if (located.checkedInAt) {
       if (input.contextKind === 'EVENT') {
-        const portariaSession = await withTenant(input.tenantId, async (tx) => {
-          const existingOpen = await tx.attendance.findFirst({
-            where: {
-              tenantId: input.tenantId,
-              eventId: located.eventId,
-              userId: located.userId,
-              activityId: null,
-              checkedOutAt: null,
-            },
-            select: { id: true, checkedInAt: true },
+        let portariaSession: { alreadyOpen: boolean; id: string; checkedInAt: Date };
+        try {
+          portariaSession = await withTenant(input.tenantId, async (tx) => {
+            const existingOpen = await tx.attendance.findFirst({
+              where: {
+                tenantId: input.tenantId,
+                eventId: located.eventId,
+                userId: located.userId,
+                activityId: null,
+                checkedOutAt: null,
+              },
+              select: { id: true, checkedInAt: true },
+            });
+
+            if (existingOpen) {
+              return { alreadyOpen: true as const, id: existingOpen.id, checkedInAt: existingOpen.checkedInAt };
+            }
+
+            const created = await tx.attendance.create({
+              data: {
+                id: randomUUID(),
+                tenantId: input.tenantId,
+                eventId: located.eventId,
+                activityId: null,
+                registrationId: located.activityId === null ? located.id : null,
+                userId: located.userId,
+                status: 'PRESENT',
+                source: input.source ?? 'MANUAL_STAFF',
+                checkedInAt: now,
+                validatedById: input.source === 'SELF_DECLARED' ? null : input.staffUserId,
+                latitude: input.latitude ?? null,
+                longitude: input.longitude ?? null,
+                ipAddress: input.ipAddress ?? null,
+                userAgent: input.userAgent?.slice(0, 500) ?? null,
+                qrNonce: input.qrNonce ?? null,
+                notes: input.notes?.slice(0, 500) ?? null,
+              },
+              select: { id: true },
+            });
+
+            return { alreadyOpen: false as const, id: created.id, checkedInAt: now };
           });
+        } catch (error) {
+          if (!isUniqueViolation(error)) throw error;
 
-          if (existingOpen) {
-            return { alreadyOpen: true as const, id: existingOpen.id, checkedInAt: existingOpen.checkedInAt };
-          }
+          const existingOpen = await withTenant(input.tenantId, (tx) =>
+            tx.attendance.findFirst({
+              where: {
+                tenantId: input.tenantId,
+                eventId: located.eventId,
+                userId: located.userId,
+                activityId: null,
+                checkedOutAt: null,
+              },
+              orderBy: { checkedInAt: 'desc' },
+              select: { id: true, checkedInAt: true },
+            }),
+          );
 
-          const created = await tx.attendance.create({
-            data: {
-              id: randomUUID(),
-              tenantId: input.tenantId,
-              eventId: located.eventId,
-              activityId: null,
-              registrationId: located.activityId === null ? located.id : null,
-              userId: located.userId,
-              status: 'PRESENT',
-              source: input.source ?? 'MANUAL_STAFF',
-              checkedInAt: now,
-              validatedById: input.source === 'SELF_DECLARED' ? null : input.staffUserId,
-              latitude: input.latitude ?? null,
-              longitude: input.longitude ?? null,
-              ipAddress: input.ipAddress ?? null,
-              userAgent: input.userAgent?.slice(0, 500) ?? null,
-              qrNonce: input.qrNonce ?? null,
-              notes: input.notes?.slice(0, 500) ?? null,
-            },
-            select: { id: true },
-          });
-
-          return { alreadyOpen: false as const, id: created.id, checkedInAt: now };
-        });
+          portariaSession = {
+            alreadyOpen: true,
+            id: existingOpen?.id ?? '',
+            checkedInAt: existingOpen?.checkedInAt ?? now,
+          };
+        }
 
         return {
           ok: true as const,
@@ -684,43 +743,57 @@ export async function checkIn(input: {
     }
 
     // ── Registro transacional da presença ───────────────────────────────────
-    const attendanceId = await withTenant(input.tenantId, async (tx) => {
-      /**
-       * `updateMany` com `checkedInAt: null` na condição: se dois leitores de QR
-       * dispararem juntos, apenas UM grava. O outro recebe 0 linhas e devolve
-       * "já credenciado" — sem presença duplicada.
-       */
-      const updated = await tx.registration.updateMany({
-        where: { id: located.id, checkedInAt: null },
-        data: { checkedInAt: now, checkedInById: input.staffUserId, status: 'ATTENDED' },
+    let attendanceId: string | null = null;
+    try {
+      attendanceId = await withTenant(input.tenantId, async (tx) => {
+        /**
+         * `updateMany` com `checkedInAt: null` na condição: se dois leitores de QR
+         * dispararem juntos, apenas UM grava. O outro recebe 0 linhas e devolve
+         * "já credenciado" — sem presença duplicada.
+         */
+        const updated = await tx.registration.updateMany({
+          where: { id: located.id, checkedInAt: null },
+          data: { checkedInAt: now, checkedInById: input.staffUserId, status: 'ATTENDED' },
+        });
+
+        if (updated.count === 0) return null;
+
+        const attendance = await tx.attendance.create({
+          data: {
+            id: randomUUID(),
+            tenantId: input.tenantId,
+            eventId: located.eventId,
+            activityId: located.activityId,
+            registrationId: located.id,
+            userId: located.userId,
+            status: 'PRESENT',
+            source: input.source ?? 'MANUAL_STAFF',
+            checkedInAt: now,
+            validatedById: input.source === 'SELF_DECLARED' ? null : input.staffUserId,
+            latitude: input.latitude ?? null,
+            longitude: input.longitude ?? null,
+            ipAddress: input.ipAddress ?? null,
+            userAgent: input.userAgent?.slice(0, 500) ?? null,
+            qrNonce: input.qrNonce ?? null,
+            notes: input.notes?.slice(0, 500) ?? null,
+          },
+          select: { id: true },
+        });
+
+        return attendance.id;
       });
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
 
-      if (updated.count === 0) return null;
-
-      const attendance = await tx.attendance.create({
-        data: {
-          id: randomUUID(),
-          tenantId: input.tenantId,
-          eventId: located.eventId,
-          activityId: located.activityId,
-          registrationId: located.id,
-          userId: located.userId,
-          status: 'PRESENT',
-          source: input.source ?? 'MANUAL_STAFF',
-          checkedInAt: now,
-          validatedById: input.source === 'SELF_DECLARED' ? null : input.staffUserId,
-          latitude: input.latitude ?? null,
-          longitude: input.longitude ?? null,
-          ipAddress: input.ipAddress ?? null,
-          userAgent: input.userAgent?.slice(0, 500) ?? null,
-          qrNonce: input.qrNonce ?? null,
-          notes: input.notes?.slice(0, 500) ?? null,
-        },
-        select: { id: true },
-      });
-
-      return attendance.id;
-    });
+      return {
+        ok: true as const,
+        attendanceId: '',
+        registrationId: located.id,
+        alreadyCheckedIn: true,
+        checkedInAt: now,
+        reward: null,
+      };
+    }
 
     if (!attendanceId) {
       return {
@@ -734,20 +807,16 @@ export async function checkIn(input: {
     }
 
     // ── Recompensa (não-fatal) ──────────────────────────────────────────────
-    const reward = await awardForEvent({
+    const reward = await grantCheckinReward({
       tenantId: input.tenantId,
       userId: located.userId,
-      source: 'CHECKIN',
-      idempotencyKey: rewardKeys.checkin(input.tenantId, located.id),
-      reason: located.activity?.title
-        ? `Credenciamento — ${located.activity.title}`
-        : 'Credenciamento no evento',
+      registrationId: located.id,
       eventId: located.eventId,
       activityId: located.activityId,
       activityType: located.activity?.type ?? null,
-      registrationId: located.id,
-      createdById: input.staffUserId,
-      occurredAt: now,
+      activityTitle: located.activity?.title ?? null,
+      staffUserId: input.staffUserId,
+      now,
     });
 
     return {
@@ -756,7 +825,7 @@ export async function checkIn(input: {
       registrationId: located.id,
       alreadyCheckedIn: false,
       checkedInAt: now,
-      reward: reward.ok ? reward : null,
+      reward,
     };
   } catch (error) {
     logger.error(`[attendance] falha no check-in: ${errorMessage(error)}`);
@@ -1015,12 +1084,20 @@ export async function checkOut(input: {
       activityEndsAt: located.registration.activity?.endsAt ?? null,
     });
 
-    await withTenant(input.tenantId, (tx) =>
-      tx.attendance.update({
-        where: { id: located.attendance!.id },
+    const closed = await withTenant(input.tenantId, (tx) =>
+      tx.attendance.updateMany({
+        where: { id: located.attendance!.id, checkedOutAt: null },
         data: { checkedOutAt: now, minutesAttended: minutes },
       }),
     );
+
+    if (closed.count === 0) {
+      return {
+        ok: false as const,
+        code: 'NOT_CHECKED_IN',
+        message: 'Saída já registrada para esta sessão.',
+      };
+    }
 
     const workload = located.registration.activity?.workloadMinutes ?? 0;
     const threshold = Math.max(
@@ -1030,83 +1107,19 @@ export async function checkOut(input: {
     const countedForXp = located.hasActivityRegistration && minutes >= threshold;
 
     const activityType = located.registration.activity?.type ?? null;
-    const rewards: RewardOutcome[] = [];
-
-    if (countedForXp) {
-      const attendanceReward = await awardForEvent({
-        tenantId: input.tenantId,
-        userId: located.registration.userId,
-        source: 'ACTIVITY_ATTENDANCE',
-        idempotencyKey: rewardKeys.attendance(input.tenantId, located.registration.id),
-        reason: `Presença de ${minutes} min em atividade`,
-        eventId: located.registration.eventId,
-        activityId: located.registration.activityId,
-        activityType,
-        minutes,
-        registrationId: located.registration.id,
-        createdById: input.staffUserId,
-        occurredAt: now,
-      });
-
-      if (attendanceReward.ok) rewards.push(attendanceReward);
-
-      if (activityType === 'MINI_COURSE') {
-        const courseReward = await awardForEvent({
-          tenantId: input.tenantId,
-          userId: located.registration.userId,
-          source: 'MINI_COURSE_COMPLETION',
-          idempotencyKey: rewardKeys.miniCourse(input.tenantId, located.registration.id),
-          reason: `Minicurso concluído (${minutes} min de ${workload || '—'} min)`,
-          eventId: located.registration.eventId,
-          activityId: located.registration.activityId,
-          activityType,
-          minutes,
-          registrationId: located.registration.id,
-          createdById: input.staffUserId,
-          occurredAt: now,
-        });
-
-        if (courseReward.ok) rewards.push(courseReward);
-      }
-    }
-
-    /**
-     * ───────────────────────────────────────────────────────────────────────────
-     *  CONQUISTA DE PRESENÇA TOTAL (FASE 16, item F1)
-     * ───────────────────────────────────────────────────────────────────────────
-     *  O gatilho `EVENT_ATTENDANCE_FULL` existia no catálogo e nunca disparava. Ele
-     *  é avaliado AQUI, depois de a saída estar gravada, porque é o único momento em
-     *  que se sabe que esta atividade terminou para esta pessoa.
-     *
-     *  Fica fora do `if (countedForXp)`: a conquista é sobre ter estado em TODAS as
-     *  atividades, não sobre ter cumprido a fração mínima de uma. E o resultado dela
-     *  NÃO entra em `rewards` — `rewards` é o que credita XP, e esta carta não move
-     *  saldo (ver `achievement-service.ts`).
-     *
-     *  Falhar aqui não pode desfazer a saída: a conquista é avaliada em silêncio e o
-     *  erro vira log (invariante nº 8 — a recompensa nunca derruba o fluxo).
-     */
-    let fullAttendance: AchievementOutcome | null = null;
-
-    try {
-      const outcome = await grantFullAttendanceCard({
-        tenantId: input.tenantId,
-        userId: located.registration.userId,
-        eventId: located.registration.eventId,
-        actorId: input.staffUserId,
-        now,
-      });
-
-      if (outcome.ok && outcome.granted) {
-        fullAttendance = {
-          granted: true,
-          cardName: outcome.cardName,
-          requiredCount: outcome.requiredCount,
-        };
-      }
-    } catch (error) {
-      logger.error(`[attendance] conquista de presença total falhou (não-fatal): ${errorMessage(error)}`);
-    }
+    const { rewards, fullAttendance } = await grantCheckoutRewards({
+      tenantId: input.tenantId,
+      userId: located.registration.userId,
+      registrationId: located.registration.id,
+      eventId: located.registration.eventId,
+      activityId: located.registration.activityId,
+      activityType,
+      workload,
+      minutes,
+      countedForXp,
+      staffUserId: input.staffUserId,
+      now,
+    });
 
     return {
       ok: true as const,
@@ -1121,4 +1134,112 @@ export async function checkOut(input: {
     logger.error(`[attendance] falha no check-out: ${errorMessage(error)}`);
     return { ok: false as const, code: 'INTERNAL', message: 'Não foi possível registrar a saída.' };
   }
+}
+
+export async function grantCheckinReward(input: {
+  tenantId: string;
+  userId: string;
+  registrationId: string;
+  eventId: string;
+  activityId: string | null;
+  activityType: string | null;
+  activityTitle: string | null;
+  staffUserId: string;
+  now: Date;
+}): Promise<RewardOutcome | null> {
+  const reward = await awardForEvent({
+    tenantId: input.tenantId,
+    userId: input.userId,
+    source: 'CHECKIN',
+    idempotencyKey: rewardKeys.checkin(input.tenantId, input.registrationId),
+    reason: input.activityTitle
+      ? `Credenciamento — ${input.activityTitle}`
+      : 'Credenciamento no evento',
+    eventId: input.eventId,
+    activityId: input.activityId,
+    activityType: input.activityType,
+    registrationId: input.registrationId,
+    createdById: input.staffUserId,
+    occurredAt: input.now,
+  });
+
+  return reward.ok ? reward : null;
+}
+
+export async function grantCheckoutRewards(input: {
+  tenantId: string;
+  userId: string;
+  registrationId: string;
+  eventId: string;
+  activityId: string | null;
+  activityType: string | null;
+  workload: number;
+  minutes: number;
+  countedForXp: boolean;
+  staffUserId: string;
+  now: Date;
+}): Promise<{ rewards: RewardOutcome[]; fullAttendance: AchievementOutcome | null }> {
+  const rewards: RewardOutcome[] = [];
+
+  if (input.countedForXp) {
+    const attendanceReward = await awardForEvent({
+      tenantId: input.tenantId,
+      userId: input.userId,
+      source: 'ACTIVITY_ATTENDANCE',
+      idempotencyKey: rewardKeys.attendance(input.tenantId, input.registrationId),
+      reason: `Presença de ${input.minutes} min em atividade`,
+      eventId: input.eventId,
+      activityId: input.activityId,
+      activityType: input.activityType,
+      minutes: input.minutes,
+      registrationId: input.registrationId,
+      createdById: input.staffUserId,
+      occurredAt: input.now,
+    });
+
+    if (attendanceReward.ok) rewards.push(attendanceReward);
+
+    if (input.activityType === 'MINI_COURSE') {
+      const courseReward = await awardForEvent({
+        tenantId: input.tenantId,
+        userId: input.userId,
+        source: 'MINI_COURSE_COMPLETION',
+        idempotencyKey: rewardKeys.miniCourse(input.tenantId, input.registrationId),
+        reason: `Minicurso concluído (${input.minutes} min de ${input.workload || '—'} min)`,
+        eventId: input.eventId,
+        activityId: input.activityId,
+        activityType: input.activityType,
+        minutes: input.minutes,
+        registrationId: input.registrationId,
+        createdById: input.staffUserId,
+        occurredAt: input.now,
+      });
+
+      if (courseReward.ok) rewards.push(courseReward);
+    }
+  }
+
+  let fullAttendance: AchievementOutcome | null = null;
+
+  try {
+    const outcome = await grantFullAttendanceCard({
+      tenantId: input.tenantId,
+      userId: input.userId,
+      eventId: input.eventId,
+      actorId: input.staffUserId,
+      now: input.now,
+    });
+
+    if (outcome.ok && outcome.granted) {
+      fullAttendance = {
+        granted: true,
+        cardName: outcome.cardName,
+        requiredCount: outcome.requiredCount,
+      };
+    }
+  } catch (error) {
+    logger.error(`[attendance] conquista de presença total falhou (não-fatal): ${errorMessage(error)}`);
+  }
+
+  return { rewards, fullAttendance };
 }

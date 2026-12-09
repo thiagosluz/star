@@ -1080,6 +1080,8 @@ export async function submitSubmission(
           abstract: true,
           keywords: true,
           language: true,
+          eventId: true,
+          callId: true,
           trackId: true,
           submittedById: true,
           files: {
@@ -1098,13 +1100,30 @@ export async function submitSubmission(
               isCorresponding: true,
             },
           },
-          track: { select: { requiresBlindReview: true } },
+          track: {
+            select: {
+              id: true,
+              requiresBlindReview: true,
+              maxSubmissionsPerAuthor: true,
+            },
+          },
           /**
            * A CHAMADA decide a cegueira e diz o TIPO da proposta (FASE 33): sem ela
            * aqui, uma proposta de minicurso seria avaliada como artigo — bloqueada por
-           * não ter PDF.
+           * não ter PDF. Também revalidamos prazo e cota de autoria no envio inicial.
            */
-          call: { select: { kind: true, requiresBlindReview: true } },
+          call: {
+            select: {
+              id: true,
+              kind: true,
+              title: true,
+              isPublished: true,
+              opensAt: true,
+              closesAt: true,
+              maxSubmissionsPerAuthor: true,
+              requiresBlindReview: true,
+            },
+          },
         },
       });
 
@@ -1125,6 +1144,73 @@ export async function submitSubmission(
           'NOT_EDITABLE',
           'Esta submissão não está em um estado que permita envio.',
         );
+      }
+
+      // ── Revalidação de janela e cota no envio inicial (corrida de rascunhos) ─
+      // Rascunho (`DRAFT`) pode ter sido aberto dentro do prazo ou em paralelo com
+      // outros rascunhos; trancamos as submissões do autor neste evento em ordem
+      // determinística e revalidamos prazo + cota antes da transição para SUBMITTED.
+      // Reenvio após pedido de ajuste (`REVISION_REQUESTED`) NÃO é barrado por prazo
+      // ou cota porque a proposta já foi recebida na janela original.
+      if (currentStatus === 'DRAFT') {
+        await tx.$executeRaw`
+          SELECT id FROM "submissions"
+          WHERE "tenantId" = ${input.tenantId}::uuid
+            AND "submittedById" = ${input.userId}::uuid
+            AND "eventId" = ${submission.eventId}::uuid
+            AND "deletedAt" IS NULL
+          ORDER BY id ASC
+          FOR UPDATE
+        `;
+
+        if (submission.call) {
+          const authorSubmissions = await tx.submission.count({
+            where: {
+              tenantId: input.tenantId,
+              callId: submission.call.id,
+              submittedById: input.userId,
+              deletedAt: null,
+              status: { notIn: [...NOT_SENT_SUBMISSION_STATUSES] },
+            },
+          });
+
+          const permission = canSubmitToCall({
+            call: {
+              isPublished: submission.call.isPublished,
+              opensAt: submission.call.opensAt,
+              closesAt: submission.call.closesAt,
+              now: new Date(),
+              maxSubmissionsPerAuthor: submission.call.maxSubmissionsPerAuthor,
+              title: submission.call.title,
+            },
+            authorSubmissions,
+          });
+
+          if (!permission.ok) {
+            throw new SubmissionError(permission.code, permission.message);
+          }
+        }
+
+        const maxTrackPerAuthor = submission.track?.maxSubmissionsPerAuthor ?? 0;
+        if (submission.track && maxTrackPerAuthor > 0) {
+          const sentInTrack = await tx.submission.count({
+            where: {
+              trackId: submission.track.id,
+              submittedById: input.userId,
+              deletedAt: null,
+              status: { notIn: ['WITHDRAWN', 'CANCELED', 'REJECTED', 'DRAFT'] },
+            },
+          });
+
+          if (sentInTrack >= maxTrackPerAuthor) {
+            throw new SubmissionError(
+              'TRACK_LIMIT_REACHED',
+              concordarPt(
+                `Limite de ${maxTrackPerAuthor} submissão(ões) por autor nesta trilha já foi atingido.`,
+              ),
+            );
+          }
+        }
       }
 
       // ── Validação completa ────────────────────────────────────────────────
