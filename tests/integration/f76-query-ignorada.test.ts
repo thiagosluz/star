@@ -258,7 +258,7 @@ beforeAll(async () => {
           tenantId,
           eventId: eventAlvoId,
           userId,
-          kind: 'ATTENDANCE',
+          kind: 'PARTICIPATION',
           status: 'ISSUED',
           validationCode: `F76A2${RUN}`,
           title: `Certificado do evento alvo ${RUN}`,

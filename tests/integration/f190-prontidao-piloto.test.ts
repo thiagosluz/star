@@ -70,6 +70,7 @@ const TENANT_ID = randomUUID();
 const ADMIN_ID = randomUUID();
 const TARGET_USER_ID = randomUUID();
 const EVENT_ID = randomUUID();
+const EXTRA_CERT_USER_IDS = [randomUUID(), randomUUID(), randomUUID(), randomUUID()] as const;
 
 beforeAll(async () => {
   sessao.userId = ADMIN_ID;
@@ -90,6 +91,12 @@ beforeAll(async () => {
         emailVerified: true,
         twoFactorEnabled: true,
       },
+      ...EXTRA_CERT_USER_IDS.map((id, idx) => ({
+        id,
+        name: `Participante Cert F190 ${idx + 2}`,
+        email: `f190-cert-${idx + 2}-${RUN}@exemplo.test`,
+        emailVerified: true,
+      })),
     ],
   });
 
@@ -147,12 +154,13 @@ beforeAll(async () => {
     });
 
     for (let i = 1; i <= 5; i++) {
+      const certUserId = i === 1 ? ADMIN_ID : EXTRA_CERT_USER_IDS[i - 2]!;
       await tx.certificate.create({
         data: {
           id: randomUUID(),
           tenantId: TENANT_ID,
           eventId: EVENT_ID,
-          userId: ADMIN_ID,
+          userId: certUserId,
           validationCode: `F190-${RUN}-${i}`,
           kind: 'PARTICIPATION',
           status: i === 5 ? 'FAILED' : 'ISSUED',
@@ -185,7 +193,9 @@ afterAll(async () => {
     where: { userId: { in: [ADMIN_ID, TARGET_USER_ID] } },
   });
   await adminPrisma.tenant.delete({ where: { id: TENANT_ID } });
-  await adminPrisma.user.deleteMany({ where: { id: { in: [ADMIN_ID, TARGET_USER_ID] } } });
+  await adminPrisma.user.deleteMany({
+    where: { id: { in: [ADMIN_ID, TARGET_USER_ID, ...EXTRA_CERT_USER_IDS] } },
+  });
 });
 
 describe('F190 · integração real', () => {

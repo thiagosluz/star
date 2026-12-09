@@ -163,10 +163,7 @@ export default async function ActivityPage({
     ? activity.onlineUrl
     : null;
 
-  const loginHref = `/login?redirectTo=${encodeURIComponent(
-    tenantPath(tenantSlug, `/eventos/${eventSlug}/atividades/${activitySlug}`),
-  )}`;
-
+  const loginHref = `/login?redirectTo=${encodeURIComponent(tenantPath(tenantSlug, `/eventos/${eventSlug}/atividades/${activitySlug}`))}`;
   return (
     <ThemeScope theme={event.theme}>
       <main>
