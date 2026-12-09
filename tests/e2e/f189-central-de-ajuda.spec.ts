@@ -136,6 +136,7 @@ test.describe('FASE 189 — central de ajuda', () => {
     const gatilho = page.getByTestId('help-context-trigger');
     await expect(gatilho).toHaveAttribute('data-has-guide', 'true');
     await gatilho.click();
+    await expect(page.getByTestId('navigation-progress-bar')).toHaveCount(0);
     const painel = page.getByTestId('help-panel');
     await expect(painel).toBeVisible();
     await expect(painel.getByTestId('help-panel-steps')).toBeVisible();
@@ -160,6 +161,29 @@ test.describe('FASE 189 — central de ajuda', () => {
     await page.keyboard.press('Escape');
     await expect(painel).toBeHidden();
     await expect(gatilho).toBeFocused();
+  });
+
+  test('no celular o painel "?" abre na altura total da tela e não dispara barra azul', async ({ page }) => {
+    const tenant = await createTenant({ label: 'f189-mobile', name: `Instituição F189 mobile ${RUN_ID}` });
+    const pessoa = await createAccount(page, 'mobile', `Mobile F189 ${RUN_ID}`);
+    await linkUser({ tenantId: tenant.id, userId: pessoa.id, kind: 'PARTICIPANT' });
+    await signIn(page, pessoa.email);
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(`/t/${tenant.slug}/minha-agenda`);
+
+    const gatilhoMobile = page.getByTestId('help-context-trigger-mobile');
+    await expect(gatilhoMobile).toBeVisible();
+    await gatilhoMobile.click();
+
+    await expect(page.getByTestId('navigation-progress-bar')).toHaveCount(0);
+    const painel = page.getByTestId('help-panel');
+    await expect(painel).toBeVisible();
+    await expect(painel.getByTestId('help-panel-steps')).toBeVisible();
+
+    const box = await painel.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(700);
+    await page.keyboard.press('Escape');
   });
 
   test('"Não" pergunta o motivo, em opções fechadas, e conta só o motivo', async ({ page }) => {

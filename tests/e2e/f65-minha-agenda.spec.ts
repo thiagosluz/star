@@ -752,12 +752,31 @@ test.describe('(e) a agenda é de quem está na sessão', () => {
     const primeiraDona = await semJavaScript(browser, dona);
 
     try {
-      /** POSITIVA PRIMEIRO: a agenda da dona mostra o que é DELA. */
+      /** POSITIVA PRIMEIRO: a agenda da dona mostra o que é DELA (e não vaza no celular 375 px). */
+      await primeiraDona.page.setViewportSize({ width: 375, height: 812 });
       await primeiraDona.page.goto(minhaAgendaUrl());
 
       await expect(primeiraDona.page.getByTestId(`agenda-item-${longaId}`)).toBeVisible();
       await expect(primeiraDona.page.getByTestId(`agenda-item-${rodaId}`)).toBeVisible();
       await expect(primeiraDona.page.getByTestId('resumo-itens')).toHaveText('2');
+
+      const leaks = await primeiraDona.page.evaluate(() => {
+        const problems: string[] = [];
+        if (document.documentElement.scrollWidth > window.innerWidth) {
+          problems.push(`scrollWidth ${document.documentElement.scrollWidth} > innerWidth ${window.innerWidth}`);
+        }
+        for (const card of document.querySelectorAll('[data-testid^="agenda-item-"]')) {
+          const cardRect = card.getBoundingClientRect();
+          for (const action of card.querySelectorAll('a, button')) {
+            const rect = action.getBoundingClientRect();
+            if (rect.width > 0 && rect.right > cardRect.right + 1) {
+              problems.push(`botão vaza do cartão: ${action.textContent?.trim()}`);
+            }
+          }
+        }
+        return problems;
+      });
+      expect(leaks).toEqual([]);
     } finally {
       await primeiraDona.contexto.close();
     }

@@ -311,7 +311,7 @@ export function SubmissionUploader({
         </div>
 
         {uploaded && !disabled && !replacing ? (
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={isBusy}

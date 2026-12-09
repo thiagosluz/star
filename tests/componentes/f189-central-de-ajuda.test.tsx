@@ -110,6 +110,7 @@ describe('F189 · o "?" de cada tela', () => {
     const gatilho = screen.getByTestId('help-context-trigger');
     expect(gatilho.tagName).toBe('A');
     expect(gatilho).toHaveAttribute('href', '/t/ufba/ajuda');
+    expect(gatilho).toHaveAttribute('data-no-progress');
     expect(gatilho).toHaveAttribute('data-has-guide', 'true');
     expect(gatilho).toHaveAccessibleName('Ajuda desta tela: Acompanhar suas inscrições');
   });

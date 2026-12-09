@@ -242,7 +242,7 @@ function InboxEntryItem({
                 </p>
               )}
             </div>
-            <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+            <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2">
               {!read ? (
                 <form action={markFormAction}>
                   <input type="hidden" name="tenantSlug" value={tenantSlug} />
