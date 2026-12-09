@@ -55,6 +55,7 @@ async function asTenant<T>(
 
 test.afterAll(async () => {
   await cleanupRun();
+  await e2eDb.user.deleteMany({ where: { email: { contains: `f190.cert.${RUN_ID}` } } }).catch(() => undefined);
   await e2eDb.$disconnect();
 });
 
@@ -103,15 +104,24 @@ test.describe('FASE 190 — prontidão de piloto', () => {
       endsAt: new Date(Date.now() + 6 * 86_400_000),
     });
 
-    // Cria 55 certificados para testar paginação além de 1 página (50/página).
+    // Cria 55 certificados com destinatários distintos para testar paginação além de 1 página (50/página).
+    const extraUsers = Array.from({ length: 54 }, (_, idx) => ({
+      id: randomUUID(),
+      name: `Participante ${String(idx + 2).padStart(2, '0')} F190`,
+      email: `f190.cert.${RUN_ID}.${idx + 2}@example.test`,
+      emailVerified: true,
+    }));
+    await e2eDb.user.createMany({ data: extraUsers });
+
     await asTenant(tenant.id, async (tx) => {
       for (let i = 1; i <= 55; i++) {
+        const certUserId = i === 1 ? dona.id : extraUsers[i - 2]!.id;
         await tx.certificate.create({
           data: {
             id: randomUUID(),
             tenantId: tenant.id,
             eventId: evento.id,
-            userId: dona.id,
+            userId: certUserId,
             validationCode: `F190E2E-${RUN_ID}-${String(i).padStart(2, '0')}`,
             kind: 'PARTICIPATION',
             status: 'ISSUED',
