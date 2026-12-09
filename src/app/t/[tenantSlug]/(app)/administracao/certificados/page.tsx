@@ -5,7 +5,11 @@ import { requirePagePermission } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { pluralPt } from '@/domain/shared/text-rules';
-import { listCertificatesForAdmin } from '@/lib/admin/gamification-admin-service';
+import { listCertificatesPaginatedForAdmin } from '@/lib/admin/gamification-admin-service';
+import {
+  buildCertificateAdminHref,
+  parseCertificateAdminPage,
+} from '@/domain/certificates/certificate-admin-filter-rules';
 import { listAdminEvents } from '@/lib/admin/catalog-service';
 import { AdminForm, Field } from '@/components/admin/admin-form';
 import { Alert, GetSearchForm, PageHeader } from '@/components/ui';
@@ -36,10 +40,11 @@ export default async function AdminCertificatesPage({
   searchParams,
 }: {
   params: Promise<{ tenantSlug: string }>;
-  searchParams: Promise<{ situacao?: string; evento?: string; q?: string }>;
+  searchParams: Promise<{ situacao?: string; evento?: string; q?: string; pagina?: string }>;
 }) {
   const { tenantSlug } = await params;
-  const { situacao, evento, q } = await searchParams;
+  const { situacao, evento, q, pagina } = await searchParams;
+  const requestedPage = parseCertificateAdminPage(pagina);
 
   /**
    * ─── O `?evento=` É FILTRO, NÃO ENDEREÇO (FASE 76 · fatia 2) ────────────────
@@ -55,17 +60,23 @@ export default async function AdminCertificatesPage({
     permission: PERMISSIONS.CERTIFICATE_ISSUE,
   });
 
-  const [certificates, events] = await Promise.all([
-    listCertificatesForAdmin(tenantId, { status: situacao, eventId: selectedEventId, query: q }),
+  const [certPage, events] = await Promise.all([
+    listCertificatesPaginatedForAdmin(tenantId, {
+      status: situacao,
+      eventId: selectedEventId,
+      query: q,
+      page: requestedPage,
+    }),
     listAdminEvents(tenantId),
   ]);
+
+  const certificates = certPage.items;
+  const basePath = tenantPath(tenantSlug, '/administracao/certificados');
 
   const eventOptions = [
     { value: '', label: 'Todos os eventos' },
     ...events.map((event) => ({ value: event.id, label: event.title })),
   ];
-
-  const failed = certificates.filter((certificate) => certificate.failureReason);
 
   return (
     <main className="max-w-5xl space-y-8">
@@ -75,8 +86,11 @@ export default async function AdminCertificatesPage({
         icon={<FileBadge className="size-6 text-primary" aria-hidden />}
         description={
           <>
-            {pluralPt(certificates.length, 'documento listado', 'documentos listados')}
-            {failed.length > 0 ? ` · ${failed.length} com falha de geração` : ''}
+            {pluralPt(certPage.total, 'documento listado', 'documentos listados')}
+            {certPage.failedTotal > 0 ? ` · ${certPage.failedTotal} com falha de geração` : ''}
+            {certPage.totalPages > 1
+              ? ` · exibindo ${certPage.startItem}–${certPage.endItem} (página ${certPage.page} de ${certPage.totalPages})`
+              : ''}
           </>
         }
         breadcrumbs={[
@@ -285,6 +299,57 @@ export default async function AdminCertificatesPage({
           ))}
         </ul>
       )}
+
+      {certPage.totalPages > 1 ? (
+        <nav
+          aria-label="Paginação de certificados"
+          data-testid="certificates-pagination"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm"
+        >
+          <p className="text-xs text-muted-foreground">
+            Página {certPage.page} de {certPage.totalPages} ({certPage.startItem}–{certPage.endItem} de{' '}
+            {certPage.total})
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            {certPage.hasPrev ? (
+              <Link
+                href={buildCertificateAdminHref(basePath, {
+                  situacao,
+                  evento: selectedEventId,
+                  q,
+                  pagina: certPage.page - 1,
+                })}
+                data-testid="certificates-page-prev"
+                className="rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
+              >
+                Anterior
+              </Link>
+            ) : (
+              <span className="rounded-md border border-border/50 px-3 py-1.5 text-xs text-muted-foreground">
+                Anterior
+              </span>
+            )}
+            {certPage.hasNext ? (
+              <Link
+                href={buildCertificateAdminHref(basePath, {
+                  situacao,
+                  evento: selectedEventId,
+                  q,
+                  pagina: certPage.page + 1,
+                })}
+                data-testid="certificates-page-next"
+                className="rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
+              >
+                Próxima
+              </Link>
+            ) : (
+              <span className="rounded-md border border-border/50 px-3 py-1.5 text-xs text-muted-foreground">
+                Próxima
+              </span>
+            )}
+          </div>
+        </nav>
+      ) : null}
     </main>
   );
 }

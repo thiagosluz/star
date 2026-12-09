@@ -60,6 +60,13 @@ export interface EmailPayloads {
     expiresInHours: number;
   };
 
+  /** FASE 190 — aviso ao titular quando o suporte redefine o 2FA perdido. */
+  TWO_FACTOR_RESET_BY_SUPPORT: {
+    recipientName: string;
+    resetAtLabel: string;
+    accountUrl: string;
+  };
+
   /** D2 — convite para entrar na equipe da instituição (ou de um evento específico na FASE 144). */
   MEMBER_INVITATION: {
     recipientName: string | null;
@@ -375,6 +382,7 @@ export const EMAIL_TEMPLATE_KEYS: readonly EmailTemplateKey[] = Object.freeze([
   // outra: quem já tem conta e escolheu trocar o endereço não está "completando a
   // conta".
   'EMAIL_CHANGE',
+  'TWO_FACTOR_RESET_BY_SUPPORT',
   'MEMBER_INVITATION',
   'REVIEW_ASSIGNED',
   'REVIEW_DUE_SOON',
@@ -1498,6 +1506,41 @@ export function renderEmail<K extends EmailTemplateKey>(
       };
     }
 
+    case 'TWO_FACTOR_RESET_BY_SUPPORT': {
+      const data = payload as EmailPayloads['TWO_FACTOR_RESET_BY_SUPPORT'];
+      return {
+        subject: `Segundo fator da sua conta ${brand} foi redefinido`,
+        html: renderLayout({
+          brandName: brand,
+          preheader: 'Todas as sessões foram encerradas; entre e ative um novo 2FA.',
+          title: 'Segundo fator redefinido pelo suporte',
+          paragraphs: [
+            paragraph(greeting(data.recipientName)),
+            markup(
+              `Atendendo ao suporte da plataforma, o segundo fator de autenticação da sua conta foi desativado em ${strong(data.resetAtLabel)}.`,
+            ),
+            paragraph(
+              'Por segurança, todas as sessões abertas desta conta foram encerradas e os códigos antigos de recuperação deixaram de valer.',
+            ),
+          ],
+          callToAction: { label: 'Acessar Minha conta', url: data.accountUrl },
+          notice: 'Entre com sua senha e configure novamente a verificação em duas etapas em Minha conta. Se não reconheceu esta ação, redefina sua senha imediatamente.',
+          footerNote: 'Se você não reconheceu este resgate, troque sua senha imediatamente em Minha conta.',
+        }),
+        text: [
+          greeting(data.recipientName),
+          '',
+          `O segundo fator de autenticação da sua conta foi desativado pelo suporte em ${data.resetAtLabel}.`,
+          'Todas as sessões abertas foram encerradas e os códigos antigos deixaram de valer.',
+          '',
+          'Acesse Minha conta para reativar o segundo fator:',
+          data.accountUrl,
+          '',
+          `— ${brand}`,
+        ].join('\n'),
+      };
+    }
+
     case 'CAMPAIGN_MESSAGE': {
       const data = payload as EmailPayloads['CAMPAIGN_MESSAGE'];
 
@@ -1578,6 +1621,7 @@ export const EMAIL_TEMPLATE_LABELS: Record<EmailTemplateKey, string> = {
   EMAIL_VERIFICATION: 'Confirmação de e-mail',
   PASSWORD_RESET: 'Redefinição de senha',
   EMAIL_CHANGE: 'Confirmação de novo e-mail',
+  TWO_FACTOR_RESET_BY_SUPPORT: 'Resgate de segundo fator (2FA)',
   MEMBER_INVITATION: 'Convite de equipe',
   REVIEW_ASSIGNED: 'Avaliação atribuída',
   REVIEW_DUE_SOON: 'Prazo de parecer próximo',

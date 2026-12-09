@@ -12,6 +12,7 @@ import {
 } from '@/components/credentials/checkin-context-channel';
 import { AppLink } from '@/components/ui/app-link';
 import { Badge } from '@/components/ui';
+import { useIsInteractive } from '@/hooks/use-is-interactive';
 import {
   checkinContextKey,
   describeManualQueueTarget,
@@ -120,6 +121,7 @@ function QueueRow({
     : entry.checkedInAtLabel;
   const targetRegistrationId = entry.registrationIdByContext?.[contextKey] ?? entry.registrationId;
 
+  const interactive = useIsInteractive();
   const [optimisticInside, setOptimisticInside] = useOptimistic(
     isInsideInContext,
     (_current, next: boolean) => next,
@@ -181,10 +183,14 @@ function QueueRow({
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          <form action={formAction}>
+          <form
+            action={interactive ? formAction : `/api/t/${encodeURIComponent(tenantSlug)}/credenciamento/acao`}
+            method={interactive ? undefined : 'post'}
+          >
             <input type="hidden" name="tenantSlug" value={tenantSlug} />
             <input type="hidden" name="registrationId" value={targetRegistrationId} />
             <input type="hidden" name="mode" value={optimisticInside ? 'out' : 'in'} />
+            <input type="hidden" name="returnTo" value={`/t/${tenantSlug}/credenciamento`} />
             {hasContextSync ? (
               <>
                 <input type="hidden" name="contextKind" value={activeContext.kind} />

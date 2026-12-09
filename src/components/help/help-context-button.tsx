@@ -185,7 +185,7 @@ export function HelpContextButton({
           type="button"
           onClick={restore}
           data-testid="help-panel-restore"
-          className="fixed bottom-4 right-4 z-50 inline-flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm font-medium text-foreground shadow-lg hover:bg-surface-low focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:max-w-xs"
+          className="fixed bottom-20 right-4 z-50 inline-flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm font-medium text-foreground shadow-lg hover:bg-surface-low focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:max-w-xs lg:bottom-4"
         >
           <CircleHelp className="size-4 shrink-0 text-brand" aria-hidden />
           <span className="truncate">{current ? `Passo a passo: ${current.titulo}` : 'Ajuda'}</span>
@@ -359,8 +359,14 @@ export function HelpContextButton({
               aria-label="Buscar na ajuda"
               className="flex gap-2"
               onSubmit={(event) => {
-                event.preventDefault();
-                if (results[0]) choose(results[0].slug);
+                if (results[0]) {
+                  event.preventDefault();
+                  choose(results[0].slug);
+                  return;
+                }
+                if (query.trim() === '') {
+                  event.preventDefault();
+                }
               }}
             >
               <label htmlFor={`${titleId}-busca`} className="sr-only">

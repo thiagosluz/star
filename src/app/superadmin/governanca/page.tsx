@@ -2,7 +2,11 @@ import { ShieldCheck } from 'lucide-react';
 
 import { Badge, PageHeader } from '@/components/ui';
 import { PLATFORM_CRUMB, PLATFORM_NAV_GROUP } from '@/components/shell/tenant-nav';
-import { RevokeSuperAdminButton, SuperAdminGrantForm } from '@/components/platform/platform-forms';
+import {
+  RevokeSuperAdminButton,
+  SuperAdminGrantForm,
+  TwoFactorRecoveryForm,
+} from '@/components/platform/platform-forms';
 import { requirePlatformPermission } from '@/lib/platform/guard';
 import { listSuperAdmins } from '@/lib/platform/tenant-service';
 import { listPlatformAudit } from '@/lib/platform/global-repository';
@@ -51,6 +55,8 @@ export default async function PlatformGovernancePage() {
       />
 
       <SuperAdminGrantForm />
+
+      <TwoFactorRecoveryForm />
 
       <section className="rounded-xl border border-border bg-card">
         <header className="flex items-center gap-2 border-b border-border p-5">

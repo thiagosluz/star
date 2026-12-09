@@ -5,6 +5,7 @@ import { useFormStatus } from 'react-dom';
 import { CalendarDays, CheckCircle2, Clock, Hourglass, IdCard, Ticket, UserPlus } from 'lucide-react';
 
 import { AppLink } from '@/components/ui/app-link';
+import { useIsInteractive } from '@/hooks/use-is-interactive';
 import { tenantPath } from '@/domain/tenancy/resolution';
 
 import {
@@ -50,6 +51,7 @@ export function RegistrationForm({
   /** F184: o aceite já gravado na inscrição do evento, no termo vigente. */
   priorConsent?: { consentImage: boolean } | null;
 }) {
+  const interactive = useIsInteractive();
   const [state, formAction] = useActionState<RegistrationActionState | null, FormData>(
     registerForActivityAction,
     null,
@@ -187,10 +189,21 @@ export function RegistrationForm({
      *  superfícies é `.ef-muted-on-card` (70% da tinta: 5,84:1 sobre o cartão),
      *  preso em `tests/unit/f66-contraste-do-rotulo.test.ts`.
      */
-    <form action={formAction} className="ef-card space-y-4 p-5">
+    <form
+      action={interactive ? formAction : `/api/t/${encodeURIComponent(tenantSlug)}/inscricoes/acao`}
+      method={interactive ? undefined : 'post'}
+      className="ef-card space-y-4 p-5"
+      data-testid="activity-registration-form"
+    >
       <input type="hidden" name="tenantSlug" value={tenantSlug} />
       <input type="hidden" name="eventSlug" value={eventSlug} />
       <input type="hidden" name="activitySlug" value={activitySlug} />
+      <input type="hidden" name="kind" value="activity" />
+      <input
+        type="hidden"
+        name="returnTo"
+        value={tenantPath(tenantSlug, `/eventos/${eventSlug}/atividades/${activitySlug}`)}
+      />
 
       {state && !state.ok && state.message ? (
         <p role="alert" className="ef-badge w-full text-destructive" data-testid="registration-error">

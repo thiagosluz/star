@@ -10,7 +10,7 @@ telas: []
 palavras: [instituição, trocar, conta, perfil, foto, tema escuro, papéis, permissões, sair]
 relacionados: [navegar-no-sistema, criar-conta-e-entrar]
 publico: sim
-atualizado: 2026-12-07
+atualizado: 2026-12-09
 ---
 
 ## O que você vai conseguir
@@ -35,3 +35,4 @@ O papel vale por instituição, nunca somado entre elas: ser organizador numa n�
 - **A instituição não aparece na lista**: você ainda não tem vínculo nela. Inscreva-se num evento dela ou aceite o convite que recebeu por e-mail.
 - **Aparece "suspenso"**: a instituição suspendeu o seu acesso. Fale com quem administra a instituição.
 - **O tema voltou ao claro em outro computador**: o tema vale para o navegador, não para a conta.
+- **Perdi o celular e os códigos do segundo fator (2FA)**: procure o suporte da plataforma, que consegue desativar o segundo fator de forma auditada após confirmar a sua identidade.

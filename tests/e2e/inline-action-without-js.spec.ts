@@ -197,7 +197,7 @@ test.describe('ação em linha antes do bundle', () => {
     await signInAs(page as unknown as Page, adminEmail);
     await page.goto(`/t/${tenantSlug}/administracao/eventos/${eventId}/confirmacoes`);
 
-    const botao = page.getByTestId(`receive-item-${registrationId}-0`);
+    const botao = page.getByTestId(`receive-item-${registrationId}-0`).getByTestId('inline-submit');
     await expect(botao).toBeVisible({ timeout: 20_000 });
 
     await botao.click();
@@ -212,21 +212,12 @@ test.describe('ação em linha antes do bundle', () => {
 
   /**
    * ─────────────────────────────────────────────────────────────────────────────
-   *  A OUTRA METADE: MEDIDA, DOCUMENTADA E AINDA ABERTA (dívida E76)
+   *  A OUTRA METADE: FECHADA NA FASE 190 (dívida E76 quitada)
    * ─────────────────────────────────────────────────────────────────────────────
-   *  `fixme` aqui é MEDIÇÃO, não desistência: com o JavaScript ligado e o bundle
-   *  AINDA CARREGANDO, o clique é absorvido pelo mecanismo de "replay" do React — ele
-   *  intercepta o `submit` para reexecutá-lo depois da hidratação, e sem bundle não há
-   *  hidratação para reexecutar. O item fica `PENDING`, sem erro na tela e sem linha no
-   *  log: exatamente o sintoma que a FASE 37 descreveu.
-   *
-   *  Com o JavaScript DESLIGADO o mesmo formulário funciona (o caso acima passa), então
-   *  o que falta é a janela do meio. As duas saídas conhecidas — um `<form>` com `action`
-   *  de URL de verdade (rota que executa e redireciona) ou um caminho duplo
-   *  React/nativo — mexem em TODAS as telas de operação e ficaram para uma fase própria,
-   *  com a dívida registrada e o número medido aqui.
+   *  Com `action="/api/t/<slug>/confirmacoes/item" method="post"`, o clique pré-
+   *  hidratação dispara POST HTML nativo imediato em vez de esperar replay do React.
    */
-  test.fixme('COM JavaScript e SEM o bundle, o clique também vira POST (dívida E76)', async ({ browser }) => {
+  test('COM JavaScript e SEM o bundle, o clique também vira POST (dívida E76)', async ({ browser }) => {
     const contexto = await browser.newContext();
     const page = await contexto.newPage();
 
@@ -239,7 +230,7 @@ test.describe('ação em linha antes do bundle', () => {
     await signInAs(page, adminEmail);
     await page.goto(`/t/${tenantSlug}/administracao/eventos/${eventId}/confirmacoes`);
 
-    const botao = page.getByTestId(`receive-item-${registrationId}-1`);
+    const botao = page.getByTestId(`receive-item-${registrationId}-1`).getByTestId('inline-submit');
     await expect(botao).toBeVisible({ timeout: 20_000 });
 
     await botao.click();

@@ -14,7 +14,7 @@ Plataforma SaaS multi-tenant para gestão de **eventos acadêmicos, corporativos
 comunitários** — da inscrição ao certificado, passando por submissão de trabalhos,
 avaliação por pares e gamificação.
 
-> **Estado:** FASES 1 a 17, 21 a 25, 29 a 189 concluídas · **F189 entregue** (**Central de ajuda** — manual dentro do sistema em `/t/<slug>/ajuda` e `/ajuda`: 41 guias (toda tela com guia) em Markdown no repositório conferidos pelas catracas, trilhas por perfil e pelo acesso, busca sem acento também no `Ctrl+K`, "?" em cada tela com os passos ao lado, capturas numeradas geradas por `npm run ajuda:capturas` e "Isto ajudou?" só com a contagem, `ADR-681` … `ADR-685`); **38 dívidas abertas** · **6087 testes** unitários/integração (434 arquivos) · **641 testes E2E** aprovados (+ 1 skip)
+> **Estado:** FASES 1 a 17, 21 a 25, 29 a 190 concluídas · **F190 entregue** (**Prontidão de piloto** — `metadataBase` por `APP_URL`, resgate auditado de 2FA em `/superadmin/governanca` e `auth:reset-2fa`, sino via `GET` único em store compartilhado, `/administracao/certificados` paginado, `?` acima da barra móvel e proteção pré-hidratação em confirmação/balcão/inscrição, `ADR-686` … `ADR-689`); **36 dívidas abertas** · **6102 testes** unitários/integração (437 arquivos) · **644 testes E2E** aprovados
 > · ESLint e `tsc` sem erros · isolamento multi-tenant provado contra o banco real
 > (inclusive sob PgBouncer em modo transação) · métricas em `/api/metrics`, `audit_logs`
 > particionada por mês · **quotas de plano aplicadas** (eventos, membros da equipe e
@@ -438,8 +438,8 @@ sem `FORCE ROW LEVEL SECURITY`, e o runtime **nunca** pode ter esse privilégio.
 ## 10. Testes
 
 ```bash
-npm test                  # 6087 testes (434 arquivos) — unit + integração com banco real
-npm run test:e2e          # 641 testes E2E (+1 skip) contra o container de produção
+npm test                  # 6102 testes (437 arquivos) — unit + integração com banco real
+npm run test:e2e          # 644 testes E2E contra o container de produção
 npm run typecheck         # 0 erros
 npm run lint              # 0 erros / 0 warnings
 npm run db:verify         # contrato de RLS íntegro (tabelas, partições e tabelas de plataforma
@@ -482,7 +482,7 @@ reais encontrados por testes), **evidências de verificação** e **comandos**.
 > [`docs/fase-87-rebrand-koveno.md`](docs/fase-87-rebrand-koveno.md) (ADR-389/390).
 
 > A numeração de ADRs é **sequencial e global** ao projeto (não reinicia por fase):
-> são **672 decisões** registradas até aqui.
+> são **689 decisões** registradas até aqui.
 
 
 **O índice completo — um documento por fase, com o tema e os ADRs de cada um — está em
@@ -493,7 +493,7 @@ reais encontrados por testes), **evidências de verificação** e **comandos**.
 | [`docs/indice.md`](docs/indice.md) | Índice de todos os documentos de fase |
 | [`docs/capacidades.md`](docs/capacidades.md) | O que a plataforma faz, domínio por domínio |
 | [`docs/limitacoes.md`](docs/limitacoes.md) | Limitações conhecidas, cada uma ligada à sua dívida |
-| [`docs/dividas-tecnicas.md`](docs/dividas-tecnicas.md) | **Levantamento consolidado:** 38 dívidas abertas, com o histórico das quitadas em [`docs/dividas-quitadas.md`](docs/dividas-quitadas.md) |
+| [`docs/dividas-tecnicas.md`](docs/dividas-tecnicas.md) | **Levantamento consolidado:** 36 dívidas abertas, com o histórico das quitadas em [`docs/dividas-quitadas.md`](docs/dividas-quitadas.md) |
 | [`docs/armadilhas.md`](docs/armadilhas.md) | **Armadilhas conhecidas do projeto:** as 107 que custaram depuração real, com sintoma, causa raiz e correção |
 | [`docs/design-system.md`](docs/design-system.md) | Sistema de design: tokens, primitivos e o que a trava reprova |
 | [`docs/contas-de-teste.md`](docs/contas-de-teste.md) | Uma conta por perfil, com o que testar em cada uma |
@@ -557,7 +557,7 @@ prisma/
 tests/
 ├── unit/              regras puras e de formato (sem banco)
 ├── integration/       com banco, Redis e storage reais
-└── e2e/               641 testes Playwright contra o container
+└── e2e/               644 testes Playwright contra o container
 ```
 
 **Cinco decisões que explicam o resto:**

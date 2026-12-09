@@ -1,23 +1,27 @@
 'use client';
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { Award, Bell, Gavel, Gift, Mail, MessagesSquare, Sparkles, Ticket, type LucideIcon } from 'lucide-react';
 
-import { loadNotificationFeedAction, markNotificationsSeenAction } from '@/app/actions/notification-actions';
 import { AppLink } from '@/components/ui/app-link';
+import {
+  NOTIFICATION_POLL_MS,
+  getNotificationBellServerSnapshot,
+  getNotificationBellSnapshot,
+  markTenantNotificationsSeen,
+  subscribeNotificationBell,
+} from '@/components/shell/notification-bell-store';
 import {
   NOTIFICATION_KIND_LABELS,
   notificationBadgeLabel,
   notificationBellLabel,
   relativeTimeLabel,
-  type NotificationFeedPayload,
   type NotificationKind,
 } from '@/domain/communication/notification-bell-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { cn } from '@/lib/utils/cn';
 
-/** De quanto em quanto tempo o sino confere se há novidade (com a aba visível). */
-export const NOTIFICATION_POLL_MS = 60_000;
+export { NOTIFICATION_POLL_MS };
 
 const KIND_ICONS: Readonly<Record<NotificationKind, LucideIcon>> = {
   MESSAGE: Mail,
@@ -31,17 +35,12 @@ const KIND_ICONS: Readonly<Record<NotificationKind, LucideIcon>> = {
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
- *  O SINO DE NOTIFICAÇÕES (FASE 176)
+ *  O SINO DE NOTIFICAÇÕES (FASE 176 · FASE 190)
  *
- *  Lê os fatos pela action (posse da sessão) ao montar, quando a janela volta ao
- *  foco e a cada minuto com a aba visível — sem custo no layout, que continua sem
- *  consulta nova por navegação. Quando a contagem SOBE, o selo pulsa por alguns
- *  segundos (só com movimento permitido): é o "pulso" que diz que algo chegou
- *  enquanto a pessoa estava na tela.
- *
- *  Abrir o painel zera o selo NA HORA e avisa o servidor; se o servidor recusar, o
- *  selo volta ao número que tinha. Os itens novos continuam destacados enquanto o
- *  painel estiver aberto: zerar o selo não apaga o que a pessoa veio ver.
+ *  Consome `notification-bell-store` via `useSyncExternalStore`: mesmo com duas
+ *  instâncias montadas no `AppShell` (`sidebar` e `mobile`), existe no máximo UM
+ *  `GET /api/t/<slug>/notificacoes` em voo, um timer de polling e um listener de
+ *  foco. Abrir uma zera o selo nas duas sincronizadamente via Server Action.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 export function NotificationBell({
@@ -52,50 +51,35 @@ export function NotificationBell({
   /** Barra lateral (desktop) ou topo (mobile): ids distintos, porque os dois estão no DOM. */
   placement: 'sidebar' | 'mobile';
 }) {
-  const [feed, setFeed] = useState<NotificationFeedPayload | null>(null);
-  const [failed, setFailed] = useState(false);
+  const subscribe = useCallback(
+    (onStoreChange: () => void) => subscribeNotificationBell(tenantSlug, onStoreChange),
+    [tenantSlug],
+  );
+  const getSnapshot = useCallback(() => getNotificationBellSnapshot(tenantSlug), [tenantSlug]);
+
+  const { feed, failed, nowMs } = useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+    getNotificationBellServerSnapshot,
+  );
+
   const [open, setOpen] = useState(false);
   const [pulse, setPulse] = useState(false);
-  const [now, setNow] = useState(() => new Date());
   const lastCount = useRef(0);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const panelId = useId();
 
-  const load = useCallback(async () => {
-    const result = await loadNotificationFeedAction(tenantSlug);
-    setNow(new Date());
-
-    if (!result.ok) {
-      setFailed(true);
-      return;
-    }
-
-    setFailed(false);
-    if (result.newCount > lastCount.current) setPulse(true);
-    lastCount.current = result.newCount;
-    setFeed({ newCount: result.newCount, items: result.items });
-  }, [tenantSlug]);
-
   useEffect(() => {
-    /**
-     * A primeira leitura sai num `setTimeout(0)`: o efeito só AGENDA, e a pintura
-     * da casca não espera a action. É a mesma via do intervalo, não um caminho a mais.
-     */
-    const first = window.setTimeout(() => void load(), 0);
-
-    const onFocus = () => void load();
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void load();
-    }, NOTIFICATION_POLL_MS);
-
-    window.addEventListener('focus', onFocus);
-    return () => {
-      window.clearTimeout(first);
-      window.clearInterval(timer);
-      window.removeEventListener('focus', onFocus);
-    };
-  }, [load]);
+    const currentCount = feed?.newCount ?? 0;
+    if (currentCount > lastCount.current) {
+      const start = window.setTimeout(() => setPulse(true), 0);
+      lastCount.current = currentCount;
+      return () => window.clearTimeout(start);
+    }
+    lastCount.current = currentCount;
+    return undefined;
+  }, [feed?.newCount]);
 
   useEffect(() => {
     if (!pulse) return;
@@ -131,20 +115,14 @@ export function NotificationBell({
     setOpen(abrindo);
     if (!abrindo || !feed || feed.newCount === 0) return;
 
-    const anterior = feed.newCount;
-    setFeed({ ...feed, newCount: 0 });
     lastCount.current = 0;
-
-    const marked = await markNotificationsSeenAction(tenantSlug);
-    if (!marked.ok) {
-      lastCount.current = anterior;
-      setFeed((current) => (current ? { ...current, newCount: anterior } : current));
-    }
+    await markTenantNotificationsSeen(tenantSlug);
   }
 
   const count = feed?.newCount ?? 0;
   const badge = notificationBadgeLabel(count);
   const testId = `notification-bell-${placement}`;
+  const now = new Date(nowMs || 0);
 
   return (
     <div className="relative">
