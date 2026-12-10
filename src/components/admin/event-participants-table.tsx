@@ -647,14 +647,17 @@ export function EventParticipantsTable({
                       type="button"
                       onClick={() => setDrawerRow(row)}
                       data-testid={`participant-activities-btn-${row.registrationId}`}
-                      aria-label={`Ver atividades e respostas de ${row.name}`}
+                      title={`Ver atividades e respostas de ${row.name}`}
                       className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-md border border-border bg-background px-2 text-xs font-semibold text-primary transition hover:border-primary hover:bg-primary-soft"
                     >
-                      {row.optionalActivitiesCount > 0
-                        ? row.optionalActivitiesCount
-                        : row.activities.length > 0
-                          ? `${row.activities.length}`
-                          : '—'}
+                      <span>
+                        {row.optionalActivitiesCount > 0
+                          ? row.optionalActivitiesCount
+                          : row.activities.length > 0
+                            ? `${row.activities.length}`
+                            : '—'}
+                      </span>
+                      <span className="sr-only"> — ver atividades e respostas de {row.name}</span>
                     </button>
                   </td>
                   <td className="px-3 py-3 text-xs text-muted-foreground">
