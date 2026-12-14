@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { PUBLIC_FORM_LIMIT_MESSAGE } from '@/domain/platform/public-form-limit-rules';
 import { getPublicCertificateDownloadUrl } from '@/lib/certificates/certificate-service';
 import { consumePublicFormLimit } from '@/lib/http/public-form-limit';
+import { BUCKETS, getObjectBuffer } from '@/lib/storage/s3-client';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -70,6 +71,41 @@ export async function GET(
         },
       },
     );
+  }
+
+  const reqUrl = new URL(request.url);
+  if (reqUrl.searchParams.get('stream') === '1') {
+    const signedUrl = new URL(result.url);
+    const bucket = BUCKETS.certificates();
+    const prefix = `/${bucket}/`;
+    const rawPath = signedUrl.pathname;
+    const objectKey = rawPath.startsWith(prefix)
+      ? decodeURIComponent(rawPath.slice(prefix.length))
+      : decodeURIComponent(rawPath.replace(/^\/+/, ''));
+
+    try {
+      const pdfBuffer = await getObjectBuffer(bucket, objectKey);
+      return new NextResponse(new Uint8Array(pdfBuffer), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/pdf',
+          'Content-Disposition': `attachment; filename="${result.fileName}"`,
+          'Cache-Control': 'no-store',
+          'X-Robots-Tag': 'noindex, nofollow',
+        },
+      });
+    } catch {
+      return NextResponse.json(
+        { ok: false, code: 'STORAGE_UNAVAILABLE', message: 'Arquivo temporariamente indisponível.' },
+        {
+          status: 502,
+          headers: {
+            'Cache-Control': 'no-store',
+            'X-Robots-Tag': 'noindex, nofollow',
+          },
+        },
+      );
+    }
   }
 
   /**

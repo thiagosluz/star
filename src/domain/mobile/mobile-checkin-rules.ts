@@ -8,6 +8,8 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import type { MobileApiErrorCode } from '@/domain/mobile/mobile-api-rules';
+import { can, isAssignmentActive, type Principal } from '@/domain/rbac/authorization';
+import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { asRecordOrNull } from '@/domain/shared/json-record';
 import { isUuid } from '@/domain/validation/id-rules';
 
@@ -287,4 +289,42 @@ export function parseMobileCheckinSearchQuery(
     };
   }
   return { ok: true, data: trimmed };
+}
+
+export type AuthorizedCheckinEventsScope =
+  | { allEvents: true }
+  | { allEvents: false; eventIds: readonly string[] };
+
+/**
+ * Resolve quais eventos da instituição o operador tem permissão para credenciar
+ * (`registration:checkin` no escopo `TENANT` libera todos; no escopo `EVENT`
+ * restringe aos eventos explicitamente atribuídos e ativos).
+ */
+export function resolveAuthorizedCheckinEventsScope(
+  principal: Principal,
+  now: Date = new Date(),
+): AuthorizedCheckinEventsScope {
+  if (can(principal, PERMISSIONS.REGISTRATION_CHECKIN, { scope: 'TENANT' }, undefined, now)) {
+    return { allEvents: true };
+  }
+
+  const allowedEventIds = new Set<string>();
+  for (const assignment of principal.assignments) {
+    if (
+      assignment.scope === 'EVENT' &&
+      assignment.eventId &&
+      isAssignmentActive(assignment, now) &&
+      can(
+        principal,
+        PERMISSIONS.REGISTRATION_CHECKIN,
+        { scope: 'EVENT', eventId: assignment.eventId },
+        undefined,
+        now,
+      )
+    ) {
+      allowedEventIds.add(assignment.eventId);
+    }
+  }
+
+  return { allEvents: false, eventIds: [...allowedEventIds] };
 }

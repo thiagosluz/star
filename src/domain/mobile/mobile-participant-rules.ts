@@ -143,3 +143,59 @@ export function mapFavoriteErrorToMobileCode(code: string): MobileApiErrorCode {
       return 'INTERNAL_ERROR';
   }
 }
+
+/**
+ * Traduz códigos de erro de destaque de carta (`CardErrorCode`) para API Mobile v1.
+ */
+export function mapCardErrorToMobileCode(code: string): MobileApiErrorCode {
+  switch (code) {
+    case 'NOT_FOUND':
+    case 'NOT_OWNED':
+      return 'NOT_FOUND';
+    case 'PIN_LIMIT':
+      return 'CONFLICT';
+    default:
+      return 'INTERNAL_ERROR';
+  }
+}
+
+/**
+ * Traduz códigos de erro de troca de repetidas (`CardTradeErrorCode`) para API Mobile v1.
+ */
+export function mapCardTradeErrorToMobileCode(code: string): MobileApiErrorCode {
+  switch (code) {
+    case 'NOT_FOUND':
+      return 'NOT_FOUND';
+    case 'NOT_ENOUGH':
+      return 'CONFLICT';
+    default:
+      return 'INTERNAL_ERROR';
+  }
+}
+
+/**
+ * Traduz códigos de erro de compartilhamento de carta (`CardShareErrorCode`) para API Mobile v1.
+ */
+export function mapCardShareErrorToMobileCode(code: string): MobileApiErrorCode {
+  switch (code) {
+    case 'NOT_FOUND':
+    case 'NOT_OWNED':
+      return 'NOT_FOUND';
+    case 'INVALID_VALIDITY':
+      return 'INVALID_INPUT';
+    default:
+      return 'INTERNAL_ERROR';
+  }
+}
+
+/**
+ * Valida o modo de troca de cartas repetidas enviado no corpo JSON (`'XP' | 'FOIL'`).
+ */
+export function parseMobileCardTradeMode(
+  raw: unknown,
+): { ok: true; mode: 'XP' | 'FOIL' } | { ok: false; message: string } {
+  if (raw === 'XP' || raw === 'FOIL') {
+    return { ok: true, data: raw, mode: raw } as { ok: true; mode: 'XP' | 'FOIL' };
+  }
+  return { ok: false, message: 'Informe o modo de troca: XP ou FOIL.' };
+}

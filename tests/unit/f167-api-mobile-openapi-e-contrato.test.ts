@@ -72,24 +72,34 @@ describe('FASE 167 — Especificação OpenAPI 3.1.0 da API Mobile v1', () => {
     expect(syncSchema.properties?.scans?.maxItems).toBe(MOBILE_SYNC_MAX_BATCH);
 
     const operations = listMobileOpenApiOperationKeys(spec);
-    expect(operations).toHaveLength(18);
+    expect(operations).toHaveLength(22);
     expect(operations).toContain('GET /api/mobile/v1/me');
     expect(operations).toContain('GET /api/mobile/v1/t/{tenantSlug}/meu-cracha');
     expect(operations).toContain('POST /api/mobile/v1/t/{tenantSlug}/credenciamento/sync');
+    expect(operations).toContain('GET /api/mobile/v1/t/{tenantSlug}/credenciamento/eventos');
     expect(operations).toContain('GET /api/mobile/v1/t/{tenantSlug}/credenciamento/buscar');
     expect(operations).toContain(
       'POST /api/mobile/v1/t/{tenantSlug}/gamificacao/missoes/{taskDefinitionId}/resgatar',
     );
+    expect(operations).toContain(
+      'POST /api/mobile/v1/t/{tenantSlug}/gamificacao/cartas/{userCardId}/destacar',
+    );
+    expect(operations).toContain(
+      'POST /api/mobile/v1/t/{tenantSlug}/gamificacao/cartas/{userCardId}/trocar',
+    );
+    expect(operations).toContain(
+      'POST /api/mobile/v1/t/{tenantSlug}/gamificacao/cartas/{userCardId}/compartilhar',
+    );
   });
 
-  it('GET /api/mobile/v1/openapi.json responde 200 com cabeçalho v1 e 18 operações', async () => {
+  it('GET /api/mobile/v1/openapi.json responde 200 com cabeçalho v1 e 22 operações', async () => {
     const res = await getOpenApiSpec();
     expect(res.status).toBe(200);
     expect(res.headers.get('x-koveno-mobile-api')).toBe(MOBILE_API_VERSION);
 
     const json = (await res.json()) as ReturnType<typeof buildMobileOpenApiSpec>;
     expect(json.openapi).toBe('3.1.0');
-    expect(listMobileOpenApiOperationKeys(json)).toHaveLength(18);
+    expect(listMobileOpenApiOperationKeys(json)).toHaveLength(22);
   });
 });
 
@@ -99,7 +109,7 @@ describe('FASE 167 — Catraca bidirecional Spec × Disco e invariantes de segur
     (file) => !file.split(sep).join('/').endsWith('/openapi.json/route.ts'),
   );
 
-  it('disco e especificação OpenAPI declaram exatamente as mesmas 18 operações HTTP', () => {
+  it('disco e especificação OpenAPI declaram exatamente as mesmas 22 operações HTTP', () => {
     const diskOps: string[] = [];
 
     for (const file of operationalRouteFiles) {
@@ -115,7 +125,7 @@ describe('FASE 167 — Catraca bidirecional Spec × Disco e invariantes de segur
   });
 
   it('todas as rotas operacionais exigem force-dynamic, guarda auth e envelope mobileJsonOk', () => {
-    expect(operationalRouteFiles).toHaveLength(17);
+    expect(operationalRouteFiles).toHaveLength(21);
 
     for (const file of operationalRouteFiles) {
       const source = readFileSync(file, 'utf8');

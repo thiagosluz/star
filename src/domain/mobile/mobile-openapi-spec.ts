@@ -664,6 +664,163 @@ export function buildMobileOpenApiSpec(options?: { serverUrl?: string }): Mobile
           },
         },
       },
+      '/api/mobile/v1/t/{tenantSlug}/gamificacao/cartas/{userCardId}/destacar': {
+        post: {
+          operationId: 'pinParticipantCard',
+          tags: ['Participante'],
+          summary: 'Fixa ou remove destaque de uma carta do álbum (máximo 3).',
+          security: BEARER_SECURITY,
+          parameters: [
+            tenantSlugParam(),
+            {
+              name: 'userCardId',
+              in: 'path',
+              required: true,
+              description: 'UUID do registro da carta no álbum do participante.',
+              schema: { type: 'string', format: 'uuid' },
+            },
+          ],
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['pinned'],
+                  properties: { pinned: { type: 'boolean' } },
+                },
+              },
+            },
+          },
+          responses: {
+            '200': envelopeSuccessResponse('Destaque atualizado.', {
+              type: 'object',
+              required: ['userCardId', 'pinned', 'pinnedCount'],
+              properties: {
+                userCardId: { type: 'string', format: 'uuid' },
+                pinned: { type: 'boolean' },
+                pinnedCount: { type: 'integer' },
+              },
+            }),
+            ...standardTenantErrors({
+              withBadRequest: true,
+              withNotFound: true,
+              withConflict: true,
+            }),
+          },
+        },
+      },
+      '/api/mobile/v1/t/{tenantSlug}/gamificacao/cartas/{userCardId}/trocar': {
+        post: {
+          operationId: 'tradeDuplicateCards',
+          tags: ['Participante'],
+          summary: 'Troca 3 cópias repetidas por XP ou pela variante holográfica (foil).',
+          security: BEARER_SECURITY,
+          parameters: [
+            tenantSlugParam(),
+            {
+              name: 'userCardId',
+              in: 'path',
+              required: true,
+              description: 'UUID da carta comum no álbum do participante.',
+              schema: { type: 'string', format: 'uuid' },
+            },
+          ],
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['mode'],
+                  properties: { mode: { type: 'string', enum: ['XP', 'FOIL'] } },
+                },
+              },
+            },
+          },
+          responses: {
+            '200': envelopeSuccessResponse('Troca concluída.', {
+              type: 'object',
+              required: [
+                'userCardId',
+                'mode',
+                'xp',
+                'levelBefore',
+                'levelAfter',
+                'quantityAfter',
+                'message',
+              ],
+              properties: {
+                userCardId: { type: 'string', format: 'uuid' },
+                mode: { type: 'string', enum: ['XP', 'FOIL'] },
+                xp: { type: 'integer' },
+                levelBefore: { type: 'integer' },
+                levelAfter: { type: 'integer' },
+                quantityAfter: { type: 'integer' },
+                message: { type: 'string' },
+              },
+            }),
+            ...standardTenantErrors({
+              withBadRequest: true,
+              withNotFound: true,
+              withConflict: true,
+            }),
+          },
+        },
+      },
+      '/api/mobile/v1/t/{tenantSlug}/gamificacao/cartas/{userCardId}/compartilhar': {
+        post: {
+          operationId: 'shareParticipantCard',
+          tags: ['Participante'],
+          summary: 'Gera ou reutiliza o link público de compartilhamento da carta.',
+          security: BEARER_SECURITY,
+          parameters: [
+            tenantSlugParam(),
+            {
+              name: 'userCardId',
+              in: 'path',
+              required: true,
+              description: 'UUID do registro da carta no álbum do participante.',
+              schema: { type: 'string', format: 'uuid' },
+            },
+          ],
+          responses: {
+            '200': envelopeSuccessResponse('Link público da carta.', {
+              type: 'object',
+              required: ['userCardId', 'url', 'status'],
+              properties: {
+                userCardId: { type: 'string', format: 'uuid' },
+                url: { type: 'string', nullable: true },
+                status: { type: 'string' },
+              },
+            }),
+            ...standardTenantErrors({
+              withBadRequest: true,
+              withNotFound: true,
+            }),
+          },
+        },
+      },
+      '/api/mobile/v1/t/{tenantSlug}/credenciamento/eventos': {
+        get: {
+          operationId: 'listCheckinEvents',
+          tags: ['Credenciamento'],
+          summary: 'Lista eventos em que o operador autenticado possui permissão de credenciamento.',
+          security: BEARER_SECURITY,
+          parameters: [tenantSlugParam(), limitQueryParam(30, 100)],
+          responses: {
+            '200': envelopeSuccessResponse('Eventos elegíveis para credenciamento.', {
+              type: 'object',
+              required: ['events', 'total'],
+              properties: {
+                events: { type: 'array', items: { type: 'object' } },
+                total: { type: 'integer' },
+              },
+            }),
+            ...standardTenantErrors({ withNotFound: true }),
+          },
+        },
+      },
       '/api/mobile/v1/t/{tenantSlug}/credenciamento/buscar': {
         get: {
           operationId: 'searchCheckinRoster',
