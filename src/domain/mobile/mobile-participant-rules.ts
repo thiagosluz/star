@@ -101,3 +101,45 @@ export function mapCredentialErrorToMobileCode(code: string): MobileApiErrorCode
 export function buildMobileCertificateDownloadPath(validationCode: string): string {
   return `/api/certificados/${encodeURIComponent(validationCode)}/arquivo`;
 }
+
+/**
+ * Valida um parâmetro de rota UUID obrigatório (eventId, activityId, taskDefinitionId).
+ */
+export function parseMobileRequiredUuidParam(
+  raw: string | null | undefined,
+  fieldLabel: string,
+): { ok: true; id: string } | { ok: false; message: string } {
+  const trimmed = typeof raw === 'string' ? raw.trim() : '';
+  if (!trimmed || !isUuid(trimmed)) {
+    return { ok: false, message: `${fieldLabel} inválido.` };
+  }
+  return { ok: true, id: trimmed };
+}
+
+/**
+ * Traduz códigos de erro de resgate de missão (`TaskErrorCode`) para API Mobile v1.
+ */
+export function mapTaskErrorToMobileCode(code: string): MobileApiErrorCode {
+  switch (code) {
+    case 'NOT_FOUND':
+      return 'NOT_FOUND';
+    case 'NOT_CLAIMABLE':
+      return 'CONFLICT';
+    default:
+      return 'INTERNAL_ERROR';
+  }
+}
+
+/**
+ * Traduz códigos de erro de favoritos da agenda (`FavoriteErrorCode`) para API Mobile v1.
+ */
+export function mapFavoriteErrorToMobileCode(code: string): MobileApiErrorCode {
+  switch (code) {
+    case 'INVALID_INPUT':
+      return 'INVALID_INPUT';
+    case 'ACTIVITY_NOT_AVAILABLE':
+      return 'NOT_FOUND';
+    default:
+      return 'INTERNAL_ERROR';
+  }
+}

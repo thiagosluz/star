@@ -14,7 +14,7 @@ Plataforma SaaS multi-tenant para gestão de **eventos acadêmicos, corporativos
 comunitários** — da inscrição ao certificado, passando por submissão de trabalhos,
 avaliação por pares e gamificação.
 
-> **Estado:** FASES 1 a 17, 21 a 25, 29 a 190 concluídas · **F190 entregue** (**Prontidão de piloto** — `metadataBase` por `APP_URL`, resgate auditado de 2FA em `/superadmin/governanca` e `auth:reset-2fa`, sino via `GET` único em store compartilhado, `/administracao/certificados` paginado, `?` acima da barra móvel e proteção pré-hidratação em confirmação/balcão/inscrição, `ADR-686` … `ADR-689`); **36 dívidas abertas** · **6102 testes** unitários/integração (437 arquivos) · **644 testes E2E** aprovados
+> **Estado:** FASES 1 a 17, 21 a 25, 29 a 191 concluídas · **F191 entregue** (**API Mobile v1 · Sprint 3** — busca no balcão, álbum de cartas, resgate de missões, programação completa e favoritos na `/api/mobile/v1`, `ADR-690`); **36 dívidas abertas** · **6143 testes** unitários/integração (445 arquivos) · **644 testes E2E** aprovados
 > · ESLint e `tsc` sem erros · isolamento multi-tenant provado contra o banco real
 > (inclusive sob PgBouncer em modo transação) · métricas em `/api/metrics`, `audit_logs`
 > particionada por mês · **quotas de plano aplicadas** (eventos, membros da equipe e
@@ -438,7 +438,7 @@ sem `FORCE ROW LEVEL SECURITY`, e o runtime **nunca** pode ter esse privilégio.
 ## 10. Testes
 
 ```bash
-npm test                  # 6102 testes (437 arquivos) — unit + integração com banco real
+npm test                  # 6143 testes (445 arquivos) — unit + integração com banco real
 npm run test:e2e          # 644 testes E2E contra o container de produção
 npm run typecheck         # 0 erros
 npm run lint              # 0 erros / 0 warnings
