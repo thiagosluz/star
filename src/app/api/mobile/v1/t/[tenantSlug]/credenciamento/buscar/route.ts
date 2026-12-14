@@ -7,6 +7,7 @@ import {
   parseMobileRequiredEventIdParam,
 } from '@/domain/mobile/mobile-participant-rules';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
+import { maskEmail } from '@/domain/participants/participant-rules';
 import {
   guardMobileTenantRoute,
   mobileJsonError,
@@ -64,7 +65,7 @@ export async function GET(
   const entries = rosterRes.entries.slice(0, limit).map((entry) => ({
     userId: entry.userId,
     name: entry.name,
-    email: entry.email,
+    email: maskEmail(entry.email),
     code: entry.credential?.code ?? null,
     credentialState: entry.credential?.state ?? null,
     category: entry.credential?.category ?? null,
