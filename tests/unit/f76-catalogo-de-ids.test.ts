@@ -511,6 +511,7 @@ const ROTAS_MOVEIS: readonly (RotaEsperada & { guarda: RegExp })[] = [
   ...(
     [
       ['certificados', 'parseMobileEventIdParam'],
+      ['credenciamento/buscar', 'parseMobileRequiredEventIdParam'],
       ['credenciamento/contexto', 'parseMobileRequiredEventIdParam'],
       ['meu-cracha', 'parseMobileRequiredEventIdParam'],
       ['minha-agenda', 'parseMobileRequiredEventIdParam'],
@@ -530,6 +531,27 @@ const ROTAS_MOVEIS: readonly (RotaEsperada & { guarda: RegExp })[] = [
     paramsDoCaminho: ['messageId'],
     paramsDaQuery: [],
     guarda: /if \(!isUuid\(messageId\)\) \{\s*return mobileJsonError\(/,
+  },
+  {
+    arquivo:
+      'src/app/api/mobile/v1/t/[tenantSlug]/eventos/[eventId]/atividades/route.ts',
+    paramsDoCaminho: ['eventId'],
+    paramsDaQuery: [],
+    guarda: /parseMobileRequiredUuidParam\(eventId,[\s\S]*?if \(!parsedEventId\.ok\) \{\s*return mobileJsonError\(/,
+  },
+  {
+    arquivo:
+      'src/app/api/mobile/v1/t/[tenantSlug]/gamificacao/missoes/[taskDefinitionId]/resgatar/route.ts',
+    paramsDoCaminho: ['taskDefinitionId'],
+    paramsDaQuery: [],
+    guarda: /parseMobileRequiredUuidParam\(taskDefinitionId,[\s\S]*?if \(!parsedId\.ok\) \{\s*return mobileJsonError\(/,
+  },
+  {
+    arquivo:
+      'src/app/api/mobile/v1/t/[tenantSlug]/minha-agenda/favoritos/[activityId]/route.ts',
+    paramsDoCaminho: ['activityId'],
+    paramsDaQuery: [],
+    guarda: /parseMobileRequiredUuidParam\(activityId,[\s\S]*?if \(!parsedId\.ok\) \{\s*return mobileJsonError\(/,
   },
 ];
 

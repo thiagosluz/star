@@ -377,6 +377,38 @@ export function buildMobileOpenApiSpec(options?: { serverUrl?: string }): Mobile
           },
         },
       },
+      '/api/mobile/v1/t/{tenantSlug}/eventos/{eventId}/atividades': {
+        get: {
+          operationId: 'listEventActivitiesForMobile',
+          tags: ['Participante'],
+          summary: 'Lista atividades públicas do evento com status de inscrição e favorito.',
+          security: BEARER_SECURITY,
+          parameters: [
+            tenantSlugParam(),
+            {
+              name: 'eventId',
+              in: 'path',
+              required: true,
+              description: 'UUID do evento.',
+              schema: { type: 'string', format: 'uuid' },
+            },
+          ],
+          responses: {
+            '200': envelopeSuccessResponse('Programação pública do evento.', {
+              type: 'object',
+              required: ['eventId', 'eventSlug', 'eventTitle', 'timezone', 'activities'],
+              properties: {
+                eventId: { type: 'string', format: 'uuid' },
+                eventSlug: { type: 'string' },
+                eventTitle: { type: 'string' },
+                timezone: { type: 'string' },
+                activities: { type: 'array', items: { type: 'object' } },
+              },
+            }),
+            ...standardTenantErrors({ withBadRequest: true, withNotFound: true }),
+          },
+        },
+      },
       '/api/mobile/v1/t/{tenantSlug}/minhas-inscricoes': {
         get: {
           operationId: 'listParticipantRegistrations',
@@ -416,6 +448,64 @@ export function buildMobileOpenApiSpec(options?: { serverUrl?: string }): Mobile
                 entries: { type: 'array', items: { type: 'object' } },
                 clashes: { type: 'array', items: { type: 'object' } },
                 counts: { type: 'object' },
+              },
+            }),
+            ...standardTenantErrors({ withBadRequest: true, withNotFound: true }),
+          },
+        },
+      },
+      '/api/mobile/v1/t/{tenantSlug}/minha-agenda/favoritos/{activityId}': {
+        post: {
+          operationId: 'favoriteAgendaActivity',
+          tags: ['Participante'],
+          summary: 'Marca uma atividade como favorita na agenda pessoal (idempotente).',
+          security: BEARER_SECURITY,
+          parameters: [
+            tenantSlugParam(),
+            {
+              name: 'activityId',
+              in: 'path',
+              required: true,
+              description: 'UUID da atividade a favoritar.',
+              schema: { type: 'string', format: 'uuid' },
+            },
+          ],
+          responses: {
+            '200': envelopeSuccessResponse('Favorito salvo.', {
+              type: 'object',
+              required: ['activityId', 'favorited', 'created'],
+              properties: {
+                activityId: { type: 'string', format: 'uuid' },
+                favorited: { type: 'boolean' },
+                created: { type: 'boolean' },
+              },
+            }),
+            ...standardTenantErrors({ withBadRequest: true, withNotFound: true }),
+          },
+        },
+        delete: {
+          operationId: 'unfavoriteAgendaActivity',
+          tags: ['Participante'],
+          summary: 'Remove uma atividade dos favoritos da agenda pessoal (idempotente).',
+          security: BEARER_SECURITY,
+          parameters: [
+            tenantSlugParam(),
+            {
+              name: 'activityId',
+              in: 'path',
+              required: true,
+              description: 'UUID da atividade a desfavoritar.',
+              schema: { type: 'string', format: 'uuid' },
+            },
+          ],
+          responses: {
+            '200': envelopeSuccessResponse('Favorito removido.', {
+              type: 'object',
+              required: ['activityId', 'favorited', 'removed'],
+              properties: {
+                activityId: { type: 'string', format: 'uuid' },
+                favorited: { type: 'boolean' },
+                removed: { type: 'boolean' },
               },
             }),
             ...standardTenantErrors({ withBadRequest: true, withNotFound: true }),
@@ -521,19 +611,89 @@ export function buildMobileOpenApiSpec(options?: { serverUrl?: string }): Mobile
         get: {
           operationId: 'getParticipantGamification',
           tags: ['Participante'],
-          summary: 'Retorna perfil de XP, posição no ranking e missões da janela corrente.',
+          summary: 'Retorna perfil de XP, posição no ranking, missões e álbum de cartas.',
           security: BEARER_SECURITY,
           parameters: [tenantSlugParam()],
           responses: {
-            '200': envelopeSuccessResponse('Perfil de XP e missões.', {
+            '200': envelopeSuccessResponse('Perfil de XP, missões e álbum.', {
               type: 'object',
               required: ['profile', 'missions'],
               properties: {
                 profile: { type: 'object' },
                 missions: { type: 'array', items: { type: 'object' } },
+                album: { type: ['object', 'null'] },
               },
             }),
             ...standardTenantErrors({ withNotFound: true }),
+          },
+        },
+      },
+      '/api/mobile/v1/t/{tenantSlug}/gamificacao/missoes/{taskDefinitionId}/resgatar': {
+        post: {
+          operationId: 'claimParticipantMission',
+          tags: ['Participante'],
+          summary: 'Resgata recompensa (XP e carta) de uma missão concluída.',
+          security: BEARER_SECURITY,
+          parameters: [
+            tenantSlugParam(),
+            {
+              name: 'taskDefinitionId',
+              in: 'path',
+              required: true,
+              description: 'UUID da definição da missão.',
+              schema: { type: 'string', format: 'uuid' },
+            },
+          ],
+          responses: {
+            '200': envelopeSuccessResponse('Recompensa resgatada.', {
+              type: 'object',
+              required: ['taskDefinitionId', 'taskName', 'xpAwarded', 'alreadyClaimed', 'cards'],
+              properties: {
+                taskDefinitionId: { type: 'string', format: 'uuid' },
+                taskName: { type: 'string' },
+                xpAwarded: { type: 'integer' },
+                alreadyClaimed: { type: 'boolean' },
+                cards: { type: 'array', items: { type: 'object' } },
+              },
+            }),
+            ...standardTenantErrors({
+              withBadRequest: true,
+              withNotFound: true,
+              withConflict: true,
+            }),
+          },
+        },
+      },
+      '/api/mobile/v1/t/{tenantSlug}/credenciamento/buscar': {
+        get: {
+          operationId: 'searchCheckinRoster',
+          tags: ['Credenciamento'],
+          summary: 'Busca participantes do evento por nome, e-mail ou código de crachá.',
+          security: BEARER_SECURITY,
+          parameters: [
+            tenantSlugParam(),
+            eventQueryParam(true),
+            {
+              name: 'q',
+              in: 'query',
+              required: true,
+              description: 'Termo de busca (mínimo 2 caracteres).',
+              schema: { type: 'string', minLength: 2, maxLength: 100 },
+            },
+            limitQueryParam(20, 50),
+          ],
+          responses: {
+            '200': envelopeSuccessResponse('Participantes encontrados.', {
+              type: 'object',
+              required: ['eventId', 'query', 'total', 'entries'],
+              properties: {
+                eventId: { type: 'string', format: 'uuid' },
+                query: { type: 'string' },
+                total: { type: 'integer' },
+                entries: { type: 'array', items: { type: 'object' } },
+              },
+            }),
+            ...standardTenantErrors({ withBadRequest: true, withNotFound: true }),
           },
         },
       },

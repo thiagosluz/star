@@ -4,6 +4,7 @@ import {
   mobileJsonError,
   mobileJsonOk,
 } from '@/lib/auth/guard-mobile-api';
+import { getAlbum } from '@/lib/gamification/card-service';
 import { listMissions } from '@/lib/gamification/task-service';
 import { getXpProfile } from '@/lib/gamification/xp-service';
 
@@ -11,7 +12,7 @@ export const dynamic = 'force-dynamic';
 
 /**
  * GET /api/mobile/v1/t/[tenantSlug]/gamificacao
- * Retorna o perfil de XP, ranking e missões da janela corrente para o participante.
+ * Retorna o perfil de XP, ranking, missões e álbum de cartas para o participante.
  */
 export async function GET(
   request: Request,
@@ -25,9 +26,10 @@ export async function GET(
   });
   if (!guard.ok) return guard.response;
 
-  const [xpRes, missionsRes] = await Promise.all([
+  const [xpRes, missionsRes, albumRes] = await Promise.all([
     getXpProfile(guard.tenantId, guard.user.id),
     listMissions(guard.tenantId, guard.user.id),
+    getAlbum(guard.tenantId, guard.user.id),
   ]);
 
   if (!xpRes.ok) {
@@ -40,5 +42,24 @@ export async function GET(
   return mobileJsonOk({
     profile: xpRes.profile,
     missions: missionsRes.missions,
+    album: albumRes.ok
+      ? {
+          summary: albumRes.summary,
+          hiddenSecrets: albumRes.hiddenSecrets,
+          cards: albumRes.cards.map((card) => ({
+            id: card.templateId,
+            slug: card.slug,
+            name: card.name,
+            description: card.description,
+            rarity: card.rarity,
+            palette: card.palette,
+            owned: card.owned,
+            quantity: card.quantity,
+            level: card.level,
+            eventTitle: card.earnedFrom ?? card.howToEarn,
+            grantedAt: card.grantedAt,
+          })),
+        }
+      : null,
   });
 }

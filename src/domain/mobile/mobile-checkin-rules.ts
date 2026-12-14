@@ -266,3 +266,25 @@ export function mapCheckinServiceErrorToMobileCode(code: string): MobileApiError
       return 'INTERNAL_ERROR';
   }
 }
+
+/**
+ * Valida o termo de busca `?q=` para localização de participantes no credenciamento mobile.
+ */
+export function parseMobileCheckinSearchQuery(
+  raw: string | null | undefined,
+): ParseResult<string> {
+  const trimmed = typeof raw === 'string' ? raw.trim() : '';
+  if (trimmed.length < 2) {
+    return {
+      ok: false,
+      message: 'Informe ao menos 2 caracteres para buscar por nome, e-mail ou código.',
+    };
+  }
+  if (trimmed.length > 100) {
+    return {
+      ok: false,
+      message: 'O termo de busca deve ter no máximo 100 caracteres.',
+    };
+  }
+  return { ok: true, data: trimmed };
+}
