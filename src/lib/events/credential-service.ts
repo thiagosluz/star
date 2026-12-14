@@ -43,6 +43,12 @@
  */
 import { randomInt, randomUUID } from 'node:crypto';
 import { readEventBadgeBack, type BadgeBackConfig } from '@/domain/events/badge-back-rules';
+import {
+  buildOfflineRosterSnapshotItem,
+  computeOfflineRosterExpiresAt,
+  type OfflineRosterItem,
+} from '@/domain/mobile/mobile-checkin-rules';
+import { maskEmail } from '@/domain/participants/participant-rules';
 
 import { withTenant, type TxClient } from '@/lib/db/tenant-client';
 import { errorMessage, isUniqueViolation } from '@/lib/db/prisma-errors';
@@ -1971,5 +1977,167 @@ export async function getOwnCredential(input: {
     logger.error(`[credentials] falha ao carregar o crachá: ${errorMessage(error)}`);
 
     return { ok: false, code: 'INTERNAL', message: 'Não foi possível carregar o seu crachá.' };
+  }
+}
+
+export interface OfflineRosterSnapshotPage {
+  eventId: string;
+  generatedAt: string;
+  expiresAt: string;
+  nextCursor: string | null;
+  items: OfflineRosterItem[];
+}
+
+/**
+ * Snapshot paginado e minimizado de inscritos/crachás para busca e validação
+ * offline no app móvel de credenciamento (sem e-mail completo, CPF ou telefone).
+ * Registra `AuditAction.READ` para rastreabilidade do download.
+ */
+export async function listOfflineRosterSnapshot(input: {
+  tenantId: string;
+  eventId: string;
+  actorId: string;
+  cursor?: string | null;
+  limit?: number;
+}): Promise<CredentialResult<OfflineRosterSnapshotPage>> {
+  const limit = Math.min(Math.max(Math.trunc(input.limit ?? 1000), 1), 2000);
+  const cursor = input.cursor?.trim() || null;
+
+  try {
+    return await withTenant(input.tenantId, async (tx) => {
+      const event = await tx.event.findFirst({
+        where: { id: input.eventId, tenantId: input.tenantId, deletedAt: null },
+        select: { id: true, endsAt: true },
+      });
+      if (!event) {
+        return { ok: false, code: 'NOT_FOUND', message: 'Evento não encontrado.' };
+      }
+
+      const [regUsers, credUsers] = await Promise.all([
+        tx.registration.findMany({
+          where: {
+            tenantId: input.tenantId,
+            eventId: input.eventId,
+            deletedAt: null,
+            status: { not: 'CANCELED' },
+          },
+          distinct: ['userId'],
+          select: { userId: true },
+        }),
+        tx.eventCredential.findMany({
+          where: { tenantId: input.tenantId, eventId: input.eventId },
+          distinct: ['userId'],
+          select: { userId: true },
+        }),
+      ]);
+
+      const sortedUserIds = [...new Set([...regUsers.map((r) => r.userId), ...credUsers.map((c) => c.userId)])]
+        .sort((a, b) => a.localeCompare(b));
+
+      const filteredIds = cursor
+        ? sortedUserIds.filter((id) => id.localeCompare(cursor) > 0)
+        : sortedUserIds;
+
+      const pageIds = filteredIds.slice(0, limit);
+      const nextCursor = filteredIds.length > limit ? pageIds[pageIds.length - 1] ?? null : null;
+
+      if (pageIds.length === 0) {
+        const now = new Date();
+        return {
+          ok: true as const,
+          eventId: event.id,
+          generatedAt: now.toISOString(),
+          expiresAt: computeOfflineRosterExpiresAt(event.endsAt, now).toISOString(),
+          nextCursor: null,
+          items: [],
+        };
+      }
+
+      const [users, registrations, credentials] = await Promise.all([
+        tx.user.findMany({
+          where: { id: { in: pageIds } },
+          select: { id: true, name: true, email: true },
+        }),
+        tx.registration.findMany({
+          where: {
+            tenantId: input.tenantId,
+            eventId: input.eventId,
+            userId: { in: pageIds },
+            deletedAt: null,
+            status: { not: 'CANCELED' },
+          },
+          select: { userId: true, activityId: true },
+        }),
+        tx.eventCredential.findMany({
+          where: {
+            tenantId: input.tenantId,
+            eventId: input.eventId,
+            userId: { in: pageIds },
+          },
+          select: { userId: true, code: true, status: true },
+        }),
+      ]);
+
+      const userById = new Map(users.map((u) => [u.id, u]));
+      const credByUser = new Map(credentials.map((c) => [c.userId, c]));
+      const regsByUser = new Map<string, { registeredEvent: boolean; activityIds: string[] }>();
+
+      for (const reg of registrations) {
+        const entry = regsByUser.get(reg.userId) ?? { registeredEvent: false, activityIds: [] };
+        if (reg.activityId === null) {
+          entry.registeredEvent = true;
+        } else {
+          entry.activityIds.push(reg.activityId);
+        }
+        regsByUser.set(reg.userId, entry);
+      }
+
+      const items: OfflineRosterItem[] = pageIds.map((userId) => {
+        const user = userById.get(userId);
+        const cred = credByUser.get(userId);
+        const reg = regsByUser.get(userId);
+        return buildOfflineRosterSnapshotItem({
+          userId,
+          name: user?.name,
+          maskedEmail: user?.email ? maskEmail(user.email) : '—',
+          badgeCode: cred?.code ?? null,
+          badgeStatus: cred?.status ?? null,
+          registeredEvent: reg?.registeredEvent ?? false,
+          activityIds: reg?.activityIds ?? [],
+        });
+      });
+
+      await recordAudit(
+        {
+          tenantId: input.tenantId,
+          userId: input.actorId,
+          action: 'READ',
+          entityType: 'credential_offline_roster',
+          entityId: event.id,
+          changes: {
+            count: { from: null, to: items.length },
+            cursor: { from: null, to: cursor },
+          },
+        },
+        tx,
+      );
+
+      const now = new Date();
+      return {
+        ok: true as const,
+        eventId: event.id,
+        generatedAt: now.toISOString(),
+        expiresAt: computeOfflineRosterExpiresAt(event.endsAt, now).toISOString(),
+        nextCursor,
+        items,
+      };
+    });
+  } catch (error) {
+    logger.error(`[credentials] falha ao gerar snapshot offline: ${errorMessage(error)}`);
+    return {
+      ok: false,
+      code: 'INTERNAL',
+      message: 'Não foi possível preparar a lista offline do evento.',
+    };
   }
 }
