@@ -296,6 +296,14 @@ export type AuthorizedCheckinEventsScope =
   | { allEvents: false; eventIds: readonly string[] };
 
 /**
+ * Indica se um código de falha por item no `/sync` é transitório (`retryable: true`)
+ * ou definitivo (`false`, movido para revisão manual no app).
+ */
+export function isRetryableSyncErrorCode(code: string | undefined): boolean {
+  return code === 'INTERNAL' || code === 'INTERNAL_ERROR' || code === 'DATABASE_ERROR';
+}
+
+/**
  * Resolve quais eventos da instituição o operador tem permissão para credenciar
  * (`registration:checkin` no escopo `TENANT` libera todos; no escopo `EVENT`
  * restringe aos eventos explicitamente atribuídos e ativos).

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { resolveAuthorizedCheckinEventsScope } from '@/domain/mobile/mobile-checkin-rules';
+import {
+  isRetryableSyncErrorCode,
+  resolveAuthorizedCheckinEventsScope,
+} from '@/domain/mobile/mobile-checkin-rules';
 import type { Principal } from '@/domain/rbac/authorization';
 
 function makePrincipal(assignments: Principal['assignments']): Principal {
@@ -79,5 +82,11 @@ describe('FASE 192 — resolveAuthorizedCheckinEventsScope (ADR-691)', () => {
       allEvents: false,
       eventIds: [],
     });
+  });
+
+  it('isRetryableSyncErrorCode diferencia falhas transitórias de definitivas', () => {
+    expect(isRetryableSyncErrorCode('INTERNAL')).toBe(true);
+    expect(isRetryableSyncErrorCode('NOT_FOUND')).toBe(false);
+    expect(isRetryableSyncErrorCode('ALREADY_REVOKED')).toBe(false);
   });
 });

@@ -1,4 +1,7 @@
-import { parseMobileSyncBatchBody } from '@/domain/mobile/mobile-checkin-rules';
+import {
+  isRetryableSyncErrorCode,
+  parseMobileSyncBatchBody,
+} from '@/domain/mobile/mobile-checkin-rules';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import {
   guardMobileTenantRoute,
@@ -17,6 +20,7 @@ interface MobileSyncItemResult {
   minutes?: number | null;
   warnings?: readonly string[];
   code?: string;
+  retryable?: boolean;
   message: string;
 }
 
@@ -75,6 +79,7 @@ export async function POST(
           id: scan.id,
           ok: false,
           code: outcome.code,
+          retryable: isRetryableSyncErrorCode(outcome.code),
           message: outcome.message,
         });
       } else {
@@ -93,6 +98,7 @@ export async function POST(
         id: scan.id,
         ok: false,
         code: 'INTERNAL',
+        retryable: true,
         message: error instanceof Error ? error.message : 'Falha ao sincronizar leitura.',
       });
     }
