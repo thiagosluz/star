@@ -854,6 +854,40 @@ export function buildMobileOpenApiSpec(options?: { serverUrl?: string }): Mobile
           },
         },
       },
+      '/api/mobile/v1/t/{tenantSlug}/credenciamento/lista-offline': {
+        get: {
+          operationId: 'listOfflineCheckinRoster',
+          tags: ['Credenciamento'],
+          summary: 'Snapshot paginado e minimizado de inscritos para busca e validação offline.',
+          security: BEARER_SECURITY,
+          parameters: [
+            tenantSlugParam(),
+            eventQueryParam(true),
+            {
+              name: 'cursor',
+              in: 'query',
+              required: false,
+              description: 'Cursor de paginação (último userId retornado).',
+              schema: { type: 'string' },
+            },
+            limitQueryParam(1000, 2000),
+          ],
+          responses: {
+            '200': envelopeSuccessResponse('Snapshot offline de inscritos.', {
+              type: 'object',
+              required: ['eventId', 'generatedAt', 'expiresAt', 'nextCursor', 'items'],
+              properties: {
+                eventId: { type: 'string', format: 'uuid' },
+                generatedAt: { type: 'string', format: 'date-time' },
+                expiresAt: { type: 'string', format: 'date-time' },
+                nextCursor: { type: 'string', nullable: true },
+                items: { type: 'array', items: { type: 'object' } },
+              },
+            }),
+            ...standardTenantErrors({ withBadRequest: true, withNotFound: true }),
+          },
+        },
+      },
       '/api/mobile/v1/t/{tenantSlug}/credenciamento/contexto': {
         get: {
           operationId: 'getCheckinContext',

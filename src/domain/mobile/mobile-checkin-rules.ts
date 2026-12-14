@@ -296,6 +296,14 @@ export type AuthorizedCheckinEventsScope =
   | { allEvents: false; eventIds: readonly string[] };
 
 /**
+ * Indica se um código de falha por item no `/sync` é transitório (`retryable: true`)
+ * ou definitivo (`false`, movido para revisão manual no app).
+ */
+export function isRetryableSyncErrorCode(code: string | undefined): boolean {
+  return code === 'INTERNAL' || code === 'INTERNAL_ERROR' || code === 'DATABASE_ERROR';
+}
+
+/**
  * Resolve quais eventos da instituição o operador tem permissão para credenciar
  * (`registration:checkin` no escopo `TENANT` libera todos; no escopo `EVENT`
  * restringe aos eventos explicitamente atribuídos e ativos).
@@ -327,4 +335,66 @@ export function resolveAuthorizedCheckinEventsScope(
   }
 
   return { allEvents: false, eventIds: [...allowedEventIds] };
+}
+
+export type OfflineBadgeState = 'ACTIVE' | 'REVOKED' | 'NONE';
+
+export interface OfflineRosterItem {
+  userId: string;
+  name: string;
+  maskedEmail: string;
+  badgeCode: string | null;
+  badgeState: OfflineBadgeState;
+  registeredEvent: boolean;
+  activityIds: string[];
+}
+
+const FORTY_EIGHT_HOURS_MS = 48 * 60 * 60 * 1000;
+const SEVENTY_TWO_HOURS_MS = 72 * 60 * 60 * 1000;
+
+/**
+ * Calcula o instante de expiração do snapshot offline no aparelho
+ * (`eventEndsAt + 48h` quando ainda no futuro; caso contrário `now + 72h`).
+ */
+export function computeOfflineRosterExpiresAt(
+  eventEndsAt: Date | null | undefined,
+  now: Date = new Date(),
+): Date {
+  if (eventEndsAt) {
+    const candidate = new Date(eventEndsAt.getTime() + FORTY_EIGHT_HOURS_MS);
+    if (candidate.getTime() > now.getTime()) {
+      return candidate;
+    }
+  }
+  return new Date(now.getTime() + SEVENTY_TWO_HOURS_MS);
+}
+
+/**
+ * Monta o item mínimo de snapshot offline (sem PII sensível como e-mail completo, CPF ou telefone).
+ */
+export function buildOfflineRosterSnapshotItem(input: {
+  userId: string;
+  name: string | null | undefined;
+  maskedEmail: string;
+  badgeCode: string | null | undefined;
+  badgeStatus: 'ACTIVE' | 'REVOKED' | null | undefined;
+  registeredEvent: boolean;
+  activityIds: string[];
+}): OfflineRosterItem {
+  const badgeState: OfflineBadgeState =
+    input.badgeStatus === 'ACTIVE'
+      ? 'ACTIVE'
+      : input.badgeStatus === 'REVOKED'
+        ? 'REVOKED'
+        : 'NONE';
+
+  return {
+    userId: input.userId,
+    name: input.name?.trim() || 'Participante',
+    maskedEmail: input.maskedEmail,
+    badgeCode: input.badgeCode ?? null,
+    badgeState,
+    registeredEvent: input.registeredEvent,
+    activityIds: [...new Set(input.activityIds)],
+  };
 }

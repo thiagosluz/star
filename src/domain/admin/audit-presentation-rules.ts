@@ -122,6 +122,7 @@ const ENTITY_LABELS: Record<string, string> = {
   cardtemplate: 'Carta',
   certificatebatch: 'Lote de certificados',
   credential: 'Crachá',
+  credentialofflineroster: 'Lista offline de credenciamento',
   eventpage: 'Página do evento',
   eventapikey: 'Chave de API do evento',
   eventmediakit: 'Mídia kit do evento',

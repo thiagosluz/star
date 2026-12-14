@@ -513,6 +513,7 @@ const ROTAS_MOVEIS: readonly (RotaEsperada & { guarda: RegExp })[] = [
       ['certificados', 'parseMobileEventIdParam'],
       ['credenciamento/buscar', 'parseMobileRequiredEventIdParam'],
       ['credenciamento/contexto', 'parseMobileRequiredEventIdParam'],
+      ['credenciamento/lista-offline', 'parseMobileRequiredEventIdParam'],
       ['meu-cracha', 'parseMobileRequiredEventIdParam'],
       ['minha-agenda', 'parseMobileRequiredEventIdParam'],
       ['minhas-inscricoes', 'parseMobileEventIdParam'],

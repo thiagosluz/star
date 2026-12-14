@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { resolveAuthorizedCheckinEventsScope } from '@/domain/mobile/mobile-checkin-rules';
+import {
+  buildOfflineRosterSnapshotItem,
+  computeOfflineRosterExpiresAt,
+  isRetryableSyncErrorCode,
+  resolveAuthorizedCheckinEventsScope,
+} from '@/domain/mobile/mobile-checkin-rules';
 import type { Principal } from '@/domain/rbac/authorization';
 
 function makePrincipal(assignments: Principal['assignments']): Principal {
@@ -79,5 +84,49 @@ describe('FASE 192 — resolveAuthorizedCheckinEventsScope (ADR-691)', () => {
       allEvents: false,
       eventIds: [],
     });
+  });
+
+  it('isRetryableSyncErrorCode diferencia falhas transitórias de definitivas', () => {
+    expect(isRetryableSyncErrorCode('INTERNAL')).toBe(true);
+    expect(isRetryableSyncErrorCode('NOT_FOUND')).toBe(false);
+    expect(isRetryableSyncErrorCode('ALREADY_REVOKED')).toBe(false);
+  });
+
+  it('buildOfflineRosterSnapshotItem minimiza campos e deduplica atividades', () => {
+    const item = buildOfflineRosterSnapshotItem({
+      userId: 'u-1',
+      name: '  Maria Silva  ',
+      maskedEmail: 'm****@ufba.br',
+      badgeCode: 'CR-1234',
+      badgeStatus: 'ACTIVE',
+      registeredEvent: true,
+      activityIds: ['act-1', 'act-1', 'act-2'],
+    });
+
+    expect(item).toEqual({
+      userId: 'u-1',
+      name: 'Maria Silva',
+      maskedEmail: 'm****@ufba.br',
+      badgeCode: 'CR-1234',
+      badgeState: 'ACTIVE',
+      registeredEvent: true,
+      activityIds: ['act-1', 'act-2'],
+    });
+  });
+
+  it('computeOfflineRosterExpiresAt usa +48h do fim do evento ou +72h de fallback', () => {
+    const now = new Date('2026-12-14T12:00:00.000Z');
+    const futureEnd = new Date('2026-12-16T18:00:00.000Z');
+    const pastEnd = new Date('2026-12-01T18:00:00.000Z');
+
+    expect(computeOfflineRosterExpiresAt(futureEnd, now).toISOString()).toBe(
+      '2026-12-18T18:00:00.000Z',
+    );
+    expect(computeOfflineRosterExpiresAt(pastEnd, now).toISOString()).toBe(
+      '2026-12-17T12:00:00.000Z',
+    );
+    expect(computeOfflineRosterExpiresAt(null, now).toISOString()).toBe(
+      '2026-12-17T12:00:00.000Z',
+    );
   });
 });

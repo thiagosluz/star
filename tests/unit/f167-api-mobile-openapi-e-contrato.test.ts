@@ -72,7 +72,8 @@ describe('FASE 167 — Especificação OpenAPI 3.1.0 da API Mobile v1', () => {
     expect(syncSchema.properties?.scans?.maxItems).toBe(MOBILE_SYNC_MAX_BATCH);
 
     const operations = listMobileOpenApiOperationKeys(spec);
-    expect(operations).toHaveLength(22);
+    expect(operations).toHaveLength(23);
+    expect(operations).toContain('GET /api/mobile/v1/t/{tenantSlug}/credenciamento/lista-offline');
     expect(operations).toContain('GET /api/mobile/v1/me');
     expect(operations).toContain('GET /api/mobile/v1/t/{tenantSlug}/meu-cracha');
     expect(operations).toContain('POST /api/mobile/v1/t/{tenantSlug}/credenciamento/sync');
@@ -92,14 +93,14 @@ describe('FASE 167 — Especificação OpenAPI 3.1.0 da API Mobile v1', () => {
     );
   });
 
-  it('GET /api/mobile/v1/openapi.json responde 200 com cabeçalho v1 e 22 operações', async () => {
+  it('GET /api/mobile/v1/openapi.json responde 200 com cabeçalho v1 e 23 operações', async () => {
     const res = await getOpenApiSpec();
     expect(res.status).toBe(200);
     expect(res.headers.get('x-koveno-mobile-api')).toBe(MOBILE_API_VERSION);
 
     const json = (await res.json()) as ReturnType<typeof buildMobileOpenApiSpec>;
     expect(json.openapi).toBe('3.1.0');
-    expect(listMobileOpenApiOperationKeys(json)).toHaveLength(22);
+    expect(listMobileOpenApiOperationKeys(json)).toHaveLength(23);
   });
 });
 
@@ -109,7 +110,7 @@ describe('FASE 167 — Catraca bidirecional Spec × Disco e invariantes de segur
     (file) => !file.split(sep).join('/').endsWith('/openapi.json/route.ts'),
   );
 
-  it('disco e especificação OpenAPI declaram exatamente as mesmas 22 operações HTTP', () => {
+  it('disco e especificação OpenAPI declaram exatamente as mesmas 23 operações HTTP', () => {
     const diskOps: string[] = [];
 
     for (const file of operationalRouteFiles) {
@@ -125,7 +126,7 @@ describe('FASE 167 — Catraca bidirecional Spec × Disco e invariantes de segur
   });
 
   it('todas as rotas operacionais exigem force-dynamic, guarda auth e envelope mobileJsonOk', () => {
-    expect(operationalRouteFiles).toHaveLength(21);
+    expect(operationalRouteFiles).toHaveLength(22);
 
     for (const file of operationalRouteFiles) {
       const source = readFileSync(file, 'utf8');
