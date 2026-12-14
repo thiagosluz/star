@@ -553,6 +553,14 @@ const ROTAS_MOVEIS: readonly (RotaEsperada & { guarda: RegExp })[] = [
     paramsDaQuery: [],
     guarda: /parseMobileRequiredUuidParam\(activityId,[\s\S]*?if \(!parsedId\.ok\) \{\s*return mobileJsonError\(/,
   },
+  ...(
+    ['destacar', 'trocar', 'compartilhar'] as const
+  ).map((acao) => ({
+    arquivo: `src/app/api/mobile/v1/t/[tenantSlug]/gamificacao/cartas/[userCardId]/${acao}/route.ts`,
+    paramsDoCaminho: ['userCardId'],
+    paramsDaQuery: [],
+    guarda: /parseMobileRequiredUuidParam\(userCardId,[\s\S]*?if \(!parsedCardId\.ok\) \{\s*return mobileJsonError\(/,
+  })),
 ];
 
 /**
