@@ -15,6 +15,7 @@
   { "id": "submissoes", "conta": "participante", "rota": "/t/{tenant}/submissoes", "destaques": [] },
   { "id": "eventos-lista", "conta": "owner", "rota": "/t/{tenant}/administracao/eventos", "destaques": ["main >> text=Novo evento"] },
   { "id": "evento-novo", "conta": "owner", "rota": "/t/{tenant}/administracao/eventos/novo", "destaques": ["main >> text=Comece por um template"] },
+  { "id": "abrir-inscricoes", "conta": "owner", "rota": "/t/{tenant}/administracao/eventos/{evento}", "destaques": ["[data-testid=event-launch-path]"] },
   { "id": "evento-painel", "conta": "owner", "rota": "/t/{tenant}/administracao/eventos/{evento}", "destaques": [] },
   { "id": "participantes-evento", "conta": "owner", "rota": "/t/{tenant}/administracao/eventos/{evento}/participantes", "espera": "load", "destaques": [] },
   { "id": "evento-dados", "conta": "owner", "rota": "/t/{tenant}/administracao/eventos/{evento}/dados", "destaques": [] },
