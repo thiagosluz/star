@@ -298,6 +298,39 @@ describe('F189 · a central de ajuda acompanha o sistema', () => {
     expect([...PAINEL].filter((rota) => !cobertas.has(rota)), 'tela do painel sem guia').toEqual([]);
   });
 
+  // ─── Listar a tela em `telas:` garante o "?", não a explicação. A auditoria de dezembro
+  // achou três telas que só estavam no cabeçalho (o telão do autocredenciamento, o Panorama
+  // e Meus compartilhamentos — esta, aliás, num guia que falava de outra coisa). A regra:
+  // o trecho do endereço que dá nome à tela aparece no texto do guia, sem acento. Os
+  // trechos que não são nome (`editar`, `nova`, o `*`) são pulados; quando o nome na tela
+  // difere do endereço, o apelido vai na tabela — curta, e só com o que a tela mostra.
+  it('toda tela que o "?" oferece aparece no texto do guia', () => {
+    const SEM_NOME = new Set(['*', 'editar', 'nova', 'novo']);
+    const APELIDOS: Record<string, readonly string[]> = {
+      dashboard: ['painel'],
+      previa: ['pre-visualizar'],
+      midia: ['biblioteca de midia', 'acervo'],
+      midiakit: ['midia kit'],
+      telao: ['modo telao'],
+      'cracha-verso': ['verso do cracha'],
+      financeiro: ['financas'],
+      explorar: ['eventos'],
+    };
+    const semAcento = (texto: string) =>
+      texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/-/g, ' ');
+    const ausentes: string[] = [];
+    for (const artigo of VALIDOS) {
+      const texto = semAcento(`${artigo.titulo} ${artigo.plainText}`);
+      for (const tela of artigo.telas) {
+        const nome = tela.split('/').filter((trecho) => trecho && !SEM_NOME.has(trecho)).at(-1);
+        if (!nome || nome === 't') continue;
+        const formas = [nome, ...(APELIDOS[nome] ?? [])].map(semAcento);
+        if (!formas.some((forma) => texto.includes(forma))) ausentes.push(`${artigo.slug}: ${tela} («${nome}»)`);
+      }
+    }
+    expect(ausentes, 'tela no "?" sem explicação no texto do guia').toEqual([]);
+  });
+
   it('cada perfil tem guia, e a ordem da trilha não se repete dentro do perfil', () => {
     for (const perfil of HELP_PROFILES) {
       const trilha = VALIDOS.filter((artigo) => artigo.perfis.includes(perfil.key));

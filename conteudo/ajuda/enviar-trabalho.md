@@ -7,10 +7,10 @@ trilha: 1
 permissoes: [submission:create]
 abrir: /t/{tenant}/submissoes
 telas: [/t/*/submissoes, /t/*/submissoes/nova, /t/*/submissoes/*]
-palavras: [submissão, trabalho, artigo, resumo, proposta, chamada, pdf, rascunho, coautor, avaliação, protocolo]
+palavras: [submissão, trabalho, artigo, resumo, proposta, chamada, pdf, rascunho, coautor, avaliação, protocolo, revisão solicitada, nova versão, substituir pdf, versão final, camera-ready]
 relacionados: [chamadas-de-trabalhos, minhas-mensagens, certificados-e-validacao]
 publico: sim
-atualizado: 2026-12-07
+atualizado: 2026-12-15
 ---
 
 ## O que você vai conseguir
@@ -36,4 +36,5 @@ Você recebe um **protocolo**. O comitê distribui os revisores, os pareceres ch
 
 - **"Não há chamada de trabalhos aberta"**: o prazo ainda não abriu ou já fechou. As datas estão no cartão da chamada.
 - **Limite de propostas**: a chamada pode limitar quantas propostas cada pessoa envia.
-- **A decisão pediu revisão**: o comitê pode aceitar com revisões ou pedir revisões maiores; os comentários para o autor explicam o que ajustar.
+- **A decisão pediu revisão**: o trabalho volta para **Revisão solicitada** e fica editável de novo. Abra-o em **Minhas submissões**, leia os comentários para o autor, use **Substituir PDF** para anexar a versão corrigida e clique em **Enviar para avaliação**. A versão avaliada continua guardada: o parecer aponta para ela.
+- **O trabalho foi aceito e pediram a versão final**: no trabalho aceito, anexe a **Versão final (camera-ready)** — é ela que pode entrar nos anais.
