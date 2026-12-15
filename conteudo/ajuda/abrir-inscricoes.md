@@ -20,6 +20,7 @@ Levar o evento do rascunho para o público, sem esquecer nada no caminho.
 ## Passo a passo
 
 1. Em **Administração → Eventos**, clique em **Gerenciar** no cartão do evento. Enquanto ele não está no ar, o topo do painel mostra **Coloque seu evento no ar em 4 passos**, com a barra de progresso.
+   ![O guia dos 4 passos no painel do evento](captura:abrir-inscricoes)
 2. **Dados e período**: em **Dados do evento**, defina quando as inscrições encerram.
 3. **Programação**: cadastre ao menos uma atividade.
 4. **Publicar página**: publique a página do evento.

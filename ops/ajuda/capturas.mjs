@@ -79,7 +79,9 @@ async function resolveEvent() {
   return href.split('/').at(-1);
 }
 
-const evento = await resolveEvent();
+// O guia dos 4 passos só existe em evento fora do ar, e o seed tem um evento em andamento:
+// `AJUDA_EVENTO=<id de um rascunho>` troca o evento das capturas (ex.: `-- abrir-inscricoes`).
+const evento = process.env.AJUDA_EVENTO ?? (await resolveEvent());
 const wanted = registry.filter((entry) => entry.id.startsWith(prefix));
 const byAccount = new Map();
 for (const entry of wanted) {
