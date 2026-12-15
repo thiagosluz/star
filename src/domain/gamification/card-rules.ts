@@ -396,6 +396,11 @@ export interface AlbumEntry {
   owned: boolean;
   isFoil: boolean;
   quantity: number;
+  /**
+   * Cópias comuns (não foil). Só elas entram na troca por XP/foil, então só elas
+   * contam como repetidas trocáveis. Ausente = igual a `quantity`.
+   */
+  plainQuantity?: number;
   level: number;
   isPinned: boolean;
   secret: boolean;
@@ -408,7 +413,12 @@ export interface AlbumSummary {
   completionRatio: number;
   byRarity: Record<CardRarity, { owned: number; total: number }>;
   foils: number;
+  /** Cópias extras de todas as variantes (comum + foil). */
   duplicates: number;
+  /** Cópias comuns extras — as que a troca aceita (a primeira fica no álbum). */
+  tradableDuplicates: number;
+  /** Cartas com repetidas suficientes para uma troca agora. */
+  tradableCards: number;
   pinned: number;
 }
 
@@ -419,6 +429,12 @@ export interface AlbumSummary {
  * 100 % inalcançável sem que o participante soubesse o que falta — coleção que
  * não pode ser completada deixa de ser coleção.
  */
+/**
+ * Repetidas exigidas por troca. Espelha `CARD_TRADE_COST` (card-trade-rules),
+ * duplicado aqui porque este módulo é isomórfico e não deve depender da troca.
+ */
+export const ALBUM_TRADE_COST = 3;
+
 export function summarizeAlbum(entries: readonly AlbumEntry[]): AlbumSummary {
   const countable = entries.filter((entry) => !entry.secret || entry.owned);
   const byRarity = {} as AlbumSummary['byRarity'];
@@ -430,6 +446,8 @@ export function summarizeAlbum(entries: readonly AlbumEntry[]): AlbumSummary {
   let owned = 0;
   let foils = 0;
   let duplicates = 0;
+  let tradableDuplicates = 0;
+  let tradableCards = 0;
   let pinned = 0;
 
   for (const entry of countable) {
@@ -439,6 +457,9 @@ export function summarizeAlbum(entries: readonly AlbumEntry[]): AlbumSummary {
       owned += 1;
       if (entry.isFoil) foils += 1;
       if (entry.quantity > 1) duplicates += entry.quantity - 1;
+      const plainExtra = Math.max(0, (entry.plainQuantity ?? entry.quantity) - 1);
+      tradableDuplicates += plainExtra;
+      if (plainExtra >= ALBUM_TRADE_COST) tradableCards += 1;
       if (entry.isPinned) pinned += 1;
     }
   }
@@ -452,6 +473,8 @@ export function summarizeAlbum(entries: readonly AlbumEntry[]): AlbumSummary {
     byRarity,
     foils,
     duplicates,
+    tradableDuplicates,
+    tradableCards,
     pinned,
   };
 }

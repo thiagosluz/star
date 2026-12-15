@@ -346,7 +346,27 @@ export interface OfflineRosterItem {
   badgeCode: string | null;
   badgeState: OfflineBadgeState;
   registeredEvent: boolean;
+  /**
+   * Status da inscrição no evento (sem atividade). `null` quando não há inscrição.
+   * O `/ler` online NÃO registra presença de quem não está `CONFIRMED`/`ATTENDED`;
+   * o app usa este campo para avisar o operador também offline.
+   */
+  eventRegistrationStatus: OfflineRegistrationStatus | null;
   activityIds: string[];
+  /** Subconjunto de `activityIds` cuja inscrição ainda não está confirmada. */
+  unconfirmedActivityIds: string[];
+}
+
+export type OfflineRegistrationStatus =
+  | 'PENDING'
+  | 'CONFIRMED'
+  | 'WAITLISTED'
+  | 'ATTENDED'
+  | 'NO_SHOW';
+
+/** Inscrição que o `/ler` online aceita para registrar presença. */
+export function isConfirmedRegistrationStatus(status: string | null | undefined): boolean {
+  return status === 'CONFIRMED' || status === 'ATTENDED';
 }
 
 const FORTY_EIGHT_HOURS_MS = 48 * 60 * 60 * 1000;
@@ -379,7 +399,9 @@ export function buildOfflineRosterSnapshotItem(input: {
   badgeCode: string | null | undefined;
   badgeStatus: 'ACTIVE' | 'REVOKED' | null | undefined;
   registeredEvent: boolean;
+  eventRegistrationStatus?: OfflineRegistrationStatus | null;
   activityIds: string[];
+  unconfirmedActivityIds?: string[];
 }): OfflineRosterItem {
   const badgeState: OfflineBadgeState =
     input.badgeStatus === 'ACTIVE'
@@ -395,6 +417,10 @@ export function buildOfflineRosterSnapshotItem(input: {
     badgeCode: input.badgeCode ?? null,
     badgeState,
     registeredEvent: input.registeredEvent,
+    eventRegistrationStatus: input.registeredEvent
+      ? (input.eventRegistrationStatus ?? null)
+      : null,
     activityIds: [...new Set(input.activityIds)],
+    unconfirmedActivityIds: [...new Set(input.unconfirmedActivityIds ?? [])],
   };
 }

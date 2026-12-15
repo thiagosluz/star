@@ -15,6 +15,10 @@ import { errorMessage, isUniqueViolation } from '@/lib/db/prisma-errors';
 import { recordAudit } from '@/lib/admin/audit';
 import { maskIpAddress } from '@/domain/privacy/ip-privacy-rules';
 import {
+  labelOf,
+  PROFILE_REGISTRATION_STATUS_LABELS,
+} from '@/domain/participants/participant-rules';
+import {
   canRecordAttendance,
   canRecordEventAttendance,
   sessionMinutes,
@@ -1357,7 +1361,7 @@ export async function submitSelfCheckin(input: {
           ok: false,
           code: targetRegistration ? 'NOT_CONFIRMED' : 'REGISTRATION_REQUIRED',
           message: targetRegistration
-            ? `Sua inscrição está como ${targetRegistration.status} e ainda não está confirmada.`
+            ? `Sua inscrição está como “${labelOf(PROFILE_REGISTRATION_STATUS_LABELS, targetRegistration.status).toLowerCase()}” e ainda não está confirmada.`
             : activityId
               ? 'É necessário ter inscrição confirmada nesta atividade para registrar autocheck-in.'
               : 'É necessário ter inscrição confirmada no evento para fazer autocredenciamento.',

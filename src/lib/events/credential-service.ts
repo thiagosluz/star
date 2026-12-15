@@ -45,10 +45,16 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { readEventBadgeBack, type BadgeBackConfig } from '@/domain/events/badge-back-rules';
 import {
   buildOfflineRosterSnapshotItem,
+  isConfirmedRegistrationStatus,
   computeOfflineRosterExpiresAt,
+  type OfflineRegistrationStatus,
   type OfflineRosterItem,
 } from '@/domain/mobile/mobile-checkin-rules';
-import { maskEmail } from '@/domain/participants/participant-rules';
+import {
+  labelOf,
+  maskEmail,
+  PROFILE_REGISTRATION_STATUS_LABELS,
+} from '@/domain/participants/participant-rules';
 
 import { withTenant, type TxClient } from '@/lib/db/tenant-client';
 import { errorMessage, isUniqueViolation } from '@/lib/db/prisma-errors';
@@ -1435,7 +1441,9 @@ export async function recordCredentialPresence(input: {
               : 'Presença registrada SEM inscrição nesta atividade.',
           );
         } else if (registration.status !== 'CONFIRMED' && registration.status !== 'ATTENDED') {
-          warnings.push(`A inscrição desta pessoa está como ${registration.status} — confira na organização.`);
+          warnings.push(
+            `A inscrição desta pessoa está como “${labelOf(PROFILE_REGISTRATION_STATUS_LABELS, registration.status).toLowerCase()}” — confira na organização.`,
+          );
         }
 
         if (registration && registration.checkedInAt === null) {
@@ -2066,7 +2074,7 @@ export async function listOfflineRosterSnapshot(input: {
             deletedAt: null,
             status: { not: 'CANCELED' },
           },
-          select: { userId: true, activityId: true },
+          select: { userId: true, activityId: true, status: true },
         }),
         tx.eventCredential.findMany({
           where: {
@@ -2080,14 +2088,33 @@ export async function listOfflineRosterSnapshot(input: {
 
       const userById = new Map(users.map((u) => [u.id, u]));
       const credByUser = new Map(credentials.map((c) => [c.userId, c]));
-      const regsByUser = new Map<string, { registeredEvent: boolean; activityIds: string[] }>();
+      const regsByUser = new Map<
+        string,
+        {
+          registeredEvent: boolean;
+          eventRegistrationStatus: OfflineRegistrationStatus | null;
+          activityIds: string[];
+          unconfirmedActivityIds: string[];
+        }
+      >();
 
       for (const reg of registrations) {
-        const entry = regsByUser.get(reg.userId) ?? { registeredEvent: false, activityIds: [] };
+        const entry = regsByUser.get(reg.userId) ?? {
+          registeredEvent: false,
+          eventRegistrationStatus: null,
+          activityIds: [],
+          unconfirmedActivityIds: [],
+        };
+        // `CANCELED` já foi filtrado na consulta.
+        const status = reg.status as OfflineRegistrationStatus;
         if (reg.activityId === null) {
           entry.registeredEvent = true;
+          entry.eventRegistrationStatus = status;
         } else {
           entry.activityIds.push(reg.activityId);
+          if (!isConfirmedRegistrationStatus(status)) {
+            entry.unconfirmedActivityIds.push(reg.activityId);
+          }
         }
         regsByUser.set(reg.userId, entry);
       }
@@ -2103,7 +2130,9 @@ export async function listOfflineRosterSnapshot(input: {
           badgeCode: cred?.code ?? null,
           badgeStatus: cred?.status ?? null,
           registeredEvent: reg?.registeredEvent ?? false,
+          eventRegistrationStatus: reg?.eventRegistrationStatus ?? null,
           activityIds: reg?.activityIds ?? [],
+          unconfirmedActivityIds: reg?.unconfirmedActivityIds ?? [],
         });
       });
 
