@@ -8,7 +8,7 @@ permissoes: []
 abrir:
 telas: []
 palavras: [cadastro, login, senha, esqueci, acesso, registrar, conta nova]
-relacionados: [navegar-no-sistema, trocar-de-instituicao-e-conta, inscrever-se-em-evento]
+relacionados: [navegar-no-sistema, trocar-de-instituicao-e-conta, seguranca-da-conta, inscrever-se-em-evento]
 publico: sim
 atualizado: 2026-12-07
 ---
