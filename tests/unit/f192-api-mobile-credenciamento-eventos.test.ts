@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   buildOfflineRosterSnapshotItem,
+  isConfirmedRegistrationStatus,
   computeOfflineRosterExpiresAt,
   isRetryableSyncErrorCode,
   resolveAuthorizedCheckinEventsScope,
@@ -110,8 +111,44 @@ describe('FASE 192 — resolveAuthorizedCheckinEventsScope (ADR-691)', () => {
       badgeCode: 'CR-1234',
       badgeState: 'ACTIVE',
       registeredEvent: true,
+      eventRegistrationStatus: null,
       activityIds: ['act-1', 'act-2'],
+      unconfirmedActivityIds: [],
     });
+  });
+
+  it('buildOfflineRosterSnapshotItem leva o status da inscrição para o aviso offline', () => {
+    const item = buildOfflineRosterSnapshotItem({
+      userId: 'u-2',
+      name: 'Ana',
+      maskedEmail: 'a****@ufba.br',
+      badgeCode: 'CR-9999',
+      badgeStatus: 'ACTIVE',
+      registeredEvent: true,
+      eventRegistrationStatus: 'WAITLISTED',
+      activityIds: ['act-1', 'act-2'],
+      unconfirmedActivityIds: ['act-2', 'act-2'],
+    });
+
+    expect(item.eventRegistrationStatus).toBe('WAITLISTED');
+    expect(item.unconfirmedActivityIds).toEqual(['act-2']);
+  });
+
+  it('sem inscrição no evento não há status de inscrição', () => {
+    const item = buildOfflineRosterSnapshotItem({
+      userId: 'u-3',
+      name: 'Bruno',
+      maskedEmail: 'b****@ufba.br',
+      badgeCode: null,
+      badgeStatus: null,
+      registeredEvent: false,
+      eventRegistrationStatus: 'CONFIRMED',
+      activityIds: [],
+    });
+
+    expect(item.eventRegistrationStatus).toBeNull();
+    expect(isConfirmedRegistrationStatus('ATTENDED')).toBe(true);
+    expect(isConfirmedRegistrationStatus('PENDING')).toBe(false);
   });
 
   it('computeOfflineRosterExpiresAt usa +48h do fim do evento ou +72h de fallback', () => {

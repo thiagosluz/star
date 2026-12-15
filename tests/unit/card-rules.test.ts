@@ -27,7 +27,9 @@ import {
   summarizeAlbum,
   type AlbumEntry,
   type CardCandidate,
+  ALBUM_TRADE_COST,
 } from '../../src/domain/gamification/card-rules';
+import { CARD_TRADE_COST } from '../../src/domain/gamification/card-trade-rules';
 import { CARD_RARITIES, type CardRarity } from '../../src/domain/gamification/types';
 
 // ───────────────────────────────────────────────────────────────────────────────
@@ -408,6 +410,30 @@ describe('summarizeAlbum()', () => {
     expect(summary.foils).toBe(1);
     expect(summary.duplicates).toBe(2);
     expect(summary.pinned).toBe(1);
+  });
+
+  it('repetidas TROCÁVEIS contam só cópias comuns — foil não entra na troca', () => {
+    // Caso real do piloto: "3 duplicatas · para trocar" sem nenhuma carta elegível.
+    const summary = summarizeAlbum([
+      entry({ owned: true, isFoil: true, quantity: 3, plainQuantity: 2 }),
+      entry({ owned: true, isFoil: true, quantity: 2, plainQuantity: 1 }),
+      entry({ owned: true, quantity: 1, plainQuantity: 1 }),
+    ]);
+
+    expect(summary.duplicates).toBe(3);
+    expect(summary.tradableDuplicates).toBe(1);
+    expect(summary.tradableCards).toBe(0);
+  });
+
+  it('carta com 3 repetidas comuns conta como trocável', () => {
+    const summary = summarizeAlbum([entry({ owned: true, quantity: 4, plainQuantity: 4 })]);
+
+    expect(summary.tradableDuplicates).toBe(3);
+    expect(summary.tradableCards).toBe(1);
+  });
+
+  it('o custo da troca no resumo espelha o da troca de verdade', () => {
+    expect(ALBUM_TRADE_COST).toBe(CARD_TRADE_COST);
   });
 
   it('álbum vazio não divide por zero', () => {

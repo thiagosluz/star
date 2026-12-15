@@ -270,6 +270,7 @@ export async function getAlbum(tenantId: string, userId: string): Promise<CardRe
       owned: card.owned,
       isFoil: card.isFoil,
       quantity: card.quantity,
+      plainQuantity: card.plainQuantity,
       level: card.level,
       isPinned: card.isPinned,
       secret: card.isSecret,
