@@ -12,8 +12,11 @@
 import { NextResponse } from 'next/server';
 
 import {
+  APP_UPDATE_REQUIRED_MESSAGE,
   MOBILE_API_VERSION,
+  MOBILE_APP_BUILD_HEADER,
   buildMobileErrorEnvelope,
+  evaluateMobileAppBuild,
   buildMobileSuccessEnvelope,
   httpStatusForMobileError,
   type MobileApiErrorCode,
@@ -78,6 +81,17 @@ export function mobileJsonError(
  * (habilitado pelo plugin `bearer()` no Better Auth) ou cookie de sessão.
  */
 export async function authenticateMobileRequest(request: Request): Promise<MobileAuthResult> {
+  const appBuild = evaluateMobileAppBuild(
+    request.headers.get(MOBILE_APP_BUILD_HEADER),
+    process.env.MOBILE_MIN_APP_BUILD,
+  );
+  if (!appBuild.ok) {
+    return {
+      ok: false,
+      response: mobileJsonError('APP_UPDATE_REQUIRED', APP_UPDATE_REQUIRED_MESSAGE),
+    };
+  }
+
   const session = await auth.api.getSession({
     headers: request.headers,
     // Aparelho revogado para na hora: a sessão vem do banco (FASE 169).

@@ -189,6 +189,7 @@ function buildComponentSchemas(): Record<string, Record<string, unknown>> {
             'INVALID_INPUT',
             'CONFLICT',
             'RATE_LIMITED',
+            'APP_UPDATE_REQUIRED',
             'INTERNAL_ERROR',
           ],
         },
@@ -324,6 +325,43 @@ export function buildMobileOpenApiSpec(options?: { serverUrl?: string }): Mobile
       schemas: buildComponentSchemas(),
     },
     paths: {
+      '/api/mobile/v1/erros': {
+        post: {
+          operationId: 'reportMobileError',
+          tags: ['Autenticação'],
+          summary: 'Recebe uma falha não tratada do app e a encaminha ao rastreador de erros.',
+          description:
+            'Pública (a tela que quebra pode ser a de login), com limite por IP e limpeza do texto. ' +
+            'Responde 202 a qualquer corpo, aceito ou não. Todas as rotas aceitam o cabeçalho ' +
+            '`X-Koveno-App-Build`; abaixo de `MOBILE_MIN_APP_BUILD` elas respondem 426 ' +
+            '(`APP_UPDATE_REQUIRED`).',
+          security: [],
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['name', 'message'],
+                  properties: {
+                    name: { type: 'string', maxLength: 80 },
+                    message: { type: 'string', maxLength: 2000 },
+                    stack: { type: 'string', maxLength: 8000 },
+                    route: { type: 'string', maxLength: 200 },
+                    appVersion: { type: 'string', maxLength: 40 },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            '202': envelopeSuccessResponse('Recebido (aceito ou descartado).', {
+              type: 'object',
+              properties: { recebido: { type: 'boolean' } },
+            }),
+          },
+        },
+      },
       '/api/mobile/v1/me': {
         get: {
           operationId: 'getMobileMe',

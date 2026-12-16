@@ -30,6 +30,7 @@ import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { nextCookies } from 'better-auth/next-js';
 import { bearer, twoFactor } from 'better-auth/plugins';
+import { isLocalDeployment } from '@/domain/platform/boot-security-rules';
 import { isAuthLimitEnabled } from '@/domain/identity/auth-limit-rules';
 import { adminPrisma } from '@/lib/db/admin-client';
 import { errorMessage } from '@/lib/db/prisma-errors';
@@ -88,6 +89,18 @@ function buildTrustedOrigins(): string[] {
     origins.add('http://localhost:3000');
     origins.add('http://127.0.0.1:3000');
     origins.add('http://localhost:3001');
+  }
+
+  // O emulador Android enxerga o host em 10.0.2.2. O app manda o `Origin` da própria
+  // API ao confirmar o 2FA (o Better Auth exige origem quando há cookie na requisição).
+  // O container local roda com NODE_ENV=production, então a condição é a mesma que
+  // libera a configuração de desenvolvimento no boot: declaração explícita E todos os
+  // endereços locais. Em produção de verdade, nenhuma das duas vale.
+  if (
+    process.env.NODE_ENV !== 'production' ||
+    (process.env.ALLOW_INSECURE_LOCAL === 'true' && isLocalDeployment(process.env))
+  ) {
+    origins.add('http://10.0.2.2:3000');
   }
 
   return [...origins];
