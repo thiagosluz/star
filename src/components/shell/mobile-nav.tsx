@@ -212,7 +212,7 @@ export function MobileNav({
               >
                 <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
                   <p className="inline-flex items-center gap-2 font-display text-title text-foreground">
-                    <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-xs">
+                    <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-md koveno-tile shadow-xs">
                       <KovenoMark className="size-4" />
                     </span>
                     <span>{brandLabel}</span>

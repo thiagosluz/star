@@ -1,6 +1,6 @@
-import type { Metadata } from 'next';
-import { publicShowcaseDomain } from '@/domain/platform/public-domain-rules';
-import Link from 'next/link';
+import type { Metadata } from "next";
+import { publicShowcaseDomain } from "@/domain/platform/public-domain-rules";
+import Link from "next/link";
 import {
   ArrowRight,
   CalendarDays,
@@ -15,36 +15,36 @@ import {
   Clock,
   Compass,
   UserRound,
-} from 'lucide-react';
+} from "lucide-react";
 
-import { PublicLegalLinks } from '@/components/privacy/public-legal-links';
-import { ThemeChoice } from '@/components/theme/theme-choice';
-import { GetSearchForm } from '@/components/ui';
-import { KovenoMark } from '@/components/ui/brand-mark';
-import { getRequestContext } from '@/lib/auth/session';
-import { buildTenantUrl } from '@/domain/tenancy/resolution';
-import { resolveVitrineAccountAction } from '@/domain/platform/vitrine-account-rules';
+import { PublicLegalLinks } from "@/components/privacy/public-legal-links";
+import { ThemeChoice } from "@/components/theme/theme-choice";
+import { GetSearchForm } from "@/components/ui";
+import { KovenoMark } from "@/components/ui/brand-mark";
+import { getRequestContext } from "@/lib/auth/session";
+import { buildTenantUrl } from "@/domain/tenancy/resolution";
+import { resolveVitrineAccountAction } from "@/domain/platform/vitrine-account-rules";
 import {
   getFeaturedPublicEvents,
   getPlatformPublicMetrics,
-} from '@/lib/platform/global-repository';
+} from "@/lib/platform/global-repository";
 import {
   formatMetricCount,
   shouldShowPlatformMetrics,
-} from '@/domain/platform/platform-metrics-rules';
+} from "@/domain/platform/platform-metrics-rules";
 import {
   HOME_INSTITUTION_HIGHLIGHTS,
   HOME_JOURNEY_HEADING,
   HOME_JOURNEY_PILLARS,
   HOME_JOURNEY_SUBTITLE,
   type HomeJourneyIconKey,
-} from '@/domain/platform/public-showcase-content';
+} from "@/domain/platform/public-showcase-content";
 import {
   EVENT_CATEGORIES,
   getEventCategoryLabel,
-} from '@/domain/events/event-category-rules';
-import { eventModalityLabel } from '@/domain/events/event-modality-rules';
-import { dateTimeFormat } from '@/domain/shared/intl-format';
+} from "@/domain/events/event-category-rules";
+import { eventModalityLabel } from "@/domain/events/event-modality-rules";
+import { dateTimeFormat } from "@/domain/shared/intl-format";
 
 const HOME_JOURNEY_ICONS: Record<HomeJourneyIconKey, typeof CalendarDays> = {
   calendar: CalendarDays,
@@ -54,20 +54,20 @@ const HOME_JOURNEY_ICONS: Record<HomeJourneyIconKey, typeof CalendarDays> = {
 };
 
 export const metadata: Metadata = {
-  title: 'Koveno · A Vitrine Viva de Eventos Acadêmicos e Corporativos',
+  title: "Koveno · A Vitrine Viva de Eventos Acadêmicos e Corporativos",
   description:
-    'Descubra eventos, inscreva-se com segurança, receba crachás digitais, conquiste certificados autenticados por QR Code e participe de comunidades.',
+    "Descubra eventos, inscreva-se com segurança, receba crachás digitais, conquiste certificados autenticados por QR Code e participe de comunidades.",
 };
 
-const ROOT_DOMAIN = process.env.ROOT_DOMAIN ?? 'lvh.me';
+const ROOT_DOMAIN = process.env.ROOT_DOMAIN ?? "lvh.me";
 /** FASE 182 (ADR-645): o domínio de desenvolvimento não aparece na vitrine. */
 const SHOWCASE_DOMAIN = publicShowcaseDomain(process.env.ROOT_DOMAIN);
 
 function formatEventDate(startsAt: Date, endsAt: Date): string {
-  const dateFormatter = dateTimeFormat('pt-BR', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
+  const dateFormatter = dateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
   });
   const sameDay =
     startsAt.getFullYear() === endsAt.getFullYear() &&
@@ -120,13 +120,19 @@ export default async function PlatformHomePage() {
   const popularCategories = EVENT_CATEGORIES.slice(0, 5);
 
   return (
-    <main className="min-h-screen bg-background text-foreground" data-testid="platform-home-page">
+    <main
+      className="min-h-screen bg-background text-foreground"
+      data-testid="platform-home-page"
+    >
       {/* ─── BARRA DE NAVEGAÇÃO SUPERIOR ─────────────────────────────────────── */}
       <header className="border-b border-border bg-card/70 backdrop-blur-md sticky top-0 z-30">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-6">
-            <Link href="/" className="flex items-center gap-2.5 font-bold tracking-tight text-lg text-foreground hover:opacity-90">
-              <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
+            <Link
+              href="/"
+              className="flex items-center gap-2.5 font-bold tracking-tight text-lg text-foreground hover:opacity-90"
+            >
+              <span className="flex size-8 items-center justify-center rounded-lg koveno-tile shadow-xs">
                 <KovenoMark className="size-5" />
               </span>
               <span>Koveno</span>
@@ -165,7 +171,7 @@ export default async function PlatformHomePage() {
              funcionando — e o destino vem da regra de domínio, não do JSX.
           */}
           <div className="flex items-center gap-2.5">
-            {accountAction.kind === 'account' ? (
+            {accountAction.kind === "account" ? (
               <Link
                 href={accountAction.href}
                 data-testid="vitrine-account-link"
@@ -206,7 +212,7 @@ export default async function PlatformHomePage() {
             className="flex flex-col items-center gap-4 sm:flex-row sm:justify-center sm:gap-5"
             data-testid="home-hero-brand"
           >
-            <span className="flex size-20 items-center justify-center rounded-3xl bg-primary text-primary-foreground shadow-lg ring-8 ring-primary/10 sm:size-24">
+            <span className="flex size-20 items-center justify-center rounded-3xl koveno-tile shadow-lg ring-8 ring-primary/10 sm:size-24">
               <KovenoMark className="size-12 sm:size-14" />
             </span>
             <span className="text-5xl font-extrabold tracking-tight text-foreground sm:text-6xl">
@@ -215,15 +221,16 @@ export default async function PlatformHomePage() {
           </div>
 
           <h1 className="text-balance text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl text-foreground">
-            Encontre conhecimento, viva experiências e{' '}
+            Encontre conhecimento, viva experiências e{" "}
             <span className="text-primary underline decoration-primary/40 underline-offset-6">
               certifique seu percurso
             </span>
           </h1>
 
           <p className="mx-auto max-w-2xl text-pretty text-base sm:text-lg text-muted-foreground">
-            Descubra os principais eventos acadêmicos, corporativos e comunitários do país.
-            Inscrições simplificadas, submissões com revisão por pares e emissão oficial de certificados.
+            Descubra os principais eventos acadêmicos, corporativos e
+            comunitários do país. Inscrições simplificadas, submissões com
+            revisão por pares e emissão oficial de certificados.
           </p>
 
           {/* Campo de Busca Rápida de Eventos */}
@@ -235,7 +242,10 @@ export default async function PlatformHomePage() {
               data-testid="home-search-form"
             >
               <div className="relative flex-1">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" aria-hidden />
+                <Search
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground"
+                  aria-hidden
+                />
                 <input
                   type="text"
                   name="q"
@@ -300,7 +310,10 @@ export default async function PlatformHomePage() {
         mesmo tipo de recorte que o desenho já fazia em duas; a diferença é que
         agora o teto do cartão é conhecido antes de o banco responder.
       */}
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 space-y-8" data-testid="featured-events-section">
+      <section
+        className="mx-auto max-w-6xl px-4 py-16 sm:px-6 space-y-8"
+        data-testid="featured-events-section"
+      >
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -323,10 +336,16 @@ export default async function PlatformHomePage() {
 
         {featuredEvents.length === 0 ? (
           <div className="flex min-h-[498px] flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card p-12 text-center space-y-3">
-            <CalendarDays className="mx-auto size-10 text-muted-foreground" aria-hidden />
-            <h3 className="text-base font-semibold text-foreground">Novos eventos sendo preparados</h3>
+            <CalendarDays
+              className="mx-auto size-10 text-muted-foreground"
+              aria-hidden
+            />
+            <h3 className="text-base font-semibold text-foreground">
+              Novos eventos sendo preparados
+            </h3>
             <p className="text-sm text-muted-foreground max-w-md mx-auto">
-              Nossa comunidade está organizando as próximas edições. Explore o diretório completo de instituições para saber mais.
+              Nossa comunidade está organizando as próximas edições. Explore o
+              diretório completo de instituições para saber mais.
             </p>
             <div className="pt-2">
               <Link
@@ -372,7 +391,11 @@ export default async function PlatformHomePage() {
                     </div>
 
                     <h3 className="text-lg font-semibold tracking-tight text-foreground line-clamp-2 group-hover:text-primary transition">
-                      <a href={eventPublicUrl} target="_blank" rel="noopener noreferrer">
+                      <a
+                        href={eventPublicUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
                         {event.title}
                       </a>
                     </h3>
@@ -387,12 +410,16 @@ export default async function PlatformHomePage() {
                   <div className="mt-3 pt-3 border-t border-border/60 space-y-2">
                     <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
                       <span className="flex min-w-0 items-center gap-1.5 truncate">
-                        <CalendarDays className="size-3.5 shrink-0" aria-hidden />
+                        <CalendarDays
+                          className="size-3.5 shrink-0"
+                          aria-hidden
+                        />
                         {formatEventDate(event.startsAt, event.endsAt)}
                       </span>
                       {event.city ? (
                         <span className="truncate max-w-[100px]">
-                          {event.city}{event.state ? `/${event.state}` : ''}
+                          {event.city}
+                          {event.state ? `/${event.state}` : ""}
                         </span>
                       ) : null}
                     </div>
@@ -435,7 +462,10 @@ export default async function PlatformHomePage() {
       </section>
 
       {/* ─── A JORNADA DO PARTICIPANTE (4 PILARES) ─────────────────────────── */}
-      <section className="border-y border-border bg-card/40 py-16 sm:py-20" data-testid="participant-journey-section">
+      <section
+        className="border-y border-border bg-card/40 py-16 sm:py-20"
+        data-testid="participant-journey-section"
+      >
         <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-12">
           <div className="text-center space-y-3 max-w-2xl mx-auto">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -461,7 +491,9 @@ export default async function PlatformHomePage() {
                   <span className="inline-flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
                     <Icon className="size-5" aria-hidden />
                   </span>
-                  <h3 className="text-base font-semibold text-foreground">{pillar.title}</h3>
+                  <h3 className="text-base font-semibold text-foreground">
+                    {pillar.title}
+                  </h3>
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     {pillar.description}
                   </p>
@@ -475,65 +507,75 @@ export default async function PlatformHomePage() {
       {/* ─── MÉTRICAS PÚBLICAS DA PLATAFORMA ───────────────────────────────── */}
       {/* F185 (ADR-660): a faixa só vai ao ar quando os números depõem a favor. */}
       {shouldShowPlatformMetrics(metrics) ? (
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6" data-testid="public-metrics-section">
-        <div className="rounded-2xl border border-border bg-card p-8 sm:p-12 space-y-8">
-          <div className="text-center space-y-2 max-w-xl mx-auto">
-            <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              A força da nossa rede em números
-            </h2>
-            <p className="text-xs sm:text-sm text-muted-foreground">
-              Métricas agregadas em tempo real de todas as instituições e eventos ativos na plataforma.
-            </p>
+        <section
+          className="mx-auto max-w-6xl px-4 py-16 sm:px-6"
+          data-testid="public-metrics-section"
+        >
+          <div className="rounded-2xl border border-border bg-card p-8 sm:p-12 space-y-8">
+            <div className="text-center space-y-2 max-w-xl mx-auto">
+              <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                A força da nossa rede em números
+              </h2>
+              <p className="text-xs sm:text-sm text-muted-foreground">
+                Métricas agregadas em tempo real de todas as instituições e
+                eventos ativos na plataforma.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-6 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border">
+              <div className="text-center px-4 pt-4 sm:pt-0">
+                <p className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
+                  {formatMetricCount(metrics.totalTenants)}
+                </p>
+                <p className="mt-1 text-xs uppercase tracking-wider text-muted-foreground font-medium">
+                  Instituições Ativas
+                </p>
+              </div>
+
+              <div className="text-center px-4 pt-4 sm:pt-0">
+                <p className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
+                  {formatMetricCount(metrics.totalEvents)}
+                </p>
+                <p className="mt-1 text-xs uppercase tracking-wider text-muted-foreground font-medium">
+                  Eventos Realizados
+                </p>
+              </div>
+
+              <div className="text-center px-4 pt-4 sm:pt-0">
+                <p className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
+                  {formatMetricCount(metrics.totalRegistrations)}
+                </p>
+                <p className="mt-1 text-xs uppercase tracking-wider text-muted-foreground font-medium">
+                  Inscrições Processadas
+                </p>
+              </div>
+
+              <div className="text-center px-4 pt-4 sm:pt-0">
+                <p className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
+                  {formatMetricCount(metrics.totalCertificates)}
+                </p>
+                <p className="mt-1 text-xs uppercase tracking-wider text-muted-foreground font-medium">
+                  Certificados Emitidos
+                </p>
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-border flex items-center justify-center gap-2 text-xs text-muted-foreground text-center">
+              <Clock className="size-3.5" aria-hidden />
+              <span>
+                Validação criptográfica permanente por QR Code em todos os
+                certificados emitidos.
+              </span>
+            </div>
           </div>
-
-          <div className="grid grid-cols-2 gap-6 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border">
-            <div className="text-center px-4 pt-4 sm:pt-0">
-              <p className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
-                {formatMetricCount(metrics.totalTenants)}
-              </p>
-              <p className="mt-1 text-xs uppercase tracking-wider text-muted-foreground font-medium">
-                Instituições Ativas
-              </p>
-            </div>
-
-            <div className="text-center px-4 pt-4 sm:pt-0">
-              <p className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
-                {formatMetricCount(metrics.totalEvents)}
-              </p>
-              <p className="mt-1 text-xs uppercase tracking-wider text-muted-foreground font-medium">
-                Eventos Realizados
-              </p>
-            </div>
-
-            <div className="text-center px-4 pt-4 sm:pt-0">
-              <p className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
-                {formatMetricCount(metrics.totalRegistrations)}
-              </p>
-              <p className="mt-1 text-xs uppercase tracking-wider text-muted-foreground font-medium">
-                Inscrições Processadas
-              </p>
-            </div>
-
-            <div className="text-center px-4 pt-4 sm:pt-0">
-              <p className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
-                {formatMetricCount(metrics.totalCertificates)}
-              </p>
-              <p className="mt-1 text-xs uppercase tracking-wider text-muted-foreground font-medium">
-                Certificados Emitidos
-              </p>
-            </div>
-          </div>
-
-          <div className="pt-4 border-t border-border flex items-center justify-center gap-2 text-xs text-muted-foreground text-center">
-            <Clock className="size-3.5" aria-hidden />
-            <span>Validação criptográfica permanente por QR Code em todos os certificados emitidos.</span>
-          </div>
-        </div>
-      </section>
+        </section>
       ) : null}
 
       {/* ─── BANNER PARA ORGANIZADORES & INSTITUIÇÕES ───────────────────────── */}
-      <section className="border-t border-border bg-muted/40 py-16 sm:py-20" data-testid="institutions-banner-section">
+      <section
+        className="border-t border-border bg-muted/40 py-16 sm:py-20"
+        data-testid="institutions-banner-section"
+      >
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="flex flex-col lg:flex-row items-center justify-between gap-8 rounded-2xl border border-border bg-card p-8 sm:p-12">
             <div className="space-y-4 max-w-2xl">
@@ -547,9 +589,11 @@ export default async function PlatformHomePage() {
               </h2>
 
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Centralize do Mídia Kit de patrocínio à prestação de contas: gestão financeira e
-                editais de fomento, submissão por pares com Anais científicos, credenciamento
-                offline, Estúdio de Certificados e pesquisa pós-evento com NPS sob sua própria marca.
+                Centralize do Mídia Kit de patrocínio à prestação de contas:
+                gestão financeira e editais de fomento, submissão por pares com
+                Anais científicos, credenciamento offline, Estúdio de
+                Certificados e pesquisa pós-evento com NPS sob sua própria
+                marca.
               </p>
 
               <div className="flex flex-wrap items-center gap-4 pt-2">
@@ -571,10 +615,15 @@ export default async function PlatformHomePage() {
             </div>
 
             <div className="w-full lg:max-w-md shrink-0 space-y-3 rounded-xl border border-border bg-muted/50 p-6 text-xs text-muted-foreground">
-              <div className="font-semibold text-foreground text-sm">O que sua organização ganha:</div>
+              <div className="font-semibold text-foreground text-sm">
+                O que sua organização ganha:
+              </div>
               {HOME_INSTITUTION_HIGHLIGHTS.map((highlight) => (
                 <div key={highlight} className="flex items-start gap-2">
-                  <CheckCircle2 className="size-4 text-primary shrink-0 mt-0.5" aria-hidden />
+                  <CheckCircle2
+                    className="size-4 text-primary shrink-0 mt-0.5"
+                    aria-hidden
+                  />
                   <span>{highlight}</span>
                 </div>
               ))}
@@ -589,24 +638,34 @@ export default async function PlatformHomePage() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-6 text-center sm:text-left">
             <div className="space-y-1">
               <div className="flex items-center justify-center sm:justify-start gap-2 font-bold text-sm text-foreground">
-                <span className="flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
+                <span className="flex size-6 items-center justify-center rounded-md koveno-tile">
                   <KovenoMark className="size-4" />
                 </span>
                 <span>Koveno</span>
               </div>
               <p className="max-w-md text-xs text-muted-foreground">
-                Plataforma integrada de gestão, descoberta e certificação de eventos acadêmicos, comunitários e corporativos.
+                Plataforma integrada de gestão, descoberta e certificação de
+                eventos acadêmicos, comunitários e corporativos.
               </p>
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-6 text-xs">
-              <Link href="/eventos" className="hover:text-foreground transition">
+              <Link
+                href="/eventos"
+                className="hover:text-foreground transition"
+              >
                 Explorar Eventos
               </Link>
-              <Link href="/eventos?aba=instituicoes" className="hover:text-foreground transition">
+              <Link
+                href="/eventos?aba=instituicoes"
+                className="hover:text-foreground transition"
+              >
                 Diretório de Instituições
               </Link>
-              <Link href="/para-instituicoes" className="hover:text-foreground transition">
+              <Link
+                href="/para-instituicoes"
+                className="hover:text-foreground transition"
+              >
                 Para Instituições
               </Link>
               <Link href="/login" className="hover:text-foreground transition">
@@ -619,7 +678,11 @@ export default async function PlatformHomePage() {
             <div className="space-y-2">
               {SHOWCASE_DOMAIN ? (
                 <p>
-                  Cada instituição tem o próprio endereço (<span className="code-data">instituicao.{SHOWCASE_DOMAIN}</span>).
+                  Cada instituição tem o próprio endereço (
+                  <span className="code-data">
+                    instituicao.{SHOWCASE_DOMAIN}
+                  </span>
+                  ).
                 </p>
               ) : null}
               <PublicLegalLinks />

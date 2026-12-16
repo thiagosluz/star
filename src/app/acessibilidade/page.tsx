@@ -23,7 +23,7 @@ export default function AcessibilidadePage() {
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-4 sm:px-6">
           <Link href="/" className="flex items-center gap-2 font-bold text-foreground">
-            <span className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
+            <span className="flex size-7 items-center justify-center rounded-md koveno-tile">
               <KovenoMark className="size-4" />
             </span>
             <span>Koveno</span>

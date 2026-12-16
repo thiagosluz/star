@@ -1,24 +1,27 @@
-import Link from 'next/link';
-import { Building2, ShieldCheck } from 'lucide-react';
-import type { ReactNode } from 'react';
+import Link from "next/link";
+import { Building2, ShieldCheck } from "lucide-react";
+import type { ReactNode } from "react";
 
-import { HelpContextButton } from '@/components/help/help-context-button';
-import { CommandPalette, CommandPaletteTrigger } from '@/components/shell/command-palette';
-import { MobileNav } from '@/components/shell/mobile-nav';
-import { NotificationBell } from '@/components/shell/notification-bell';
-import { NavCollapseToggle } from '@/components/shell/nav-collapse-toggle';
-import { NavViewPick, NavViewSwitch } from '@/components/shell/nav-view';
-import { RouteProgress } from '@/components/shell/route-progress';
-import { helpCommands, type HelpIndexEntry } from '@/domain/help/help-rules';
-import { flattenNavGroupsToCommands } from '@/domain/shell/command-palette-rules';
-import type { NavViewSpec } from '@/domain/navigation/nav-view-rules';
-import { KovenoMark, PLATFORM_BRAND_NAME } from '@/components/ui/brand-mark';
-import { MediaImage } from '@/components/ui/media-image';
-import { NavLink } from '@/components/ui/navigation';
-import { isVisitorPreferenceRejected } from '@/lib/privacy/cookie-consent-service';
-import { NAV_MODE_RAIL } from '@/lib/shell/nav-mode';
-import { readNavMode } from '@/lib/shell/nav-mode-server';
-import { cn } from '@/lib/utils/cn';
+import { HelpContextButton } from "@/components/help/help-context-button";
+import {
+  CommandPalette,
+  CommandPaletteTrigger,
+} from "@/components/shell/command-palette";
+import { MobileNav } from "@/components/shell/mobile-nav";
+import { NotificationBell } from "@/components/shell/notification-bell";
+import { NavCollapseToggle } from "@/components/shell/nav-collapse-toggle";
+import { NavViewPick, NavViewSwitch } from "@/components/shell/nav-view";
+import { RouteProgress } from "@/components/shell/route-progress";
+import { helpCommands, type HelpIndexEntry } from "@/domain/help/help-rules";
+import { flattenNavGroupsToCommands } from "@/domain/shell/command-palette-rules";
+import type { NavViewSpec } from "@/domain/navigation/nav-view-rules";
+import { KovenoMark, PLATFORM_BRAND_NAME } from "@/components/ui/brand-mark";
+import { MediaImage } from "@/components/ui/media-image";
+import { NavLink } from "@/components/ui/navigation";
+import { isVisitorPreferenceRejected } from "@/lib/privacy/cookie-consent-service";
+import { NAV_MODE_RAIL } from "@/lib/shell/nav-mode";
+import { readNavMode } from "@/lib/shell/nav-mode-server";
+import { cn } from "@/lib/utils/cn";
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -98,7 +101,9 @@ function ShellNav({
              * ouvindo "Participação, Painel, link". Sem isso, a barra recolhida
              * viraria uma lista de links sem contexto nenhum.
              */}
-            <p className={cn('label-caps px-3 pb-1', collapsed && 'sr-only')}>{group.title}</p>
+            <p className={cn("label-caps px-3 pb-1", collapsed && "sr-only")}>
+              {group.title}
+            </p>
             <ul className="space-y-0.5">
               {group.items.map((item) => (
                 <li key={item.href}>
@@ -125,7 +130,7 @@ function ShellContextBlock({
   compact = false,
 }: {
   context: ShellContext;
-  variant: 'tenant' | 'platform';
+  variant: "tenant" | "platform";
   /**
    * Barra recolhida (FASE 59): sobra o logo (ou o ícone de plataforma).
    *
@@ -136,10 +141,15 @@ function ShellContextBlock({
    */
   compact?: boolean;
 }) {
-  const badge = variant === 'platform' ? 'Plataforma' : undefined;
+  const badge = variant === "platform" ? "Plataforma" : undefined;
 
   const content = (
-    <div className={cn('flex min-w-0 items-center gap-3', compact && 'justify-center')}>
+    <div
+      className={cn(
+        "flex min-w-0 items-center gap-3",
+        compact && "justify-center",
+      )}
+    >
       <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-surface-low text-on-surface-variant">
         {context.logoUrl ? (
           <MediaImage
@@ -150,23 +160,28 @@ function ShellContextBlock({
             priority
             className="size-full"
             fallback={
-              variant === 'platform' ? (
+              variant === "platform" ? (
                 <ShieldCheck className="size-5" aria-hidden />
               ) : (
                 <Building2 className="size-5" aria-hidden />
               )
             }
           />
-        ) : variant === 'platform' ? (
+        ) : variant === "platform" ? (
           <ShieldCheck className="size-5" aria-hidden />
         ) : (
           <Building2 className="size-5" aria-hidden />
         )}
       </span>
 
-      <span className={cn('min-w-0', compact && 'sr-only')} data-testid={context.testId}>
+      <span
+        className={cn("min-w-0", compact && "sr-only")}
+        data-testid={context.testId}
+      >
         <span className="flex items-center gap-2">
-          <span className="truncate text-sm font-semibold text-foreground">{context.name}</span>
+          <span className="truncate text-sm font-semibold text-foreground">
+            {context.name}
+          </span>
           {badge ? (
             <span className="shrink-0 rounded-full bg-primary-soft px-2 py-0.5 text-xs font-medium tracking-wide text-brand uppercase">
               {badge}
@@ -174,7 +189,9 @@ function ShellContextBlock({
           ) : null}
         </span>
         {context.detail ? (
-          <span className="block truncate text-xs text-muted-foreground">{context.detail}</span>
+          <span className="block truncate text-xs text-muted-foreground">
+            {context.detail}
+          </span>
         ) : null}
       </span>
     </div>
@@ -184,7 +201,7 @@ function ShellContextBlock({
     <Link
       href={context.href}
       className="block rounded-md p-2 transition-colors hover:bg-surface-low"
-      title={compact ? `Trocar contexto — ${context.name}` : 'Trocar contexto'}
+      title={compact ? `Trocar contexto — ${context.name}` : "Trocar contexto"}
     >
       {content}
     </Link>
@@ -204,9 +221,11 @@ function ShellContextBlock({
  */
 function sigla(texto: string): string {
   const palavras = texto.split(/\s+/).filter(Boolean);
-  const iniciais = palavras.map((palavra) => palavra[0]?.toUpperCase() ?? '').join('');
+  const iniciais = palavras
+    .map((palavra) => palavra[0]?.toUpperCase() ?? "")
+    .join("");
 
-  return iniciais.slice(0, 2) || '?';
+  return iniciais.slice(0, 2) || "?";
 }
 
 export interface ShellNavViews {
@@ -226,22 +245,29 @@ function ShellNavWithViews({
   views?: ShellNavViews;
   collapsed?: boolean;
 }) {
-  if (!views?.spec.switchable) return <ShellNav groups={groups} collapsed={collapsed} />;
+  if (!views?.spec.switchable)
+    return <ShellNav groups={groups} collapsed={collapsed} />;
 
   return (
     <div className="space-y-5">
-      <NavViewSwitch tenantSlug={views.tenantSlug} spec={views.spec} collapsed={collapsed} />
+      <NavViewSwitch
+        tenantSlug={views.tenantSlug}
+        spec={views.spec}
+        collapsed={collapsed}
+      />
       <NavViewPick
         spec={views.spec}
         organizer={<ShellNav groups={views.organizer} collapsed={collapsed} />}
-        participant={<ShellNav groups={views.participant} collapsed={collapsed} />}
+        participant={
+          <ShellNav groups={views.participant} collapsed={collapsed} />
+        }
       />
     </div>
   );
 }
 
 export async function AppShell({
-  variant = 'tenant',
+  variant = "tenant",
   brand,
   context,
   navGroups,
@@ -253,7 +279,7 @@ export async function AppShell({
   notifications,
   help,
 }: {
-  variant?: 'tenant' | 'platform';
+  variant?: "tenant" | "platform";
   brand?: { label: string; tagline?: string; short?: string };
   context: ShellContext;
   /** O menu inteiro: a busca (`Ctrl+K`) usa sempre este. */
@@ -273,7 +299,11 @@ export async function AppShell({
    * A central de ajuda (FASE 189): o "?" de cada tela e os guias no `Ctrl+K`. Só a casca
    * da instituição: os guias falam das telas de uma instituição.
    */
-  help?: { homeHref: string; tenantSlug: string; entries: readonly HelpIndexEntry[] };
+  help?: {
+    homeHref: string;
+    tenantSlug: string;
+    entries: readonly HelpIndexEntry[];
+  };
 }) {
   const brandLabel = brand?.label ?? PLATFORM_BRAND_NAME;
 
@@ -301,67 +331,78 @@ export async function AppShell({
   ]);
   const recolhida = navMode === NAV_MODE_RAIL;
   const paletteItems = flattenNavGroupsToCommands(navGroups);
-  const helpPaletteItems = help ? helpCommands(help.entries, help.homeHref) : [];
+  const helpPaletteItems = help
+    ? helpCommands(help.entries, help.homeHref)
+    : [];
 
   return (
     <div className="flex min-h-screen bg-surface">
       <RouteProgress variant={variant} />
       <CommandPalette items={paletteItems} helpItems={helpPaletteItems} />
       {/**
-        * ───────────────────────────────────────────────────────────────────────────
-        *  BARRA LATERAL (desktop) — DOIS ESTADOS (FASE 59)
-        * ───────────────────────────────────────────────────────────────────────────
-        *  `w-72` continua sendo o estado normal; `w-[4.5rem]` é a barra recolhida.
-        *  A largura é CLASSES no HTML, decididas no servidor: sem JavaScript, sem
-        *  hidratação e sem salto de layout na primeira pintura.
-        *
-        *  O mobile não participa: aqui é `hidden`, e quem atende a tela pequena é a
-        *  gaveta (`MobileNav`), que sempre mostra ícone E rótulo. Recolher seria
-        *  encolher uma barra que não está na tela.
-        *
-        *  `data-nav` é o contrato do E2E — a régua que prende o estado, e não a
-        *  largura em pixels.
-        *
-        *  `z-30`, como o topo do mobile: `sticky` SEMPRE cria contexto de
-        *  empilhamento, e sem z-index a barra inteira — e o painel do sino que
-        *  transborda dela, com o `z-50` preso aqui dentro — pinta ANTES do
-        *  `<main>`. Qualquer coisa com `transform` no conteúdo (a carta 3D do
-        *  álbum) passava por cima das notificações.
-        */}
+       * ───────────────────────────────────────────────────────────────────────────
+       *  BARRA LATERAL (desktop) — DOIS ESTADOS (FASE 59)
+       * ───────────────────────────────────────────────────────────────────────────
+       *  `w-72` continua sendo o estado normal; `w-[4.5rem]` é a barra recolhida.
+       *  A largura é CLASSES no HTML, decididas no servidor: sem JavaScript, sem
+       *  hidratação e sem salto de layout na primeira pintura.
+       *
+       *  O mobile não participa: aqui é `hidden`, e quem atende a tela pequena é a
+       *  gaveta (`MobileNav`), que sempre mostra ícone E rótulo. Recolher seria
+       *  encolher uma barra que não está na tela.
+       *
+       *  `data-nav` é o contrato do E2E — a régua que prende o estado, e não a
+       *  largura em pixels.
+       *
+       *  `z-30`, como o topo do mobile: `sticky` SEMPRE cria contexto de
+       *  empilhamento, e sem z-index a barra inteira — e o painel do sino que
+       *  transborda dela, com o `z-50` preso aqui dentro — pinta ANTES do
+       *  `<main>`. Qualquer coisa com `transform` no conteúdo (a carta 3D do
+       *  álbum) passava por cima das notificações.
+       */}
       <aside
         data-nav={navMode}
         className={cn(
-          'sticky top-0 z-30 hidden h-screen shrink-0 flex-col border-r border-border bg-card transition-[width] duration-200 lg:flex',
-          recolhida ? 'w-[4.5rem]' : 'w-72',
+          "sticky top-0 z-30 hidden h-screen shrink-0 flex-col border-r border-border bg-card transition-[width] duration-200 lg:flex",
+          recolhida ? "w-[4.5rem]" : "w-72",
         )}
       >
         <div
           className={cn(
-            'flex items-center gap-2 border-b border-border py-4',
-            recolhida ? 'flex-col px-2' : 'justify-between px-5',
+            "flex items-center gap-2 border-b border-border py-4",
+            recolhida ? "flex-col px-2" : "justify-between px-5",
           )}
         >
-          <p className={cn('inline-flex items-center gap-2 font-display text-title text-foreground', recolhida && 'sr-only')}>
-            <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-xs">
+          <p
+            className={cn(
+              "inline-flex items-center gap-2 font-display text-title text-foreground",
+              recolhida && "sr-only",
+            )}
+          >
+            <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-md koveno-tile shadow-xs">
               <KovenoMark className="size-4" />
             </span>
             <span>{brandLabel}</span>
           </p>
 
           {/**
-            * Na barra recolhida o nome não cabe — mas a marca não pode desaparecer:
-            * é ela que responde "onde eu estou?". O símbolo oficial assume o lugar
-            * (ou a sigla, quando o layout declara `brand.short`) e o nome inteiro
-            * fica em `sr-only`, com o `title` o devolvendo ao ponteiro.
-            *
-            * É um `<span>`, e não um link: esta barra serve à instituição E à
-            * plataforma (o painel de governança usa o mesmo shell), e um destino
-            * fixo aqui apontaria para uma rota que não existe num dos dois.
-            */}
+           * Na barra recolhida o nome não cabe — mas a marca não pode desaparecer:
+           * é ela que responde "onde eu estou?". O símbolo oficial assume o lugar
+           * (ou a sigla, quando o layout declara `brand.short`) e o nome inteiro
+           * fica em `sr-only`, com o `title` o devolvendo ao ponteiro.
+           *
+           * É um `<span>`, e não um link: esta barra serve à instituição E à
+           * plataforma (o painel de governança usa o mesmo shell), e um destino
+           * fixo aqui apontaria para uma rota que não existe num dos dois.
+           */}
           {recolhida ? (
             <span
               title={brandLabel}
-              className="flex size-9 items-center justify-center rounded-md bg-primary text-primary-foreground font-display text-sm font-semibold shadow-xs"
+              className={`flex size-9 items-center justify-center rounded-md font-display text-sm font-semibold shadow-xs ${
+                brand?.short
+                  ? "bg-primary text-primary-foreground"
+                  : "koveno-tile"
+              }`}
             >
               {brand?.short ? (
                 <span aria-hidden>{sigla(brand.short)}</span>
@@ -374,25 +415,40 @@ export async function AppShell({
             <p className="label-caps mt-0.5">{brand.tagline}</p>
           ) : null}
 
-          <NavCollapseToggle mode={navMode} preferencesAllowed={!preferencesRejected} />
+          <NavCollapseToggle
+            mode={navMode}
+            preferencesAllowed={!preferencesRejected}
+          />
         </div>
 
         <div className="border-b border-border py-2">
-          <ShellContextBlock context={context} variant={variant} compact={recolhida} />
+          <ShellContextBlock
+            context={context}
+            variant={variant}
+            compact={recolhida}
+          />
           <div
             className={cn(
-              'flex gap-2 pt-2',
-              recolhida ? 'flex-col items-center px-2' : 'items-center px-3',
+              "flex gap-2 pt-2",
+              recolhida ? "flex-col items-center px-2" : "items-center px-3",
             )}
           >
-            <div className={cn(!recolhida && 'min-w-0 flex-1')}>
+            <div className={cn(!recolhida && "min-w-0 flex-1")}>
               <CommandPaletteTrigger collapsed={recolhida} />
             </div>
             {help ? (
-              <HelpContextButton homeHref={help.homeHref} tenantSlug={help.tenantSlug} entries={help.entries} placement="sidebar" />
+              <HelpContextButton
+                homeHref={help.homeHref}
+                tenantSlug={help.tenantSlug}
+                entries={help.entries}
+                placement="sidebar"
+              />
             ) : null}
             {notifications ? (
-              <NotificationBell tenantSlug={notifications.tenantSlug} placement="sidebar" />
+              <NotificationBell
+                tenantSlug={notifications.tenantSlug}
+                placement="sidebar"
+              />
             ) : null}
           </div>
         </div>
@@ -408,12 +464,24 @@ export async function AppShell({
          * com a navegação já cheia.
          */}
         <div
-          className={cn('min-h-0 flex-1 overflow-y-auto py-5', recolhida ? 'px-2' : 'px-3')}
+          className={cn(
+            "min-h-0 flex-1 overflow-y-auto py-5",
+            recolhida ? "px-2" : "px-3",
+          )}
         >
-          <ShellNavWithViews groups={navGroups} views={navViews} collapsed={recolhida} />
+          <ShellNavWithViews
+            groups={navGroups}
+            views={navViews}
+            collapsed={recolhida}
+          />
         </div>
 
-        <div className={cn('border-t border-border py-4', recolhida ? 'px-2' : 'px-4')}>
+        <div
+          className={cn(
+            "border-t border-border py-4",
+            recolhida ? "px-2" : "px-4",
+          )}
+        >
           {account}
         </div>
       </aside>
@@ -430,41 +498,55 @@ export async function AppShell({
            * Playwright reprova em modo estrito (`resolved to 2 elements`) mesmo com
            * um dos elementos escondido por CSS. Foi assim que a suíte E2E pegou.
            */}
-          <MobileNav brandLabel={brandLabel} nav={<ShellNavWithViews groups={navGroups} views={navViews} />} account={account} />
+          <MobileNav
+            brandLabel={brandLabel}
+            nav={<ShellNavWithViews groups={navGroups} views={navViews} />}
+            account={account}
+          />
           <span className="min-w-0 flex-1 truncate font-display text-body-lg font-semibold text-foreground">
             {context.name}
           </span>
           <CommandPaletteTrigger compact />
           {help ? (
-            <HelpContextButton homeHref={help.homeHref} tenantSlug={help.tenantSlug} entries={help.entries} placement="mobile" />
+            <HelpContextButton
+              homeHref={help.homeHref}
+              tenantSlug={help.tenantSlug}
+              entries={help.entries}
+              placement="mobile"
+            />
           ) : null}
           {notifications ? (
-            <NotificationBell tenantSlug={notifications.tenantSlug} placement="mobile" />
+            <NotificationBell
+              tenantSlug={notifications.tenantSlug}
+              placement="mobile"
+            />
           ) : null}
         </header>
 
         {/**
-          * ─────────────────────────────────────────────────────────────────────────
-          *  A CASCA NÃO É O LANDMARK — A PÁGINA É (FASE 52 · dívida E75)
-          * ─────────────────────────────────────────────────────────────────────────
-          *  Aqui havia um `<main>`, e cada página autenticada renderiza o SEU: duas
-          *  regiões principais na mesma tela confundem leitor de tela e quebram o modo
-          *  estrito do Playwright (`locator('main')` resolve dois elementos).
-          *
-          *  Quem perdeu o landmark foi a CASCA, e não as telas: este wrapper é
-          *  espaçamento e largura — quem diz "este é o conteúdo principal desta tela" é
-          *  a própria tela. As quatro páginas que se apoiavam neste `<main>` ganharam o
-          *  seu (administração, equipe, comunicação e a prévia da página pública, que
-          *  herda o da `EventLanding`).
-          */}
+         * ─────────────────────────────────────────────────────────────────────────
+         *  A CASCA NÃO É O LANDMARK — A PÁGINA É (FASE 52 · dívida E75)
+         * ─────────────────────────────────────────────────────────────────────────
+         *  Aqui havia um `<main>`, e cada página autenticada renderiza o SEU: duas
+         *  regiões principais na mesma tela confundem leitor de tela e quebram o modo
+         *  estrito do Playwright (`locator('main')` resolve dois elementos).
+         *
+         *  Quem perdeu o landmark foi a CASCA, e não as telas: este wrapper é
+         *  espaçamento e largura — quem diz "este é o conteúdo principal desta tela" é
+         *  a própria tela. As quatro páginas que se apoiavam neste `<main>` ganharam o
+         *  seu (administração, equipe, comunicação e a prévia da página pública, que
+         *  herda o da `EventLanding`).
+         */}
         <div
           className={cn(
-            'flex-1 px-4 py-6 lg:px-8 lg:py-8',
-            mobileBottomNav && 'pb-24 lg:pb-8',
+            "flex-1 px-4 py-6 lg:px-8 lg:py-8",
+            mobileBottomNav && "pb-24 lg:pb-8",
             contentClassName,
           )}
         >
-          <div className="mx-auto w-full max-w-[var(--content-max)]">{children}</div>
+          <div className="mx-auto w-full max-w-[var(--content-max)]">
+            {children}
+          </div>
         </div>
         {mobileBottomNav}
       </div>

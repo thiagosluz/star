@@ -191,7 +191,7 @@ export default async function PublicEventsDirectoryPage({ searchParams }: Evento
       <header className="border-b border-border bg-card/50 backdrop-blur-sm">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
           <Link href="/" className="flex items-center gap-2.5 font-semibold tracking-tight text-foreground transition hover:opacity-85">
-            <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+            <div className="flex size-9 items-center justify-center rounded-xl koveno-tile shadow-sm">
               <KovenoMark className="size-5" />
             </div>
             <span className="text-xl font-bold">Koveno</span>
