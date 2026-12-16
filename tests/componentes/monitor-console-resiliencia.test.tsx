@@ -193,6 +193,61 @@ describe('F191 · Resiliência do MonitorConsole (USB HID + fila offline + fallb
     expect(input.value).toBe('CR-ERRADO');
   });
 
+  it('não apaga o código digitado enquanto a resposta da leitura anterior estava a caminho', async () => {
+    // A resposta chega DEPOIS de a pessoa pôr o próximo código no campo — o mesmo crachá
+    // (a saída logo após a entrada) e depois outro. Antes, a resposta esvaziava o campo e a
+    // leitura seguinte sumia sem aviso (era o que derrubava o E2E do credenciamento).
+    const pendentes: Array<(value: CredentialActionState) => void> = [];
+    const action = vi.fn(
+      () =>
+        new Promise<CredentialActionState>((resolve) => {
+          pendentes.push(resolve);
+        }),
+    );
+
+    render(
+      <MonitorConsole
+        tenantSlug="inst-res"
+        eventId="evt-res-corrida"
+        eventTitle="Congresso Teste"
+        activities={[]}
+        action={action}
+        closeAction={noopClose}
+      />,
+    );
+
+    const input = screen.getByTestId('monitor-code') as HTMLInputElement;
+    const ok: CredentialActionState = {
+      ok: true,
+      message: 'Entrada registrada.',
+      data: { action: 'CHECKED_IN', userName: 'Ana', code: 'CR-ANA-01' },
+    };
+
+    fireEvent.change(input, { target: { value: 'CR-ANA-01' } });
+    fireEvent.submit(screen.getByTestId('monitor-form'));
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
+
+    // O MESMO código, digitado de novo antes da resposta: é intenção nova e fica.
+    fireEvent.change(input, { target: { value: '' } });
+    fireEvent.change(input, { target: { value: 'CR-ANA-01' } });
+    await act(async () => pendentes[0]!(ok));
+    expect(input.value).toBe('CR-ANA-01');
+
+    fireEvent.submit(screen.getByTestId('monitor-form'));
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(2));
+
+    // OUTRO código, posto pelo leitor antes da resposta: também fica.
+    fireEvent.change(input, { target: { value: 'CR-BIA-02' } });
+    await act(async () => pendentes[1]!(ok));
+    expect(input.value).toBe('CR-BIA-02');
+
+    // Sem edição depois do envio, a resposta esvazia o campo como sempre.
+    fireEvent.submit(screen.getByTestId('monitor-form'));
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(3));
+    await act(async () => pendentes[2]!(ok));
+    await waitFor(() => expect(input.value).toBe(''));
+  });
+
   it('devolve leituras de SYNCING para PENDING quando o lote de sincronização falha por erro de rede', async () => {
     await enqueueOfflineScan({
       tenantSlug: 'inst-res',

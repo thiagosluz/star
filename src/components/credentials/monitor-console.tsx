@@ -17,6 +17,7 @@ import { MonitorSettingsPanel } from '@/components/credentials/monitor-settings-
 import { MonitorFeedbackCard, type MonitorFeedback } from '@/components/credentials/monitor-feedback-card';
 import { MonitorOfflineBanner } from '@/components/credentials/monitor-offline-banner';
 import { QrCameraReader } from '@/components/credentials/qr-camera-reader';
+import { useMonitorCodeField } from '@/components/credentials/use-monitor-code-field';
 import { useOfflineQueue } from '@/components/credentials/use-offline-queue';
 import {
   anunciarContextoDoBalcao,
@@ -73,7 +74,7 @@ export function MonitorConsole({
 
   const [contextKind, setContextKind] = useState<MonitorContextKind>(nowActivity ? 'ACTIVITY' : 'EVENT');
   const [activityId, setActivityId] = useState(nowActivity?.id ?? activities[0]?.id ?? '');
-  const [code, setCode] = useState('');
+  const { code, setCode, editCode, markSubmitted, editsNow, editsAtSubmit, clearIfUntouched } = useMonitorCodeField();
   const [mode, setMode] = useState<MonitorMode>(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem(`eventflow_monitor_mode_${eventId}`);
@@ -113,6 +114,7 @@ export function MonitorConsole({
       const trimmed = val.trim().toUpperCase();
       if (!trimmed) return;
 
+      const editsWhenSent = editsNow();
       const readAt = new Date().toISOString();
       await enqueue({
         code: trimmed,
@@ -122,7 +124,7 @@ export function MonitorConsole({
         readAt,
       });
 
-      setCode('');
+      clearIfUntouched(editsWhenSent);
       setLocalFeedback({
         ok: true,
         message: noticeMessage ?? 'Leitura guardada localmente no dispositivo (offline).',
@@ -138,16 +140,17 @@ export function MonitorConsole({
 
       inputRef.current?.focus();
     },
-    [activityId, contextKind, enqueue],
+    [activityId, clearIfUntouched, contextKind, editsNow, enqueue],
   );
 
   // Fallback para fila offline quando o Wi-Fi está conectado ao AP mas a ação falha por rede/5xx.
   const resilientAction = useCallback(
     async (prev: CredentialActionState | null, formData: FormData): Promise<CredentialActionState | null> => {
+      const editsWhenSent = editsAtSubmit();
       try {
         const result = await action(prev, formData);
         if (result?.ok) {
-          setCode('');
+          clearIfUntouched(editsWhenSent);
         }
         return result;
       } catch {
@@ -170,7 +173,7 @@ export function MonitorConsole({
         scanInFlightRef.current = false;
       }
     },
-    [action, mode, recordLocally],
+    [action, clearIfUntouched, editsAtSubmit, mode, recordLocally],
   );
 
   const [state, formAction] = useActionState<CredentialActionState | null, FormData>(resilientAction, null);
@@ -235,6 +238,7 @@ export function MonitorConsole({
   };
 
   const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    markSubmitted();
     if (!isOnline) {
       e.preventDefault();
       scanInFlightRef.current = false;
@@ -308,7 +312,7 @@ export function MonitorConsole({
               autoFocus
               autoComplete="off"
               value={code}
-              onChange={(event) => setCode(event.target.value)}
+              onChange={(event) => editCode(event.target.value)}
               placeholder="CR-XXXX-XXXX"
               aria-label="Código do crachá"
               data-testid="monitor-code"

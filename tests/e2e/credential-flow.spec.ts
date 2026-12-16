@@ -294,7 +294,14 @@ test.describe('credenciamento e frequência por crachá', () => {
     await page.getByTestId('monitor-code').fill(badge.code);
     await page.getByTestId('presence-submit').click();
 
-    await expect(feedback).toContainText(/Entrada registrada/i, { timeout: 20_000 });
+    /**
+     * "Entrada registrada" JÁ está na tela desde a portaria: esperar só por ela passava
+     * antes de a resposta da atividade chegar, e o próximo passo corria contra essa
+     * resposta (o CI agendado caía aqui de vez em quando). O campo esvaziado é a prova de
+     * que ESTA leitura voltou.
+     */
+    await expect(page.getByTestId('monitor-code')).toHaveValue('', { timeout: 20_000 });
+    await expect(feedback).toContainText(/Entrada registrada/i);
     await expect(page.getByTestId('monitor-context-label')).toContainText('Oficina de agora');
 
     // A saída fecha a sessão e diz os minutos.
