@@ -8,7 +8,7 @@
  *  uma ida ao log; um dado pessoal em serviço de terceiro não volta.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
-export type ErrorOrigin = 'web' | 'worker' | 'browser';
+export type ErrorOrigin = 'web' | 'worker' | 'browser' | 'mobile';
 
 export interface ErrorReportInput {
   origin: ErrorOrigin;
@@ -19,6 +19,8 @@ export interface ErrorReportInput {
   route?: string | null;
   /** Código que liga a tela de erro ao log. */
   digest?: string | null;
+  /** Versão do app que caiu (`1.0.0+3`): só o app manda. */
+  appVersion?: string | null;
 }
 
 export interface ErrorFrame {
@@ -35,6 +37,7 @@ export interface ErrorReport {
   frames: ErrorFrame[];
   route: string | null;
   digest: string | null;
+  appVersion: string | null;
 }
 
 /** Erro do MOTOR: o texto entre aspas é nome de variável, e é o que localiza o defeito. */
@@ -87,6 +90,12 @@ function frameFile(raw: string): string {
   return scrubPath(known?.[1] ?? path.split('/').pop() ?? '');
 }
 
+/**
+ * Pilha do Dart (app): `#3      Classe.metodo (package:koveno_mobile/x.dart:12:7)`. O
+ * `package:<app>/` vira `lib/`, que é onde o arquivo mora no repositório do app.
+ */
+const DART_FRAME = /^#\d+\s+(.*?) \(((?:package|dart):[^()\s]+?):(\d+)(?::(\d+))?\)$/;
+
 export function parseFrames(stack: string | null | undefined): ErrorFrame[] {
   if (!stack) return [];
 
@@ -94,6 +103,18 @@ export function parseFrames(stack: string | null | undefined): ErrorFrame[] {
   for (const line of stack.split('\n').slice(0, 200)) {
     // V8 (`at f (arquivo:1:2)`) e Firefox/Safari (`f@arquivo:1:2`). A linha da mensagem
     // não casa com nenhum dos dois, então ela não entra por aqui.
+    const dart = DART_FRAME.exec(line.trim());
+    if (dart) {
+      frames.push({
+        function: (dart[1] ?? '').replace(/[^\w$.<>[\] ]/g, '').slice(0, 100) || '?',
+        filename: scrubPath((dart[2] ?? '').replace(/^package:[\w]+\//, 'lib/')),
+        lineno: Number(dart[3]),
+        colno: Number(dart[4] ?? 0),
+      });
+      if (frames.length >= MAX_FRAMES) break;
+      continue;
+    }
+
     const match =
       /^\s*at (?:async )?(?:(.*?) \()?([^()\s]+):(\d+):(\d+)\)?\s*$/.exec(line) ??
       /^([^@\s]*)@(\S+):(\d+):(\d+)$/.exec(line.trim());
@@ -123,6 +144,8 @@ export function buildErrorReport(input: ErrorReportInput): ErrorReport {
     frames: parseFrames(input.stack),
     route: input.route ? scrubPath(input.route.replace(/[?#].*$/, '')) : null,
     digest: input.digest && /^[\w@-]{1,60}$/.test(input.digest) ? input.digest : null,
+    appVersion:
+      input.appVersion && /^[\w.+-]{1,40}$/.test(input.appVersion) ? input.appVersion : null,
   };
 }
 
@@ -160,7 +183,8 @@ export function buildErrorEnvelope(
   const event = {
     event_id: meta.eventId,
     timestamp: meta.now.toISOString(),
-    platform: report.origin === 'browser' ? 'javascript' : 'node',
+    platform:
+      report.origin === 'browser' ? 'javascript' : report.origin === 'mobile' ? 'dart' : 'node',
     level: 'error',
     environment: meta.environment,
     ...(meta.release ? { release: meta.release } : {}),
@@ -168,6 +192,7 @@ export function buildErrorEnvelope(
       origin: report.origin,
       ...(report.route ? { route: report.route } : {}),
       ...(report.digest ? { digest: report.digest } : {}),
+      ...(report.appVersion ? { app_version: report.appVersion } : {}),
     },
     exception: {
       values: [

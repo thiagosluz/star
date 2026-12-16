@@ -22,6 +22,7 @@ export type MobileApiErrorCode =
   | 'INVALID_INPUT'
   | 'CONFLICT'
   | 'RATE_LIMITED'
+  | 'APP_UPDATE_REQUIRED'
   | 'INTERNAL_ERROR';
 
 export interface MobileApiSuccess<T> {
@@ -63,9 +64,41 @@ export function httpStatusForMobileError(code: MobileApiErrorCode): number {
       return 409;
     case 'RATE_LIMITED':
       return 429;
+    case 'APP_UPDATE_REQUIRED':
+      return 426;
     case 'INTERNAL_ERROR':
       return 500;
   }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// VERSÃO MÍNIMA DO APP
+// ─────────────────────────────────────────────────────────────────────────────
+// A API muda; o app instalado no celular, não. Sem este portão, quem fica numa versão
+// velha vê erros sem explicação. O app manda o número da build (`versionCode`, um
+// inteiro que só cresce) e, abaixo de `MOBILE_MIN_APP_BUILD`, recebe 426 com uma
+// mensagem que manda atualizar.
+//
+// Sem o cabeçalho, passa: as builds anteriores a este portão não o enviam, e outros
+// clientes da API (testes, ferramentas) não são o app. Bloquear o desconhecido
+// derrubaria todos de uma vez no dia em que a variável fosse ligada.
+export const MOBILE_APP_BUILD_HEADER = 'x-koveno-app-build';
+
+export const APP_UPDATE_REQUIRED_MESSAGE =
+  'Esta versão do Koveno não é mais compatível. Atualize o aplicativo para continuar.';
+
+export function evaluateMobileAppBuild(
+  rawBuild: string | null | undefined,
+  rawMinimum: string | null | undefined,
+): { ok: true } | { ok: false; build: number; minimum: number } {
+  const minimum = Number.parseInt((rawMinimum ?? '').trim(), 10);
+  if (!Number.isSafeInteger(minimum) || minimum <= 0) return { ok: true };
+
+  const text = (rawBuild ?? '').trim();
+  if (!/^\d{1,9}$/.test(text)) return { ok: true };
+
+  const build = Number(text);
+  return build >= minimum ? { ok: true } : { ok: false, build, minimum };
 }
 
 export function buildMobileSuccessEnvelope<T>(data: T): MobileApiSuccess<T> {
