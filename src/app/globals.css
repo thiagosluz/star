@@ -104,6 +104,11 @@
   --ef-on-primary-fixed-variant: #3323cc;
   --ef-surface-tint: #4d44e3;
 
+  /* Nó do símbolo Koveno (olho de QR do "K de convergência"): o menta da marca,
+     o mesmo do app. No claro, o tom escuro do app (#007a55) para o nó não sumir
+     sobre o branco; no escuro, o menta elétrico. */
+  --ef-brand-node: #007a55;
+
   /* Secundária — telemetria, sessões ao vivo, destaques de programação */
   --ef-secondary: #00668a;
   --ef-on-secondary: #ffffff;
@@ -432,6 +437,14 @@
    Só o que é ESTRUTURAL e repetido em HTML cru (tabelas, metadados). Componentes
    React têm as próprias classes — não duplicamos aqui.                              */
 @layer components {
+  /* Ladrilho do símbolo Koveno: o mesmo do ícone do app e do favicon, igual nos dois
+     temas (obsidiana, K claro, nó menta elétrico). Envolve o <KovenoMark />. */
+  .koveno-tile {
+    background-color: #0a0d12;
+    color: #f1f5f9;
+    --ef-brand-node: #2ef2b2;
+  }
+
   /* Rótulo de metadado: caixa alta obrigatória, cinza médio (exigência explícita
      do DESIGN.md, seção "Uppercase Metadata"). */
   .label-caps {
@@ -629,6 +642,7 @@
   --ef-on-primary-fixed: #dad7ff;
   --ef-on-primary-fixed-variant: #c3c0ff;
   --ef-surface-tint: #a5b4fc;
+  --ef-brand-node: #2ef2b2;
 
   /* Secundária — a informação neutra. O chip de informação usa `bg-secondary`
      (que é `secondary-fixed`) com o texto de `secondary-strong` (`--ef-secondary`):
@@ -775,6 +789,7 @@
     --ef-on-primary-fixed: #dad7ff;
     --ef-on-primary-fixed-variant: #c3c0ff;
     --ef-surface-tint: #a5b4fc;
+    --ef-brand-node: #2ef2b2;
 
     --ef-secondary: #7dd3fc;
     --ef-on-secondary: #00344a;

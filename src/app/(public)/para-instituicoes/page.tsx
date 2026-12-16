@@ -63,7 +63,7 @@ export default function ParaInstituicoesPage() {
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-6">
             <Link href="/" className="flex items-center gap-2.5 font-bold tracking-tight text-lg text-foreground hover:opacity-90">
-              <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
+              <span className="flex size-8 items-center justify-center rounded-lg koveno-tile shadow-xs">
                 <KovenoMark className="size-5" />
               </span>
               <span>Koveno</span>
@@ -321,7 +321,7 @@ export default function ParaInstituicoesPage() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-6 text-center sm:text-left">
             <div className="space-y-1">
               <div className="flex items-center justify-center sm:justify-start gap-2 font-bold text-sm text-foreground">
-                <span className="flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
+                <span className="flex size-6 items-center justify-center rounded-md koveno-tile">
                   <KovenoMark className="size-4" />
                 </span>
                 <span>Koveno</span>

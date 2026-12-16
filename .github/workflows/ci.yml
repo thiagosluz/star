@@ -66,6 +66,18 @@ jobs:
       - run: npm ci
       # Pelo compose, e não por `services:`: o MinIO é a NOSSA imagem (o healthcheck
       # precisa do `mc`) e as roles do Postgres nascem dos scripts de inicialização.
+      # O Docker Hub limita (e às vezes recusa) o download anônimo dos runners: 429 e
+      # "authentication required" derrubaram a integração sem relação com o código.
+      # O espelho público do Google atende as imagens oficiais; se ele falhar, o
+      # Docker volta sozinho ao Docker Hub.
+      - name: Espelho do Docker Hub
+        run: |
+          cfg=/etc/docker/daemon.json
+          [ -s "$cfg" ] || echo '{}' | sudo tee "$cfg" > /dev/null
+          sudo jq '. + {"registry-mirrors": ["https://mirror.gcr.io"]}' "$cfg" | sudo tee "$cfg.new" > /dev/null
+          sudo mv "$cfg.new" "$cfg"
+          sudo systemctl restart docker
+          docker info --format '{{.RegistryConfig.Mirrors}}'
       - run: docker compose up -d --build --wait postgres redis minio
       - run: docker compose run --rm minio-init
       - run: npm run db:migrate:deploy
@@ -90,6 +102,18 @@ jobs:
       - run: cp .env.example .env
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      # O Docker Hub limita (e às vezes recusa) o download anônimo dos runners: 429 e
+      # "authentication required" derrubaram a integração sem relação com o código.
+      # O espelho público do Google atende as imagens oficiais; se ele falhar, o
+      # Docker volta sozinho ao Docker Hub.
+      - name: Espelho do Docker Hub
+        run: |
+          cfg=/etc/docker/daemon.json
+          [ -s "$cfg" ] || echo '{}' | sudo tee "$cfg" > /dev/null
+          sudo jq '. + {"registry-mirrors": ["https://mirror.gcr.io"]}' "$cfg" | sudo tee "$cfg.new" > /dev/null
+          sudo mv "$cfg.new" "$cfg"
+          sudo systemctl restart docker
+          docker info --format '{{.RegistryConfig.Mirrors}}'
       - run: docker compose up -d --build --wait postgres redis minio
       - run: docker compose run --rm minio-init
       - run: npm run db:migrate:deploy

@@ -20,7 +20,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
           href="/"
           className="inline-flex items-center gap-2.5 rounded-sm text-foreground transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <span className="flex size-8 items-center justify-center rounded-md bg-primary-soft text-brand">
+          <span className="flex size-8 items-center justify-center rounded-md koveno-tile">
             <KovenoMark className="size-5" />
           </span>
           <span className="font-display text-base font-bold tracking-tight">
