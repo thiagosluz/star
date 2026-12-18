@@ -1,3 +1,4 @@
+import { appMotionEffect } from '@/domain/gamification/card-effect';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import {
   guardMobileTenantRoute,
@@ -67,6 +68,9 @@ export async function GET(
             reveal: card.reveal,
             isFoil: card.isFoil,
             isHolo: card.art.holo,
+            // Efeito especial escolhido no formulário, para o app desenhar o mesmo da web.
+            effect: appMotionEffect(card.art),
+            sheen: card.art.sheen,
             isPinned: card.isPinned,
             howToEarn: card.howToEarn,
             earnedFrom: card.earnedFrom,

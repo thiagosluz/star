@@ -1,6 +1,5 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, Layers } from 'lucide-react';
+import { Layers } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
@@ -11,6 +10,7 @@ import { getCardTemplateForEdit, listCardArtOptions } from '@/lib/admin/gamifica
 import { listAdminEvents } from '@/lib/admin/catalog-service';
 import { AdminForm } from '@/components/admin/admin-form';
 import { saveCardTemplateAction } from '@/app/actions/admin-actions';
+import { confirmCardImageUploadAction, requestCardImageUploadAction } from '@/app/actions/card-image-actions';
 import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import { CardFormFields, TRIGGER_OPTIONS } from '@/components/gamification/card-form-fields';
@@ -76,48 +76,31 @@ export default async function EditarCartaPage({
           { label: 'Cartas colecionáveis', href: tenantPath(tenantSlug, '/administracao/cartas') },
           { label: card.name },
         ]}
+        backTestId="link-voltar-cartas"
       />
-
-      <div>
-        <Link
-          href={tenantPath(tenantSlug, '/administracao/cartas')}
-          className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-          data-testid="link-voltar-cartas"
-        >
-          <ArrowLeft className="size-4" aria-hidden />
-          Voltar para o catálogo de cartas
-        </Link>
-      </div>
 
       <section
         className="space-y-6 rounded-xl border border-border bg-card p-6 shadow-sm"
         data-testid="edit-card-section"
       >
-        <div className="border-b border-border pb-4">
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">
-            Definição da carta
-          </h2>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Cores fora do formato (hexadecimal ou <span className="code-data">oklch()</span>) e URLs
-            inválidas são descartadas automaticamente na validação.
-          </p>
-        </div>
-
         <AdminForm
           action={saveCardTemplateAction}
           submitLabel="Salvar carta"
           testId={`card-form-${card.id}`}
+          stickySubmit
+          resetOnSuccess={false}
           backHref={tenantPath(tenantSlug, '/administracao/cartas')}
           backLabel="Voltar para Cartas"
         >
           <input type="hidden" name="tenantSlug" value={tenantSlug} />
           <input type="hidden" name="cardTemplateId" value={card.id} />
           <CardFormFields
+            tenantSlug={tenantSlug}
+            upload={{ request: requestCardImageUploadAction, confirm: confirmCardImageUploadAction }}
             triggerOptions={TRIGGER_OPTIONS}
             eventOptions={eventOptions}
             artOptions={artOptions}
             card={card}
-            structured
           />
         </AdminForm>
       </section>

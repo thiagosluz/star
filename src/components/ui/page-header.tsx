@@ -121,6 +121,7 @@ export function PageHeader({
   description,
   descriptionTestId,
   breadcrumbs,
+  backTestId,
   badge,
   actions,
   headingLevel = 1,
@@ -148,6 +149,8 @@ export function PageHeader({
   descriptionTestId?: string;
   /** A trilha. A volta do cabeçalho é derivada do penúltimo item dela. */
   breadcrumbs?: readonly Crumb[];
+  /** `data-testid` do "Voltar para <pai>" derivado da trilha. */
+  backTestId?: string;
   /** Só ESTADO ("Exemplo", "SuperAdmin"), nunca o nome da instituição. */
   badge?: ReactNode;
   actions?: ReactNode;
@@ -180,6 +183,7 @@ export function PageHeader({
             <AppLink
               href={parent.href}
               className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+              data-testid={backTestId}
             >
               <span aria-hidden>←</span> Voltar para {parent.label}
             </AppLink>

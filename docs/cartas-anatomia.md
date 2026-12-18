@@ -149,3 +149,27 @@ CSS: as cores estão em `src/domain/gamification/card-image-colors.ts`, e
 | Coleções | `album-collections.tsx` | `album/album_collections.dart` |
 | Story | `card-image.tsx`, `story-image-button.tsx`, `carta/[token]/story/route.ts` | `_shareCard` em `participant_shell_screen.dart` |
 | Teste | `tests/{unit,integration}/cartas-story.test.ts` | `test/cartas_colecoes_test.dart` |
+
+## Efeito especial e artes (formulário da carta)
+
+A instituição escolhe UM efeito por carta. Regras em
+`src/domain/gamification/card-effect.ts`; o app recebe `isHolo`, `effect`
+(`none`, `float`, `sparkle`) e `sheen` em cada carta do álbum.
+
+| Efeito | Web | App |
+|---|---|---|
+| Nenhum | só o brilho da raridade | igual |
+| Holográfica | foco de luz e faixa que seguem o ponteiro, na intensidade `sheen` | arco-íris do foil, na intensidade `sheen` |
+| Flutuar | sobe 5 px e volta | igual, ciclo de 4 s |
+| Faíscas | estrelas de quatro pontas que acendem e apagam | `SparklePainter`, mesmas posições |
+
+A intensidade Suave, Média ou Forte grava `sheen` 35, 60 ou 90. A cópia foil é
+sempre holográfica e soma 25. Com movimento reduzido nada se mexe; as faíscas
+ficam acesas.
+
+Cartas antigas podem ter combinações que o formulário não oferece mais (poeira,
+órbita, pulsar, dois efeitos juntos). Editar sem trocar o efeito preserva tudo;
+trocar grava só o efeito escolhido.
+
+Artes, com recorte no envio: frente 1024 × 1024 (1:1), verso 768 × 1024 (3:4). No
+verso, um véu escuro de 62% garante a leitura do texto sobre qualquer imagem.

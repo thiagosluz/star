@@ -75,6 +75,7 @@ test('FASE 178: carta uma por pessoa, missão 0/3 → sino → resgate, álbum s
   expect(await e2eDb.cardTemplate.count({ where: { tenantId: tenant.id, slug: slugDaCarta } })).toBe(0);
 
   await gatilho.selectOption('SPONSOR_QR');
+  await form.getByTestId('card-advanced').locator('summary').click();
   const quem = form.getByLabel('Quem pode ganhar');
   const maximo = form.getByLabel('Máximo de cópias por pessoa');
   await quem.selectOption('UP_TO');

@@ -142,7 +142,7 @@ describe('FASE 95 — Separação do cadastro de cartas colecionáveis (/cartas/
     expect(html).toContain('Nova carta colecionável');
     expect(html).toContain('data-testid="link-voltar-cartas"');
     expect(html).toContain('href="/t/ufba-demo/administracao/cartas"');
-    expect(html).toContain('Voltar para o catálogo de cartas');
+    expect(html).toContain('Voltar para Cartas colecionáveis');
   });
 
   it('6. a página dedicada /cartas/nova renderiza o container card e o formulário create-card com todos os campos estruturados', async () => {
@@ -162,8 +162,10 @@ describe('FASE 95 — Separação do cadastro de cartas colecionáveis (/cartas/
     expect(html).toContain('name="trigger"');
     expect(html).toContain('name="eventId"');
     expect(html).toContain('name="palettePrimary"');
-    expect(html).toContain('name="artSheen"');
-    expect(html).toContain('name="artHolo"');
+    expect(html).toContain('name="artImageUrl"');
+    expect(html).toContain('name="artBackUrl"');
+    expect(html).toContain('name="artEffect"');
+    expect(html).toContain('name="artIntensity"');
     expect(html).toContain('name="conditionThreshold"');
     expect(html).toContain('name="isActive"');
     expect(html).toContain('name="isSecret"');

@@ -932,7 +932,9 @@
     transition: none;
   }
 
-  .ef-holo-particles {
+  .ef-holo-particles,
+  .ef-holo-particles-sparkle::before,
+  .ef-holo-particles-sparkle::after {
     animation: none;
   }
 }
@@ -984,6 +986,12 @@
   transform: rotateY(180deg);
 }
 
+.koveno-card-back-veil {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--ef-card-inner) 62%, transparent);
+}
+
 /* O brilho: um foco de luz que segue o ponteiro + uma faixa que atravessa a carta.
    `screen` faz a luz SOMAR à arte (é brilho, não tinta).                        */
 .ef-holo-sheen {
@@ -1027,13 +1035,32 @@
   background-repeat: no-repeat;
 }
 
+/* Faíscas: estrelas de quatro pontas em dois grupos que se alternam. As posições são
+   as mesmas do app (`SparklePainter`, em koveno-mobile). */
 .ef-holo-particles-sparkle {
-  background-image:
-    radial-gradient(2px 2px at 18% 22%, rgb(255 255 255 / 0.9), transparent 60%),
-    radial-gradient(2px 2px at 78% 34%, rgb(255 255 255 / 0.75), transparent 60%),
-    radial-gradient(1.5px 1.5px at 42% 74%, rgb(255 255 255 / 0.8), transparent 60%),
-    radial-gradient(1.5px 1.5px at 88% 82%, rgb(255 255 255 / 0.7), transparent 60%);
-  animation: ef-holo-twinkle 3.4s ease-in-out infinite;
+  inset: 0;
+}
+
+.ef-holo-particles-sparkle::before,
+.ef-holo-particles-sparkle::after {
+  --ef-spark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='white' d='M10 0l1.6 8.4L20 10l-8.4 1.6L10 20l-1.6-8.4L0 10l8.4-1.6z'/%3E%3C/svg%3E");
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  background-image: var(--ef-spark), var(--ef-spark), var(--ef-spark), var(--ef-spark);
+  animation: ef-holo-twinkle 4s ease-in-out infinite;
+}
+
+.ef-holo-particles-sparkle::before {
+  background-position: 12% 10%, 72% 48%, 47% 6%, 54% 65%;
+  background-size: 8%, 7%, 5%, 6%;
+}
+
+.ef-holo-particles-sparkle::after {
+  background-position: 88% 18%, 28% 35%, 7% 60%, 95% 71%;
+  background-size: 10%, 6%, 9%, 6%;
+  animation-delay: -2s;
 }
 
 .ef-holo-particles-dust {
@@ -1056,7 +1083,7 @@
 @keyframes ef-holo-twinkle {
   0%,
   100% {
-    opacity: 0.35;
+    opacity: 0.1;
   }
   50% {
     opacity: 1;
@@ -1744,7 +1771,8 @@
 .card-form:has(select[name='trigger'] option[value='XP_THRESHOLD']:checked) [data-card-field='threshold'],
 .card-form:has(select[name='trigger'] option[value='STREAK']:checked) [data-card-field='streak'],
 .card-form:has(select[name='trigger'] option[value='LEVEL_UP']:checked) [data-card-field='level'],
-.card-form:has(select[name='distribution'] option[value='UP_TO']:checked) [data-card-field='per-user-max'] {
+.card-form:has(select[name='distribution'] option[value='UP_TO']:checked) [data-card-field='per-user-max'],
+.card-form:has(input[name='artEffect'][value='holo']:checked) [data-card-field='intensity'] {
   display: block;
 }
 
