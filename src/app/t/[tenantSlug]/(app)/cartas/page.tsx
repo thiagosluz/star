@@ -13,6 +13,8 @@ import { CardVisual } from '@/components/gamification/card-visual';
 import { canTradeDuplicates, cardLevelLabel } from '@/domain/gamification/card-trade-rules';
 import { AlbumCollections } from '@/components/gamification/album-collections';
 import { HoloCard } from '@/components/gamification/holo-card';
+import { AlbumCardReveal } from '@/components/gamification/album-card-reveal';
+import type { RevealCard } from '@/components/gamification/card-reveal';
 import { PinCardButton } from '@/components/gamification/pin-card-button';
 import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
@@ -55,6 +57,29 @@ export default async function AlbumPage({
   const { cards, summary, hiddenSecrets, collections } = albumResult;
   const owned = cards.filter((card) => card.owned);
 
+  /** Cartas ganhas que a pessoa ainda não viu chegar (Cartas · Fase 3). */
+  const toReveal: RevealCard[] = owned.flatMap((card) =>
+    card.reveal
+      ? [
+          {
+            templateId: card.templateId,
+            name: card.name,
+            rarity: card.rarity,
+            palette: card.palette,
+            imageUrl: card.art.imageUrl,
+            animation: card.animation,
+            level: card.level,
+            collectorNumber: card.collectorNumber,
+            collectionTotal: card.collectionTotal,
+            quantity: card.quantity,
+            copies: card.reveal.copies,
+            isFoil: card.reveal.foil,
+            isNew: card.reveal.isNew,
+          },
+        ]
+      : [],
+  );
+
   /**
    * O fuso da instituição data a conquista no verso de cada carta (F48). Lido uma
    * vez para a página inteira — e pelo runtime, não pela conexão de plataforma.
@@ -72,6 +97,7 @@ export default async function AlbumPage({
 
   return (
     <main className="max-w-5xl space-y-8">
+      {toReveal.length > 0 ? <AlbumCardReveal tenantSlug={tenantSlug} cards={toReveal} /> : null}
       <PageHeader
         title="Meu álbum de cartas"
         eyebrow={TENANT_NAV_GROUPS.participacao}

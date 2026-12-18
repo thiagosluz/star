@@ -990,7 +990,7 @@ async function mintCard(
   const rows = await tx.$queryRaw<{ quantity: number; isNew: boolean }[]>`
     INSERT INTO "user_cards" (
       "id", "tenantId", "userId", "cardTemplateId", "eventId",
-      "level", "quantity", "isPinned", "isFoil",
+      "level", "quantity", "isPinned", "isFoil", "toReveal",
       "source", "sourceRef", "grantedById", "grantedAt", "createdAt", "updatedAt"
     )
     VALUES (
@@ -999,7 +999,7 @@ async function mintCard(
       ${context.input.userId}::uuid,
       ${candidate.id}::uuid,
       ${context.eventId}::uuid,
-      1, 1, false, ${isFoil},
+      1, 1, false, ${isFoil}, 1,
       ${trigger}::"CardTrigger",
       ${sourceRefOverride ?? buildSourceRef(context.input)},
       ${context.input.createdById ?? null}::uuid,
@@ -1008,6 +1008,8 @@ async function mintCard(
     ON CONFLICT ("tenantId", "userId", "cardTemplateId", "isFoil")
     DO UPDATE SET
       "quantity" = "user_cards"."quantity" + 1,
+      -- A repetida também é revelada: ganhar de novo é um momento (Cartas · Fase 3).
+      "toReveal" = "user_cards"."toReveal" + 1,
       "updatedAt" = ${context.now}
     RETURNING "quantity", ("quantity" = 1) AS "isNew"
   `;

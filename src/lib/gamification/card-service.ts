@@ -90,6 +90,19 @@ export interface CardView {
   grantedAt: Date | null;
   animation: CardAnimation;
   particle: CardParticle;
+  /**
+   * Cópias que a pessoa ganhou e ainda não VIU chegar (Cartas · Fase 3): o álbum
+   * abre com a revelação em tela cheia delas. `null` quando não há nada a revelar.
+   */
+  reveal: CardRevealView | null;
+}
+
+export interface CardRevealView {
+  copies: number;
+  /** Entre as cópias não vistas há a holográfica. */
+  foil: boolean;
+  /** Primeira vez no álbum: nenhuma cópia desta carta foi vista ainda. */
+  isNew: boolean;
 }
 
 export interface AlbumView {
@@ -178,6 +191,7 @@ export async function getAlbum(tenantId: string, userId: string): Promise<CardRe
             grantedAt: true,
             source: true,
             sourceRef: true,
+            toReveal: true,
           },
         }),
       ]);
@@ -266,6 +280,7 @@ export async function getAlbum(tenantId: string, userId: string): Promise<CardRe
         particle: art.particle,
         collectorNumber: 0,
         collectionTotal: 0,
+        reveal: revealOf(plain, foil),
       });
     }
 
@@ -412,6 +427,49 @@ export async function setCardPinned(input: {
   } catch (error) {
     logger.error(`[gamification] falha ao fixar carta: ${errorMessage(error)}`);
     return { ok: false as const, code: 'INTERNAL', message: 'Não foi possível alterar o destaque.' };
+  }
+}
+
+function revealOf(
+  plain: { toReveal: number; quantity: number } | null,
+  foil: { toReveal: number; quantity: number } | null,
+): CardRevealView | null {
+  const copies = (plain?.toReveal ?? 0) + (foil?.toReveal ?? 0);
+  if (copies <= 0) return null;
+  const quantity = (plain?.quantity ?? 0) + (foil?.quantity ?? 0);
+  return { copies, foil: (foil?.toReveal ?? 0) > 0, isNew: copies >= quantity };
+}
+
+/**
+ * A pessoa viu a revelação (Cartas · Fase 3): zera as cópias não vistas das cartas
+ * indicadas — ou de todas, sem `templateIds`. Idempotente; revelar de novo não falha.
+ *
+ * Só zera o que é DELA (o `where` tem `userId`): marcar a carta de outra pessoa é
+ * impossível por construção, não por checagem.
+ */
+export async function markCardsRevealed(input: {
+  tenantId: string;
+  userId: string;
+  templateIds?: readonly string[];
+}): Promise<CardResult<{ revealed: number }>> {
+  try {
+    const ids = input.templateIds?.filter(isUuid);
+    if (ids && ids.length === 0) return { ok: true as const, revealed: 0 };
+    const result = await withTenant(input.tenantId, (tx) =>
+      tx.userCard.updateMany({
+        where: {
+          tenantId: input.tenantId,
+          userId: input.userId,
+          toReveal: { gt: 0 },
+          ...(ids ? { cardTemplateId: { in: ids } } : {}),
+        },
+        data: { toReveal: 0 },
+      }),
+    );
+    return { ok: true as const, revealed: result.count };
+  } catch (error) {
+    logger.error(`[gamification] falha ao marcar cartas reveladas: ${errorMessage(error)}`);
+    return { ok: false as const, code: 'INTERNAL', message: 'Não foi possível registrar a revelação.' };
   }
 }
 

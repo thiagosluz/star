@@ -84,7 +84,12 @@ export async function readNotificationFeed(input: {
           where: { tenantId, userId, grantedAt: { gte: since }, cardTemplate: { deletedAt: null } },
           orderBy: [{ grantedAt: 'desc' }, { id: 'desc' }],
           take,
-          select: { id: true, grantedAt: true, cardTemplate: { select: { name: true, slug: true } } },
+          select: {
+            id: true,
+            grantedAt: true,
+            toReveal: true,
+            cardTemplate: { select: { name: true, slug: true } },
+          },
         }),
         tx.certificate.findMany({
           where: { tenantId, userId, status: 'ISSUED', revokedAt: null, issuedAt: { gte: since } },
@@ -165,8 +170,12 @@ export async function readNotificationFeed(input: {
           id: `carta:${row.id}`,
           kind: 'CARD' as const,
           title: `Você ganhou a carta ${row.cardTemplate.name}`,
-          detail: null,
-          path: `/cartas/${row.cardTemplate.slug}`,
+          /**
+           * Ainda não vista: o aviso leva ao ÁLBUM, que abre com a revelação em tela
+           * cheia (Cartas · Fase 3). Depois de vista, leva à página da carta.
+           */
+          detail: row.toReveal > 0 ? 'Abra o álbum para revelar' : null,
+          path: row.toReveal > 0 ? '/cartas' : `/cartas/${row.cardTemplate.slug}`,
           at: row.grantedAt,
         })),
         certificates.map((row) => ({
