@@ -702,6 +702,37 @@ export function buildMobileOpenApiSpec(options?: { serverUrl?: string }): Mobile
           },
         },
       },
+      '/api/mobile/v1/t/{tenantSlug}/gamificacao/cartas/revelar': {
+        post: {
+          operationId: 'revealParticipantCards',
+          tags: ['Participante'],
+          summary:
+            'Registra que a pessoa viu a revelação das cartas novas (Cartas · Fase 3). Sem `templateIds`, revela todas.',
+          security: BEARER_SECURITY,
+          parameters: [tenantSlugParam()],
+          requestBody: {
+            required: false,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    templateIds: { type: 'array', maxItems: 200, items: { type: 'string', format: 'uuid' } },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            '200': envelopeSuccessResponse('Cartas marcadas como vistas.', {
+              type: 'object',
+              required: ['revealed'],
+              properties: { revealed: { type: 'integer', minimum: 0 } },
+            }),
+            ...standardTenantErrors({ withBadRequest: true }),
+          },
+        },
+      },
       '/api/mobile/v1/t/{tenantSlug}/gamificacao/cartas/{userCardId}/destacar': {
         post: {
           operationId: 'pinParticipantCard',

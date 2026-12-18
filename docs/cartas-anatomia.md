@@ -76,3 +76,44 @@ Animações escolhidas pela instituição (`art.animation`): `float` flutua deva
 | Brilho | `.koveno-card-shine` em `globals.css` | `RarityShinePainter` |
 | Inclinação | `HoloCard` | `CardTiltScope` (`card_tilt.dart`) |
 | Teste | `tests/componentes/cartas-brilho.test.tsx` | `test/cartas_brilho_test.dart` |
+
+## O momento de ganhar (Cartas · Fase 3)
+
+Cada concessão de carta — nova ou repetida — soma 1 em `UserCard.toReveal`. O
+álbum devolve, em cada carta, `reveal: { copies, foil, isNew }` enquanto houver
+cópia não vista, e a revelação em tela cheia abre:
+
+- **Web:** ao abrir o álbum (`/cartas`). O aviso da central de notificações e o
+  e-mail "Carta conquistada" levam para lá enquanto a carta não foi vista.
+- **App:** assim que chega uma resposta da rede com carta a revelar — ao abrir o
+  app, ao voltar do segundo plano e ao sair da aba do crachá (o credenciamento
+  acontece com o crachá aberto).
+
+A carta chega virada; o verso carrega na cor da raridade e gira sozinho. A
+ordem vai da menos à mais rara, a holográfica depois da comum.
+
+| Raridade | Espera | Ao girar |
+|---|---|---|
+| Comum | 0,5 s | vibração leve |
+| Rara | 0,75 s | vibração média |
+| Épica | 1 s | explosão de luz e confete · vibração forte |
+| Lendária | 1,4 s | + raios dourados · o verso treme e o celular pulsa · 2 vibrações |
+| Mítica | 1,8 s | + raios em arco-íris · 3 vibrações |
+
+Fechar — "Ver no álbum", "Pular", Esc ou o voltar do Android — marca TODAS como
+vistas (`markCardsRevealed`; no app, `POST …/gamificacao/cartas/revelar`). No
+app, se a tela sair sem a pessoa fechar (o roteador trocou a página de baixo),
+nada é marcado e a revelação volta. A troca de repetidas por holográfica não
+entra na fila: quem troca está vendo a carta.
+
+Movimento reduzido: sem espera, giro, explosão nem raios — a frente aparece
+direto. A vibração do app continua (não é movimento na tela).
+
+Push no celular ainda não existe (o star não tem FCM): o aviso fora do app é o
+e-mail.
+
+| | Web | App |
+|---|---|---|
+| Regras | `src/domain/gamification/card-reveal.ts` | `lib/features/participant/domain/card_reveal.dart` |
+| Tela | `src/components/gamification/card-reveal.tsx` | `card_reveal_screen.dart` |
+| Teste | `tests/{unit,componentes,integration}/cartas-revelacao.*` | `test/cartas_revelacao_test.dart` |

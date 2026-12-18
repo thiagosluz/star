@@ -18,7 +18,7 @@ import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { claimMission } from '@/lib/gamification/task-service';
-import { setCardPinned } from '@/lib/gamification/card-service';
+import { markCardsRevealed, setCardPinned } from '@/lib/gamification/card-service';
 import { tradeDuplicates } from '@/lib/gamification/card-trade-service';
 import { CARD_TRADE_MODES } from '@/domain/gamification/card-trade-rules';
 import { revokeCardShareLink } from '@/lib/gamification/card-share-service';
@@ -134,6 +134,43 @@ export async function pinCardAction(
     message: parsed.data.isPinned ? 'Carta destacada no seu perfil.' : 'Carta removida do destaque.',
     data: { pinnedCount: result.pinnedCount },
   };
+}
+
+// ───────────────────────────────────────────────────────────────────────────────
+//  Revelação de cartas novas (Cartas · Fase 3)
+// ───────────────────────────────────────────────────────────────────────────────
+const revealSchema = z.object({
+  tenantSlug: z.string().trim().min(1).max(63),
+  templateIds: z.array(z.string().uuid()).max(200),
+});
+
+/**
+ * A pessoa viu a revelação. Sem `revalidatePath`: o álbum já está na tela com as
+ * cartas; recarregá-lo só para tirar o selo de "a revelar" faria a página piscar.
+ */
+export async function revealCardsAction(input: {
+  tenantSlug: string;
+  templateIds: string[];
+}): Promise<GamificationActionState> {
+  const parsed = revealSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, code: 'INVALID_INPUT', message: 'Dados inválidos para revelar as cartas.' };
+  }
+
+  const auth = await guardAction<GamificationActionState>({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.CARD_READ_OWN,
+  });
+  if (!auth.ok) return auth.state;
+
+  const result = await markCardsRevealed({
+    tenantId: auth.tenantId,
+    userId: auth.userId,
+    templateIds: parsed.data.templateIds,
+  });
+  if (!result.ok) return { ok: false, code: result.code, message: result.message };
+
+  return { ok: true, message: 'Cartas reveladas.', data: { revealed: result.revealed } };
 }
 
 // ───────────────────────────────────────────────────────────────────────────────

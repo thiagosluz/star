@@ -3543,6 +3543,9 @@ model UserCard {
   isPinned Boolean @default(false)
   /// Carta em foil/holográfica — variante rara da mesma carta.
   isFoil   Boolean @default(false)
+  /// Cópias ainda não reveladas à pessoa (Cartas · Fase 3): cada concessão soma 1,
+  /// a revelação em tela cheia zera.
+  toReveal Int     @default(0)
 
   source      CardTrigger
   /// Origem concreta: activityId, submissionId, reviewId...

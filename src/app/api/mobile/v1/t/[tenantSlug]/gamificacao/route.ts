@@ -63,6 +63,8 @@ export async function GET(
             level: card.level,
             collectorNumber: card.collectorNumber,
             collectionTotal: card.collectionTotal,
+            // Cartas · Fase 3: cópias ganhas e ainda não vistas (revelação em tela cheia).
+            reveal: card.reveal,
             isFoil: card.isFoil,
             isHolo: card.art.holo,
             isPinned: card.isPinned,
