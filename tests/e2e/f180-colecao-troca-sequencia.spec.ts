@@ -83,6 +83,13 @@ test('FASE 180: coleção com bônus → troca de repetidas com nível → miss�
   // ── 1. A coleção no álbum ─────────────────────────────────────────────────
   await entrar(page, pessoa.email);
   await page.goto(`/t/${tenant.slug}/cartas`);
+  /** A carta ainda não foi vista: a revelação abre sobre o álbum, e Esc a fecha. */
+  const revelacao = page.getByTestId('card-reveal');
+  await expect(revelacao).toHaveAttribute('data-phase', 'revealed');
+  await expect(revelacao).toContainText('Abertura do Congresso');
+  await page.keyboard.press('Escape');
+  await expect(revelacao).toHaveCount(0);
+
   const colecao = page.getByTestId(`album-collection-${evento.id}`);
   await expect(colecao.getByTestId('collection-count')).toHaveText('1 de 2');
   await expect(colecao.getByTestId('collection-missing')).toContainText('Colecionador F180');
