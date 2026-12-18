@@ -24,7 +24,7 @@ import { Lock, Sparkles } from 'lucide-react';
  *  ─────────────────────────────────────────────────────────────────────────────
  *  moldura (material da raridade) › janela da arte (descoberta, sem véu de cor)
  *  › rodapé (nome, gemas, nível, número na coleção). O holográfico é uma camada
- *  sobre a arte; a moldura continua dizendo a raridade. As classes `ef-card-*`
+ *  sobre a arte; a moldura continua dizendo a raridade. As classes `koveno-card-*`
  *  estão em `globals.css`, e o app desenha a mesma carta com as mesmas cores.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
@@ -103,7 +103,7 @@ export function CardVisual({
 
   return (
     <figure
-      className={`ef-card group ${dimensions} shrink-0 ${silhouette ? 'ef-card-silhouette' : ''} ${
+      className={`koveno-card group ${dimensions} shrink-0 ${silhouette ? 'koveno-card-silhouette' : ''} ${
         silhouette ? '' : (ANIMATION_CLASS[animation] ?? '')
       }`}
       style={frameStyle}
@@ -112,14 +112,14 @@ export function CardVisual({
       data-level={pips ? String(pips.filled) : undefined}
       aria-label={`${name} — ${RARITY_LABELS[rarity]}${isFoil ? ' (foil)' : ''}${silhouette ? ' — ainda não conquistada' : ''}`}
     >
-      <div className="ef-card-inner">
-        <div className="ef-card-art">
-          <span aria-hidden className="ef-card-art-image" style={artStyle} />
-          {isFoil && !silhouette ? <span aria-hidden className="ef-card-foil" data-testid="card-foil-layer" /> : null}
+      <div className="koveno-card-inner">
+        <div className="koveno-card-art">
+          <span aria-hidden className="koveno-card-art-image" style={artStyle} />
+          {isFoil && !silhouette ? <span aria-hidden className="koveno-card-foil" data-testid="card-foil-layer" /> : null}
 
           <header className="relative flex items-start justify-between gap-2 p-2">
             <span className="rounded-full bg-black/55 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide">
-              <span className="ef-card-gems">{RARITY_LABELS[rarity]}</span>
+              <span className="koveno-card-gems">{RARITY_LABELS[rarity]}</span>
             </span>
             {isFoil && !silhouette ? (
               <span
@@ -138,7 +138,7 @@ export function CardVisual({
           <h3 className="line-clamp-2 text-balance text-sm font-semibold leading-tight">{name}</h3>
 
           <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs">
-            <span className="ef-card-gems" aria-label={`Raridade ${RARITY_LABELS[rarity]}`} data-testid="card-gems">
+            <span className="koveno-card-gems" aria-label={`Raridade ${RARITY_LABELS[rarity]}`} data-testid="card-gems">
               {cardGems(rarity)}
             </span>
             {number ? (
@@ -158,7 +158,7 @@ export function CardVisual({
                   data-testid="card-level"
                 >
                   {Array.from({ length: pips.total }, (_, index) => (
-                    <span key={index} className="ef-card-pip" data-on={index < pips.filled ? 'true' : 'false'} />
+                    <span key={index} className="koveno-card-pip" data-on={index < pips.filled ? 'true' : 'false'} />
                   ))}
                 </span>
               ) : (

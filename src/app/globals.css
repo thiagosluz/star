@@ -1180,13 +1180,13 @@
   inherits: false;
 }
 
-@keyframes ef-card-prism {
+@keyframes koveno-card-prism {
   to {
     --ef-card-angle: 360deg;
   }
 }
 
-.ef-card {
+.koveno-card {
   position: relative;
   padding: 5px;
   border-radius: 0.875rem;
@@ -1194,33 +1194,33 @@
   color: var(--ef-card-ink);
 }
 
-.ef-card[data-rarity='COMMON'] {
+.koveno-card[data-rarity='COMMON'] {
   --ef-card-frame: var(--ef-card-frame-common);
   --ef-card-gem: var(--ef-card-gem-common);
 }
 
-.ef-card[data-rarity='RARE'] {
+.koveno-card[data-rarity='RARE'] {
   --ef-card-frame: var(--ef-card-frame-rare);
   --ef-card-gem: var(--ef-card-gem-rare);
 }
 
-.ef-card[data-rarity='EPIC'] {
+.koveno-card[data-rarity='EPIC'] {
   --ef-card-frame: var(--ef-card-frame-epic);
   --ef-card-gem: var(--ef-card-gem-epic);
 }
 
-.ef-card[data-rarity='LEGENDARY'] {
+.koveno-card[data-rarity='LEGENDARY'] {
   --ef-card-frame: var(--ef-card-frame-legendary);
   --ef-card-gem: var(--ef-card-gem-legendary);
 }
 
-.ef-card[data-rarity='MYTHIC'] {
+.koveno-card[data-rarity='MYTHIC'] {
   --ef-card-frame: var(--ef-card-frame-mythic);
   --ef-card-gem: var(--ef-card-gem-mythic);
-  animation: ef-card-prism 6s linear infinite;
+  animation: koveno-card-prism 6s linear infinite;
 }
 
-.ef-card-inner {
+.koveno-card-inner {
   display: flex;
   height: 100%;
   flex-direction: column;
@@ -1230,19 +1230,19 @@
 }
 
 /* A moldura sobe de acabamento com o nível: filete no 3, brilho no 5. */
-.ef-card[data-level='3'] .ef-card-inner,
-.ef-card[data-level='4'] .ef-card-inner {
+.koveno-card[data-level='3'] .koveno-card-inner,
+.koveno-card[data-level='4'] .koveno-card-inner {
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ef-card-gem) 55%, transparent);
 }
 
-.ef-card[data-level='5'] .ef-card-inner {
+.koveno-card[data-level='5'] .koveno-card-inner {
   box-shadow:
     inset 0 0 0 1px var(--ef-card-gem),
     inset 0 0 18px -6px var(--ef-card-gem);
 }
 
 /* A ARTE APARECE DESCOBERTA: a cor da raridade está na moldura, não sobre a imagem. */
-.ef-card-art {
+.koveno-card-art {
   position: relative;
   flex: 1;
   margin: 4px 4px 0;
@@ -1251,7 +1251,7 @@
 }
 
 /* A imagem é uma camada própria: a silhueta escurece a arte, não o selo por cima. */
-.ef-card-art-image {
+.koveno-card-art-image {
   position: absolute;
   inset: 0;
   background-image: linear-gradient(160deg, var(--card-secondary), var(--card-primary));
@@ -1260,7 +1260,7 @@
 }
 
 /* Foil: o arco-íris vive sobre a arte (na Fase 2 ele passa a seguir a mão). */
-.ef-card-foil {
+.koveno-card-foil {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -1270,12 +1270,12 @@
   opacity: 0.32;
 }
 
-.ef-card-gems {
+.koveno-card-gems {
   color: var(--ef-card-gem);
   letter-spacing: 0.02em;
 }
 
-.ef-card-pip {
+.koveno-card-pip {
   display: inline-block;
   width: 0.35rem;
   height: 0.35rem;
@@ -1283,21 +1283,21 @@
   background: color-mix(in oklab, var(--ef-card-ink) 22%, transparent);
 }
 
-.ef-card-pip[data-on='true'] {
+.koveno-card-pip[data-on='true'] {
   background: var(--ef-card-gem);
 }
 
 /* Silhueta: a moldura mostra o que vale, a arte fica escondida até ser conquistada. */
-.ef-card-silhouette .ef-card-art-image {
+.koveno-card-silhouette .koveno-card-art-image {
   filter: grayscale(1) brightness(0.28) blur(2px);
 }
 
-.ef-card-silhouette[data-rarity='MYTHIC'] {
+.koveno-card-silhouette[data-rarity='MYTHIC'] {
   animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ef-card[data-rarity='MYTHIC'] {
+  .koveno-card[data-rarity='MYTHIC'] {
     animation: none;
   }
 }

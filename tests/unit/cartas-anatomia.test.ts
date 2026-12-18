@@ -4,11 +4,10 @@
  *
  *  A raridade passou a ser lida pela MOLDURA e pelas GEMAS. Estes testes prendem
  *  a régua que o app (koveno-mobile) espelha: se um número mudar aqui, o app
- *  precisa mudar junto — e o teste do app prende os mesmos valores.
+ *  precisa mudar junto — e o teste do app prende os mesmos valores. Os tokens
+ *  CSS das cinco raridades são conferidos em `design-system-guard.test.ts`.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -40,16 +39,5 @@ describe('Anatomia da carta', () => {
     expect(collectorNumberLabel(0, 8)).toBeNull();
     expect(collectorNumberLabel(9, 8)).toBeNull();
     expect(collectorNumberLabel(null, 8)).toBeNull();
-  });
-
-  it('o CSS tem moldura e gema para as cinco raridades', () => {
-    const css = readFileSync(resolve(process.cwd(), 'src/app/globals.css'), 'utf8');
-
-    for (const rarity of CARD_RARITIES) {
-      const key = rarity.toLowerCase();
-      expect(css, `moldura ${key}`).toContain(`--ef-card-frame-${key}:`);
-      expect(css, `gema ${key}`).toContain(`--ef-card-gem-${key}:`);
-      expect(css, `seletor ${rarity}`).toContain(`.ef-card[data-rarity='${rarity}']`);
-    }
   });
 });

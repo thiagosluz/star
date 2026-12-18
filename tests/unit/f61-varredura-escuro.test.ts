@@ -106,7 +106,7 @@ const UTILIDADE_PB =
  */
 const DEBITO_PB: Record<string, { teto: number; motivo: string }> = {
   'src/components/gamification/card-visual.tsx': {
-    teto: 5,
+    teto: 3,
     motivo:
       'véus e realces SOBRE A ARTE da carta (gradiente da paleta, dado do banco) — a arte não segue o tema',
   },

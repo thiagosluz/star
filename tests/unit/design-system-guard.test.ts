@@ -184,6 +184,17 @@ describe('sistema de design — tokens obrigatórios', () => {
     expect(stale, `\nDívida quitada ainda registrada:\n${stale.join('\n')}\n`).toEqual([]);
   });
 
+  it('a carta tem moldura e gema para as cinco raridades (docs/cartas-anatomia.md)', () => {
+    const css = readFileSync(join(ROOT, 'src/app/globals.css'), 'utf8');
+
+    for (const rarity of ['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC']) {
+      const key = rarity.toLowerCase();
+      expect(css, `moldura ${key}`).toContain(`--ef-card-frame-${key}:`);
+      expect(css, `gema ${key}`).toContain(`--ef-card-gem-${key}:`);
+      expect(css, `seletor ${rarity}`).toContain(`.koveno-card[data-rarity='${rarity}']`);
+    }
+  });
+
   it('o sistema de tokens cobre a paleta do DESIGN.md', () => {
     const css = readFileSync(join(ROOT, 'src/app/globals.css'), 'utf8');
 
