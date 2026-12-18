@@ -137,6 +137,15 @@ export const DEMAND_DUE_PATTERN = JOB_CATALOG['demand-due'].pattern;
 export const EVENT_STATUS_JOB = 'event-status';
 export const EVENT_STATUS_PATTERN = JOB_CATALOG['event-status'].pattern;
 
+/**
+ * ─── Notificações no celular ──────────────────────────────────────────────────
+ *
+ *  De 2 em 2 minutos: é o atraso máximo entre o fato e o toque no bolso. Cada passada é
+ *  uma consulta barata por instituição, e o sino completo só é lido para quem teve fato.
+ */
+export const PUSH_NOTIFICATIONS_JOB = 'push-notifications';
+export const PUSH_NOTIFICATIONS_PATTERN = JOB_CATALOG['push-notifications'].pattern;
+
 /** Todos os jobs repetíveis, com a cadência do catálogo — uma fonte só. */
 export const SCHEDULED_JOBS = [
   { name: REVIEW_DEADLINES_JOB, pattern: REVIEW_DEADLINES_PATTERN },
@@ -146,6 +155,7 @@ export const SCHEDULED_JOBS = [
   { name: FILE_SCAN_JOB, pattern: FILE_SCAN_PATTERN },
   { name: AUDIT_PARTITIONS_JOB, pattern: AUDIT_PARTITIONS_PATTERN },
   { name: EVENT_STATUS_JOB, pattern: EVENT_STATUS_PATTERN },
+  { name: PUSH_NOTIFICATIONS_JOB, pattern: PUSH_NOTIFICATIONS_PATTERN },
 ] as const;
 
 export interface EmailJobData {

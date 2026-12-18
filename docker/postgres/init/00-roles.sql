@@ -117,7 +117,7 @@ DO $$
 DECLARE
   tabela text;
 BEGIN
-  FOREACH tabela IN ARRAY ARRAY['job_runs', 'two_factor', 'identity_audit_logs', 'institution_leads', 'cookie_consents', 'help_feedback', 'account', 'verification', 'session']
+  FOREACH tabela IN ARRAY ARRAY['job_runs', 'two_factor', 'identity_audit_logs', 'institution_leads', 'cookie_consents', 'help_feedback', 'mobile_devices', 'push_deliveries', 'account', 'verification', 'session']
   LOOP
     IF to_regclass('public.' || tabela) IS NOT NULL THEN
       EXECUTE format('REVOKE ALL ON TABLE public.%I FROM eventflow_app', tabela);

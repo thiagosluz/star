@@ -394,6 +394,66 @@ export function buildMobileOpenApiSpec(options?: { serverUrl?: string }): Mobile
           },
         },
       },
+      '/api/mobile/v1/aparelhos': {
+        post: {
+          operationId: 'registerMobileDevice',
+          tags: ['Autenticação'],
+          summary: 'Registra este aparelho para receber notificações.',
+          description:
+            'Idempotente: o app repete a chamada a cada abertura. O aparelho fica preso à sessão e sai com ela. ' +
+            '`registrado: false` = notificações desligadas no servidor.',
+          security: BEARER_SECURITY,
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['instalacao', 'plataforma'],
+                  properties: {
+                    instalacao: { type: 'string', minLength: 16, maxLength: 255 },
+                    plataforma: { type: 'string', enum: ['android', 'ios'] },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            '200': envelopeSuccessResponse('Situação do registro.', {
+              type: 'object',
+              required: ['registrado'],
+              properties: { registrado: { type: 'boolean' } },
+            }),
+            ...standardTenantErrors({ withBadRequest: true }),
+          },
+        },
+        delete: {
+          operationId: 'removeMobileDevice',
+          tags: ['Autenticação'],
+          summary: 'Para de mandar notificações a este aparelho.',
+          security: BEARER_SECURITY,
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['instalacao'],
+                  properties: { instalacao: { type: 'string', minLength: 16, maxLength: 255 } },
+                },
+              },
+            },
+          },
+          responses: {
+            '200': envelopeSuccessResponse('Se havia um registro para remover.', {
+              type: 'object',
+              required: ['removido'],
+              properties: { removido: { type: 'boolean' } },
+            }),
+            ...standardTenantErrors({ withBadRequest: true }),
+          },
+        },
+      },
       '/api/mobile/v1/t/{tenantSlug}/eventos': {
         get: {
           operationId: 'listParticipantEvents',

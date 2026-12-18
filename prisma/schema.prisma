@@ -1361,6 +1361,8 @@ model User {
 
   accounts                  Account[]
   sessions                  Session[]
+  /// Celulares que recebem notificação desta pessoa.
+  mobileDevices             MobileDevice[]
   memberships               UserTenantProfile[]
   roleAssignments           RoleAssignment[]
   registrations             Registration[]
@@ -1525,9 +1527,49 @@ model Session {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  mobileDevices MobileDevice[]
+
   @@index([userId])
   @@index([expiresAt])
   @@map("session")
+}
+
+/// Celular que recebe notificação (Firebase Cloud Messaging).
+///
+/// Presa à SESSÃO que a registrou: revogar a sessão apaga a linha em cascata.
+/// `installationId` é o ID de instalação do Firebase (FID): é do APARELHO, e ser único
+/// garante que ele pertença a uma conta só. Tabela de PLATAFORMA: sem RLS e sem
+/// privilégio para a role de runtime.
+model MobileDevice {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  userId         String   @db.Uuid
+  sessionId      String   @db.Uuid
+  installationId String   @unique @db.VarChar(255)
+  /// `android` ou `ios`.
+  platform       String   @db.VarChar(16)
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session    Session        @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  deliveries PushDelivery[]
+
+  @@index([userId])
+  @@index([sessionId])
+  @@map("mobile_devices")
+}
+
+/// O que já foi avisado a cada celular. `factKey` é o id do item no sino (`carta:<uuid>`).
+model PushDelivery {
+  deviceId  String   @db.Uuid
+  factKey   String   @db.VarChar(80)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  device MobileDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@id([deviceId, factKey])
+  @@index([createdAt])
+  @@map("push_deliveries")
 }
 
 /// Tokens efêmeros do fluxo de autenticação (verificação de e-mail, reset de

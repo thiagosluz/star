@@ -72,7 +72,7 @@ describe('FASE 167 — Especificação OpenAPI 3.1.0 da API Mobile v1', () => {
     expect(syncSchema.properties?.scans?.maxItems).toBe(MOBILE_SYNC_MAX_BATCH);
 
     const operations = listMobileOpenApiOperationKeys(spec);
-    expect(operations).toHaveLength(25);
+    expect(operations).toHaveLength(27);
     expect(operations).toContain('GET /api/mobile/v1/t/{tenantSlug}/credenciamento/lista-offline');
     expect(operations).toContain('GET /api/mobile/v1/me');
     expect(operations).toContain('GET /api/mobile/v1/t/{tenantSlug}/meu-cracha');
@@ -93,14 +93,14 @@ describe('FASE 167 — Especificação OpenAPI 3.1.0 da API Mobile v1', () => {
     );
   });
 
-  it('GET /api/mobile/v1/openapi.json responde 200 com cabeçalho v1 e 25 operações', async () => {
+  it('GET /api/mobile/v1/openapi.json responde 200 com cabeçalho v1 e 27 operações', async () => {
     const res = await getOpenApiSpec();
     expect(res.status).toBe(200);
     expect(res.headers.get('x-koveno-mobile-api')).toBe(MOBILE_API_VERSION);
 
     const json = (await res.json()) as ReturnType<typeof buildMobileOpenApiSpec>;
     expect(json.openapi).toBe('3.1.0');
-    expect(listMobileOpenApiOperationKeys(json)).toHaveLength(25);
+    expect(listMobileOpenApiOperationKeys(json)).toHaveLength(27);
   });
 });
 
@@ -110,7 +110,7 @@ describe('FASE 167 — Catraca bidirecional Spec × Disco e invariantes de segur
     (file) => !file.split(sep).join('/').endsWith('/openapi.json/route.ts'),
   );
 
-  it('disco e especificação OpenAPI declaram exatamente as mesmas 25 operações HTTP', () => {
+  it('disco e especificação OpenAPI declaram exatamente as mesmas 27 operações HTTP', () => {
     const diskOps: string[] = [];
 
     for (const file of operationalRouteFiles) {
@@ -126,7 +126,7 @@ describe('FASE 167 — Catraca bidirecional Spec × Disco e invariantes de segur
   });
 
   it('todas as rotas operacionais exigem force-dynamic, guarda auth e envelope mobileJsonOk', () => {
-    expect(operationalRouteFiles).toHaveLength(24);
+    expect(operationalRouteFiles).toHaveLength(25);
 
     for (const file of operationalRouteFiles) {
       const source = readFileSync(file, 'utf8');

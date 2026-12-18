@@ -210,6 +210,7 @@ async function start(): Promise<void> {
     DEMAND_DUE_JOB,
     EMAIL_QUEUE_NAME,
     EVENT_STATUS_JOB,
+    PUSH_NOTIFICATIONS_JOB,
     FILE_SCAN_JOB,
     REVIEW_DEADLINES_JOB,
     scheduleAutomationJobs,
@@ -414,6 +415,28 @@ async function start(): Promise<void> {
           });
 
           return sweep.changed;
+        });
+      }
+
+      /**
+       * Notificações no celular: lê o sino de quem tem aparelho registrado e avisa o que
+       * é novo. Sem o Firebase configurado não há o que registrar em `job_runs`: a tela
+       * diz "Nunca rodou", que é a verdade.
+       */
+      if (job.name === PUSH_NOTIFICATIONS_JOB) {
+        const { isPushConfigured } = await import('@/lib/platform/push/fcm-client');
+        if (!isPushConfigured()) return { status: 'DISABLED' };
+
+        const { runPushSweep } = await import('@/lib/platform/push/push-sweep');
+
+        return runTracked('push-notifications', async () => {
+          const sweep = await runPushSweep();
+
+          if (sweep.sent + sweep.removed + sweep.failures > 0) {
+            logger.info('worker: notificações enviadas aos celulares', { ...sweep });
+          }
+
+          return sweep.sent;
         });
       }
 
