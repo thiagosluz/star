@@ -24,7 +24,8 @@ import { Lock, Sparkles } from 'lucide-react';
  *  ─────────────────────────────────────────────────────────────────────────────
  *  moldura (material da raridade) › janela da arte (descoberta, sem véu de cor)
  *  › rodapé (nome, gemas, nível, número na coleção). O holográfico é uma camada
- *  sobre a arte; a moldura continua dizendo a raridade. As classes `koveno-card-*`
+ *  sobre a arte; a moldura continua dizendo a raridade. Sobre a arte também vai o
+ *  BRILHO da raridade (Fase 2), que segue a posição da luz do palco 3D. As classes `koveno-card-*`
  *  estão em `globals.css`, e o app desenha a mesma carta com as mesmas cores.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
@@ -42,12 +43,8 @@ export const CARD_DIMENSIONS: Record<'sm' | 'md' | 'lg', string> = {
   lg: 'w-64 h-88 text-sm',
 };
 
-const ANIMATION_CLASS: Record<string, string> = {
-  none: '',
-  shimmer: 'animate-pulse',
-  float: 'animate-bounce',
-  pulse: 'animate-pulse',
-};
+/** Animações que a instituição pode escolher (as keyframes estão em `globals.css`). */
+const CARD_ANIMATIONS = new Set(['shimmer', 'float', 'pulse']);
 
 export interface CardVisualProps {
   name: string;
@@ -103,18 +100,18 @@ export function CardVisual({
 
   return (
     <figure
-      className={`koveno-card group ${dimensions} shrink-0 ${silhouette ? 'koveno-card-silhouette' : ''} ${
-        silhouette ? '' : (ANIMATION_CLASS[animation] ?? '')
-      }`}
+      className={`koveno-card group ${dimensions} shrink-0 ${silhouette ? 'koveno-card-silhouette' : ''}`}
       style={frameStyle}
       data-testid={`card-${name}`}
       data-rarity={rarity}
       data-level={pips ? String(pips.filled) : undefined}
+      data-animation={!silhouette && CARD_ANIMATIONS.has(animation) ? animation : undefined}
       aria-label={`${name} — ${RARITY_LABELS[rarity]}${isFoil ? ' (foil)' : ''}${silhouette ? ' — ainda não conquistada' : ''}`}
     >
       <div className="koveno-card-inner">
         <div className="koveno-card-art">
           <span aria-hidden className="koveno-card-art-image" style={artStyle} />
+          {silhouette ? null : <span aria-hidden className="koveno-card-shine" data-testid="card-shine-layer" />}
           {isFoil && !silhouette ? <span aria-hidden className="koveno-card-foil" data-testid="card-foil-layer" /> : null}
 
           <header className="relative flex items-start justify-between gap-2 p-2">
