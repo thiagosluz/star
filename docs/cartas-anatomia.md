@@ -48,3 +48,31 @@ mobile manda `collectorNumber` e `collectionTotal` em cada carta.
 | Cores | `--ef-card-*` em `src/app/globals.css` | `KovenoCardTiers` |
 | Componente | `src/components/gamification/card-visual.tsx` | `CollectibleCardTile` |
 | Teste | `tests/unit/cartas-anatomia.test.ts` | `test/cartas_anatomia_test.dart` |
+
+## Brilho por raridade (Cartas · Fase 2)
+
+Sobre a arte de toda carta conquistada vai o brilho da raridade. Ele segue a mão:
+na web, a posição do ponteiro no palco 3D (`--ef-holo-x/y`, `--ef-holo-active`);
+no app, a inclinação do celular (acelerômetro, relativa à pose em que a pessoa
+segura o aparelho) somada ao arrasto do dedo no detalhe da carta.
+
+| Raridade | Padrão |
+|---|---|
+| Comum | só o reflexo |
+| Rara | linhas finas a 120° que acendem perto da luz |
+| Épica | campo de estrelas, com leve paralaxe |
+| Lendária | glitter dourado (tramas de passos primos) e uma faixa de ouro |
+| Mítica | prisma arco-íris (`overlay`, para não lavar a arte) |
+
+O foil é uma camada à parte, sobre qualquer raridade, e desliza com a luz.
+Silhueta não brilha. Com movimento reduzido, a luz fica no centro e o sensor
+do celular nem é ligado.
+
+Animações escolhidas pela instituição (`art.animation`): `float` flutua devagar,
+`pulse` pulsa o brilho da paleta, `shimmer` passa uma faixa de luz pela arte.
+
+| | Web | App |
+|---|---|---|
+| Brilho | `.koveno-card-shine` em `globals.css` | `RarityShinePainter` |
+| Inclinação | `HoloCard` | `CardTiltScope` (`card_tilt.dart`) |
+| Teste | `tests/componentes/cartas-brilho.test.tsx` | `test/cartas_brilho_test.dart` |

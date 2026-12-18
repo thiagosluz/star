@@ -939,9 +939,9 @@
 
 /* ── 8. A CARTA PREMIUM — palco 3D e brilho holográfico (FASE 48) ──────────────
    O que é DADO (paleta, intensidade, partícula, arte do verso) chega por variável
-   inline; o que é GEOMETRIA (perspectiva, faces, brilho) mora aqui. Cor nenhuma
-   nova: a holografia é a paleta DA PRÓPRIA CARTA realçada com luz branca — um
-   arco-íris fixo brigaria com o tema da instituição, que é escolhido por ela.
+   inline; o que é GEOMETRIA (perspectiva, faces, brilho) mora aqui. Este foco
+   branco é a luz do palco; o padrão de cada raridade e o arco-íris do foil
+   (Cartas · Fase 2) vivem na anatomia da carta (`.koveno-card-shine`).
 
    O palco só desliga o gesto de rolagem do toque (`touch-action`) quando o dedo
    está ARRASTANDO: parado, a carta não pode prender a rolagem da página.        */
@@ -1259,16 +1259,189 @@
   background-size: cover;
 }
 
-/* Foil: o arco-íris vive sobre a arte (na Fase 2 ele passa a seguir a mão). */
+/* Foil: o arco-íris vive sobre a arte e desliza com a mão (Fase 2). */
 .koveno-card-foil {
   position: absolute;
   inset: 0;
   pointer-events: none;
   background: repeating-linear-gradient(115deg, var(--ef-card-spectrum));
   background-size: 300% 300%;
+  background-position: var(--ef-holo-x, 50%) var(--ef-holo-y, 50%);
   mix-blend-mode: color-dodge;
-  opacity: 0.32;
+  opacity: calc(0.3 + 0.25 * var(--ef-holo-active, 0));
+  transition: opacity 200ms ease-out;
 }
+
+/* ── BRILHO POR RARIDADE (Cartas · Fase 2) ──────────────────────────────────────
+   Cada raridade tem o seu padrão de luz, e todos seguem a mão: o palco 3D
+   (`HoloCard`) passa a posição do ponteiro em `--ef-holo-x/y` e acende
+   `--ef-holo-active` enquanto a carta é tocada. Parada, a carta mostra o padrão
+   em repouso; com movimento reduzido, a luz fica no centro.
+
+     Comum    — só o reflexo
+     Rara     — linhas finas que acendem perto da luz
+     Épica    — campo de estrelas
+     Lendária — glitter dourado e uma faixa de ouro
+     Mítica   — prisma arco-íris
+
+   O app desenha os mesmos padrões (`_RarityShinePainter`), movidos pela
+   inclinação do celular.                                                        */
+.koveno-card-shine {
+  --koveno-shine-x: var(--ef-holo-x, 50%);
+  --koveno-shine-y: var(--ef-holo-y, 50%);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: color-dodge;
+  opacity: calc(0.5 + 0.5 * var(--ef-holo-active, 0));
+  transition: opacity 200ms ease-out;
+}
+
+.koveno-card[data-rarity='COMMON'] .koveno-card-shine {
+  mix-blend-mode: soft-light;
+  background-image: radial-gradient(
+    circle at var(--koveno-shine-x) var(--koveno-shine-y),
+    rgb(255 255 255 / 0.75),
+    rgb(255 255 255 / 0) 55%
+  );
+}
+
+.koveno-card[data-rarity='RARE'] .koveno-card-shine {
+  background-image:
+    radial-gradient(
+      circle at var(--koveno-shine-x) var(--koveno-shine-y),
+      rgb(255 255 255 / 0.35),
+      rgb(255 255 255 / 0) 45%
+    ),
+    repeating-linear-gradient(
+      120deg,
+      color-mix(in oklab, var(--ef-card-gem) 45%, transparent) 0 1px,
+      transparent 1px 7px
+    );
+  mask-image: radial-gradient(circle at var(--koveno-shine-x) var(--koveno-shine-y), #000 0, transparent 70%);
+}
+
+.koveno-card[data-rarity='EPIC'] .koveno-card-shine {
+  background-image:
+    radial-gradient(
+      circle at var(--koveno-shine-x) var(--koveno-shine-y),
+      color-mix(in oklab, var(--ef-card-gem) 45%, transparent),
+      transparent 50%
+    ),
+    radial-gradient(circle, rgb(255 255 255 / 0.95) 0 1px, transparent 1.6px),
+    radial-gradient(circle, color-mix(in oklab, var(--ef-card-gem) 90%, transparent) 0 1px, transparent 1.6px);
+  background-size:
+    100% 100%,
+    23px 29px,
+    37px 31px;
+  background-position:
+    0 0,
+    calc(var(--koveno-shine-x) * 0.25) calc(var(--koveno-shine-y) * 0.25),
+    calc(var(--koveno-shine-x) * -0.4) calc(var(--koveno-shine-y) * -0.4);
+  mask-image: radial-gradient(circle at var(--koveno-shine-x) var(--koveno-shine-y), #000 10%, transparent 80%);
+}
+
+.koveno-card[data-rarity='LEGENDARY'] .koveno-card-shine {
+  background-image:
+    linear-gradient(
+      115deg,
+      transparent 30%,
+      color-mix(in oklab, var(--ef-card-gem) 70%, transparent) 46%,
+      rgb(255 255 255 / 0.6) 50%,
+      color-mix(in oklab, var(--ef-card-gem) 70%, transparent) 54%,
+      transparent 70%
+    ),
+    radial-gradient(circle, color-mix(in oklab, var(--ef-card-gem) 80%, transparent) 0 0.7px, transparent 1.3px),
+    radial-gradient(circle, rgb(255 255 255 / 0.85) 0 0.6px, transparent 1.2px),
+    radial-gradient(circle, color-mix(in oklab, var(--ef-card-gem) 60%, transparent) 0 0.9px, transparent 1.5px);
+  /* Três tramas de passos primos entre si: o glitter não forma grade. */
+  background-size:
+    260% 260%,
+    13px 17px,
+    19px 23px,
+    29px 31px;
+  background-position:
+    var(--koveno-shine-x) var(--koveno-shine-y),
+    calc(var(--koveno-shine-x) * 0.3) 3px,
+    5px calc(var(--koveno-shine-y) * -0.3),
+    calc(var(--koveno-shine-x) * -0.2) calc(var(--koveno-shine-y) * 0.2);
+  mask-image: radial-gradient(circle at var(--koveno-shine-x) var(--koveno-shine-y), #000 15%, transparent 85%);
+}
+
+.koveno-card[data-rarity='MYTHIC'] .koveno-card-shine {
+  /* `overlay`: o arco-íris tinge a arte sem lavá-la de branco. */
+  mix-blend-mode: overlay;
+  opacity: calc(0.45 + 0.4 * var(--ef-holo-active, 0));
+  background-image:
+    radial-gradient(
+      circle at var(--koveno-shine-x) var(--koveno-shine-y),
+      rgb(255 255 255 / 0.5),
+      rgb(255 255 255 / 0) 45%
+    ),
+    repeating-linear-gradient(115deg, var(--ef-card-spectrum));
+  background-size:
+    100% 100%,
+    400% 400%;
+  background-position:
+    0 0,
+    var(--koveno-shine-x) var(--koveno-shine-y);
+}
+
+/* ── ANIMAÇÃO ESCOLHIDA PELA INSTITUIÇÃO ────────────────────────────────────────
+   Substitui o `animate-bounce`/`animate-pulse` genéricos: flutuar devagar,
+   pulsar o brilho da paleta e uma faixa de luz que atravessa a arte. */
+@keyframes koveno-card-float {
+  50% {
+    translate: 0 -5px;
+  }
+}
+
+@keyframes koveno-card-pulse {
+  50% {
+    box-shadow: 0 16px 44px -8px var(--card-glow);
+  }
+}
+
+@keyframes koveno-card-sweep {
+  from {
+    background-position: 160% 0;
+  }
+
+  to {
+    background-position: -60% 0;
+  }
+}
+
+.koveno-card[data-animation='float'] {
+  animation: koveno-card-float 4.5s ease-in-out infinite;
+}
+
+.koveno-card[data-animation='pulse'] {
+  animation: koveno-card-pulse 3s ease-in-out infinite;
+}
+
+.koveno-card[data-rarity='MYTHIC'][data-animation='float'] {
+  animation:
+    koveno-card-prism 6s linear infinite,
+    koveno-card-float 4.5s ease-in-out infinite;
+}
+
+.koveno-card[data-rarity='MYTHIC'][data-animation='pulse'] {
+  animation:
+    koveno-card-prism 6s linear infinite,
+    koveno-card-pulse 3s ease-in-out infinite;
+}
+
+.koveno-card[data-animation='shimmer'] .koveno-card-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 0.32) 50%, transparent 62%);
+  background-size: 250% 100%;
+  animation: koveno-card-sweep 4.2s ease-in-out infinite;
+}
+
 
 .koveno-card-gems {
   color: var(--ef-card-gem);
@@ -1297,8 +1470,20 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .koveno-card[data-rarity='MYTHIC'] {
+  .koveno-card,
+  .koveno-card[data-rarity='MYTHIC'],
+  .koveno-card[data-animation],
+  .koveno-card[data-rarity='MYTHIC'][data-animation] {
     animation: none;
+  }
+
+  .koveno-card[data-animation='shimmer'] .koveno-card-art::after {
+    animation: none;
+  }
+
+  .koveno-card-shine,
+  .koveno-card-foil {
+    transition: none;
   }
 }
 

@@ -202,6 +202,8 @@ export function HoloCard({
     '--ef-holo-x': `${tilt.glareX}%`,
     '--ef-holo-y': `${tilt.glareY}%`,
     '--ef-holo-strength': String(stage.sheen / 100),
+    /** A carta está sendo tocada: o brilho da raridade e o foil acendem (Cartas · Fase 2). */
+    '--ef-holo-active': tilt.glareX !== NEUTRAL_TILT.glareX || tilt.glareY !== NEUTRAL_TILT.glareY ? '1' : '0',
     '--ef-holo-tilt-x': `${tilt.rotateX}deg`,
     '--ef-holo-tilt-y': `${tilt.rotateY}deg`,
   } as React.CSSProperties;
