@@ -20,8 +20,8 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 
-export const PRIVACY_INVENTORY_VERSION = '2026.12-v1';
-export const PRIVACY_INVENTORY_EFFECTIVE_DATE = '2026-11-14';
+export const PRIVACY_INVENTORY_VERSION = '2026.12-v2';
+export const PRIVACY_INVENTORY_EFFECTIVE_DATE = '2026-12-18';
 export const TERMS_VERSION = '2026.11-v1';
 export const ACCESSIBILITY_STATEMENT_VERSION = '2026.11-v1';
 
@@ -132,6 +132,14 @@ export const DATA_PROCESSING_INVENTORY: readonly DataInventoryEntry[] = [
     purpose: 'Prevenção a fraudes e investigação de alterações críticas (senha, 2FA, e-mail).',
     legalBasis: 'Proteção ao crédito/segurança e exercício regular de direitos (LGPD art. 7º, VI e IX).',
     retention: '5 anos.',
+  },
+  {
+    scope: 'Plataforma',
+    category: 'Notificações no celular (opcional)',
+    dataPoints: 'Identificador da instalação do aplicativo e sistema (Android ou iOS). A mensagem leva só o tipo do aviso e o código interno da instituição, sem nome nem conteúdo.',
+    purpose: 'Avisar no aplicativo sobre recados, cartas, certificados, missões e decisões. O envio é feito pelo Firebase Cloud Messaging, do Google, que pode tratar esses dados fora do Brasil.',
+    legalBasis: 'Consentimento, pedido pelo aplicativo e revogável nele a qualquer momento (LGPD art. 7º, I).',
+    retention: 'Até desligar os avisos, sair da conta ou a sessão terminar; o registro do que já foi avisado dura 7 dias.',
   },
   {
     scope: 'Instituição',

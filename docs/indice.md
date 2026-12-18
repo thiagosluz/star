@@ -8,6 +8,7 @@
 
 | Documento | Conteúdo | ADRs |
 |---|---|---|
+| [`docs/notificacoes-no-celular.md`](notificacoes-no-celular.md) | **Notificações no celular:** como ligar o Firebase, registro do aparelho (`/api/mobile/v1/aparelhos`), rotina `push-notifications` que lê o sino e os limites conhecidos | ADR-693, ADR-694 |
 | [`docs/fase-193-api-mobile-cartas.md`](fase-193-api-mobile-cartas.md) | **API Mobile v1 (Álbum de Cartas):** `userCardId`, arte/foil/verso em `gamificacao` e endpoints `destacar`, `trocar` e `compartilhar` em `cartas/[userCardId]`, com OpenAPI v1 (22 operações) e catracas `f167`/`f76` | ADR-692 |
 | [`docs/fase-192-api-mobile-credenciamento-eventos.md`](fase-192-api-mobile-credenciamento-eventos.md) | **API Mobile v1 (`credenciamento/eventos`):** endpoint dedicado para o coletor móvel listar somente os eventos em que o operador possui `registration:checkin` (escopo `TENANT` ou `EVENT`), com OpenAPI v1 (19 operações) | ADR-691 |
 | [`docs/fase-191-api-mobile-sprint3.md`](fase-191-api-mobile-sprint3.md) | **API Mobile v1 (Sprint 3):** busca de participantes no balcão (`credenciamento/buscar`), álbum de cartas em `gamificacao`, resgate de missões (`missoes/[id]/resgatar`), programação completa (`eventos/[id]/atividades`) e favoritos (`minha-agenda/favoritos/[id]`), com OpenAPI v1 (18 operações) e catracas `f167`/`f76` | ADR-690 |

@@ -57,6 +57,8 @@ BEGIN
       ('email_messages', 'SELECT, INSERT, UPDATE'),
       ('cookie_consents', 'SELECT, INSERT'),
       ('help_feedback', 'SELECT, INSERT, UPDATE'),
+      ('mobile_devices', 'SELECT, INSERT, UPDATE, DELETE'),
+      ('push_deliveries', 'SELECT, INSERT, DELETE'),
       ('institution_leads', 'SELECT, INSERT, UPDATE'),
       ('profile_reports', 'SELECT, UPDATE'),
       ('events', 'SELECT'),

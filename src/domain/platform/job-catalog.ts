@@ -25,6 +25,7 @@ export const JOB_KEYS = [
   'audit-partitions',
   'backup',
   'event-status',
+  'push-notifications',
 ] as const;
 
 export type JobKey = (typeof JOB_KEYS)[number];
@@ -123,6 +124,15 @@ export const JOB_CATALOG: Record<JobKey, JobDefinition> = {
     pattern: '*/15 * * * *',
     cadenceLabel: 'de 15 em 15 minutos',
     itemsLabel: 'eventos atualizados',
+  },
+  'push-notifications': {
+    key: 'push-notifications',
+    label: 'Notificações no celular',
+    description:
+      'Avisa no app o que é novo no sino (recado, carta, certificado, missão, decisão). Só roda com o Firebase configurado no servidor.',
+    pattern: '*/2 * * * *',
+    cadenceLabel: 'de 2 em 2 minutos',
+    itemsLabel: 'notificações enviadas',
   },
 };
 
