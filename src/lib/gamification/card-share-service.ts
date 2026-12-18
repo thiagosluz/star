@@ -41,6 +41,7 @@
  *      para o log. Ninguém deixa de ver a conquista porque um contador falhou.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
+import { PUBLICLY_VISIBLE_EVENT_STATUSES } from '@/domain/events/event-rules';
 import { cardProvenance } from '@/domain/gamification/gamification-facts';
 import { recordAudit } from '@/lib/admin/audit';
 import { withTenant } from '@/lib/db/tenant-client';
@@ -208,6 +209,8 @@ export interface SharedCardView {
   /** Foto do perfil, apenas quando o campo "Foto" está público. */
   avatarUrl: string | null;
   sharedAt: Date;
+  /** Evento da carta: só quando é público (nulo para carta da instituição, rascunho ou excluído). */
+  eventTitle: string | null;
 }
 
 /**
@@ -680,6 +683,8 @@ export async function readSharedCard(input: {
                   description: true,
                   lore: true,
                   trigger: true,
+                  /** O evento da carta assina a imagem do story (Cartas · Fase 4). */
+                  event: { select: { title: true, status: true, deletedAt: true } },
                 },
               },
             },
@@ -768,6 +773,13 @@ export async function readSharedCard(input: {
       displayName: name.displayName,
       avatarUrl: avatarVisible ? userCard.user.image : null,
       sharedAt: row.createdAt,
+      /** Só evento PÚBLICO assina a carta: o título de um rascunho ainda não é público. */
+      eventTitle:
+        template.event &&
+        !template.event.deletedAt &&
+        (PUBLICLY_VISIBLE_EVENT_STATUSES as readonly string[]).includes(template.event.status)
+          ? template.event.title
+          : null,
     };
 
     /** Contar vem DEPOIS: a carta já está pronta e a falha do contador não a alcança. */

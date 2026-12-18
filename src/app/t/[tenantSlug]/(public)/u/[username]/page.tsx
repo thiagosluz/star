@@ -385,12 +385,15 @@ export default async function PublicProfilePage({
           <ul className="flex flex-wrap gap-4">
             {profile.pinnedCards.map((card) => (
               <li key={`${card.name}-${card.isFoil ? 'foil' : 'plain'}`}>
+                {/* Grandes, como no álbum: a vitrine da pessoa (Cartas · Fase 4). */}
                 <CardVisual
                   name={card.name}
                   rarity={card.rarity}
-                  palette={resolvePalette(null, card.rarity)}
+                  palette={card.palette ?? resolvePalette(null, card.rarity)}
                   imageUrl={card.imageUrl ?? resolveArt(null).imageUrl}
-                  size="sm"
+                  isFoil={card.isFoil}
+                  level={card.level ?? null}
+                  size="md"
                 />
                 <p className="mt-1 text-xs text-muted-foreground">
                   {RARITY_LABELS[card.rarity as CardRarity]}

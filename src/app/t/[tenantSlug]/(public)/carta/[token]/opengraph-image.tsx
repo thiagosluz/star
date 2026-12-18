@@ -4,6 +4,7 @@ import { getTenantContext } from '@/lib/events/event-repository';
 import { readSharedCard } from '@/lib/gamification/card-share-service';
 import { resolveSafeCardOgImage } from '@/lib/gamification/card-og-image';
 import { RARITY_LABELS } from '@/domain/gamification/card-rules';
+import { CardImageFigure } from '@/lib/gamification/card-image';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -99,83 +100,18 @@ export default async function CardShareImage({
           fontFamily: 'sans-serif',
         }}
       >
-        {/* ── A carta desenhada ─────────────────────────────────────────────── */}
-        <div
-          style={{
-            position: 'relative',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: 340,
-            height: 470,
-            borderRadius: 22,
-            border: `3px solid ${palette.glow}`,
-            background: safeArtDataUri
-              ? `linear-gradient(160deg, ${palette.secondary} 0%, ${palette.primary} 100%)`
-              : `linear-gradient(160deg, ${palette.primary} 0%, ${palette.secondary} 100%)`,
-            boxShadow: `0 30px 60px -20px ${palette.glow}`,
-            overflow: 'hidden',
+        {/* ── A carta, na mesma anatomia da tela (Cartas · Fase 4) ─────────── */}
+        <CardImageFigure
+          card={{
+            cardName: card.cardName,
+            rarity: card.rarity,
+            palette,
+            isFoil: card.isFoil,
+            level: card.level,
+            artDataUri: safeArtDataUri,
           }}
-        >
-          {safeArtDataUri ? (
-            // eslint-disable-next-line @next/next/no-img-element -- data URI gerada internamente via S3
-            <img
-              src={safeArtDataUri}
-              alt=""
-              width={340}
-              height={470}
-              style={{ position: 'absolute', inset: 0, objectFit: 'cover', opacity: 0.85 }}
-            />
-          ) : null}
-
-          {/* Anéis concêntricos: a assinatura visual da carta colecionável. */}
-          {[0, 1, 2, 3].map((ring) => (
-            <div
-              key={ring}
-              style={{
-                position: 'absolute',
-                display: 'flex',
-                width: 200 + ring * 46,
-                height: 300 + ring * 30,
-                borderRadius: '50%',
-                border: `2px solid ${palette.glow}`,
-                opacity: 0.35,
-              }}
-            />
-          ))}
-
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: 14,
-              zIndex: 2,
-            }}
-          >
-            {/* Losango desenhado: um caractere decorativo dependeria do glifo existir
-                na fonte embutida — e o que falta vira quadrado vazio na prévia. */}
-            <div
-              style={{
-                width: 34,
-                height: 34,
-                transform: 'rotate(45deg)',
-                borderRadius: 6,
-                background: palette.text,
-              }}
-            />
-            <div
-              style={{
-                fontSize: 22,
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                letterSpacing: 2,
-              }}
-            >
-              {rarity}
-            </div>
-          </div>
-        </div>
+          width={360}
+        />
 
         {/* ── Os fatos ──────────────────────────────────────────────────────── */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18, maxWidth: 640 }}>

@@ -27,7 +27,7 @@ import { recordAudit } from '@/lib/admin/audit';
 import { getTenantContext } from '@/lib/events/event-repository';
 import { listOwnFiledReports } from '@/lib/profile/profile-report-service';
 import { levelTitle } from '@/domain/gamification/xp-rules';
-import { resolveArt } from '@/domain/gamification/card-rules';
+import { resolveArt, resolvePalette } from '@/domain/gamification/card-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { publicBaseUrl } from '@/lib/public-url';
 import { HIDDEN_REASON_FALLBACK } from '@/domain/profile/profile-moderation-rules';
@@ -706,8 +706,9 @@ export async function getPublicProfile(input: {
               select: {
                 isFoil: true,
                 isPinned: true,
+                level: true,
                 cardTemplate: {
-                  select: { name: true, rarity: true, art: true, isSecret: true, deletedAt: true },
+                  select: { name: true, rarity: true, art: true, palette: true, isSecret: true, deletedAt: true },
                 },
               },
             })
@@ -778,6 +779,8 @@ export async function getPublicProfile(input: {
         rarity: card.cardTemplate!.rarity,
         imageUrl: resolveArt(card.cardTemplate!.art).imageUrl,
         isFoil: card.isFoil,
+        palette: resolvePalette(card.cardTemplate!.palette, card.cardTemplate!.rarity),
+        level: card.level,
       }));
 
     /** A coleção conta o que a pessoa tem (e cartas secretas não são reveladas). */
