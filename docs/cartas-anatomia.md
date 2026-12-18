@@ -117,3 +117,35 @@ e-mail.
 | Regras | `src/domain/gamification/card-reveal.ts` | `lib/features/participant/domain/card_reveal.dart` |
 | Tela | `src/components/gamification/card-reveal.tsx` | `card_reveal_screen.dart` |
 | Teste | `tests/{unit,componentes,integration}/cartas-revelacao.*` | `test/cartas_revelacao_test.dart` |
+
+## Coleções e compartilhamento (Fase 4)
+
+**Coleção por evento.** O evento que tem uma carta-bônus (`COLLECTION_COMPLETE`,
+F180) vira coleção: "Congresso 2026 — 3 de 8", com a barra, o que falta e o
+prêmio de quem completa. Web e app mostram os mesmos textos; o app recebe as
+coleções em `album.collections` (`GET …/gamificacao`).
+
+**Imagem para story.** A carta compartilhada tem uma imagem 9:16 (1080×1920) em
+`/t/[tenantSlug]/carta/[token]/story`: a carta na anatomia da tela, com um quadro
+congelado do brilho (o reflexo e, na foil, a faixa arco-íris), quem conquistou,
+o evento e a marca Koveno. Ela segue a porta do link: revogou, a imagem some; o
+nome é o da régua pública; o evento só aparece se for público. Na web, o botão
+"Imagem para story" abre a folha de compartilhar do celular com o arquivo (ou
+baixa a imagem no computador). No app, compartilhar a carta já manda a imagem
+junto com o link.
+
+A prévia do link (`opengraph-image.tsx`) usa a mesma carta desenhada
+(`CardImageFigure` em `src/lib/gamification/card-image.tsx`).
+
+**As cores da imagem são as do CSS.** O desenhista do `next/og` não lê variáveis
+CSS: as cores estão em `src/domain/gamification/card-image-colors.ts`, e
+`design-system-guard.test.ts` confere que batem com os tokens `--ef-card-*`.
+
+**Destacadas no perfil público.** As três cartas destacadas aparecem no tamanho do
+álbum, com a paleta, a foil e o nível de verdade.
+
+| | Web | App |
+|---|---|---|
+| Coleções | `album-collections.tsx` | `album/album_collections.dart` |
+| Story | `card-image.tsx`, `story-image-button.tsx`, `carta/[token]/story/route.ts` | `_shareCard` em `participant_shell_screen.dart` |
+| Teste | `tests/{unit,integration}/cartas-story.test.ts` | `test/cartas_colecoes_test.dart` |

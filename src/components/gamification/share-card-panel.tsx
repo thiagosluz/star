@@ -13,6 +13,7 @@ import {
 } from '@/domain/gamification/card-share-rules';
 import type { GamificationActionState } from '@/app/actions/gamification-actions';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
+import { StoryImageButton } from '@/components/gamification/story-image-button';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -188,6 +189,8 @@ export function ShareCardPanel({
               </li>
             ))}
           </ul>
+
+          <StoryImageButton shareUrl={url} text={text} />
 
           <form action={revokeFormAction} className="flex items-center gap-2">
             <input type="hidden" name="tenantSlug" value={tenantSlug} />

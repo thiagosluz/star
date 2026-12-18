@@ -31,6 +31,13 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
+import {
+  CARD_IMAGE_FRAME_STOPS,
+  CARD_IMAGE_GEMS,
+  CARD_IMAGE_INK,
+  CARD_IMAGE_INNER,
+  CARD_IMAGE_SPECTRUM,
+} from '@/domain/gamification/card-image-colors';
 
 const ROOT = process.cwd();
 const SCAN_DIRS = ['src/app', 'src/components'];
@@ -192,6 +199,23 @@ describe('sistema de design — tokens obrigatórios', () => {
       expect(css, `moldura ${key}`).toContain(`--ef-card-frame-${key}:`);
       expect(css, `gema ${key}`).toContain(`--ef-card-gem-${key}:`);
       expect(css, `seletor ${rarity}`).toContain(`.koveno-card[data-rarity='${rarity}']`);
+    }
+  });
+
+  it('a imagem gerada da carta usa as mesmas cores da moldura do CSS (Cartas · Fase 4)', () => {
+    const css = readFileSync(join(ROOT, 'src/app/globals.css'), 'utf8');
+    const token = (name: string) => new RegExp(`--${name}:\\s*([^;]+);`).exec(css)?.[1]?.trim();
+
+    expect(token('ef-card-inner')).toBe(CARD_IMAGE_INNER);
+    expect(token('ef-card-ink')).toBe(CARD_IMAGE_INK);
+    expect(token('ef-card-spectrum')).toBe(CARD_IMAGE_SPECTRUM.join(', '));
+    for (const [rarity, stops] of Object.entries(CARD_IMAGE_FRAME_STOPS)) {
+      expect(token(`ef-card-frame-${rarity.toLowerCase()}`), `moldura ${rarity}`).toBe(
+        `linear-gradient(160deg, ${stops.join(', ')})`,
+      );
+    }
+    for (const [rarity, gem] of Object.entries(CARD_IMAGE_GEMS)) {
+      expect(token(`ef-card-gem-${rarity.toLowerCase()}`), `gema ${rarity}`).toBe(gem);
     }
   });
 

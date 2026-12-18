@@ -265,6 +265,8 @@ describe('leitura pública', () => {
         'back',
         'cardName',
         'displayName',
+        // O título do evento já é público (página do evento); assina o story (Cartas · Fase 4).
+        'eventTitle',
         'grantedAt',
         'imageUrl',
         'isFoil',

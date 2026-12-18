@@ -30,6 +30,7 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import type { CardRarity } from '@/domain/gamification/types';
+import type { CardPalette } from '@/domain/gamification/card-rules';
 import type { PublicContacts } from '@/domain/profile/public-contacts';
 
 // ───────────────────────────────────────────────────────────────────────────────
@@ -671,6 +672,9 @@ export interface PublicProfileCard {
   rarity: CardRarity;
   imageUrl: string | null;
   isFoil: boolean;
+  /** A paleta e o nível desenham a carta como no álbum (Cartas · Fase 4). */
+  palette?: CardPalette;
+  level?: number;
 }
 
 export interface PublicProfileEvent {

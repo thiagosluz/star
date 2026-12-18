@@ -73,6 +73,17 @@ export async function GET(
             eventTitle: card.earnedFrom ?? card.howToEarn,
             grantedAt: card.grantedAt,
           })),
+          // Coleções do evento com carta-bônus (F180), as mesmas da web (Cartas · Fase 4).
+          collections: albumRes.collections.map((collection) => ({
+            eventId: collection.eventId,
+            eventTitle: collection.eventTitle,
+            owned: collection.progress.owned,
+            total: collection.progress.total,
+            complete: collection.progress.complete,
+            missingLabel: collection.missingLabel,
+            bonusNames: collection.bonusNames,
+            bonusOwned: collection.bonusOwned,
+          })),
         }
       : null,
   });

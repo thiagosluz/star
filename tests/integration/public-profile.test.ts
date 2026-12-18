@@ -543,7 +543,7 @@ describe('o que cada visitante enxerga', () => {
      * nasceu para isso no modelo). O que não sai é o álbum.
      */
     expect(profile.pinnedCards).toEqual([
-      { name: 'Guardião do Método', rarity: 'RARE', imageUrl: null, isFoil: true },
+      expect.objectContaining({ name: 'Guardião do Método', rarity: 'RARE', imageUrl: null, isFoil: true, level: 1 }),
     ]);
 
     /** O que é da casa NÃO sai — nem a chave. */
@@ -572,7 +572,7 @@ describe('o que cada visitante enxerga', () => {
     expect(profile.streak).toBe(0);
     expect(profile.collection).toEqual({ owned: 1, total: 1, byRarity: { RARE: 1 }, foils: 1 });
     expect(profile.pinnedCards).toEqual([
-      { name: 'Guardião do Método', rarity: 'RARE', imageUrl: null, isFoil: true },
+      expect.objectContaining({ name: 'Guardião do Método', rarity: 'RARE', imageUrl: null, isFoil: true, level: 1 }),
     ]);
 
     /** Só o evento ESCOLHIDO entra — o outro conta no número, mas não aparece. */
