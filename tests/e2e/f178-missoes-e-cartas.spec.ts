@@ -139,6 +139,13 @@ test('FASE 178: carta uma por pessoa, missão 0/3 → sino → resgate, álbum s
   }
 
   await page.goto(`/t/${tenant.slug}/cartas`);
+  /** A carta do estande ainda não foi vista: a revelação abre sobre o álbum, e Esc a fecha. */
+  const revelacao = page.getByTestId('card-reveal');
+  await expect(revelacao).toHaveAttribute('data-phase', 'revealed');
+  await expect(revelacao).toContainText('Visitante do Estande');
+  await page.keyboard.press('Escape');
+  await expect(revelacao).toHaveCount(0);
+
   const sino = page.getByTestId('notification-bell-sidebar');
   await sino.click();
   const aviso = page.getByTestId('notification-bell-sidebar-panel').getByTestId('notification-item-mission');
