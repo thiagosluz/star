@@ -60,6 +60,14 @@ describe('código público do QR', () => {
     expect(normalizeSponsorQrCode('ABCDEFGH')).toBe('ABCDEFGH');
   });
 
+  it('código sorteado que COMEÇA com PT não perde as duas letras', () => {
+    for (const typed of ['PTABCDEF', 'pt-abcd-ef', 'PT-PTAB-CDEF', 'ptptabcdef']) {
+      expect(normalizeSponsorQrCode(typed)).toBe('PTABCDEF');
+      expect(isValidSponsorQrCode(typed)).toBe(true);
+    }
+    expect(formatSponsorQrCode('PTABCDEF')).toBe('PT-PTAB-CDEF');
+  });
+
   it('mostra em dois grupos, com prefixo', () => {
     expect(formatSponsorQrCode('ABCDEFGH')).toBe('PT-ABCD-EFGH');
   });

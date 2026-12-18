@@ -1266,8 +1266,7 @@ export async function scanSponsorQr(input: {
   now?: Date;
 }): Promise<SponsorPortalResult<{ outcome: SponsorScanOutcome }>> {
   const now = input.now ?? new Date();
-  const code = input.code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const bare = code.replace(/^PT/, '');
+  const bare = normalizeSponsorQrCode(input.code);
 
   try {
     return await withTenant(input.tenantId, async (tx) => {

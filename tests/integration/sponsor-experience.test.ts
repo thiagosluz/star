@@ -24,6 +24,7 @@ import { withTenant } from '../../src/lib/db/tenant-client';
 import { saveSponsor, saveSponsorTier } from '../../src/lib/admin/sponsor-service';
 import {
   acceptSponsorInvite,
+  getPublicSponsorQr,
   getSponsorPortal,
   getSponsorQrForDownload,
   inviteSponsorUser,
@@ -282,6 +283,34 @@ describe('QR do patrocinador', () => {
 // ═══════════════════════════════════════════════════════════════════════════════
 describe('leitura do QR: crédito e consentimento', () => {
   let qrCode: string;
+
+  it('lê o QR cujo código sorteado começa com PT, com e sem o prefixo', async () => {
+    const created = await saveSponsorQrCode({
+      tenantId,
+      actorId: organizerId,
+      sponsorId,
+      eventId,
+      label: 'Estande — código PT',
+      xpAmount: 0,
+      cardTemplateId: null,
+      consentDays: 90,
+      confirmed: true,
+    });
+    if (!created.ok) throw new Error(created.message);
+
+    const code = 'PTABCDEF';
+    await withTenant(tenantId, (tx) => tx.sponsorQrCode.update({ where: { id: created.qrId }, data: { code } }));
+
+    for (const typed of [code, 'PT-PTAB-CDEF']) {
+      const scan = await scanSponsorQr({ tenantId, code: typed, userId: organizerId, consent: false });
+      expect(scan.ok, scan.ok ? 'ok' : scan.message).toBe(true);
+    }
+    expect(await getPublicSponsorQr({ tenantId, code })).not.toBeNull();
+
+    // Os casos seguintes contam QRs e leituras deste patrocinador.
+    await withTenant(tenantId, (tx) => tx.sponsorScan.deleteMany({ where: { qrCodeId: created.qrId } }));
+    await withTenant(tenantId, (tx) => tx.sponsorQrCode.delete({ where: { id: created.qrId } }));
+  });
 
   it('a primeira leitura credita XP e grava o contato autorizado', async () => {
     /**
