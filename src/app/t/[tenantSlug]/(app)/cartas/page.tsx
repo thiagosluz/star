@@ -9,7 +9,7 @@ import { pluralPt, pluralWordPt } from '@/domain/shared/text-rules';
 import { getAlbum } from '@/lib/gamification/card-service';
 import { cardBackContent, resolveCardStage } from '@/domain/gamification/card-presentation';
 import { withTenant } from '@/lib/db/tenant-client';
-import { CardVisual, EmptyCardSlot } from '@/components/gamification/card-visual';
+import { CardVisual } from '@/components/gamification/card-visual';
 import { canTradeDuplicates, cardLevelLabel } from '@/domain/gamification/card-trade-rules';
 import { AlbumCollections } from '@/components/gamification/album-collections';
 import { HoloCard } from '@/components/gamification/holo-card';
@@ -180,6 +180,9 @@ export default async function AlbumPage({
                       timezone,
                     })}
                     quantity={card.quantity}
+                    level={card.level}
+                    collectorNumber={card.collectorNumber}
+                    collectionTotal={card.collectionTotal}
                     variant="hover"
                     size="md"
                   />
@@ -237,12 +240,24 @@ export default async function AlbumPage({
                       palette={card.palette}
                       imageUrl={card.art.imageUrl}
                       isFoil={card.isFoil}
+                      level={card.level}
+                      collectorNumber={card.collectorNumber}
+                      collectionTotal={card.collectionTotal}
                       size="sm"
                     />
                   </li>
                 ) : (
                   <li key={card.templateId} className="space-y-1">
-                    <EmptyCardSlot rarity={card.rarity} />
+                    <CardVisual
+                      name={card.name}
+                      rarity={card.rarity}
+                      palette={card.palette}
+                      imageUrl={card.art.imageUrl}
+                      collectorNumber={card.collectorNumber}
+                      collectionTotal={card.collectionTotal}
+                      size="sm"
+                      silhouette
+                    />
                     <p className="w-32 text-xs leading-tight text-muted-foreground" data-testid={`album-how-to-${card.slug}`}>
                       {card.isActive ? (
                         <>

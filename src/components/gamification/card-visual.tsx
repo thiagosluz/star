@@ -1,7 +1,8 @@
 import type { CardPalette } from '@/domain/gamification/card-rules';
 import { RARITY_LABELS } from '@/domain/gamification/card-rules';
+import { cardGems, cardLevelPips, collectorNumberLabel } from '@/domain/gamification/card-anatomy';
 import type { CardRarity } from '@/domain/gamification/types';
-import { Palette, Lock, Sparkles } from 'lucide-react';
+import { Lock, Sparkles } from 'lucide-react';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -15,36 +16,18 @@ import { Palette, Lock, Sparkles } from 'lucide-react';
  *  onde escapar para o CSS: só existem quatro custom properties, e cada uma já
  *  passou por validação de formato.
  *
- *  A imagem de fundo é uma URL http(s) validada; quando ausente, o visual é
- *  construído com gradiente da própria paleta. Assim uma carta sem arte ainda
- *  parece uma carta — e o catálogo não depende de assets externos para existir.
+ *  A imagem é uma URL http(s) validada; quando ausente, a janela da arte é o
+ *  gradiente da própria paleta. Assim uma carta sem arte ainda parece uma carta.
+ *
+ *  ─────────────────────────────────────────────────────────────────────────────
+ *  ANATOMIA (Cartas · Fase 1)
+ *  ─────────────────────────────────────────────────────────────────────────────
+ *  moldura (material da raridade) › janela da arte (descoberta, sem véu de cor)
+ *  › rodapé (nome, gemas, nível, número na coleção). O holográfico é uma camada
+ *  sobre a arte; a moldura continua dizendo a raridade. As classes `ef-card-*`
+ *  estão em `globals.css`, e o app desenha a mesma carta com as mesmas cores.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
-
-/**
- * Anel e brilho por raridade (FASE 11B).
- *
- * Usa os tokens de RARIDADE (`tier-*`), e não os de estado (`warning`, `secondary`).
- * A migração mecânica da 11B tinha levado prata/azul e âmbar para os tokens de
- * estado — o que faria uma carta LENDÁRIA parecer um aviso do sistema. Raridade é
- * mérito do participante; estado é condição operacional, e o DESIGN.md reserva
- * gradiente e brilho para o primeiro.
- */
-const RARITY_RING: Record<CardRarity, string> = {
-  COMMON: 'ring-tier-common/40',
-  RARE: 'ring-tier-rare/50',
-  EPIC: 'ring-tier-epic/60',
-  LEGENDARY: 'ring-tier-legendary/70',
-  MYTHIC: 'ring-tier-mythic/70',
-};
-
-const RARITY_GLOW: Record<CardRarity, string> = {
-  COMMON: 'shadow-black/10',
-  RARE: 'shadow-tier-rare/20',
-  EPIC: 'shadow-tier-epic/30',
-  LEGENDARY: 'shadow-tier-legendary/40',
-  MYTHIC: 'shadow-tier-mythic/40',
-};
 
 /**
  * Medidas da carta por tamanho.
@@ -58,8 +41,6 @@ export const CARD_DIMENSIONS: Record<'sm' | 'md' | 'lg', string> = {
   md: 'w-48 h-64 text-xs',
   lg: 'w-64 h-88 text-sm',
 };
-
-export { RARITY_RING, RARITY_GLOW };
 
 const ANIMATION_CLASS: Record<string, string> = {
   none: '',
@@ -78,9 +59,14 @@ export interface CardVisualProps {
   lockedReason?: string | null;
   quantity?: number;
   levelRequired?: number;
+  /** Nível da carta (troca de repetidas). Ausente = não mostra os marcadores. */
+  level?: number | null;
+  /** Posição na coleção e total — viram `#005/008`. */
+  collectorNumber?: number | null;
+  collectionTotal?: number | null;
   size?: 'sm' | 'md' | 'lg';
   animation?: string;
-  /** Silhueta para cartas ainda não obtidas. */
+  /** Silhueta para cartas ainda não obtidas: moldura à mostra, arte escondida. */
   silhouette?: boolean;
 }
 
@@ -94,76 +80,106 @@ export function CardVisual({
   lockedReason = null,
   quantity = 0,
   levelRequired = 1,
+  level = null,
+  collectorNumber = null,
+  collectionTotal = null,
   size = 'md',
   animation = 'none',
   silhouette = false,
 }: CardVisualProps) {
   const dimensions = CARD_DIMENSIONS[size];
+  const pips = level ? cardLevelPips(level) : null;
+  const number = collectorNumberLabel(collectorNumber, collectionTotal);
 
-  const style = {
+  const frameStyle = {
     '--card-primary': palette.primary,
     '--card-secondary': palette.secondary,
     '--card-glow': palette.glow,
     '--card-text': palette.text,
-    backgroundImage: imageUrl
-      ? `linear-gradient(160deg, color-mix(in oklab, var(--card-secondary) 85%, transparent), color-mix(in oklab, var(--card-primary) 80%, transparent)), url(${imageUrl})`
-      : 'linear-gradient(160deg, var(--card-secondary), var(--card-primary))',
-    backgroundSize: 'cover',
-    backgroundPosition: 'center',
-    color: 'var(--card-text)',
-    boxShadow: `0 12px 32px -12px var(--card-glow)`,
+    boxShadow: silhouette ? undefined : '0 14px 32px -14px var(--card-glow)',
   } as React.CSSProperties;
+
+  const artStyle = imageUrl ? ({ backgroundImage: `url(${imageUrl})` } as React.CSSProperties) : undefined;
 
   return (
     <figure
-      className={`group relative ${dimensions} shrink-0 overflow-hidden rounded-xl ring-1 ${RARITY_RING[rarity]} ${RARITY_GLOW[rarity]} ${
-        silhouette ? 'opacity-40 grayscale' : ''
-      } ${isFoil ? 'ring-2' : ''} ${ANIMATION_CLASS[animation] ?? ''}`}
-      style={style}
+      className={`ef-card group ${dimensions} shrink-0 ${silhouette ? 'ef-card-silhouette' : ''} ${
+        silhouette ? '' : (ANIMATION_CLASS[animation] ?? '')
+      }`}
+      style={frameStyle}
       data-testid={`card-${name}`}
       data-rarity={rarity}
-      aria-label={`${name} — ${RARITY_LABELS[rarity]}${isFoil ? ' (foil)' : ''}`}
+      data-level={pips ? String(pips.filled) : undefined}
+      aria-label={`${name} — ${RARITY_LABELS[rarity]}${isFoil ? ' (foil)' : ''}${silhouette ? ' — ainda não conquistada' : ''}`}
     >
-      {/* Brilho superior: dá a sensação de superfície impressa. */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-white/25 to-transparent"
-      />
+      <div className="ef-card-inner">
+        <div className="ef-card-art">
+          <span aria-hidden className="ef-card-art-image" style={artStyle} />
+          {isFoil && !silhouette ? <span aria-hidden className="ef-card-foil" data-testid="card-foil-layer" /> : null}
 
-      <div className="relative flex h-full flex-col justify-between p-3">
-        <header className="flex items-start justify-between gap-2">
-          <span className="rounded-full bg-black/25 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide backdrop-blur-sm">
-            {RARITY_LABELS[rarity]}
-          </span>
-          {isFoil ? (
-            <span
-              className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-xs font-semibold uppercase backdrop-blur-sm"
-              title="Variante holográfica"
-            >
-              <Sparkles className="size-3" aria-hidden />
-              Foil
+          <header className="relative flex items-start justify-between gap-2 p-2">
+            <span className="rounded-full bg-black/55 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide">
+              <span className="ef-card-gems">{RARITY_LABELS[rarity]}</span>
             </span>
-          ) : null}
-        </header>
-
-        <div className="space-y-1">
-          <h3 className="text-balance text-sm font-semibold leading-tight drop-shadow-sm">{name}</h3>
-
-          <div className="flex items-center gap-2 text-xs opacity-90">
-            {locked ? (
-              <span className="inline-flex items-center gap-1" title={lockedReason ?? undefined}>
-                <Lock className="size-3" aria-hidden />
-                Nível {levelRequired}
+            {isFoil && !silhouette ? (
+              <span
+                className="inline-flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-xs font-semibold uppercase"
+                title="Variante holográfica"
+              >
+                <Sparkles className="size-3" aria-hidden />
+                Foil
               </span>
             ) : null}
+            {silhouette ? <Lock className="size-4 shrink-0 opacity-80" aria-hidden /> : null}
+          </header>
+        </div>
 
-            {quantity > 1 ? <span title="Cópias no álbum">×{quantity}</span> : null}
+        <div className="space-y-1 px-2 pb-2 pt-1.5">
+          <h3 className="line-clamp-2 text-balance text-sm font-semibold leading-tight">{name}</h3>
+
+          <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs">
+            <span className="ef-card-gems" aria-label={`Raridade ${RARITY_LABELS[rarity]}`} data-testid="card-gems">
+              {cardGems(rarity)}
+            </span>
+            {number ? (
+              <span className="tabular-nums tracking-tight opacity-75" data-testid="card-number">
+                {number}
+              </span>
+            ) : null}
           </div>
+
+          {pips || quantity > 1 || locked ? (
+            <div className="flex items-center justify-between gap-2 text-xs opacity-90">
+              {pips ? (
+                <span
+                  className="inline-flex items-center gap-0.5"
+                  role="img"
+                  aria-label={`Nível ${pips.filled} de ${pips.total}`}
+                  data-testid="card-level"
+                >
+                  {Array.from({ length: pips.total }, (_, index) => (
+                    <span key={index} className="ef-card-pip" data-on={index < pips.filled ? 'true' : 'false'} />
+                  ))}
+                </span>
+              ) : (
+                <span />
+              )}
+
+              {locked ? (
+                <span className="inline-flex items-center gap-1" title={lockedReason ?? undefined}>
+                  <Lock className="size-3" aria-hidden />
+                  Nível {levelRequired}
+                </span>
+              ) : null}
+
+              {quantity > 1 ? <span title="Cópias no álbum">×{quantity}</span> : null}
+            </div>
+          ) : null}
         </div>
       </div>
 
       {locked && lockedReason ? (
-        <figcaption className="absolute inset-x-0 bottom-0 bg-black/70 p-2 text-xs leading-tight">
+        <figcaption className="absolute inset-x-0 bottom-0 rounded-b-xl bg-black/70 p-2 text-xs leading-tight">
           {lockedReason}
         </figcaption>
       ) : null}
@@ -171,17 +187,30 @@ export function CardVisual({
   );
 }
 
-/** Espaço vazio do álbum: comunica que existe uma carta a descobrir. */
-export function EmptyCardSlot({ rarity }: { rarity: CardRarity }) {
+/**
+ * Carta ainda não conquistada, sem a arte (página de uma carta que a pessoa não
+ * tem): a moldura da raridade à mostra, o miolo escuro. Comunica o que vale.
+ */
+export function EmptyCardSlot({
+  rarity,
+  name = 'Carta a descobrir',
+  palette,
+  size = 'sm',
+}: {
+  rarity: CardRarity;
+  name?: string;
+  palette?: CardPalette;
+  size?: 'sm' | 'md' | 'lg';
+}) {
   return (
-    <div
-      className={`flex h-44 w-32 shrink-0 items-center justify-center rounded-xl border border-dashed border-border bg-muted/40 ${RARITY_RING[rarity]}`}
-      data-testid="empty-card-slot"
-    >
-      <div className="flex flex-col items-center gap-1 text-muted-foreground">
-        <Palette className="size-5" aria-hidden />
-        <span className="text-xs uppercase tracking-wide">{RARITY_LABELS[rarity]}</span>
-      </div>
+    <div data-testid="empty-card-slot">
+      <CardVisual
+        name={name}
+        rarity={rarity}
+        palette={palette ?? { primary: 'transparent', secondary: 'transparent', glow: 'transparent', text: 'inherit' }}
+        size={size}
+        silhouette
+      />
     </div>
   );
 }
