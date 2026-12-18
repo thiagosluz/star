@@ -49,6 +49,10 @@ export interface HoloCardProps {
   /** Arte do verso desenhada pela instituição — quando existe, ela é o fundo. */
   backArtUrl?: string | null;
   quantity?: number;
+  /** Nível e número na coleção — o rodapé da carta (Cartas · Fase 1). */
+  level?: number | null;
+  collectorNumber?: number | null;
+  collectionTotal?: number | null;
   /**
    * `hover` — álbum: inclina ao passar o ponteiro, sem arrastar, virar nem controles.
    * `stage` — página da carta: arrastar, virar, reiniciar e alternar a luz.
@@ -96,6 +100,9 @@ export function HoloCard({
   back,
   backArtUrl = null,
   quantity = 0,
+  level = null,
+  collectorNumber = null,
+  collectionTotal = null,
   variant = 'hover',
   size = 'md',
   showControls = true,
@@ -240,6 +247,9 @@ export function HoloCard({
               imageUrl={imageUrl}
               isFoil={isFoil}
               quantity={quantity}
+              level={level}
+              collectorNumber={collectorNumber}
+              collectionTotal={collectionTotal}
               size={size}
               animation={stage.animation}
             />

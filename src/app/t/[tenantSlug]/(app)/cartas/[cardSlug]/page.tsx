@@ -149,11 +149,14 @@ export default async function CardPage({
               stage={stage}
               back={back}
               quantity={card.quantity}
+              level={card.level}
+              collectorNumber={card.collectorNumber}
+              collectionTotal={card.collectionTotal}
               variant="stage"
               size="lg"
             />
           ) : (
-            <EmptyCardSlot rarity={card.rarity} />
+            <EmptyCardSlot rarity={card.rarity} name={card.name} palette={card.palette} size="lg" />
           )}
         </div>
 

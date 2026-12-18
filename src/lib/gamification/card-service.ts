@@ -79,6 +79,13 @@ export interface CardView {
   level: number;
   /** Cópias da versão comum: é delas que sai a troca (a primeira nunca entra). */
   plainQuantity: number;
+  /**
+   * Número da carta na coleção (`#005/008`, Cartas · Fase 1): a posição na ordem
+   * do álbum (raridade, depois nome). Secretas não descobertas ficam fora — como no
+   * total do progresso —, então descobrir uma secreta pode renumerar as seguintes.
+   */
+  collectorNumber: number;
+  collectionTotal: number;
   /** Quando esta pessoa a conquistou — o verso da carta mostra esta data (FASE 48). */
   grantedAt: Date | null;
   animation: CardAnimation;
@@ -257,8 +264,15 @@ export async function getAlbum(tenantId: string, userId: string): Promise<CardRe
         grantedAt: main?.grantedAt ?? null,
         animation: art.animation,
         particle: art.particle,
+        collectorNumber: 0,
+        collectionTotal: 0,
       });
     }
+
+    cards.forEach((card, index) => {
+      card.collectorNumber = index + 1;
+      card.collectionTotal = cards.length;
+    });
 
     const collections = buildCollections(data.templates, ownedByTemplate);
 

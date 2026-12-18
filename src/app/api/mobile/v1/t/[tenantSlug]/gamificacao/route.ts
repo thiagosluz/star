@@ -61,6 +61,8 @@ export async function GET(
             quantity: card.quantity,
             plainQuantity: card.plainQuantity,
             level: card.level,
+            collectorNumber: card.collectorNumber,
+            collectionTotal: card.collectionTotal,
             isFoil: card.isFoil,
             isHolo: card.art.holo,
             isPinned: card.isPinned,

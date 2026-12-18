@@ -1146,6 +1146,163 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════
+ *  ANATOMIA DA CARTA — moldura por raridade, gemas, nível (Cartas · Fase 1)
+ *
+ *  A raridade se lê pelo MATERIAL da moldura: grafite, prata, ametista, ouro e o
+ *  prisma iridescente da Mítica. As cores são as mesmas do app
+ *  (`lib/core/theme/koveno_card_tiers.dart`) — a carta é uma só nos dois.
+ *
+ *  A carta é uma ilha escura nos dois temas, como uma carta impressa: o miolo e
+ *  a tinta não mudam com o claro/escuro do resto da página.
+ * ═══════════════════════════════════════════════════════════════════════════════
+ */
+:root {
+  --ef-card-inner: #0b0f14;
+  --ef-card-ink: #f1f5f9;
+  --ef-card-spectrum: #ff6b9d, #ffd36b, #6bffb0, #6bc8ff, #c46bff, #ff6b9d;
+
+  --ef-card-frame-common: linear-gradient(160deg, #9ca3af, #4b5563 50%, #6b7280);
+  --ef-card-frame-rare: linear-gradient(160deg, #e2e8f0, #64748b 45%, #38bdf8);
+  --ef-card-frame-epic: linear-gradient(160deg, #c084fc, #4c1d95 50%, #a78bfa);
+  --ef-card-frame-legendary: linear-gradient(160deg, #fde68a, #b45309 40%, #fbbf24 70%, #92400e);
+  --ef-card-frame-mythic: conic-gradient(from var(--ef-card-angle), var(--ef-card-spectrum));
+
+  --ef-card-gem-common: #cbd5e1;
+  --ef-card-gem-rare: #7dd3fc;
+  --ef-card-gem-epic: #d8b4fe;
+  --ef-card-gem-legendary: #fcd34d;
+  --ef-card-gem-mythic: #ffffff;
+}
+
+@property --ef-card-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes koveno-card-prism {
+  to {
+    --ef-card-angle: 360deg;
+  }
+}
+
+.koveno-card {
+  position: relative;
+  padding: 5px;
+  border-radius: 0.875rem;
+  background: var(--ef-card-frame);
+  color: var(--ef-card-ink);
+}
+
+.koveno-card[data-rarity='COMMON'] {
+  --ef-card-frame: var(--ef-card-frame-common);
+  --ef-card-gem: var(--ef-card-gem-common);
+}
+
+.koveno-card[data-rarity='RARE'] {
+  --ef-card-frame: var(--ef-card-frame-rare);
+  --ef-card-gem: var(--ef-card-gem-rare);
+}
+
+.koveno-card[data-rarity='EPIC'] {
+  --ef-card-frame: var(--ef-card-frame-epic);
+  --ef-card-gem: var(--ef-card-gem-epic);
+}
+
+.koveno-card[data-rarity='LEGENDARY'] {
+  --ef-card-frame: var(--ef-card-frame-legendary);
+  --ef-card-gem: var(--ef-card-gem-legendary);
+}
+
+.koveno-card[data-rarity='MYTHIC'] {
+  --ef-card-frame: var(--ef-card-frame-mythic);
+  --ef-card-gem: var(--ef-card-gem-mythic);
+  animation: koveno-card-prism 6s linear infinite;
+}
+
+.koveno-card-inner {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 0.6rem;
+  background: var(--ef-card-inner);
+}
+
+/* A moldura sobe de acabamento com o nível: filete no 3, brilho no 5. */
+.koveno-card[data-level='3'] .koveno-card-inner,
+.koveno-card[data-level='4'] .koveno-card-inner {
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ef-card-gem) 55%, transparent);
+}
+
+.koveno-card[data-level='5'] .koveno-card-inner {
+  box-shadow:
+    inset 0 0 0 1px var(--ef-card-gem),
+    inset 0 0 18px -6px var(--ef-card-gem);
+}
+
+/* A ARTE APARECE DESCOBERTA: a cor da raridade está na moldura, não sobre a imagem. */
+.koveno-card-art {
+  position: relative;
+  flex: 1;
+  margin: 4px 4px 0;
+  overflow: hidden;
+  border-radius: 0.45rem;
+}
+
+/* A imagem é uma camada própria: a silhueta escurece a arte, não o selo por cima. */
+.koveno-card-art-image {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(160deg, var(--card-secondary), var(--card-primary));
+  background-position: center;
+  background-size: cover;
+}
+
+/* Foil: o arco-íris vive sobre a arte (na Fase 2 ele passa a seguir a mão). */
+.koveno-card-foil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(115deg, var(--ef-card-spectrum));
+  background-size: 300% 300%;
+  mix-blend-mode: color-dodge;
+  opacity: 0.32;
+}
+
+.koveno-card-gems {
+  color: var(--ef-card-gem);
+  letter-spacing: 0.02em;
+}
+
+.koveno-card-pip {
+  display: inline-block;
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--ef-card-ink) 22%, transparent);
+}
+
+.koveno-card-pip[data-on='true'] {
+  background: var(--ef-card-gem);
+}
+
+/* Silhueta: a moldura mostra o que vale, a arte fica escondida até ser conquistada. */
+.koveno-card-silhouette .koveno-card-art-image {
+  filter: grayscale(1) brightness(0.28) blur(2px);
+}
+
+.koveno-card-silhouette[data-rarity='MYTHIC'] {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .koveno-card[data-rarity='MYTHIC'] {
+    animation: none;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
  *  CAMPOS QUE DEPENDEM DO GATILHO (FASE 178 · ADR-626)
  * ═══════════════════════════════════════════════════════════════════════════════
  *  O campo que não vale para o gatilho escolhido some — "Meta de XP" só aparece para
