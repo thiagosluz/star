@@ -58,14 +58,21 @@ export function formatSponsorQrCode(code: string): string {
   return `${SPONSOR_QR_PREFIX}-${clean.slice(0, 4)}-${clean.slice(4)}`;
 }
 
-/** Tira prefixo, hífen, espaço e caixa — o que o banco guarda é só o miolo. */
+/**
+ * Tira prefixo, hífen, espaço e caixa — o que o banco guarda é só o miolo.
+ *
+ * `P` e `T` são do alfabeto: um em cada 1.024 códigos COMEÇA com "PT". Por isso o
+ * prefixo só sai quando sobram caracteres além do miolo; sem isso, esses códigos
+ * perdiam duas letras e o QR do estande respondia "não encontrado".
+ */
 export function normalizeSponsorQrCode(value: string): string {
-  return value
+  const clean = value
     .trim()
     .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '')
-    .replace(new RegExp(`^${SPONSOR_QR_PREFIX}`), '')
-    .slice(0, SPONSOR_QR_LENGTH);
+    .replace(/[^A-Z0-9]/g, '');
+  const hasPrefix = clean.length > SPONSOR_QR_LENGTH && clean.startsWith(SPONSOR_QR_PREFIX);
+
+  return (hasPrefix ? clean.slice(SPONSOR_QR_PREFIX.length) : clean).slice(0, SPONSOR_QR_LENGTH);
 }
 
 export function isValidSponsorQrCode(value: string): boolean {
