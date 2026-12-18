@@ -186,8 +186,10 @@ export function ImageCropDialog({
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
-          style={{ aspectRatio: String(spec.aspectRatio) }}
-          className="relative mx-auto w-full max-h-72 cursor-grab overflow-hidden rounded-lg border-2 border-brand/60 bg-surface-low select-none touch-none active:cursor-grabbing"
+          // A largura sai da altura máxima (18rem): com `w-full` + `max-h`, o quadro de 1:1 ou
+          // 3:4 ficava mais largo que a proporção, e o recorte saía ESTICADO.
+          style={{ aspectRatio: String(spec.aspectRatio), width: `min(100%, ${18 * spec.aspectRatio}rem)` }}
+          className="relative mx-auto cursor-grab overflow-hidden rounded-lg border-2 border-brand/60 bg-surface-low select-none touch-none active:cursor-grabbing"
           data-testid="image-crop-stage"
         >
           {objectUrl ? (

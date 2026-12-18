@@ -86,6 +86,26 @@ export function isTenantPageImageTarget(value: unknown): value is TenantPageImag
   );
 }
 
+/**
+ * A ARTE DA CARTA (frente e verso) usa a MESMA esteira da capa da instituição: a
+ * carta é da instituição, sem evento por onde particionar. Fica numa pasta própria
+ * (`tenants/<id>/cartas/`), para que a chave diga de onde a imagem veio.
+ */
+export const CARD_IMAGE_TARGETS = ['CARD_ART', 'CARD_BACK'] as const;
+export type CardImageTarget = (typeof CARD_IMAGE_TARGETS)[number];
+
+export function isCardImageTarget(value: unknown): value is CardImageTarget {
+  return typeof value === 'string' && (CARD_IMAGE_TARGETS as readonly string[]).includes(value);
+}
+
+/** Toda imagem da instituição sem evento: a da página e a da carta. */
+export type TenantImageTarget = TenantPageImageTarget | CardImageTarget;
+
+/** O prefixo da chave conforme a finalidade. */
+export function tenantImagePrefix(tenantId: string, target: TenantImageTarget): string {
+  return isCardImageTarget(target) ? `tenants/${tenantId}/cartas/` : tenantPageAssetPrefix(tenantId);
+}
+
 export type TenantPageAssetErrorCode =
   | 'INVALID_INPUT'
   | 'INTEGRITY'
@@ -111,14 +131,14 @@ export function tenantPageAssetPrefix(tenantId: string): string {
 
 export function buildTenantPageAssetKey(input: {
   tenantId: string;
-  target: TenantPageImageTarget;
+  target: TenantImageTarget;
   fileName: string;
   mimeType: ImageMimeType;
 }): string {
   const base = sanitizeFileName(input.fileName).replace(/\.[a-z0-9]{2,5}$/i, '');
   const extension = canonicalExtension(input.mimeType);
 
-  return `${tenantPageAssetPrefix(input.tenantId)}${input.target.toLowerCase()}/${randomUUID()}-${base || 'imagem'}.${extension}`;
+  return `${tenantImagePrefix(input.tenantId, input.target)}${input.target.toLowerCase()}/${randomUUID()}-${base || 'imagem'}.${extension}`;
 }
 
 export interface TenantPageAssetTicket {
@@ -140,7 +160,7 @@ export interface TenantPageAssetTicket {
  */
 export async function requestTenantPageAssetUpload(input: {
   tenantId: string;
-  target: TenantPageImageTarget;
+  target: TenantImageTarget;
   fileName: string;
   mimeType: string;
   sizeBytes: number;
@@ -231,7 +251,7 @@ export async function requestTenantPageAssetUpload(input: {
 export interface ConfirmTenantPageAssetInput {
   tenantId: string;
   actorId: string;
-  target: TenantPageImageTarget;
+  target: TenantImageTarget;
   objectKey: string;
   bucket: string;
   fileName: string;
@@ -269,7 +289,7 @@ export async function confirmTenantPageAssetUpload(
     return { ok: false, code: 'INVALID_INPUT', message: 'Bucket de destino não permitido.' };
   }
 
-  if (!input.objectKey.startsWith(tenantPageAssetPrefix(input.tenantId))) {
+  if (!input.objectKey.startsWith(tenantImagePrefix(input.tenantId, input.target))) {
     return {
       ok: false,
       code: 'INVALID_INPUT',

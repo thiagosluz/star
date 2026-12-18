@@ -67,6 +67,12 @@ export const ASSET_TARGETS = [
    */
   'TENANT_COVER',
   'TENANT_LOGO',
+  /**
+   * A ARTE DA CARTA COLECIONÁVEL (frente, 1:1) e a do VERSO (3:4). São da instituição
+   * (a carta pode valer para qualquer evento) e entram no acervo como as demais.
+   */
+  'CARD_ART',
+  'CARD_BACK',
 ] as const;
 export type AssetTarget = (typeof ASSET_TARGETS)[number];
 
@@ -108,6 +114,8 @@ export const ASSET_TARGET_LABELS: Record<ImageTarget, string> = {
   TENANT_COVER: 'Imagem de capa da instituição',
   /** FASE 64: a marca quadrada ao lado do nome da instituição. */
   TENANT_LOGO: 'Logotipo da instituição',
+  CARD_ART: 'Arte da carta',
+  CARD_BACK: 'Arte do verso da carta',
 };
 
 export interface RecommendedImageSpec {
@@ -179,6 +187,22 @@ export const ASSET_RECOMMENDED_DIMENSIONS: Record<ImageTarget, RecommendedImageS
     ratioLabel: '1:1',
     hint: 'Recomendado: 512 × 512 px (proporção 1:1, quadrado)',
   },
+  /** A janela da arte na carta é praticamente quadrada (174 × 171 no álbum). */
+  CARD_ART: {
+    width: 1024,
+    height: 1024,
+    aspectRatio: 1,
+    ratioLabel: '1:1',
+    hint: 'Recomendado: 1024 × 1024 px (proporção 1:1, quadrado)',
+  },
+  /** O verso cobre a carta inteira, que é 3:4. */
+  CARD_BACK: {
+    width: 768,
+    height: 1024,
+    aspectRatio: 3 / 4,
+    ratioLabel: '3:4',
+    hint: 'Recomendado: 768 × 1024 px (proporção 3:4, vertical)',
+  },
 };
 
 /**
@@ -210,6 +234,8 @@ export const MAX_IMAGE_BYTES: Record<ImageTarget, number> = {
   TENANT_COVER: 5 * 1024 * 1024,
   /** Logotipo da instituição: marca pequena, ao lado do nome — o teto do logotipo. */
   TENANT_LOGO: 1 * 1024 * 1024,
+  CARD_ART: 3 * 1024 * 1024,
+  CARD_BACK: 3 * 1024 * 1024,
 };
 
 // ───────────────────────────────────────────────────────────────────────────────
@@ -260,6 +286,8 @@ export const WEBP_POLICY: Record<ImageTarget, WebpPolicy> = {
    */
   TENANT_COVER: { mode: 'FOTOGRAFIA', maxLongestSide: 1920 },
   TENANT_LOGO: { mode: 'GRAFICO', maxLongestSide: null },
+  CARD_ART: { mode: 'FOTOGRAFIA', maxLongestSide: 1024 },
+  CARD_BACK: { mode: 'FOTOGRAFIA', maxLongestSide: 1024 },
 };
 
 /** Qualidade da codificação com perda. 82 é o joelho da curva para foto. */

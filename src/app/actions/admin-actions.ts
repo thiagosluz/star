@@ -63,7 +63,8 @@ import { ACTIVITY_DESCRIPTION_MAX } from '@/domain/events/activity-rules';
 import { parseWorkloadHours } from '@/domain/events/schedule-ux-rules';
 import { buildCardTriggerCondition } from '@/domain/gamification/card-distribution-rules';
 import { collectionBonusError } from '@/domain/gamification/card-collection-rules';
-import { DEFAULT_SHEEN, DEFAULT_TILT } from '@/domain/gamification/card-rules';
+import { DEFAULT_TILT } from '@/domain/gamification/card-rules';
+import { effectFieldsFromForm, glowFromForm } from '@/domain/gamification/card-effect';
 import {
   deleteActivity,
   deleteRoom,
@@ -983,6 +984,9 @@ export async function saveCardTemplateAction(
   /** A carta-bônus é uma por pessoa, qualquer que seja a distribuição escolhida (ADR-634). */
   const condition = trigger === 'COLLECTION_COMPLETE' ? { ...built.condition, perUser: 1 } : built.condition;
 
+  /** Leitura de texto do formulário, no formato que as regras do domínio esperam. */
+  const read = (key: string) => nullable(formData.get(key));
+
   const result = await saveCardTemplate({
     tenantId: auth.tenantId,
     actorId: auth.userId,
@@ -1001,23 +1005,14 @@ export async function saveCardTemplateAction(
     isActive: formData.get('isActive') !== 'off',
     isSecret: formData.get('isSecret') === 'on',
     palette: {
-      primary: nullable(formData.get('palettePrimary')),
+      primary: read('palettePrimary'),
       secondary: nullable(formData.get('paletteSecondary')),
-      glow: nullable(formData.get('paletteGlow')),
+      glow: glowFromForm(read),
       text: nullable(formData.get('paletteText')),
     },
     art: {
       imageUrl: nullable(formData.get('artImageUrl')),
-      animation: nullable(formData.get('artAnimation')) ?? 'none',
-      particle: nullable(formData.get('artParticle')) ?? 'none',
-      /**
-       * Apresentação premium (FASE 48). O checkbox desmarcado não vem no
-       * `FormData` — e é isso que significa "sem holografia"; os percentuais caem
-       * no padrão do domínio quando o campo vem vazio, porque o serviço normaliza
-       * com `resolveArt` (valor fora de 0–100 é descartado, não recortado).
-       */
-      holo: formData.get('artHolo') === 'on',
-      sheen: toInt(formData.get('artSheen'), DEFAULT_SHEEN),
+      ...effectFieldsFromForm(read),
       tilt: toInt(formData.get('artTilt'), DEFAULT_TILT),
       backUrl: nullable(formData.get('artBackUrl')),
     },

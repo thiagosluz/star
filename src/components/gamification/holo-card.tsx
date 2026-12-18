@@ -276,6 +276,10 @@ export function HoloCard({
                 // eslint-disable-next-line @next/next/no-img-element -- host do storage é dinâmico
                 <img src={backArtUrl} alt="" className="absolute inset-0 size-full object-cover" aria-hidden />
               ) : null}
+              {backArtUrl ? (
+                // Véu: o texto branco precisa ser lido sobre QUALQUER arte, inclusive clara.
+                <span aria-hidden className="koveno-card-back-veil" />
+              ) : null}
 
               <header className="relative flex items-center justify-between gap-2 text-xs">
                 <span className="rounded-full bg-black/25 px-2 py-0.5 font-semibold uppercase tracking-wide backdrop-blur-sm">

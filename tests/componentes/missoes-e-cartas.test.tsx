@@ -5,7 +5,7 @@
  *  • a prévia da carta acompanha o formulário enquanto o organizador digita, com a
  *    frase "como ganhar" e a regra de distribuição que o álbum e o catálogo mostram.
  */
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/navigation', () => ({
@@ -108,6 +108,50 @@ describe('F178 · prévia da carta enquanto se edita', () => {
       'cai em 40% das vezes · só as 10 primeiras pessoas',
     );
     expect(previa).toBeInTheDocument();
+  });
+
+  it('o identificador acompanha o nome até alguém escrever nele', () => {
+    abrirFormulario();
+    const nome = screen.getByLabelText('Nome');
+    const slug = screen.getByLabelText('Identificador') as HTMLInputElement;
+
+    fireEvent.change(nome, { target: { value: 'Guardião do Método' } });
+    expect(slug.value).toBe('guardiao-do-metodo');
+
+    fireEvent.change(slug, { target: { value: 'guardiao' } });
+    fireEvent.change(nome, { target: { value: 'Outro nome' } });
+    expect(slug.value).toBe('guardiao');
+  });
+
+  it('a prévia mostra o efeito, a imagem, o verso e a variante foil', () => {
+    const previa = abrirFormulario();
+    const palco = () => within(previa).getByTestId('holo-card-Sua carta');
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Holográfica' }));
+    expect(palco()).toHaveAttribute('data-holo', 'on');
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Faíscas' }));
+    expect(palco()).toHaveAttribute('data-holo', 'off');
+    expect(palco().querySelector('.ef-holo-particles-sparkle')).not.toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Endereço: Arte da carta'), { target: { value: 'https://a.test/arte.png' } });
+    expect(palco().querySelector('.koveno-card-art-image')?.getAttribute('style')).toContain('https://a.test/arte.png');
+
+    fireEvent.change(screen.getByLabelText('Descrição'), { target: { value: 'Motivo da carta' } });
+    expect(within(previa).getByTestId('card-back-Sua carta')).toHaveTextContent('Motivo da carta');
+
+    fireEvent.click(screen.getByTestId('card-preview-foil'));
+    expect(palco()).toHaveAttribute('data-foil', 'on');
+  });
+
+  it('limpar o formulário limpa também a imagem e o identificador', () => {
+    abrirFormulario();
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Carta A' } });
+    fireEvent.change(screen.getByLabelText('Endereço: Arte da carta'), { target: { value: 'https://a.test/a.png' } });
+
+    fireEvent.reset(document.querySelector('form')!);
+    expect(screen.getByLabelText('Identificador')).toHaveValue('');
+    expect(screen.getByTestId('card-image-CARD_ART-value')).toHaveValue('');
   });
 
   it('o gatilho aparece pelo nome do catálogo, sem nome interno', () => {

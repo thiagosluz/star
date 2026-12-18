@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import { RARITY_LABELS, resolveArt, resolvePalette } from '@/domain/gamification/card-rules';
+import { DEFAULT_TILT, RARITY_LABELS, resolveArt, resolvePalette, type CardArt } from '@/domain/gamification/card-rules';
+import { effectFieldsFromForm, glowFromForm } from '@/domain/gamification/card-effect';
+import { cardBackContent, resolveCardStage } from '@/domain/gamification/card-presentation';
 import { cardHowToEarn } from '@/domain/gamification/gamification-facts';
 import { buildCardTriggerCondition, describeCardDistribution } from '@/domain/gamification/card-distribution-rules';
 import { CARD_RARITIES, type CardRarity } from '@/domain/gamification/types';
-import { CardVisual } from '@/components/gamification/card-visual';
+import { HoloCard } from '@/components/gamification/holo-card';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -26,7 +28,9 @@ export interface CardPreviewValues {
   name: string;
   rarity: CardRarity;
   palette: { primary?: string; secondary?: string; glow?: string; text?: string };
-  imageUrl: string | null;
+  art: CardArt;
+  description: string | null;
+  lore: string | null;
   trigger: string;
   condition: unknown;
   maxSupply: number;
@@ -38,6 +42,7 @@ function readForm(form: HTMLFormElement, fallback: CardPreviewValues): CardPrevi
     const value = data.get(key);
     return typeof value === 'string' ? value.trim() : '';
   };
+  const read = (key: string) => text(key) || null;
   const rarity = (CARD_RARITIES as readonly string[]).includes(text('rarity'))
     ? (text('rarity') as CardRarity)
     : fallback.rarity;
@@ -57,10 +62,17 @@ function readForm(form: HTMLFormElement, fallback: CardPreviewValues): CardPrevi
     palette: {
       primary: text('palettePrimary') || undefined,
       secondary: text('paletteSecondary') || undefined,
-      glow: text('paletteGlow') || undefined,
+      glow: glowFromForm(read) ?? undefined,
       text: text('paletteText') || undefined,
     },
-    imageUrl: text('artImageUrl') || null,
+    art: resolveArt({
+      ...effectFieldsFromForm(read),
+      tilt: Number(read('artTilt') ?? DEFAULT_TILT),
+      imageUrl: read('artImageUrl'),
+      backUrl: read('artBackUrl'),
+    }),
+    description: read('description'),
+    lore: read('lore'),
     trigger: text('trigger') || fallback.trigger,
     condition: built.ok ? built.condition : fallback.condition,
     maxSupply: Number(text('maxSupply')) || 0,
@@ -70,6 +82,8 @@ function readForm(form: HTMLFormElement, fallback: CardPreviewValues): CardPrevi
 export function CardLivePreview({ initial }: { initial: CardPreviewValues }) {
   const anchor = useRef<HTMLDivElement>(null);
   const [values, setValues] = useState(initial);
+  /** Só da prévia: como fica a cópia foil, que o sorteio decide. */
+  const [foil, setFoil] = useState(false);
 
   useEffect(() => {
     const form = anchor.current?.closest('form');
@@ -77,7 +91,11 @@ export function CardLivePreview({ initial }: { initial: CardPreviewValues }) {
     const update = () => setValues(readForm(form, initial));
     form.addEventListener('input', update);
     form.addEventListener('change', update);
+    // O `reset` avisa ANTES de limpar os campos; a leitura espera a limpeza.
+    const afterReset = () => window.setTimeout(update, 0);
+    form.addEventListener('reset', afterReset);
     return () => {
+      form.removeEventListener('reset', afterReset);
       form.removeEventListener('input', update);
       form.removeEventListener('change', update);
     };
@@ -85,14 +103,45 @@ export function CardLivePreview({ initial }: { initial: CardPreviewValues }) {
 
   /** As mesmas validações do álbum: cor inválida volta à da raridade, URL fora de http(s) some. */
   const palette = resolvePalette(values.palette, values.rarity);
-  const imageUrl = resolveArt({ imageUrl: values.imageUrl }).imageUrl;
+  const stage = resolveCardStage({ art: values.art, isFoil: foil, rarity: values.rarity });
+  const back = cardBackContent({
+    rarity: values.rarity,
+    trigger: values.trigger,
+    description: values.description,
+    lore: values.lore,
+    quantity: 1,
+    isFoil: foil,
+    level: 1,
+    grantedAt: null,
+    timezone: 'America/Sao_Paulo',
+  });
   const rules = describeCardDistribution({ condition: values.condition, maxSupply: values.maxSupply });
 
   return (
-    <div ref={anchor} className="space-y-3" data-testid="card-live-preview" aria-live="polite">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Prévia no álbum</p>
-      <CardVisual name={values.name || 'Sua carta'} rarity={values.rarity} palette={palette} imageUrl={imageUrl} />
-      <dl className="space-y-1 text-xs">
+    <div ref={anchor} className="space-y-3" data-testid="card-live-preview">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Prévia</p>
+      <HoloCard
+        variant="stage"
+        name={values.name || 'Sua carta'}
+        rarity={values.rarity}
+        palette={palette}
+        imageUrl={values.art.imageUrl}
+        backArtUrl={values.art.backUrl}
+        isFoil={foil}
+        level={1}
+        stage={stage}
+        back={back}
+      />
+      <button
+        type="button"
+        onClick={() => setFoil((value) => !value)}
+        aria-pressed={foil}
+        className="rounded-full border border-border bg-card px-3 py-1 text-xs font-medium aria-pressed:border-primary aria-pressed:bg-muted"
+        data-testid="card-preview-foil"
+      >
+        {foil ? 'Ver como comum' : 'Ver como foil'}
+      </button>
+      <dl aria-live="polite" className="space-y-1 text-xs">
         <div>
           <dt className="inline font-medium text-foreground">Raridade: </dt>
           <dd className="inline text-muted-foreground" data-testid="card-preview-rarity">

@@ -151,6 +151,7 @@ test.describe('FASE 95 — Separação do cadastro de cartas colecionáveis (/ca
     await form.getByLabel('História (lore)', { exact: true }).fill('Uma entidade ancestral observando os avanços tecnológicos.');
     await form.getByLabel('Raridade', { exact: true }).selectOption('RARE');
     await form.getByLabel('Gatilho', { exact: true }).selectOption('CHECKIN');
+    await form.getByTestId('card-advanced').locator('summary').click();
     await form.getByLabel('Nível mínimo', { exact: true }).fill('2');
     await form.getByLabel('Tiragem (0 = ilimitada)', { exact: true }).fill('50');
 

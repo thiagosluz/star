@@ -96,6 +96,7 @@ export function AdminForm({
   nextStep,
   warnUnsaved,
   resetOnSuccess = true,
+  stickySubmit = false,
 }: {
   action: (prev: AdminActionState | null, formData: FormData) => Promise<AdminActionState>;
   submitLabel: string;
@@ -127,6 +128,12 @@ export function AdminForm({
    * valores após salvar.
    */
   resetOnSuccess?: boolean;
+  /**
+   * Salvar (e a resposta) presos ao rodapé da janela, para formulário longo. Supõe o
+   * formulário dentro de um cartão com `p-6` — a barra encosta nas bordas dele. No celular
+   * ela para acima da navegação inferior (56 px), que cobriria o botão.
+   */
+  stickySubmit?: boolean;
 }) {
   const [dirty, setDirty] = useState(false);
   const [isTransitionPending, startTransition] = useTransition();
@@ -173,18 +180,9 @@ export function AdminForm({
     });
   }
 
-  return (
-    <form
-      ref={formRef}
-      action={formAction}
-      onSubmit={handleSubmit}
-      onInput={() => setDirty(true)}
-      onChange={() => setDirty(true)}
-      className={compact ? 'space-y-3' : 'space-y-4'}
-      data-testid={testId}
-    >
-      {children}
-
+  /** O salvar e a resposta — soltos no fim do formulário, ou presos ao rodapé da janela. */
+  const footer = (
+    <>
       {secondarySubmit ? (
         <div className="flex flex-wrap items-center gap-2">
           <SubmitButton
@@ -268,6 +266,28 @@ export function AdminForm({
           ) : null}
         </div>
       ) : null}
+    </>
+  );
+
+  return (
+    <form
+      ref={formRef}
+      action={formAction}
+      onSubmit={handleSubmit}
+      onInput={() => setDirty(true)}
+      onChange={() => setDirty(true)}
+      className={compact ? 'space-y-3' : 'space-y-4'}
+      data-testid={testId}
+    >
+      {children}
+
+      {stickySubmit ? (
+        <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 lg:bottom-0 -mx-6 -mb-6 space-y-3 rounded-b-xl border-t border-border bg-card px-6 py-4">
+          {footer}
+        </div>
+      ) : (
+        footer
+      )}
     </form>
   );
 }
