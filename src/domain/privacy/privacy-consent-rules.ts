@@ -20,8 +20,8 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 
-export const PRIVACY_INVENTORY_VERSION = '2026.12-v3';
-export const PRIVACY_INVENTORY_EFFECTIVE_DATE = '2026-12-18';
+export const PRIVACY_INVENTORY_VERSION = '2026.12-v4';
+export const PRIVACY_INVENTORY_EFFECTIVE_DATE = '2026-12-19';
 export const TERMS_VERSION = '2026.11-v1';
 export const ACCESSIBILITY_STATEMENT_VERSION = '2026.11-v1';
 
@@ -148,6 +148,14 @@ export const DATA_PROCESSING_INVENTORY: readonly DataInventoryEntry[] = [
     purpose: 'Avisar no navegador sobre recados, cartas, certificados, missões e decisões. A entrega é feita pelo serviço do navegador (Google, Mozilla, Microsoft ou Apple), que pode ficar fora do Brasil e recebe a mensagem cifrada, sem poder lê-la.',
     legalBasis: 'Consentimento, pedido no site e revogável em Minha conta ou no navegador a qualquer momento (LGPD art. 7º, I).',
     retention: 'Até desligar os avisos, sair da conta ou a sessão terminar; se a mesma pessoa entrar de novo, os avisos religam. O registro do que já foi avisado dura 7 dias.',
+  },
+  {
+    scope: 'Plataforma',
+    category: 'Relatórios de falha do aplicativo',
+    dataPoints: 'Tipo e local do defeito, tela em uso, versão do aplicativo, modelo, memória e versão do sistema do aparelho e identificadores da instalação. Sem nome, e-mail ou instituição; e-mails, números e textos são retirados da mensagem de erro antes do envio. Quando o próprio sistema encerra o aplicativo, o relato é gerado pelo serviço e não passa por essa limpeza.',
+    purpose: 'Descobrir e corrigir defeitos do aplicativo. No Android, o envio é feito pelo Firebase Crashlytics, do Google, que pode tratar esses dados fora do Brasil.',
+    legalBasis: 'Legítimo interesse em manter o aplicativo funcionando (LGPD art. 7º, IX). Pode ser desligado no aplicativo a qualquer momento, em Relatórios de falha.',
+    retention: '90 dias no Firebase Crashlytics.',
   },
   {
     scope: 'Instituição',

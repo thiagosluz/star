@@ -177,7 +177,7 @@ test('a escolha fica guardada só com preferências aceitas', async ({ page, con
   await page.waitForURL('**/minhas-inscricoes');
   expect(await chose()).toBeUndefined();
 
-  await context.addCookies([{ name: 'ef_consentimento', value: '2026.12-v3|ALL|e2e-f172', url: ORIGIN }]);
+  await context.addCookies([{ name: 'ef_consentimento', value: '2026.12-v4|ALL|e2e-f172', url: ORIGIN }]);
   await page.goto(`/t/${slug}/dashboard`);
   await sidebar(page).getByTestId('nav-view-participante').click();
   await page.waitForURL('**/minhas-inscricoes');
