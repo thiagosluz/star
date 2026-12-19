@@ -127,9 +127,9 @@ export const JOB_CATALOG: Record<JobKey, JobDefinition> = {
   },
   'push-notifications': {
     key: 'push-notifications',
-    label: 'Notificações no celular',
+    label: 'Avisos no celular e no navegador',
     description:
-      'Avisa no app o que é novo no sino (recado, carta, certificado, missão, decisão). Só roda com o Firebase configurado no servidor.',
+      'Avisa no app ou no navegador o que é novo no sino (recado, carta, certificado, missão, decisão). Só roda com a chave do Firebase ou a do navegador no servidor.',
     pattern: '*/2 * * * *',
     cadenceLabel: 'de 2 em 2 minutos',
     itemsLabel: 'notificações enviadas',

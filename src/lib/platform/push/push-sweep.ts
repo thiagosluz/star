@@ -1,6 +1,6 @@
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
- *  APLICAÇÃO — O que é novo no sino vira notificação no celular
+ *  APLICAÇÃO — O que é novo no sino vira aviso no celular ou no navegador
  *
  *  ─────────────────────────────────────────────────────────────────────────────
  *  POR QUE UMA ROTINA, E NÃO UM ENVIO EM CADA FLUXO
@@ -18,6 +18,12 @@
  *  passada tenta de novo. Se o processo morre no meio, o aviso se perde: melhor faltar um
  *  (o sino ainda o mostra) do que tocar duas vezes.
  *
+ *  ─────────────────────────────────────────────────────────────────────────────
+ *  DOIS CANAIS, UM TOQUE SÓ
+ *  ─────────────────────────────────────────────────────────────────────────────
+ *  Quem recebe no app não recebe também no navegador. E a credencial do Firebase recusada
+ *  não cala quem só usa o site: a passada termina, e só então a rotina sai como FALHOU.
+ *
  *  Primeiro uma consulta barata por instituição acha QUEM teve fato recente; o sino
  *  completo só é lido para essas pessoas.
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -26,6 +32,7 @@ import { DECIDED_SUBMISSION_STATUSES } from '@/domain/communication/notification
 import {
   PUSH_DELIVERY_RETENTION_MS,
   PUSH_WINDOW_MS,
+  browserPayload,
   pushContent,
   pushableItems,
 } from '@/domain/communication/push-rules';
@@ -35,21 +42,48 @@ import { errorMessage } from '@/lib/db/prisma-errors';
 import { withTenant } from '@/lib/db/tenant-client';
 import { logger } from '@/lib/observability/logger';
 import { incCounter } from '@/lib/observability/metrics';
-import { PushCredentialError, sendPush } from '@/lib/platform/push/fcm-client';
+import {
+  PushCredentialError,
+  isPushConfigured,
+  sendPush,
+  type PushOutcome,
+} from '@/lib/platform/push/fcm-client';
+import { sendWebPush, webPushPublicKey } from '@/lib/platform/push/web-push-client';
 
 /** Pessoas tratadas ao mesmo tempo: cabe no pool do worker sem tomar o lugar dos e-mails. */
 const PARALLEL_PEOPLE = 5;
 
 export interface PushSweepResult {
   tenants: number;
-  /** Notificações aceitas pelo Firebase. */
+  /** Notificações aceitas pelo serviço de entrega. */
   sent: number;
   /** Aparelhos que não existem mais. */
   removed: number;
   failures: number;
 }
 
-type Device = { id: string; userId: string; installationId: string; createdAt: Date };
+interface Device {
+  id: string;
+  userId: string;
+  installationId: string;
+  platform: string;
+  webEndpoint: string | null;
+  webP256dh: string | null;
+  webAuth: string | null;
+  createdAt: Date;
+}
+
+interface Senders {
+  app: typeof sendPush;
+  web: typeof sendWebPush;
+  /** Preenchido quando o Firebase recusa a credencial: os próximos celulares esperam. */
+  appDown: PushCredentialError | null;
+}
+
+const isWeb = (device: Device) => device.platform === 'web';
+
+/** Pelo menos um canal de envio configurado neste processo. */
+export const isAnyPushConfigured = () => isPushConfigured() || webPushPublicKey() !== null;
 
 async function peopleWithRecentFacts(tenantId: string, userIds: string[], since: Date): Promise<string[]> {
   return withTenant(tenantId, async (tx) => {
@@ -99,8 +133,8 @@ async function peopleWithRecentFacts(tenantId: string, userIds: string[], since:
 }
 
 async function notifyPerson(
-  input: { tenantId: string; userId: string; devices: Device[]; now: Date },
-  send: typeof sendPush,
+  input: { tenantId: string; tenantSlug: string; userId: string; devices: Device[]; now: Date },
+  senders: Senders,
   result: PushSweepResult,
 ): Promise<void> {
   const feed = await readNotificationFeed({ tenantId: input.tenantId, userId: input.userId, now: input.now });
@@ -110,6 +144,8 @@ async function notifyPerson(
   }
 
   for (const device of input.devices) {
+    if (senders.appDown && !isWeb(device)) continue;
+
     const items = pushableItems(feed.items, { now: input.now, deviceSince: device.createdAt });
     if (items.length === 0) continue;
 
@@ -119,14 +155,21 @@ async function notifyPerson(
       select: { factKey: true },
     });
     const keys = new Set(claimed.map((row) => row.factKey));
-    const content = pushContent(items.filter((item) => keys.has(item.id)));
+    const fresh = items.filter((item) => keys.has(item.id));
+    const content = pushContent(fresh);
     if (!content) continue;
 
     const release = () =>
       adminPrisma.pushDelivery.deleteMany({ where: { deviceId: device.id, factKey: { in: [...keys] } } });
 
     try {
-      const outcome = await send({ installationId: device.installationId, tenantId: input.tenantId, content });
+      const outcome: PushOutcome =
+        device.webEndpoint && device.webP256dh && device.webAuth
+          ? await senders.web({
+              subscription: { endpoint: device.webEndpoint, p256dh: device.webP256dh, auth: device.webAuth },
+              payload: browserPayload(content, fresh, input.tenantSlug),
+            })
+          : await senders.app({ installationId: device.installationId, tenantId: input.tenantId, content });
       incCounter('push_notifications_total', { status: outcome.status });
 
       if (outcome.status === 'SENT') {
@@ -141,7 +184,8 @@ async function notifyPerson(
       }
     } catch (error) {
       await release();
-      throw error;
+      if (!(error instanceof PushCredentialError)) throw error;
+      senders.appDown = error;
     }
   }
 }
@@ -152,23 +196,37 @@ export async function runPushSweep(
     /** Restringe a passada (teste e operação pontual). */
     userIds?: readonly string[];
     send?: typeof sendPush;
+    sendWeb?: typeof sendWebPush;
   } = {},
 ): Promise<PushSweepResult> {
   const now = input.now ?? new Date();
-  const send = input.send ?? sendPush;
+  const senders: Senders = { app: input.send ?? sendPush, web: input.sendWeb ?? sendWebPush, appDown: null };
+  const appOn = isPushConfigured();
+  const webOn = webPushPublicKey() !== null;
   const result: PushSweepResult = { tenants: 0, sent: 0, removed: 0, failures: 0 };
 
   await adminPrisma.pushDelivery.deleteMany({
     where: { createdAt: { lt: new Date(now.getTime() - PUSH_DELIVERY_RETENTION_MS) } },
   });
 
-  const devices: Device[] = await adminPrisma.mobileDevice.findMany({
+  const registered: Device[] = await adminPrisma.mobileDevice.findMany({
     where: {
       session: { expiresAt: { gt: now } },
       ...(input.userIds ? { userId: { in: [...input.userIds] } } : {}),
     },
-    select: { id: true, userId: true, installationId: true, createdAt: true },
+    select: {
+      id: true,
+      userId: true,
+      installationId: true,
+      platform: true,
+      webEndpoint: true,
+      webP256dh: true,
+      webAuth: true,
+      createdAt: true,
+    },
   });
+  const inApp = new Set(appOn ? registered.filter((device) => !isWeb(device)).map((device) => device.userId) : []);
+  const devices = registered.filter((device) => (isWeb(device) ? webOn && !inApp.has(device.userId) : appOn));
   if (devices.length === 0) return result;
 
   const devicesOf = new Map<string, Device[]>();
@@ -181,12 +239,16 @@ export async function runPushSweep(
       deletedAt: null,
       tenant: { status: 'ACTIVE', deletedAt: null },
     },
-    select: { userId: true, tenantId: true },
+    select: { userId: true, tenantId: true, tenant: { select: { slug: true } } },
   });
-  const peopleOf = new Map<string, string[]>();
-  for (const row of memberships) peopleOf.set(row.tenantId, [...(peopleOf.get(row.tenantId) ?? []), row.userId]);
+  const peopleOf = new Map<string, { tenantSlug: string; userIds: string[] }>();
+  for (const row of memberships) {
+    const entry = peopleOf.get(row.tenantId) ?? { tenantSlug: row.tenant.slug, userIds: [] };
+    entry.userIds.push(row.userId);
+    peopleOf.set(row.tenantId, entry);
+  }
 
-  for (const [tenantId, userIds] of peopleOf) {
+  for (const [tenantId, { tenantSlug, userIds }] of peopleOf) {
     result.tenants += 1;
 
     try {
@@ -197,19 +259,23 @@ export async function runPushSweep(
           people
             .slice(start, start + PARALLEL_PEOPLE)
             .map((userId) =>
-              notifyPerson({ tenantId, userId, devices: devicesOf.get(userId) ?? [], now }, send, result),
+              notifyPerson(
+                { tenantId, tenantSlug, userId, devices: devicesOf.get(userId) ?? [], now },
+                senders,
+                result,
+              ),
             ),
         );
         for (const outcome of outcomes) if (outcome.status === 'rejected') throw outcome.reason;
       }
     } catch (error) {
-      // Credencial recusada: nenhum outro envio daria certo. A rotina sai como FALHOU no painel.
-      if (error instanceof PushCredentialError) throw error;
-
       result.failures += 1;
       logger.error(`[push] falha na instituição ${tenantId}: ${errorMessage(error)}`);
     }
   }
+
+  // Credencial recusada: a rotina sai como FALHOU no painel, com o motivo.
+  if (senders.appDown) throw senders.appDown;
 
   return result;
 }

@@ -1361,7 +1361,7 @@ model User {
 
   accounts                  Account[]
   sessions                  Session[]
-  /// Celulares que recebem notificação desta pessoa.
+  /// Celulares e navegadores que recebem notificação desta pessoa.
   mobileDevices             MobileDevice[]
   memberships               UserTenantProfile[]
   roleAssignments           RoleAssignment[]
@@ -1534,19 +1534,23 @@ model Session {
   @@map("session")
 }
 
-/// Celular que recebe notificação (Firebase Cloud Messaging).
+/// Aparelho que recebe notificação: celular com o app (Firebase) ou navegador (Web Push).
 ///
 /// Presa à SESSÃO que a registrou: revogar a sessão apaga a linha em cascata.
 /// `installationId` é o ID de instalação do Firebase (FID): é do APARELHO, e ser único
-/// garante que ele pertença a uma conta só. Tabela de PLATAFORMA: sem RLS e sem
+/// garante que ele pertença a uma conta só. No navegador, é o hash de `webEndpoint`, e as
+/// colunas `web*` são o endereço de entrega e as chaves que cifram o aviso. Tabela de PLATAFORMA: sem RLS e sem
 /// privilégio para a role de runtime.
 model MobileDevice {
   id             String   @id @default(uuid(7)) @db.Uuid
   userId         String   @db.Uuid
   sessionId      String   @db.Uuid
   installationId String   @unique @db.VarChar(255)
-  /// `android` ou `ios`.
+  /// `android`, `ios` ou `web`.
   platform       String   @db.VarChar(16)
+  webEndpoint    String?  @db.VarChar(2048)
+  webP256dh      String?  @db.VarChar(128)
+  webAuth        String?  @db.VarChar(64)
   createdAt      DateTime @default(now()) @db.Timestamptz(6)
   updatedAt      DateTime @updatedAt @db.Timestamptz(6)
 
@@ -1559,7 +1563,7 @@ model MobileDevice {
   @@map("mobile_devices")
 }
 
-/// O que já foi avisado a cada celular. `factKey` é o id do item no sino (`carta:<uuid>`).
+/// O que já foi avisado a cada aparelho. `factKey` é o id do item no sino (`carta:<uuid>`).
 model PushDelivery {
   deviceId  String   @db.Uuid
   factKey   String   @db.VarChar(80)

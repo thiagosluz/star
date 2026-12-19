@@ -522,6 +522,13 @@ async function readFreshSession() {
   return auth.api.getSession({ headers, query: { disableCookieCache: true, disableRefresh: true } });
 }
 
+/** A pessoa e a sessão dela, conferidas no banco: para o que fica preso à sessão. */
+export async function getAuthenticatedSession(): Promise<{ userId: string; sessionId: string } | null> {
+  const session = await readFreshSession();
+
+  return session ? { userId: session.user.id, sessionId: session.session.id } : null;
+}
+
 /**
  * Variante leve: só o usuário autenticado, sem carregar vínculos.
  * Use em rotas que não dependem de tenancy (perfil global, logout).

@@ -149,7 +149,7 @@ describe('formulários sem sessão', () => {
   it('nenhuma action fica sem guarda e sem limite', () => {
     const COOKIE_ONLY = new Set(['setThemeModeAction', 'toggleNavModeAction', 'setNavViewAction', 'signOutAction']);
     const GATE =
-      /\b(guard\w*Action|getAuthenticatedUser|getRequestContext|getPlatformContext|requirePlatformPermission|consumeAuthLimit|consumePublicFormLimit|authorizeDataExport)\s*(<[^(]*>)?\(/;
+      /\b(guard\w*Action|getAuthenticatedUser|getAuthenticatedSession|getRequestContext|getPlatformContext|requirePlatformPermission|consumeAuthLimit|consumePublicFormLimit|authorizeDataExport)\s*(<[^(]*>)?\(/;
     const orphans: string[] = [];
 
     for (const file of readdirSync(join(process.cwd(), 'src/app/actions'))) {

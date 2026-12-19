@@ -20,7 +20,7 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 
-export const PRIVACY_INVENTORY_VERSION = '2026.12-v2';
+export const PRIVACY_INVENTORY_VERSION = '2026.12-v3';
 export const PRIVACY_INVENTORY_EFFECTIVE_DATE = '2026-12-18';
 export const TERMS_VERSION = '2026.11-v1';
 export const ACCESSIBILITY_STATEMENT_VERSION = '2026.11-v1';
@@ -140,6 +140,14 @@ export const DATA_PROCESSING_INVENTORY: readonly DataInventoryEntry[] = [
     purpose: 'Avisar no aplicativo sobre recados, cartas, certificados, missões e decisões. O envio é feito pelo Firebase Cloud Messaging, do Google, que pode tratar esses dados fora do Brasil.',
     legalBasis: 'Consentimento, pedido pelo aplicativo e revogável nele a qualquer momento (LGPD art. 7º, I).',
     retention: 'Até desligar os avisos, sair da conta ou a sessão terminar; o registro do que já foi avisado dura 7 dias.',
+  },
+  {
+    scope: 'Plataforma',
+    category: 'Avisos no navegador (opcional)',
+    dataPoints: 'Endereço de entrega e chaves de cifra criados pelo navegador. No próprio navegador ficam um código da conta que ligou os avisos e a resposta "Agora não".',
+    purpose: 'Avisar no navegador sobre recados, cartas, certificados, missões e decisões. A entrega é feita pelo serviço do navegador (Google, Mozilla, Microsoft ou Apple), que pode ficar fora do Brasil e recebe a mensagem cifrada, sem poder lê-la.',
+    legalBasis: 'Consentimento, pedido no site e revogável em Minha conta ou no navegador a qualquer momento (LGPD art. 7º, I).',
+    retention: 'Até desligar os avisos, sair da conta ou a sessão terminar; se a mesma pessoa entrar de novo, os avisos religam. O registro do que já foi avisado dura 7 dias.',
   },
   {
     scope: 'Instituição',
