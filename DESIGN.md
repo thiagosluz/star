@@ -396,7 +396,7 @@ documentado (a mesma régua que a FASE 52 aplicou ao aviso).
 | Metadado | `label-caps` | Inter | 11, caixa alta, 0.06em |
 | Dado técnico | `code-data` | mono, tabular | 13 |
 
-As fontes são carregadas por `next/font` em `src/app/layout.tsx`. A escala é
+As fontes ficam em `src/app/fontes`, no repositório, e nunca vêm do Google no build. A escala é
 fechada: tamanho de fonte arbitrário (`text-[13px]`) reprova na catraca.
 
 ## Layout

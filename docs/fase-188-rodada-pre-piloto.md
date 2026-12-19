@@ -250,7 +250,8 @@ npm run backup:verify -- <arquivo da chave age>
 - **Fontes do build:** a imagem pode nascer com `woff2` diferentes dos da linha de base da F62, e
   a regressão visual reprova por antialiasing sem mudança de desenho. Conferir o hash dos arquivos
   em `.next/static/media` antes de regerar qualquer linha de base; a saída definitiva é servir as
-  fontes do próprio repositório (`next/font/local`), fora desta fase.
+  fontes do próprio repositório (`next/font/local`), fora desta fase. **Feito em 18/12/2026**
+  (`src/app/fontes`).
 - Nenhuma dívida quitada ou declarada: **38 abertas**.
 
 ---

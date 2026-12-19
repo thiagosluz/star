@@ -62,7 +62,7 @@ ENV NODE_ENV=production
 #  subir. Com o registro fora de alcance, essa sondagem vira MINUTOS parados no
 #  passo de `generate` (não é o comando que trava: é a espera antes dele).
 #  O binário LOCAL é chamado direto e a telemetria fica desligada — assim o build
-#  não depende de serviço externo nenhum além das fontes do `next/font`.
+#  não depende de serviço externo nenhum (as fontes moram em `src/app/fontes`).
 ENV CHECKPOINT_DISABLE=1
 
 # ───────────────────────────────────────────────────────────────────────────────
