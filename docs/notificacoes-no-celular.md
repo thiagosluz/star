@@ -1,7 +1,8 @@
 # Notificações no celular (Firebase Cloud Messaging)
 
 O que aparece no sino também toca no celular de quem usa o app `koveno-mobile`. O Google
-entrega, no plano gratuito (Spark). Só Android por enquanto.
+entrega, no plano gratuito (Spark). Só Android por enquanto. Para quem usa só o site, veja
+[avisos no navegador](avisos-no-navegador.md).
 
 ## Como ligar
 
@@ -23,7 +24,7 @@ avisos a todos os aparelhos. Fica só no `.env` do servidor, nunca no Git, em ch
 5. O app precisa do `google-services.json` do **mesmo projeto**: veja `docs/notificacoes.md` no
    `koveno-mobile`.
 
-Para conferir: `/superadmin/rotinas` → **Notificações no celular**. Com a chave errada, a rotina
+Para conferir: `/superadmin/rotinas` → **Avisos no celular e no navegador**. Com a chave errada, a rotina
 aparece como falha e diz o motivo. Para desligar, esvazie a variável e recrie os dois serviços.
 
 ### Na produção

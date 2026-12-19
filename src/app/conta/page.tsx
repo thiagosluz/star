@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import {
+  BellRing,
   Building2,
   Fingerprint,
   KeyRound,
@@ -16,6 +17,7 @@ import { summarizeMembershipAccess } from '@/domain/rbac/access-summary';
 import { ENTRY_DISCOVERY_PATH } from '@/domain/platform/entry-destination-rules';
 import { tenantDashboardPath } from '@/domain/platform/vitrine-account-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { webPushPublicKey } from '@/lib/platform/push/web-push-client';
 import { getAccountOverview, readAccountSessions } from '@/lib/auth/account-service';
 import { listMyIdentityAudit } from '@/lib/platform/identity-audit-service';
 import {
@@ -49,6 +51,7 @@ import {
   AccountSessionsList,
   AccountTwoFactorPanel,
 } from '@/components/account/account-forms';
+import { BrowserAlertSetting } from '@/components/notifications/browser-alerts';
 import { VerificationNotice } from '@/components/communication/verification-notice';
 import { ThemeChoice } from '@/components/theme/theme-choice';
 import {
@@ -213,6 +216,28 @@ export default async function AccountPage({
           <ThemeChoice variant="account" />
         </CardContent>
       </Card>
+
+      {/* ── Avisos no navegador ─────────────────────────────────────────────── */}
+      {webPushPublicKey() ? (
+        <Card id="avisos">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <BellRing className="size-4 text-primary" aria-hidden />
+              Avisos no navegador
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Recados, cartas, certificados, missões e decisões chegam aqui mesmo com o site
+              fechado. O aviso diz só o tipo da novidade, sem o conteúdo, e vale para{' '}
+              <strong className="font-medium text-foreground">este navegador</strong>. Ao sair da
+              conta, eles param até você entrar de novo aqui.
+            </p>
+
+            <BrowserAlertSetting />
+          </CardContent>
+        </Card>
+      ) : null}
 
       {/* ── Seus acessos (FASE 84) ─────────────────────────────────────────── */}
       {/**

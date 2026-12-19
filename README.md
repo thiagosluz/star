@@ -378,6 +378,7 @@ sem `FORCE ROW LEVEL SECURITY`, e o runtime **nunca** pode ter esse privilégio.
 | `ERROR_TRACKING_DSN` | coletor de erros (Sentry ou GlitchTip). Recebe também as falhas do app (`POST /api/mobile/v1/erros`, tag `app_version`). **Vazia: nada sai do processo** |
 | `MOBILE_MIN_APP_BUILD` | build mínima do app (o número depois do `+` em `version` no `pubspec.yaml` do koveno-mobile). Abaixo dela, toda rota da API mobile responde **426** e o app pede atualização. **Vazia: portão desligado.** Só defina **depois** que a versão nova estiver na loja; passo a passo em `koveno-mobile/docs/versoes-e-atualizacao.md` |
 | `FIREBASE_SERVICE_ACCOUNT` | notificações no celular: conta de serviço do Firebase em base64. **Segredo. Vazia: desligadas.** Como ligar e testar: [`docs/notificacoes-no-celular.md`](docs/notificacoes-no-celular.md) |
+| `WEB_PUSH_PRIVATE_KEY` | avisos no navegador (Web Push). **Segredo. Vazia: desligados.** Como gerar: [`docs/avisos-no-navegador.md`](docs/avisos-no-navegador.md) |
 | `CSP_REPORT_ONLY` / `CSP_REPORT_URI` | política de conteúdo só em relatório, e o endereço que recebe as violações |
 | `METRICS_TOKEN` | token do `/api/metrics`; **sem ele, em produção, o endpoint responde 404** (a rota não existe para quem sonda) |
 | `DATABASE_URL_POOLED` / `PGBOUNCER_PORT` | endereço do pooler (`6432`) usado pela prova de pooling |

@@ -138,7 +138,7 @@ export const EVENT_STATUS_JOB = 'event-status';
 export const EVENT_STATUS_PATTERN = JOB_CATALOG['event-status'].pattern;
 
 /**
- * ─── Notificações no celular ──────────────────────────────────────────────────
+ * ─── Avisos no celular e navegador ───────────────────────────────────────────
  *
  *  De 2 em 2 minutos: é o atraso máximo entre o fato e o toque no bolso. Cada passada é
  *  uma consulta barata por instituição, e o sino completo só é lido para quem teve fato.

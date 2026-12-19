@@ -8,6 +8,7 @@
 
 | Documento | Conteúdo | ADRs |
 |---|---|---|
+| [`docs/avisos-no-navegador.md`](avisos-no-navegador.md) | **Avisos no navegador (Web Push):** chave `WEB_PUSH_PRIVATE_KEY`, convite no sino, opção em Minha conta, iPhone pela Tela de Início e a mesma rotina do celular | ADR-695 |
 | [`docs/notificacoes-no-celular.md`](notificacoes-no-celular.md) | **Notificações no celular:** como ligar o Firebase, registro do aparelho (`/api/mobile/v1/aparelhos`), rotina `push-notifications` que lê o sino e os limites conhecidos | ADR-693, ADR-694 |
 | [`docs/fase-193-api-mobile-cartas.md`](fase-193-api-mobile-cartas.md) | **API Mobile v1 (Álbum de Cartas):** `userCardId`, arte/foil/verso em `gamificacao` e endpoints `destacar`, `trocar` e `compartilhar` em `cartas/[userCardId]`, com OpenAPI v1 (22 operações) e catracas `f167`/`f76` | ADR-692 |
 | [`docs/fase-192-api-mobile-credenciamento-eventos.md`](fase-192-api-mobile-credenciamento-eventos.md) | **API Mobile v1 (`credenciamento/eventos`):** endpoint dedicado para o coletor móvel listar somente os eventos em que o operador possui `registration:checkin` (escopo `TENANT` ou `EVENT`), com OpenAPI v1 (19 operações) | ADR-691 |

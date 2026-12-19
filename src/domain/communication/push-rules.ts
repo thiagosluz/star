@@ -1,6 +1,6 @@
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
- *  DOMÍNIO — O que o celular mostra quando o sino ganha novidade
+ *  DOMÍNIO — O que o celular e o navegador mostram quando o sino ganha novidade
  *
  *  ─────────────────────────────────────────────────────────────────────────────
  *  O TEXTO É GENÉRICO DE PROPÓSITO
@@ -13,6 +13,7 @@
  *  no mesmo instante, e dois toques seguidos no bolso são incômodo, não informação.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
+import { tenantPath } from '../tenancy/resolution';
 import type { NotificationItem, NotificationKind } from './notification-bell-rules';
 
 /**
@@ -29,6 +30,23 @@ export const PUSH_ANDROID_CHANNEL = 'koveno_avisos';
 
 export const PUSH_PLATFORMS = ['android', 'ios'] as const;
 export type PushPlatform = (typeof PUSH_PLATFORMS)[number];
+
+/** O que o navegador recebe, já decifrado. `url` é sempre um caminho do próprio site. */
+export interface BrowserPushPayload {
+  title: string;
+  body: string;
+  url: string;
+}
+
+export interface BrowserAlertStatus {
+  /** `null` = avisos desligados no servidor. */
+  publicKey: string | null;
+  /** Código opaco da conta, para o navegador saber se quem voltou é a mesma pessoa. */
+  person: string;
+  on: boolean;
+  /** Já recebe no app: o navegador fica quieto para não tocar duas vezes. */
+  appActive: boolean;
+}
 
 export interface PushContent {
   title: string;
@@ -66,6 +84,25 @@ export function pushableItems<T extends NotificationItem & { isNew: boolean }>(
 /** O item do sino é do mesmo tipo `DECISION` para proposta (recado) e trabalho (submissão). */
 const pushKind = (item: Pick<NotificationItem, 'kind' | 'path'>): Exclude<PushKind, 'SUMMARY'> =>
   item.kind === 'DECISION' && item.path.startsWith('/submissoes/') ? 'SUBMISSION' : item.kind;
+
+/**
+ * O clique leva direto ao fato; com destinos diferentes, ao painel, onde o sino os lista.
+ * O caminho `/t/<slug>` vale em qualquer endereço do site, inclusive domínio próprio.
+ */
+export function browserPayload(
+  content: PushContent,
+  items: readonly Pick<NotificationItem, 'path'>[],
+  tenantSlug: string,
+): BrowserPushPayload {
+  const first = items[0]?.path;
+  const path = first && items.every((item) => item.path === first) ? first : '/dashboard';
+
+  return {
+    title: content.title,
+    body: content.body.replace('Abra o Koveno', 'Clique').replace('no site do Koveno', 'no site'),
+    url: tenantPath(tenantSlug, path),
+  };
+}
 
 export function pushContent(items: readonly Pick<NotificationItem, 'kind' | 'path'>[]): PushContent | null {
   const first = items[0];

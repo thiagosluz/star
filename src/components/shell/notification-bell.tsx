@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { Award, Bell, Gavel, Gift, Mail, MessagesSquare, Sparkles, Ticket, type LucideIcon } from 'lucide-react';
 
+import { BrowserAlertPrompt } from '@/components/notifications/browser-alerts';
 import { AppLink } from '@/components/ui/app-link';
 import {
   NOTIFICATION_POLL_MS,
@@ -19,6 +20,7 @@ import {
   type NotificationKind,
 } from '@/domain/communication/notification-bell-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
+import { syncBrowserAlerts } from '@/components/notifications/browser-alerts-client';
 import { cn } from '@/lib/utils/cn';
 
 export { NOTIFICATION_POLL_MS };
@@ -86,6 +88,9 @@ export function NotificationBell({
     const timer = window.setTimeout(() => setPulse(false), 4_000);
     return () => window.clearTimeout(timer);
   }, [pulse]);
+
+  /** A sessão nova religa os avisos de quem já os tinha ligado neste navegador. */
+  useEffect(() => syncBrowserAlerts(), []);
 
   /** Esc fecha e devolve o foco ao botão; clique fora fecha. */
   useEffect(() => {
@@ -224,6 +229,8 @@ export function NotificationBell({
               })}
             </ul>
           )}
+
+          <BrowserAlertPrompt />
 
           <div className="border-t border-border px-4 py-2.5">
             <AppLink

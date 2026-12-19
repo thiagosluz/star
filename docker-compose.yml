@@ -415,6 +415,8 @@ services:
       APP_RELEASE: ${APP_RELEASE:-}
       # Notificações no celular (Firebase): vazio = desligadas, nada sai do processo.
       FIREBASE_SERVICE_ACCOUNT: ${FIREBASE_SERVICE_ACCOUNT:-}
+      # Avisos no navegador (Web Push): vazio = desligados.
+      WEB_PUSH_PRIVATE_KEY: ${WEB_PUSH_PRIVATE_KEY:-}
 
       S3_ENDPOINT: http://minio:9000
       S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:9000}
@@ -531,6 +533,8 @@ services:
       APP_RELEASE: ${APP_RELEASE:-}
       # Notificações no celular (Firebase): vazio = desligadas, nada sai do processo.
       FIREBASE_SERVICE_ACCOUNT: ${FIREBASE_SERVICE_ACCOUNT:-}
+      # Avisos no navegador (Web Push): vazio = desligados.
+      WEB_PUSH_PRIVATE_KEY: ${WEB_PUSH_PRIVATE_KEY:-}
       S3_ENDPOINT: http://minio:9000
       S3_ACCESS_KEY: ${MINIO_ROOT_USER:-eventflow_minio}
       S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-eventflow_minio_secret}
