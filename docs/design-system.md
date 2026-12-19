@@ -185,7 +185,8 @@ Duas exceções por desenho, e as duas são verificadas por teste:
 | Metadado | `label-caps` (11px, caixa alta, `#464555`) | Inter |
 | Dado técnico (hora, protocolo, hash) | `code-data` (tabular) | mono |
 
-Carregadas em `src/app/layout.tsx` via `next/font`. Antes da FASE 11A **nenhuma**
+Guardadas em `src/app/fontes` e carregadas por `next/font/local`: o build não baixa nada. Trocar a
+versão de uma fonte muda o desenho das letras e exige regravar as imagens do `f62`. Antes da FASE 11A **nenhuma**
 fonte era carregada: o produto usava a fonte do sistema operacional.
 
 ---

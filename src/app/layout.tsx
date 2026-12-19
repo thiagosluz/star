@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 
 import { CookieConsentBanner } from '@/components/privacy/cookie-consent-banner';
 import { NavigationProgressBar } from '@/components/ui';
@@ -10,6 +9,7 @@ import { readThemeMode } from '@/lib/theme/theme-mode-server';
 import { cn } from '@/lib/utils/cn';
 import { resolveMetadataBase } from '@/domain/shared/site-url-rules';
 
+import { inter, plusJakarta } from './fontes';
 import './globals.css';
 
 /**
@@ -30,7 +30,7 @@ import './globals.css';
  *
  *  As fontes são expostas como CSS custom properties (`--font-jakarta`,
  *  `--font-inter`) e o `globals.css` as liga a `--font-display` e `--font-sans`.
- *  O `next/font` baixa e serve os arquivos do próprio domínio — sem requisição ao
+ *  Os arquivos moram em `src/app/fontes` e saem do próprio domínio — sem requisição ao
  *  Google em tempo de execução e sem deslocamento de layout (CLS).
  *
  *  ─────────────────────────────────────────────────────────────────────────────
@@ -51,19 +51,6 @@ import './globals.css';
  *  tela — não há como servir o tema da pessoa num HTML estático sem piscar.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
-const inter = Inter({
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-inter',
-});
-
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  display: 'swap',
-  weight: ['600', '700'],
-  variable: '--font-jakarta',
-});
-
 export const metadata: Metadata = {
   metadataBase: resolveMetadataBase(process.env.APP_URL),
   title: {

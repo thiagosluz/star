@@ -95,6 +95,21 @@ describe('F175 · catracas de código', () => {
     expect(usam.filter((rel) => !LISTA_CONGELADA.includes(rel))).toEqual([]);
   });
 
+  // O Google troca os arquivos das fontes sem aviso: baixá-las no build mudava o desenho das
+  // letras sem ninguém tocar no código, e derrubava o build sem internet.
+  it('as fontes saem do repositório, completas e com o nome que o Next publica', () => {
+    const externas = FONTES.filter(({ texto }) => /from ['"]next\/font\/google['"]|fonts\.(googleapis|gstatic)\.com/.test(texto));
+    expect(externas.map(({ rel }) => rel)).toEqual([]);
+
+    const pasta = join(RAIZ, 'src/app/fontes');
+    const [ts, css] = ['index.ts', 'fontes.css'].map((nome) => readFileSync(join(pasta, nome), 'utf8')) as [string, string];
+    const todos = (texto: string, padrao: RegExp) => [...new Set([...texto.matchAll(padrao)].map((m) => m[1]!))].sort();
+
+    expect(todos(ts + css, /\.\/([\w-]+\.woff2)/g)).toEqual(readdirSync(pasta).filter((nome) => nome.endsWith('.woff2')).sort());
+    const familias = todos(ts, /export const (\w+) = localFont/g);
+    expect(todos(css, /font-family: '([^']+)'/g)).toEqual(familias.flatMap((nome) => [nome, `${nome} Reserva`]).sort());
+  });
+
   // FASE 163 · ADR-573 — o giro 3D do crachá tem saída para quem pediu menos movimento:
   // sem o bloco `prefers-reduced-motion`, a pessoa com vestibulopatia vê o cartão girar.
   it('o giro do crachá respeita prefers-reduced-motion', () => {
