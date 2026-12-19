@@ -375,7 +375,7 @@ sem `FORCE ROW LEVEL SECURITY`, e o runtime **nunca** pode ter esse privilégio.
 | `REDIS_CACHE_URL` | Redis do cache de leitura; vazia, usa o das filas |
 | `WEB_PROCESSES` | processos do web no contêiner (1 por padrão; 4 em produção). `DB_POOL_MAX` e `ADMIN_DB_POOL_MAX` são do contêiner e se dividem |
 | `BACKUP_*` / `BACKUP_DB_PASSWORD` | destino, chave pública e intervalo do backup; role que só lê (perfil `backup`) |
-| `ERROR_TRACKING_DSN` | coletor de erros (Sentry ou GlitchTip). Recebe também as falhas do app (`POST /api/mobile/v1/erros`, tag `app_version`). **Vazia: nada sai do processo** |
+| `ERROR_TRACKING_DSN` | coletor de erros (Sentry ou GlitchTip). Recebe também as falhas do app sem Crashlytics (`POST /api/mobile/v1/erros`, tag `app_version`). **Vazia: nada sai do processo** |
 | `MOBILE_MIN_APP_BUILD` | build mínima do app (o número depois do `+` em `version` no `pubspec.yaml` do koveno-mobile). Abaixo dela, toda rota da API mobile responde **426** e o app pede atualização. **Vazia: portão desligado.** Só defina **depois** que a versão nova estiver na loja; passo a passo em `koveno-mobile/docs/versoes-e-atualizacao.md` |
 | `FIREBASE_SERVICE_ACCOUNT` | notificações no celular: conta de serviço do Firebase em base64. **Segredo. Vazia: desligadas.** Como ligar e testar: [`docs/notificacoes-no-celular.md`](docs/notificacoes-no-celular.md) |
 | `WEB_PUSH_PRIVATE_KEY` | avisos no navegador (Web Push). **Segredo. Vazia: desligados.** Como gerar: [`docs/avisos-no-navegador.md`](docs/avisos-no-navegador.md) |
