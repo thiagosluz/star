@@ -25,7 +25,7 @@ Propor desafios ao público — comparecer a três atividades, fazer o credencia
 3. Para criar uma missão sua, clique em **Nova missão** e preencha **Nome**, **Identificador** e **Descrição**.
    ![O cadastro da missão: gatilho, quantas vezes, tipo e recompensa](captura:missao-nova)
 4. Em **O que conta**, escolha o **Gatilho** e **Quantas vezes**. Se quiser, limite a um tipo de atividade, a uma trilha ou a um mínimo de minutos de presença.
-5. Em **Quando vale**, escolha o **Tipo** (Diária, Semanal, Do evento, Única ou Conquista) e, se quiser, as datas e uma missão anterior em **Libera depois de**.
+5. Em **Quando vale**, escolha o **Tipo** (Diária, Semanal, Do evento, Única ou Conquista) e, se quiser, as datas e uma missão anterior em **Libera depois de**. Sem data de fim, a missão de um evento que depende de estar nele (entrada, presença, inscrição, estande ou sorteio) se encerra quando o evento termina; a que já foi concluída continua pronta para resgate.
 6. Defina a **Recompensa em XP** e a **Carta de prêmio**, decida se ela deve ser resgatada sozinha (**Resgatar sozinha ao concluir**) e clique em **Criar missão**.
 7. Depois, abra **Ver engajamento** para ver, por missão, quantos **começaram**, **concluíram** e **resgataram**, e quais cartas mais circulam.
    ![O engajamento: o funil de cada missão e as cartas mais e menos obtidas](captura:engajamento)
