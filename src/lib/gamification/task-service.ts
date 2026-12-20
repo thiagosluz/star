@@ -16,6 +16,8 @@
  *       simultâneos resultam em UM resgate.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
+import { eventMoment } from '@/domain/events/event-moment-rules';
+import { isEventOver, withEventClosure } from '@/domain/gamification/mission-event-rules';
 import { isMissionUnlocked } from '@/domain/gamification/mission-sequence-rules';
 import { loadCompletedPrerequisites } from './mission-sequence';
 import { withTenant } from '@/lib/db/tenant-client';
@@ -79,6 +81,11 @@ export interface MissionView {
    * depois é parte do motivo para terminar a de agora.
    */
   lockedBy: string | null;
+  /**
+   * O evento da missão, para agrupar a lista; `null` na missão da instituição e na de
+   * evento em rascunho, cujo nome ainda não é público.
+   */
+  event: { id: string; title: string; startsAt: Date; endsAt: Date; over: boolean } | null;
 }
 
 
@@ -120,7 +127,9 @@ export async function listMissions(
             endsAt: true,
             displayOrder: true,
             rewardCard: { select: { slug: true, name: true, rarity: true, palette: true, art: true } },
-            event: { select: { slug: true } },
+            event: {
+              select: { id: true, slug: true, title: true, status: true, startsAt: true, endsAt: true, timezone: true },
+            },
             prerequisite: { select: { id: true, name: true, isActive: true, deletedAt: true } },
           },
         }),
@@ -213,7 +222,9 @@ export async function listMissions(
       );
 
       // Expiração é DERIVADA na leitura: não depende de um job ter rodado.
-      const state = withExpiry(base, expiresAt, now);
+      const event = definition.event;
+      const moment = event ? eventMoment({ ...event, now }) : null;
+      const state = withEventClosure(withExpiry(base, expiresAt, now), definition.trigger, moment);
 
       return {
         taskDefinitionId: definition.id,
@@ -251,6 +262,16 @@ export async function listMissions(
         lockedBy: isMissionUnlocked(definition.prerequisite, data.completedPrerequisites)
           ? null
           : (definition.prerequisite?.name ?? null),
+        event:
+          event && moment && moment !== 'DRAFT'
+            ? {
+                id: event.id,
+                title: event.title,
+                startsAt: event.startsAt,
+                endsAt: event.endsAt,
+                over: isEventOver(moment),
+              }
+            : null,
       };
     });
 

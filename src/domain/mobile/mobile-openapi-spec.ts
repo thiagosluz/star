@@ -718,7 +718,27 @@ export function buildMobileOpenApiSpec(options?: { serverUrl?: string }): Mobile
               required: ['profile', 'missions'],
               properties: {
                 profile: { type: 'object' },
-                missions: { type: 'array', items: { type: 'object' } },
+                missions: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      event: {
+                        type: ['object', 'null'],
+                        description:
+                          'Evento da missão, para agrupar a lista. Nulo na missão da instituição e na de evento em rascunho. `over` = evento encerrado ou cancelado.',
+                        required: ['id', 'title', 'startsAt', 'endsAt', 'over'],
+                        properties: {
+                          id: { type: 'string', format: 'uuid' },
+                          title: { type: 'string' },
+                          startsAt: { type: 'string', format: 'date-time' },
+                          endsAt: { type: 'string', format: 'date-time' },
+                          over: { type: 'boolean' },
+                        },
+                      },
+                    },
+                  },
+                },
                 album: { type: ['object', 'null'] },
               },
             }),
