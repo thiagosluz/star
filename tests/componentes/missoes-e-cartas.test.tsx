@@ -50,7 +50,7 @@ describe('F178 · missão com caminho, prazo e prêmio', () => {
     expect(screen.getByTestId('mission-instruction-m1')).toHaveTextContent('Participe de 3 atividades');
     expect(screen.getByTestId('mission-deadline-m1')).toHaveTextContent('Até 12/12/2026, 23:59');
     expect(screen.getByTestId('mission-reward-card-m1')).toHaveTextContent('+ carta Veterano do Evento');
-    expect(screen.getByText('1/3')).toBeInTheDocument();
+    expect(screen.getByTestId('mission-count-m1')).toHaveTextContent('1 de 3');
 
     const ir = screen.getByRole('link', { name: /Ver minha agenda/ });
     expect(ir).toHaveAttribute('href', '/t/ufba/minha-agenda');
@@ -75,6 +75,69 @@ describe('F178 · missão com caminho, prazo e prêmio', () => {
     );
     expect(screen.queryByRole('link')).toBeNull();
     expect(screen.queryByTestId('mission-deadline-m1')).toBeNull();
+  });
+});
+
+describe('F194 · as missões respondem "o que eu faço agora?"', () => {
+  it('agrupa pela situação, na ordem da ação, com as concluídas recolhidas', () => {
+    render(
+      <MissionList
+        tenantSlug="ufba"
+        action={naoResgata}
+        missions={[
+          missao({ taskDefinitionId: 'feita', status: 'CLAIMED', progress: 3, ratio: 1, statusLabel: 'Resgatada' }),
+          missao({ taskDefinitionId: 'nova', status: 'NOT_STARTED', progress: 0, ratio: 0 }),
+          missao({ taskDefinitionId: 'pronta', status: 'COMPLETED', progress: 3, ratio: 1, claimable: true }),
+          missao({ taskDefinitionId: 'andando' }),
+        ]}
+      />,
+    );
+
+    const secoes = screen.getAllByTestId(/^mission-section-/).map((el) => el.getAttribute('data-testid'));
+    expect(secoes).toEqual([
+      'mission-section-READY',
+      'mission-section-IN_PROGRESS',
+      'mission-section-AVAILABLE',
+      'mission-section-DONE',
+    ]);
+    expect(within(screen.getByTestId('mission-section-READY')).getByRole('button', { name: 'Resgatar' })).toBeInTheDocument();
+
+    const concluidas = screen.getByTestId('mission-section-DONE') as HTMLDetailsElement;
+    expect(concluidas.tagName).toBe('DETAILS');
+    expect(concluidas.open).toBe(false);
+    expect(within(concluidas).getByTestId('mission-status-feita')).toHaveTextContent('Resgatada');
+  });
+
+  it('missão que não começou: sem "0 de 1", sem barra vazia e sem "Não iniciada"', () => {
+    render(
+      <MissionList
+        tenantSlug="ufba"
+        action={naoResgata}
+        missions={[missao({ status: 'NOT_STARTED', progress: 0, target: 1, ratio: 0, statusLabel: 'Não iniciada' })]}
+      />,
+    );
+    expect(screen.queryByTestId('mission-count-m1')).toBeNull();
+    expect(screen.queryByText('Não iniciada')).toBeNull();
+    expect(screen.getByTestId('mission-m1').querySelector('.h-1\\.5')).toBeNull();
+  });
+
+  it('a descrição que já contém a instrução não é repetida; o tipo vira selo', () => {
+    render(
+      <MissionList
+        tenantSlug="ufba"
+        action={naoResgata}
+        missions={[
+          missao({
+            description: 'Faça o credenciamento no evento.',
+            triggerLabel: 'Faça o credenciamento no evento',
+            kindLabel: 'Única',
+          }),
+        ]}
+      />,
+    );
+    expect(screen.getAllByText(/Faça o credenciamento no evento/)).toHaveLength(1);
+    expect(screen.queryByTestId('mission-instruction-m1')).toBeNull();
+    expect(screen.getByTestId('mission-kind-m1')).toHaveTextContent('Única');
   });
 });
 

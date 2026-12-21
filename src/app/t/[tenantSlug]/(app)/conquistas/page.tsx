@@ -16,15 +16,25 @@ import {
   getLeaderboard,
   getXpProfile,
   listRankingEvents,
+  countXpHistory,
   listXpHistory,
 } from '@/lib/gamification/xp-service';
 import { resolveRankingEvent } from '@/domain/gamification/leaderboard-rules';
 import { listMissions } from '@/lib/gamification/task-service';
 import { XpProgressPanel } from '@/components/gamification/xp-progress';
+import { XpEntryText } from '@/components/gamification/xp-entry-text';
 import { MissionList, type MissionItem } from '@/components/gamification/mission-list';
 import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import { claimMissionAction } from '@/app/actions/gamification-actions';
+import { holdsPermission } from '@/domain/rbac/authorization';
+import { missionAudience } from '@/domain/gamification/gamification-facts';
+import {
+  isMissionForViewer,
+  missionDeadlineLabel,
+  rankingSelfRow,
+  xpEntryDetail,
+} from '@/domain/gamification/achievements-view-rules';
 
 export const metadata = { title: 'Minhas conquistas' };
 export const dynamic = 'force-dynamic';
@@ -46,7 +56,7 @@ export default async function AchievementsPage({
   const { tenantSlug } = await params;
   const { ranking } = await searchParams;
 
-  const { tenantId, userId } = await requirePagePermission({
+  const { tenantId, userId, principal } = await requirePagePermission({
     tenantSlug,
     permission: PERMISSIONS.XP_READ_OWN,
   });
@@ -62,10 +72,11 @@ export default async function AchievementsPage({
   );
   const rankingEvent = rankingEvents.find((event) => event.id === rankingEventId) ?? null;
 
-  const [profileResult, missionsResult, historyResult, leaderboardResult] = await Promise.all([
+  const [profileResult, missionsResult, historyResult, historyTotal, leaderboardResult] = await Promise.all([
     getXpProfile(tenantId, userId),
     listMissions(tenantId, userId),
-    listXpHistory(tenantId, userId, 12),
+    listXpHistory(tenantId, userId, 10),
+    countXpHistory(tenantId, userId),
     rankingEventId
       ? getEventLeaderboard(tenantId, rankingEventId, { limit: 8, currentUserId: userId })
       : getLeaderboard(tenantId, { limit: 8, currentUserId: userId }),
@@ -82,10 +93,32 @@ export default async function AchievementsPage({
   }
 
   const { profile } = profileResult;
-  const missions = orderLockedAfterOpen(missionsResult.ok ? missionsResult.missions : []);
+  /** A mesma régua do menu (F185): quem não tem "Minhas revisões" não recebe missão de parecer. */
+  const canReview = holdsPermission(principal, PERMISSIONS.REVIEW_SUBMIT_OWN);
+  const missions = orderLockedAfterOpen(
+    (missionsResult.ok ? missionsResult.missions : []).filter((mission) =>
+      isMissionForViewer({
+        audience: missionAudience(mission.trigger),
+        canReview,
+        progress: mission.progress,
+        status: mission.status,
+      }),
+    ),
+  );
+  const now = new Date();
   const timezone = missionsResult.ok ? missionsResult.timezone : 'UTC';
   const history = historyResult.ok ? historyResult.entries : [];
   const leaderboard = leaderboardResult.ok ? leaderboardResult.entries : [];
+  const eventSelf =
+    leaderboardResult.ok && 'self' in leaderboardResult && leaderboardResult.self
+      ? (leaderboardResult.self as { position: number; xp: number })
+      : { position: null, xp: 0 };
+  /** Fora das 8 primeiras, a pessoa não se achava na lista (FASE 194). */
+  const selfRow = rankingSelfRow({
+    shownUserIds: leaderboard.map((entry) => entry.userId),
+    userId,
+    ...(rankingEventId ? eventSelf : { position: profileResult.profile.rank, xp: profileResult.profile.progress.totalXp }),
+  });
 
   const claimable = missions.filter((mission) => mission.claimable).length;
 
@@ -108,7 +141,7 @@ export default async function AchievementsPage({
     destination: mission.destination
       ? { label: mission.destination.label, href: tenantPath(tenantSlug, mission.destination.path) }
       : null,
-    deadlineLabel: mission.expiresAt ? `Até ${formatDateTimePtBr(mission.expiresAt, timezone)}` : null,
+    deadlineLabel: mission.expiresAt ? missionDeadlineLabel(mission.expiresAt, now, timezone) : null,
     progress: mission.progress,
     target: mission.target,
     ratio: mission.ratio,
@@ -165,6 +198,7 @@ export default async function AchievementsPage({
         seasonXp={profile.seasonXp}
         cardsCollected={profile.cardsCollected}
         tasksCompleted={profile.tasksCompleted}
+        cardsHref={tenantPath(tenantSlug, '/cartas')}
       />
 
       <section className="space-y-3" aria-labelledby="missoes">
@@ -244,17 +278,13 @@ export default async function AchievementsPage({
             <ul className="divide-y divide-border rounded-lg border border-border bg-card" data-testid="xp-history">
               {history.map((entry) => (
                 <li key={entry.id} className="flex items-center justify-between gap-3 p-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm">
-                      {XP_SOURCE_LABELS[entry.source] ?? entry.source}
-                    </p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {formatDateTimePtBr(entry.createdAt)}
-                      {entry.reason ? ` · ${entry.reason}` : ''}
-                    </p>
-                  </div>
+                  <XpEntryText
+                    label={XP_SOURCE_LABELS[entry.source] ?? entry.source}
+                    detail={xpEntryDetail(entry.reason, XP_SOURCE_LABELS[entry.source] ?? entry.source)}
+                    when={formatDateTimePtBr(entry.createdAt)}
+                  />
                   <span
-                    className={`shrink-0 code-data text-sm ${
+                    className={`shrink-0 text-sm font-medium tabular-nums ${
                       entry.amount >= 0 ? 'text-success-strong' : 'text-destructive'
                     }`}
                   >
@@ -265,6 +295,16 @@ export default async function AchievementsPage({
               ))}
             </ul>
           )}
+
+          {historyTotal > history.length ? (
+            <Link
+              href={tenantPath(tenantSlug, '/conquistas/extrato')}
+              className="inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+              data-testid="xp-history-all"
+            >
+              Ver extrato completo ({historyTotal.toLocaleString('pt-BR')} lançamentos) →
+            </Link>
+          ) : null}
         </section>
 
         <section className="min-w-0 space-y-3" aria-labelledby="ranking">
@@ -288,6 +328,7 @@ export default async function AchievementsPage({
                   href={`${tenantPath(tenantSlug, '/conquistas')}?ranking=${event.id}#ranking`}
                   aria-current={rankingEvent?.id === event.id ? 'page' : undefined}
                   className="max-w-[16rem] truncate rounded-full border border-border px-3 py-1 aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
+                  title={event.title}
                   data-testid={`ranking-tab-${event.id}`}
                 >
                   {event.title}
@@ -311,7 +352,7 @@ export default async function AchievementsPage({
                   data-testid={`leaderboard-${entry.position}`}
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="w-6 shrink-0 text-center code-data text-sm text-muted-foreground">
+                    <span className="w-6 shrink-0 text-center text-sm tabular-nums text-muted-foreground">
                       {entry.position}
                     </span>
                     <div className="min-w-0">
@@ -324,13 +365,26 @@ export default async function AchievementsPage({
                       </p>
                     </div>
                   </div>
-                  <span className="shrink-0 code-data text-sm">
+                  <span className="shrink-0 text-sm font-medium tabular-nums">
                     {entry.totalXp.toLocaleString('pt-BR')}
                   </span>
                 </li>
               ))}
             </ol>
           )}
+
+          {selfRow ? (
+            <p
+              className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-border bg-muted/40 p-3 text-sm"
+              data-testid="leaderboard-self"
+            >
+              <span>
+                <span className="font-medium">Você</span> está em{' '}
+                <span className="font-semibold tabular-nums">{selfRow.position}º</span>
+              </span>
+              <span className="font-medium tabular-nums">{selfRow.xp.toLocaleString('pt-BR')} XP</span>
+            </p>
+          ) : null}
 
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Sparkles className="size-3.5" aria-hidden />
@@ -341,14 +395,6 @@ export default async function AchievementsPage({
         </section>
       </div>
 
-      <nav className="text-sm">
-        <Link
-          href={tenantPath(tenantSlug, '/cartas')}
-          className="font-medium underline underline-offset-4"
-        >
-          Ver meu álbum de cartas →
-        </Link>
-      </nav>
     </main>
   );
 }

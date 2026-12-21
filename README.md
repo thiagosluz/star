@@ -14,7 +14,7 @@ Plataforma SaaS multi-tenant para gestão de **eventos acadêmicos, corporativos
 comunitários** — da inscrição ao certificado, passando por submissão de trabalhos,
 avaliação por pares e gamificação.
 
-> **Estado:** FASES 1 a 17, 21 a 25, 29 a 193 concluídas · **F193 entregue** (**API Mobile v1 · Álbum de Cartas** — arte/foil/destaque em `gamificacao` + `destacar`/`trocar`/`compartilhar`, OpenAPI 22 ops, `ADR-692`); **36 dívidas abertas** · **6148 testes** unitários/integração (447 arquivos) · **644 testes E2E** aprovados
+> **Estado:** FASES 1 a 17, 21 a 25, 29 a 194 concluídas · **F194 entregue** (**Conquistas que dizem o que fazer** — missões em grupos pela situação, missão de parecer só para quem revisa, extrato completo com saldo, `ADR-693` … `695`); **36 dívidas abertas** · **6304 testes** unitários/integração (465 arquivos) · **647 testes E2E** aprovados
 > · ESLint e `tsc` sem erros · isolamento multi-tenant provado contra o banco real
 > (inclusive sob PgBouncer em modo transação) · métricas em `/api/metrics`, `audit_logs`
 > particionada por mês · **quotas de plano aplicadas** (eventos, membros da equipe e
@@ -441,8 +441,8 @@ sem `FORCE ROW LEVEL SECURITY`, e o runtime **nunca** pode ter esse privilégio.
 ## 10. Testes
 
 ```bash
-npm test                  # 6148 testes (447 arquivos) — unit + integração com banco real
-npm run test:e2e          # 644 testes E2E contra o container de produção
+npm test                  # 6304 testes (465 arquivos) — unit + integração com banco real
+npm run test:e2e          # 647 testes E2E contra o container de produção
 npm run typecheck         # 0 erros
 npm run lint              # 0 erros / 0 warnings
 npm run db:verify         # contrato de RLS íntegro (tabelas, partições e tabelas de plataforma
@@ -560,7 +560,7 @@ prisma/
 tests/
 ├── unit/              regras puras e de formato (sem banco)
 ├── integration/       com banco, Redis e storage reais
-└── e2e/               644 testes Playwright contra o container
+└── e2e/               647 testes Playwright contra o container
 ```
 
 **Cinco decisões que explicam o resto:**

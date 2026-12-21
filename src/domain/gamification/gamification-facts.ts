@@ -50,6 +50,12 @@ export interface GamificationFact {
   cardTrigger: CardTrigger | null;
   condition: CardConditionField | null;
   destination: FactDestination | null;
+  /**
+   * Quem pode cumprir a missão deste fato (FASE 194 · ADR-694). Sem o campo, todo mundo.
+   * `REVIEWER`: só quem avalia trabalhos — o participante comum via "Conclua dois
+   * pareceres" e um atalho para uma tela que o menu esconde dele.
+   */
+  audience?: 'REVIEWER';
 }
 
 const AGENDA: FactDestination = { label: 'Ver minha agenda', path: '/minha-agenda' };
@@ -160,6 +166,7 @@ export const GAMIFICATION_FACTS: readonly GamificationFact[] = [
     cardTrigger: 'REVIEW_COMPLETED',
     condition: null,
     destination: { label: 'Ver meus pareceres', path: '/revisoes' },
+    audience: 'REVIEWER',
   },
   {
     id: 'reviewer-top',
@@ -174,6 +181,7 @@ export const GAMIFICATION_FACTS: readonly GamificationFact[] = [
     cardTrigger: 'REVIEWER_TOP',
     condition: null,
     destination: { label: 'Ver meus pareceres', path: '/revisoes' },
+    audience: 'REVIEWER',
   },
   {
     id: 'certificate-issued',
@@ -363,6 +371,11 @@ export const CARD_TRIGGER_ORDER: readonly CardTrigger[] = GAMIFICATION_FACTS.fla
 
 export function factForXpSource(source: string): GamificationFact | null {
   return GAMIFICATION_FACTS.find((fact) => fact.xpSource === source) ?? null;
+}
+
+/** O público da missão pelo gatilho dela; `null` = qualquer pessoa. */
+export function missionAudience(trigger: string): 'REVIEWER' | null {
+  return factForXpSource(trigger)?.audience ?? null;
 }
 
 export function factForCardTrigger(trigger: string): GamificationFact | null {

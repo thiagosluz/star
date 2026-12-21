@@ -6,6 +6,7 @@ import { ArrowRight, CheckCircle2, Clock, Gift, Loader2, Lock, Target } from 'lu
 
 import type { CardPalette } from '@/domain/gamification/card-rules';
 import { RARITY_LABELS } from '@/domain/gamification/card-rules';
+import { missionTextView, splitMissionBoard } from '@/domain/gamification/achievements-view-rules';
 import type { CardRarity } from '@/domain/gamification/types';
 import { AppLink } from '@/components/ui/app-link';
 
@@ -94,32 +95,52 @@ function MissionRow({
   const locked = Boolean(mission.lockedLabel);
   const open = !locked && (mission.status === 'NOT_STARTED' || mission.status === 'IN_PROGRESS');
 
+  const text = missionTextView({ description: mission.description, instruction: mission.triggerLabel });
+  const done = mission.status === 'CLAIMED' || mission.status === 'EXPIRED';
+  /** Contador só quando há o que contar: "0 de 1" ao lado de uma missão que nem começou é ruído. */
+  const showCount = !done && (mission.target > 1 || mission.progress > 0);
+  /** Barra vazia repete "não começou"; a cheia da resgatada repete o selo "Resgatada". */
+  const showBar = mission.claimable || (!done && mission.progress > 0);
+
   return (
     <li
-      className={`space-y-2 rounded-lg border bg-card p-4 ${locked ? 'border-dashed border-border' : 'border-border'}`}
+      className={`space-y-2 rounded-lg border bg-card p-4 ${locked ? 'border-dashed border-border' : 'border-border'} ${
+        mission.claimable ? 'border-warning/60' : ''
+      }`}
       data-testid={`mission-${mission.taskDefinitionId}`}
       data-status={mission.status}
       data-locked={locked ? 'true' : undefined}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-0.5">
-          <p className="flex items-center gap-2 text-sm font-medium">
+          <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
             {locked ? (
               <Lock className="size-3.5 text-muted-foreground" aria-hidden />
+            ) : done ? (
+              <CheckCircle2 className="size-3.5 text-success-strong" aria-hidden />
             ) : (
               <Target className="size-3.5 text-muted-foreground" aria-hidden />
             )}
             {mission.name}
+            <span
+              className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground"
+              data-testid={`mission-kind-${mission.taskDefinitionId}`}
+            >
+              {mission.kindLabel}
+            </span>
           </p>
-          {mission.description ? (
-            <p className="text-xs text-muted-foreground">{mission.description}</p>
+          {text.description ? <p className="text-xs text-muted-foreground">{text.description}</p> : null}
+          {text.instruction ? (
+            <p className="text-xs text-muted-foreground" data-testid={`mission-instruction-${mission.taskDefinitionId}`}>
+              {text.description ? 'Como cumprir: ' : ''}
+              {text.instruction}
+            </p>
           ) : null}
-          <p className="text-xs text-muted-foreground" data-testid={`mission-instruction-${mission.taskDefinitionId}`}>
-            <span className="font-medium uppercase tracking-wide">{mission.kindLabel}</span> ·{' '}
-            {mission.triggerLabel}
-          </p>
           {mission.deadlineLabel && open ? (
-            <p className="flex items-center gap-1 text-xs text-muted-foreground" data-testid={`mission-deadline-${mission.taskDefinitionId}`}>
+            <p
+              className="flex items-center gap-1 text-xs font-medium text-warning-strong"
+              data-testid={`mission-deadline-${mission.taskDefinitionId}`}
+            >
               <Clock className="size-3" aria-hidden />
               {mission.deadlineLabel}
             </p>
@@ -127,12 +148,14 @@ function MissionRow({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <span className="code-data text-muted-foreground">
-            {mission.progress}/{mission.target}
-          </span>
+          {showCount ? (
+            <span className="text-xs tabular-nums text-muted-foreground" data-testid={`mission-count-${mission.taskDefinitionId}`}>
+              {mission.progress} de {mission.target}
+            </span>
+          ) : null}
 
           {mission.xpReward > 0 ? (
-            <span className="rounded-full border border-border px-2 py-0.5 text-xs font-medium">
+            <span className="rounded-full border border-border px-2 py-0.5 text-xs font-medium tabular-nums">
               +{mission.xpReward} XP
             </span>
           ) : null}
@@ -167,17 +190,18 @@ function MissionRow({
               <input type="hidden" name="taskDefinitionId" value={mission.taskDefinitionId} />
               <ClaimButton label="Resgatar" />
             </form>
-          ) : (
+          ) : done ? (
             <span
-              className="text-xs text-muted-foreground"
+              className="text-xs font-medium text-muted-foreground"
               data-testid={`mission-status-${mission.taskDefinitionId}`}
             >
               {mission.statusLabel}
             </span>
-          )}
+          ) : null}
         </div>
       </div>
 
+      {showBar ? (
       <div className="h-1.5 overflow-hidden rounded-full bg-muted">
         <div
           className={`h-full rounded-full transition-[width] duration-500 ${
@@ -190,6 +214,7 @@ function MissionRow({
           style={{ width: `${percent}%` }}
         />
       </div>
+      ) : null}
 
       {open && mission.destination ? (
         <AppLink
@@ -236,11 +261,48 @@ export function MissionList({
     );
   }
 
+  const row = (mission: MissionItem) => (
+    <MissionRow key={mission.taskDefinitionId} mission={mission} tenantSlug={tenantSlug} action={action} />
+  );
+  const board = splitMissionBoard(missions.map((mission) => ({ ...mission, locked: Boolean(mission.lockedLabel) })));
+
+  /** Um grupo só: o título dele repetiria o da seção. */
+  if (board.length <= 1) {
+    return (
+      <ul className="space-y-3" data-testid="mission-list">
+        {missions.map(row)}
+      </ul>
+    );
+  }
+
+  /**
+   * Os grupos seguem a ordem da ação (FASE 194 · ADR-693): resgatar, continuar, começar e,
+   * recolhido no fim, o que já acabou — no celular a lista era a página inteira.
+   */
   return (
-    <ul className="space-y-3" data-testid="mission-list">
-      {missions.map((mission) => (
-        <MissionRow key={mission.taskDefinitionId} mission={mission} tenantSlug={tenantSlug} action={action} />
-      ))}
-    </ul>
+    <div className="space-y-5" data-testid="mission-list">
+      {board.map((group) =>
+        group.section === 'DONE' ? (
+          <details key={group.section} className="group" data-testid="mission-section-DONE">
+            <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {group.label} ({group.missions.length})
+            </summary>
+            <ul className="mt-2 space-y-3">{group.missions.map(row)}</ul>
+          </details>
+        ) : (
+          <section key={group.section} className="space-y-2" data-testid={`mission-section-${group.section}`}>
+            <h3
+              className={`flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide ${
+                group.section === 'READY' ? 'text-warning-strong' : 'text-muted-foreground'
+              }`}
+            >
+              {group.section === 'READY' ? <Gift className="size-3.5" aria-hidden /> : null}
+              {group.label} ({group.missions.length})
+            </h3>
+            <ul className="space-y-3">{group.missions.map(row)}</ul>
+          </section>
+        ),
+      )}
+    </div>
   );
 }
