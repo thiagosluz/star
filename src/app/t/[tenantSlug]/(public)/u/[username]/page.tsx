@@ -393,6 +393,9 @@ export default async function PublicProfilePage({
                   imageUrl={card.imageUrl ?? resolveArt(null).imageUrl}
                   isFoil={card.isFoil}
                   level={card.level ?? null}
+                  quantity={card.quantity ?? 0}
+                  collectorNumber={card.collectorNumber ?? null}
+                  collectionTotal={card.collectionTotal ?? null}
                   size="md"
                 />
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -409,7 +412,8 @@ export default async function PublicProfilePage({
         <section className="space-y-2" data-testid="profile-collection">
           <SectionHeading title="Coleção" />
           <p className="text-sm text-muted-foreground">
-            {concordarPt(`${profile.collection.owned} carta(s)`)}
+            {/* A mesma conta do álbum: "3 de 8 cartas". */}
+            {profile.collection.owned} de {concordarPt(`${profile.collection.total} carta(s)`)}
             {profile.collection.foils > 0 ? ` · ${profile.collection.foils} foil` : ''}
             {Object.entries(profile.collection.byRarity).length > 0
               ? ` · ${Object.entries(profile.collection.byRarity)

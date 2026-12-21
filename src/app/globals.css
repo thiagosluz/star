@@ -951,6 +951,9 @@
   position: relative;
   display: inline-block;
   perspective: 1100px;
+  /* Arrastar para girar a carta selecionava o texto do selo ("COMUM" ficava marcado). */
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .ef-holo-stage:focus-visible {

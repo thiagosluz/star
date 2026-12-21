@@ -675,6 +675,10 @@ export interface PublicProfileCard {
   /** A paleta e o nível desenham a carta como no álbum (Cartas · Fase 4). */
   palette?: CardPalette;
   level?: number;
+  /** Cópias e número na coleção: a carta é a mesma do álbum (`cardFace`). */
+  quantity?: number;
+  collectorNumber?: number | null;
+  collectionTotal?: number | null;
 }
 
 export interface PublicProfileEvent {

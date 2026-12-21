@@ -62,6 +62,7 @@ import {
   type PublicProfileSource,
 } from '@/domain/profile/public-profile-rules';
 import { logger } from '@/lib/observability/logger';
+import { loadAlbumFacts } from '@/lib/gamification/card-service';
 import { concordarPt } from '@/domain/shared/text-rules';
 import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
@@ -704,6 +705,7 @@ export async function getPublicProfile(input: {
           ? tx.userCard.findMany({
               where: { tenantId: tenant.tenantId, userId: person.id },
               select: {
+                cardTemplateId: true,
                 isFoil: true,
                 isPinned: true,
                 level: true,
@@ -768,28 +770,55 @@ export async function getPublicProfile(input: {
         standing = standingFromRank({ betterThan, total });
       }
 
-      return { xp, cards, registrations, membership, certificates, standing };
+      /**
+       * A carta destacada aparece como no álbum: foil se a pessoa tem a holográfica, com
+       * as cópias, o nível e o número da coleção — e não só a linha que foi destacada.
+       */
+      const pinnedTemplateIds = visible.has('pinnedCards')
+        ? [...new Set(cards.filter((card) => card.isPinned).map((card) => card.cardTemplateId))]
+        : [];
+      const album = needsCards
+        ? await loadAlbumFacts(tx, { tenantId: tenant.tenantId, userId: person.id, templateIds: pinnedTemplateIds })
+        : null;
+
+      return { xp, cards, registrations, membership, certificates, standing, faces: album?.faces, album };
     });
 
-    const pinnedCards = slice.cards
-      .filter((card) => card.isPinned && card.cardTemplate && !card.cardTemplate.deletedAt)
-      .slice(0, 3)
-      .map((card) => ({
-        name: card.cardTemplate!.name,
-        rarity: card.cardTemplate!.rarity,
-        imageUrl: resolveArt(card.cardTemplate!.art).imageUrl,
-        isFoil: card.isFoil,
-        palette: resolvePalette(card.cardTemplate!.palette, card.cardTemplate!.rarity),
-        level: card.level,
-      }));
+    /** Uma carta por modelo (a comum e a foil destacadas são a mesma carta), na ordem do álbum. */
+    const pinnedRows = slice.cards.filter(
+      (card, index, all) =>
+        card.isPinned &&
+        card.cardTemplate &&
+        !card.cardTemplate.deletedAt &&
+        all.findIndex((other) => other.isPinned && other.cardTemplateId === card.cardTemplateId) === index,
+    );
+    const pinnedCards = pinnedRows
+      .map((card) => {
+        const face = slice.faces?.get(card.cardTemplateId);
+        return {
+          name: card.cardTemplate!.name,
+          rarity: card.cardTemplate!.rarity,
+          imageUrl: resolveArt(card.cardTemplate!.art).imageUrl,
+          isFoil: face?.isFoil ?? card.isFoil,
+          palette: resolvePalette(card.cardTemplate!.palette, card.cardTemplate!.rarity),
+          level: face?.level ?? card.level,
+          quantity: face?.quantity ?? 1,
+          collectorNumber: face?.collectorNumber ?? null,
+          collectionTotal: face?.collectionTotal ?? null,
+        };
+      })
+      .sort((a, b) => (a.collectorNumber ?? 0) - (b.collectorNumber ?? 0))
+      .slice(0, 3);
 
-    /** A coleção conta o que a pessoa tem (e cartas secretas não são reveladas). */
-    const collectionEntries = slice.cards.filter((card) => card.cardTemplate && !card.cardTemplate.deletedAt);
+    /**
+     * A coleção conta como o álbum (`summarizeAlbum`): cartas, e não linhas — a comum e a
+     * holográfica da mesma carta são UMA carta —, e o total é o do álbum desta pessoa
+     * (secreta que ela não tem não entra). Antes o perfil dizia "5 cartas" e o álbum, "3 de 8".
+     */
+    const summary = slice.album?.summary ?? null;
     const byRarity: Record<string, number> = {};
-
-    for (const entry of collectionEntries) {
-      const rarity = entry.cardTemplate!.rarity;
-      byRarity[rarity] = (byRarity[rarity] ?? 0) + 1;
+    for (const [rarity, counts] of Object.entries(summary?.byRarity ?? {})) {
+      if (counts.owned > 0) byRarity[rarity] = counts.owned;
     }
 
     const eventIds: string[] = [];
@@ -835,10 +864,10 @@ export async function getPublicProfile(input: {
       streak: xp?.currentStreak ?? 0,
       pinnedCards,
       collection: {
-        owned: collectionEntries.length,
-        total: collectionEntries.length,
+        owned: summary?.owned ?? 0,
+        total: summary?.total ?? 0,
         byRarity,
-        foils: collectionEntries.filter((entry) => entry.isFoil).length,
+        foils: summary?.foils ?? 0,
       },
       eventCount: eventIds.length,
       events,

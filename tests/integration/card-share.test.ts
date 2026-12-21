@@ -25,6 +25,7 @@ import {
   NEUTRAL_SHARE_NAME,
 } from '../../src/lib/gamification/card-share-service';
 import { openShareToken } from '../../src/lib/gamification/card-share-token';
+import { getAlbum } from '../../src/lib/gamification/card-service';
 
 const RUN = randomUUID().slice(0, 8);
 
@@ -264,6 +265,9 @@ describe('leitura pública', () => {
         'avatarUrl',
         'back',
         'cardName',
+        // O número da coleção (`#001/008`) é o rodapé da carta, igual ao do álbum.
+        'collectionTotal',
+        'collectorNumber',
         'displayName',
         // O título do evento já é público (página do evento); assina o story (Cartas · Fase 4).
         'eventTitle',
@@ -462,5 +466,47 @@ describe('revogação', () => {
     expect(state.state.linkId).not.toBeNull();
     expect(state.state.shareText).toContain('Guardião do Método');
     expect(state.state.shareText).toContain('Ana Souza');
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+describe('a carta compartilhada é a mesma do álbum', () => {
+  it('o link da cópia comum mostra a face do álbum: foil, cópias somadas, nível e número', async () => {
+    await withTenant(tenantId, async (tx) => {
+      await tx.userCard.update({ where: { id: userCardId }, data: { level: 2 } });
+      await tx.userCard.create({
+        data: {
+          id: randomUUID(),
+          tenantId,
+          userId,
+          cardTemplateId: templateId,
+          quantity: 1,
+          isFoil: true,
+          source: 'REVIEW_COMPLETED',
+        },
+      });
+    });
+
+    const created = await ensureCardShareLink(BASE);
+    expect(created.ok, created.ok ? 'ok' : created.message).toBe(true);
+    if (!created.ok) return;
+    const token = (created.state.url ?? '').split('/').pop() ?? '';
+
+    const [shared, album] = await Promise.all([
+      readSharedCard({ tenantId, token, timezone: 'America/Bahia' }),
+      getAlbum(tenantId, userId),
+    ]);
+    expect(shared.ok && album.ok).toBe(true);
+    if (!shared.ok || !album.ok) return;
+
+    const inAlbum = album.cards.find((card) => card.templateId === templateId)!;
+    expect(shared.card).toMatchObject({
+      isFoil: true,
+      quantity: 3,
+      level: 2,
+      collectorNumber: inAlbum.collectorNumber,
+      collectionTotal: inAlbum.collectionTotal,
+    });
+    expect(inAlbum).toMatchObject({ isFoil: true, quantity: 3, level: 2 });
   });
 });
