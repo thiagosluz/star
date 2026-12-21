@@ -27,6 +27,7 @@ import {
   isMissionUnlocked,
   missionLockedLabel,
   missionSequenceError,
+  orderLockedAfterOpen,
 } from '@/domain/gamification/mission-sequence-rules';
 import {
   CARD_TRIGGER_ORDER,
@@ -129,6 +130,31 @@ describe('F180 · troca de repetidas e nível (ADR-635)', () => {
 
 describe('F180 · missões em sequência (ADR-636)', () => {
   const prerequisite = { id: 'p', name: 'Primeira presença', isActive: true, deletedAt: null };
+
+  it('lista as travadas depois das abertas e antes das resgatadas e encerradas', () => {
+    const missions = [
+      { id: 'travada-1', status: 'NOT_STARTED', lockedBy: 'A' },
+      { id: 'resgatada', status: 'CLAIMED', lockedBy: null },
+      { id: 'aberta-1', status: 'IN_PROGRESS', lockedBy: null },
+      { id: 'encerrada', status: 'EXPIRED', lockedBy: null },
+      { id: 'travada-2', status: 'NOT_STARTED', lockedBy: 'B' },
+      { id: 'pronta', status: 'COMPLETED', lockedBy: null },
+      { id: 'encerrada-travada', status: 'EXPIRED', lockedBy: 'C' },
+      { id: 'aberta-2', status: 'NOT_STARTED', lockedBy: null },
+    ];
+
+    expect(orderLockedAfterOpen(missions).map((mission) => mission.id)).toEqual([
+      'aberta-1',
+      'pronta',
+      'aberta-2',
+      'travada-1',
+      'travada-2',
+      'resgatada',
+      'encerrada',
+      'encerrada-travada',
+    ]);
+    expect(missions[0].id).toBe('travada-1');
+  });
 
   it('trava até a anterior estar concluída; sem anterior, livre', () => {
     expect(isMissionUnlocked(null, new Set())).toBe(true);

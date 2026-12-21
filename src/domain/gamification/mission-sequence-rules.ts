@@ -44,6 +44,22 @@ export function missionLockedLabel(prerequisiteName: string): string {
   return `Libera ao concluir “${prerequisiteName}”`;
 }
 
+/**
+ * A ordem da lista: o que ainda dá para fazer (ou resgatar) primeiro, depois as travadas
+ * — prévia do que vem —, e por fim o que já acabou (resgatada ou encerrada). Dentro de cada
+ * faixa fica a ordem cadastrada. É a mesma ordem do app.
+ */
+export function orderLockedAfterOpen<T extends { lockedBy: string | null; status: string }>(
+  missions: readonly T[],
+): T[] {
+  const rank = (mission: T) =>
+    mission.status === 'CLAIMED' || mission.status === 'EXPIRED' ? 2 : mission.lockedBy ? 1 : 0;
+  return missions
+    .map((mission, index) => ({ mission, index }))
+    .sort((a, b) => rank(a.mission) - rank(b.mission) || a.index - b.index)
+    .map(({ mission }) => mission);
+}
+
 export interface MissionLink {
   id: string;
   prerequisiteTaskId: string | null;

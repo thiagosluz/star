@@ -1,4 +1,4 @@
-import { missionLockedLabel } from '@/domain/gamification/mission-sequence-rules';
+import { missionLockedLabel, orderLockedAfterOpen } from '@/domain/gamification/mission-sequence-rules';
 import { groupMissionsByEvent } from '@/domain/gamification/mission-event-rules';
 import Link from 'next/link';
 import { Medal, Sparkles, Trophy } from 'lucide-react';
@@ -82,7 +82,7 @@ export default async function AchievementsPage({
   }
 
   const { profile } = profileResult;
-  const missions = missionsResult.ok ? missionsResult.missions : [];
+  const missions = orderLockedAfterOpen(missionsResult.ok ? missionsResult.missions : []);
   const timezone = missionsResult.ok ? missionsResult.timezone : 'UTC';
   const history = historyResult.ok ? historyResult.entries : [];
   const leaderboard = leaderboardResult.ok ? leaderboardResult.entries : [];
