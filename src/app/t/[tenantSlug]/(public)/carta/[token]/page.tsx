@@ -130,6 +130,9 @@ export default async function SharedCardPage({ params }: PageProps) {
           stage={card.stage}
           back={card.back}
           quantity={card.quantity}
+          level={card.level}
+          collectorNumber={card.collectorNumber}
+          collectionTotal={card.collectionTotal}
           variant="stage"
           size="lg"
         />

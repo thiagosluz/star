@@ -571,13 +571,58 @@ describe('o que cada visitante enxerga', () => {
     expect(profile.xp).toBe(400);
     expect(profile.streak).toBe(0);
     expect(profile.collection).toEqual({ owned: 1, total: 1, byRarity: { RARE: 1 }, foils: 1 });
+    /** A carta destacada traz a face do álbum: cópias e número da coleção. */
     expect(profile.pinnedCards).toEqual([
-      expect.objectContaining({ name: 'Guardião do Método', rarity: 'RARE', imageUrl: null, isFoil: true, level: 1 }),
+      expect.objectContaining({
+        name: 'Guardião do Método',
+        rarity: 'RARE',
+        imageUrl: null,
+        isFoil: true,
+        level: 1,
+        quantity: 1,
+        collectorNumber: 1,
+        collectionTotal: 1,
+      }),
     ]);
 
     /** Só o evento ESCOLHIDO entra — o outro conta no número, mas não aparece. */
     expect(profile.events).toEqual([{ title: 'Encontro de 2025', year: 2025 }]);
     expect(profile.eventCount).toBe(2);
+  });
+
+  it('a comum e a holográfica da mesma carta são UMA carta na coleção, como no álbum', async () => {
+    const template = await adminPrisma.cardTemplate.findFirstOrThrow({
+      where: { tenantId: tenantA, slug: `guardiao-${RUN}` },
+      select: { id: true },
+    });
+    const plainId = randomUUID();
+    await adminPrisma.userCard.create({
+      data: {
+        id: plainId,
+        tenantId: tenantA,
+        userId: ana,
+        cardTemplateId: template.id,
+        quantity: 2,
+        level: 2,
+        isPinned: true,
+        isFoil: false,
+        source: 'MANUAL_GRANT',
+      },
+    });
+
+    try {
+      const result = await getPublicProfile({ tenantSlug: slugA, username: HANDLE_ANA, viewerUserId: bruno });
+      expect(result.ok, result.ok ? 'ok' : result.message).toBe(true);
+      if (!result.ok) return;
+
+      const profile = result.page.profile;
+      expect(profile.collection).toEqual({ owned: 1, total: 1, byRarity: { RARE: 1 }, foils: 1 });
+      expect(profile.pinnedCards).toEqual([
+        expect.objectContaining({ name: 'Guardião do Método', isFoil: true, level: 2, quantity: 3, collectorNumber: 1 }),
+      ]);
+    } finally {
+      await adminPrisma.userCard.delete({ where: { id: plainId } });
+    }
   });
 
   it('estar logado NÃO é ser da casa: a visitante sem vínculo vê o mesmo que o anônimo', async () => {

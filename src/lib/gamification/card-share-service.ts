@@ -73,6 +73,7 @@ import {
 } from '@/domain/profile/public-profile-rules';
 import { createShareToken, hashShareToken, openShareToken, sealShareToken } from './card-share-token';
 import { logger } from '@/lib/observability/logger';
+import { loadCardFaces } from '@/lib/gamification/card-service';
 
 export type CardShareErrorCode =
   | 'NOT_OWNED'
@@ -200,6 +201,9 @@ export interface SharedCardView {
   isFoil: boolean;
   quantity: number;
   level: number;
+  /** Número na coleção (`#001/008`), o mesmo do álbum de quem conquistou. */
+  collectorNumber: number | null;
+  collectionTotal: number | null;
   grantedAt: Date | null;
   /** Ficha do verso (a mesma que o dono vê). */
   back: ReturnType<typeof cardBackContent>;
@@ -655,8 +659,8 @@ export async function readSharedCard(input: {
   }
 
   try {
-    const row = await withTenant(input.tenantId, (tx) =>
-      tx.cardShareLink.findFirst({
+    const found = await withTenant(input.tenantId, async (tx) => {
+      const link = await tx.cardShareLink.findFirst({
         where: { tenantId: input.tenantId, tokenHash: hashShareToken(token) },
         select: {
           id: true,
@@ -665,6 +669,8 @@ export async function readSharedCard(input: {
           expiresAt: true,
           userCard: {
             select: {
+              userId: true,
+              cardTemplateId: true,
               isFoil: true,
               quantity: true,
               level: true,
@@ -690,8 +696,21 @@ export async function readSharedCard(input: {
             },
           },
         },
-      }),
-    );
+      });
+      /**
+       * O link aponta para UMA linha (a comum ou a holográfica), mas a carta mostra a face
+       * do álbum de quem a conquistou: foil, cópias, nível e número iguais aos do álbum.
+       */
+      const faces = link
+        ? await loadCardFaces(tx, {
+            tenantId: input.tenantId,
+            userId: link.userCard.userId,
+            templateIds: [link.userCard.cardTemplateId],
+          })
+        : null;
+      return { row: link, face: faces?.get(link?.userCard.cardTemplateId ?? '') ?? null };
+    });
+    const { row } = found;
 
     if (!row || !row.userCard.cardTemplate) return SHARE_NOT_FOUND;
 
@@ -702,6 +721,7 @@ export async function readSharedCard(input: {
 
     const { userCard } = row;
     const template = userCard.cardTemplate;
+    const face = found.face ?? { ...userCard, collectorNumber: null, collectionTotal: null };
     const art = resolveArt(template.art);
 
     /**
@@ -751,10 +771,12 @@ export async function readSharedCard(input: {
       rarity: template.rarity,
       palette: resolvePalette(template.palette, template.rarity),
       art,
-      stage: resolveCardStage({ art, isFoil: userCard.isFoil, rarity: template.rarity }),
-      isFoil: userCard.isFoil,
-      quantity: userCard.quantity,
-      level: userCard.level,
+      stage: resolveCardStage({ art, isFoil: face.isFoil, rarity: template.rarity }),
+      isFoil: face.isFoil,
+      quantity: face.quantity,
+      level: face.level,
+      collectorNumber: face.collectorNumber,
+      collectionTotal: face.collectionTotal,
       grantedAt: userCard.grantedAt,
       back: cardBackContent({
         rarity: template.rarity,
@@ -763,9 +785,9 @@ export async function readSharedCard(input: {
         earnedFrom: cardProvenance({ source: userCard.source, sourceRef: userCard.sourceRef }),
         description: template.description,
         lore: template.lore,
-        quantity: userCard.quantity,
-        isFoil: userCard.isFoil,
-        level: userCard.level,
+        quantity: face.quantity,
+        isFoil: face.isFoil,
+        level: face.level,
         grantedAt: userCard.grantedAt,
         timezone: input.timezone,
       }),

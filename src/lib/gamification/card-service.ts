@@ -19,7 +19,8 @@ import {
   missionProgressIdFromSourceRef,
 } from '@/domain/gamification/gamification-facts';
 import { isUuid } from '@/domain/validation/id-rules';
-import { withTenant } from '@/lib/db/tenant-client';
+import { withTenant, type TxClient } from '@/lib/db/tenant-client';
+import { cardFace, collectorNumbers, type CardFace } from '@/domain/gamification/card-face';
 import { errorMessage } from '@/lib/db/prisma-errors';
 import {
   MAX_PINNED_CARDS,
@@ -97,6 +98,93 @@ export interface CardView {
   reveal: CardRevealView | null;
 }
 
+/**
+ * O álbum de cada pessoa: as cartas ativas e as excluídas que ela tem.
+ *
+ * ── CARTA EXCLUÍDA CONTINUA NO ÁLBUM DE QUEM A GANHOU (FASE 43) ──────
+ *
+ *  Excluir uma carta pára de concedê-la e a tira do catálogo — mas ela é
+ *  uma CONQUISTA de quem já a recebeu. Sem esta ressalva, a exclusão
+ *  apagaria do álbum alheio o que a pessoa conquistou, que é exatamente o
+ *  que uma coleção não pode fazer. Quem NÃO tem deixa de vê-la.
+ */
+function albumTemplatesWhere(tenantId: string, userId: string) {
+  return { tenantId, OR: [{ deletedAt: null }, { userCards: { some: { tenantId, userId } } }] };
+}
+
+/** A ordem do álbum — e, por ela, o número da carta na coleção. */
+const ALBUM_ORDER = [{ rarity: 'asc' as const }, { name: 'asc' as const }];
+
+export interface OwnedCardFace extends CardFace {
+  collectorNumber: number;
+  collectionTotal: number;
+}
+
+/**
+ * O álbum de uma pessoa visto de fora — perfil público e link compartilhado —, com a
+ * MESMA regra do álbum: a face de cada carta (`cardFace`, `collectorNumbers`) e o resumo
+ * da coleção (`summarizeAlbum`). A carta foil no álbum é foil no perfil, com o mesmo
+ * número, nível e cópias; "3 de 8 cartas" no álbum é "3 de 8 cartas" no perfil.
+ */
+export async function loadAlbumFacts(
+  tx: TxClient,
+  input: { tenantId: string; userId: string; templateIds: readonly string[] },
+): Promise<{ faces: Map<string, OwnedCardFace>; summary: AlbumSummary }> {
+  const [templates, owned] = await Promise.all([
+    tx.cardTemplate.findMany({
+      where: albumTemplatesWhere(input.tenantId, input.userId),
+      orderBy: ALBUM_ORDER,
+      select: { id: true, slug: true, name: true, rarity: true, isSecret: true },
+    }),
+    tx.userCard.findMany({
+      where: { tenantId: input.tenantId, userId: input.userId },
+      select: { cardTemplateId: true, isFoil: true, quantity: true, level: true, isPinned: true },
+    }),
+  ]);
+
+  const copiesOf = (templateId: string) => owned.filter((copy) => copy.cardTemplateId === templateId);
+  const ownedIds = new Set(owned.map((copy) => copy.cardTemplateId));
+  const numbers = collectorNumbers(templates, ownedIds);
+
+  const faces = new Map<string, OwnedCardFace>();
+  for (const templateId of input.templateIds) {
+    const copies = copiesOf(templateId);
+    if (copies.length === 0) continue;
+    const number = numbers.get(templateId);
+    faces.set(templateId, {
+      ...cardFace(copies),
+      collectorNumber: number?.number ?? 0,
+      collectionTotal: number?.total ?? 0,
+    });
+  }
+
+  const summary = summarizeAlbum(
+    templates.map((template) => {
+      const copies = copiesOf(template.id);
+      return {
+        templateId: template.id,
+        slug: template.slug,
+        name: template.name,
+        rarity: template.rarity,
+        owned: copies.length > 0,
+        ...cardFace(copies),
+        isPinned: copies.some((copy) => copy.isPinned),
+        secret: template.isSecret,
+      };
+    }),
+  );
+
+  return { faces, summary };
+}
+
+/** A face das cartas que o link compartilhado mostra. */
+export async function loadCardFaces(
+  tx: TxClient,
+  input: { tenantId: string; userId: string; templateIds: readonly string[] },
+): Promise<Map<string, OwnedCardFace>> {
+  return (await loadAlbumFacts(tx, input)).faces;
+}
+
 export interface CardRevealView {
   copies: number;
   /** Entre as cópias não vistas há a holográfica. */
@@ -138,19 +226,8 @@ export async function getAlbum(tenantId: string, userId: string): Promise<CardRe
     const data = await withTenant(tenantId, async (tx) => {
       const [templates, owned] = await Promise.all([
         tx.cardTemplate.findMany({
-          where: {
-            tenantId,
-            /**
-             * ── CARTA EXCLUÍDA CONTINUA NO ÁLBUM DE QUEM A GANHOU (FASE 43) ──────
-             *
-             *  Excluir uma carta pára de concedê-la e a tira do catálogo — mas ela é
-             *  uma CONQUISTA de quem já a recebeu. Sem esta ressalva, a exclusão
-             *  apagaria do álbum alheio o que a pessoa conquistou, que é exatamente o
-             *  que uma coleção não pode fazer. Quem NÃO tem deixa de vê-la.
-             */
-            OR: [{ deletedAt: null }, { userCards: { some: { tenantId, userId } } }],
-          },
-          orderBy: [{ rarity: 'asc' }, { name: 'asc' }],
+          where: albumTemplatesWhere(tenantId, userId),
+          orderBy: ALBUM_ORDER,
           select: {
             id: true,
             slug: true,
@@ -270,11 +347,8 @@ export async function getAlbum(tenantId: string, userId: string): Promise<CardRe
           : null,
         userCardId: main?.id ?? null,
         owned: Boolean(main),
-        quantity: (plain?.quantity ?? 0) + (foil?.quantity ?? 0),
-        isFoil: Boolean(foil),
+        ...cardFace(mine),
         isPinned: mine.some((card) => card.isPinned),
-        level: plain?.level ?? 1,
-        plainQuantity: plain?.quantity ?? 0,
         grantedAt: main?.grantedAt ?? null,
         animation: art.animation,
         particle: art.particle,
@@ -284,10 +358,12 @@ export async function getAlbum(tenantId: string, userId: string): Promise<CardRe
       });
     }
 
-    cards.forEach((card, index) => {
-      card.collectorNumber = index + 1;
-      card.collectionTotal = cards.length;
-    });
+    const numbers = collectorNumbers(data.templates, new Set(ownedByTemplate.keys()));
+    for (const card of cards) {
+      const number = numbers.get(card.templateId);
+      card.collectorNumber = number?.number ?? 0;
+      card.collectionTotal = number?.total ?? 0;
+    }
 
     const collections = buildCollections(data.templates, ownedByTemplate);
 
