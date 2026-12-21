@@ -21,7 +21,7 @@ Acompanhar o seu progresso no evento, resgatar as recompensas das missões e col
 
 1. Abra **Conquistas** no menu. No topo ficam o nível, o XP, a ofensiva (dias seguidos participando) e a sua posição no ranking.
    ![Minhas conquistas: nível, missões e extrato de XP](captura:conquistas)
-2. Em **Missões**, cada uma mostra a meta (por exemplo, 0/3), o prêmio e um botão que leva à ação certa (**Ver meu crachá**, **Ver minha agenda**).
+2. Em **Missões**, cada uma mostra a meta (por exemplo, 0/3), o prêmio e um botão que leva à ação certa (**Ver meu crachá**, **Ver minha agenda**). Com mais de um evento, as missões vêm separadas por evento, e as de eventos encerrados ficam recolhidas no fim.
 3. Quando a meta é cumprida, clique em **Resgatar** para receber o prêmio. Algumas missões resgatam sozinhas — a própria missão avisa.
 4. Abra **Cartas** para ver o álbum. As cartas que faltam mostram **Como ganhar**.
    ![O álbum de cartas, com o progresso da coleção](captura:cartas)
