@@ -170,12 +170,16 @@ export async function listXpHistory(
   tenantId: string,
   userId: string,
   limit = 25,
+  /** Para o extrato completo (FASE 194): pula as páginas anteriores. */
+  skip = 0,
 ): Promise<XpResult<{ entries: XpEntry[] }>> {
   try {
     const rows = await withTenant(tenantId, (tx) =>
       tx.xpTransaction.findMany({
         where: { tenantId, userId },
-        orderBy: { createdAt: 'desc' },
+        /** `id` desempata: dois lançamentos no mesmo instante não trocam de página entre cliques. */
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: Math.max(0, skip),
         take: Math.min(Math.max(1, limit), 100),
         select: {
           id: true,
@@ -203,6 +207,19 @@ export async function listXpHistory(
   } catch (error) {
     logger.error(`[gamification] falha ao ler extrato: ${errorMessage(error)}`);
     return { ok: false as const, code: 'INTERNAL', message: 'Não foi possível carregar o extrato.' };
+  }
+}
+
+/**
+ * Quantos lançamentos a pessoa tem (FASE 194): a tela de conquistas mostra os últimos
+ * e precisa dizer que há mais — o que a tela esconde, ela anuncia.
+ */
+export async function countXpHistory(tenantId: string, userId: string): Promise<number> {
+  try {
+    return await withTenant(tenantId, (tx) => tx.xpTransaction.count({ where: { tenantId, userId } }));
+  } catch (error) {
+    logger.error(`[gamification] falha ao contar o extrato: ${errorMessage(error)}`);
+    return 0;
   }
 }
 
@@ -323,21 +340,30 @@ export async function getEventLeaderboard(
   tenantId: string,
   eventId: string,
   options: { limit?: number; currentUserId?: string } = {},
-): Promise<XpResult<{ entries: LeaderboardEntry[] }>> {
+): Promise<XpResult<{ entries: LeaderboardEntry[]; self: { position: number; xp: number } | null }>> {
   try {
     const limit = Math.min(Math.max(1, options.limit ?? 10), 100);
 
-    const entries = await withTenant(tenantId, async (tx) => {
+    const { entries, self } = await withTenant(tenantId, async (tx) => {
       const sums = await tx.xpTransaction.groupBy({
         by: ['userId'],
         where: { tenantId, eventId },
         _sum: { amount: true },
       });
-      const ranked = rankEventXp(
+      /**
+       * A lista inteira já está na memória (a soma é por pessoa): a posição de quem
+       * ficou fora do topo sai dela, com o MESMO desempate da lista (FASE 194).
+       */
+      const everyone = rankEventXp(
         sums.map((row) => ({ userId: row.userId, xp: row._sum.amount ?? 0 })),
-        limit,
+        Number.MAX_SAFE_INTEGER,
       );
-      if (ranked.length === 0) return [];
+      const mine = options.currentUserId
+        ? everyone.find((row) => row.userId === options.currentUserId) ?? null
+        : null;
+      const self = mine ? { position: mine.position, xp: mine.xp } : null;
+      const ranked = everyone.slice(0, limit);
+      if (ranked.length === 0) return { entries: [], self };
 
       const people = await tx.userXpProfile.findMany({
         where: { tenantId, userId: { in: ranked.map((row) => row.userId) } },
@@ -352,7 +378,7 @@ export async function getEventLeaderboard(
       });
       const byUser = new Map(people.map((person) => [person.userId, person]));
 
-      return ranked.flatMap((row) => {
+      const entries = ranked.flatMap((row) => {
         const person = byUser.get(row.userId);
         /** Sem perfil não há identidade conferida: fora da lista (fail-closed). */
         if (!person) return [];
@@ -379,9 +405,10 @@ export async function getEventLeaderboard(
           },
         ];
       });
+      return { entries, self };
     });
 
-    return { ok: true as const, entries };
+    return { ok: true as const, entries, self };
   } catch (error) {
     logger.error(`[gamification] falha ao ler ranking do evento: ${errorMessage(error)}`);
     return { ok: false as const, code: 'INTERNAL', message: 'Não foi possível carregar o ranking do evento.' };

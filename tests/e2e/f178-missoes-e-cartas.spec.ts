@@ -124,7 +124,7 @@ test('FASE 178: carta uma por pessoa, missão 0/3 → sino → resgate, álbum s
   await entrar(page, pessoa.email);
   await page.goto(`/t/${tenant.slug}/conquistas`);
   const linha = page.getByTestId(`mission-${missao.id}`);
-  await expect(linha).toContainText('0/3');
+  await expect(linha).toContainText('0 de 3');
   await expect(page.getByTestId(`mission-reward-card-${missao.id}`)).toContainText('+ carta Veterano');
   await expect(page.getByTestId(`mission-destination-${missao.id}`)).toHaveAttribute('href', /\/meu-cracha/);
 

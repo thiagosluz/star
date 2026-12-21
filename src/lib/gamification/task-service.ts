@@ -59,6 +59,8 @@ export interface MissionView {
   name: string;
   description: string | null;
   kind: TaskKind;
+  /** O gatilho cru: a tela decide por ele quem pode cumprir a missão (FASE 194). */
+  trigger: string;
   triggerLabel: string;
   xpReward: number;
   rewardCardSlug: string | null;
@@ -232,6 +234,7 @@ export async function listMissions(
         name: definition.name,
         description: definition.description,
         kind: definition.kind,
+        trigger: definition.trigger,
         triggerLabel: missionInstruction({
           trigger: definition.trigger,
           count: state.target,

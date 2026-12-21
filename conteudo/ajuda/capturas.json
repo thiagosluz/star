@@ -10,6 +10,7 @@
   { "id": "meu-cracha", "conta": "owner", "rota": "/t/{tenant}/meu-cracha", "destaques": [] },
   { "id": "certificados-participante", "conta": "owner", "rota": "/t/{tenant}/certificados", "destaques": ["text=Baixar PDF"] },
   { "id": "conquistas", "conta": "participante", "rota": "/t/{tenant}/conquistas", "destaques": [] },
+  { "id": "conquistas-extrato", "conta": "participante", "rota": "/t/{tenant}/conquistas/extrato", "destaques": [] },
   { "id": "cartas", "conta": "participante", "rota": "/t/{tenant}/cartas", "destaques": [] },
   { "id": "mensagens", "conta": "participante", "rota": "/t/{tenant}/minhas-mensagens", "destaques": [] },
   { "id": "submissoes", "conta": "participante", "rota": "/t/{tenant}/submissoes", "destaques": [] },

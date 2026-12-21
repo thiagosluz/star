@@ -268,9 +268,11 @@ describe('catraca — todo `page.tsx` do produto usa o topo único (FASE 78)', (
      * a FASE 189 acrescentou a central de ajuda: /t/<slug>/ajuda e /ajuda/[artigo] (eyebrow Geral) e
      * a ajuda pública /ajuda e /ajuda/[artigo] (eyebrow Plataforma) e as contagens da ajuda em
      * /superadmin/ajuda (grupo da plataforma), todas com `PageHeader`.
+     * a FASE 194 acrescentou /conquistas/extrato (o extrato de XP completo), com `PageHeader` e
+     * `eyebrow={TENANT_NAV_GROUPS.participacao}`.
      */
-    expect(PAGINAS.length).toBe(143);
-    expect(MIGRADAS.length).toBe(126);
+    expect(PAGINAS.length).toBe(144);
+    expect(MIGRADAS.length).toBe(127);
     expect(Object.keys(ALLOWLIST)).toHaveLength(17);
     expect(Object.keys(TOPO_COMPARTILHADO)).toHaveLength(2);
   });

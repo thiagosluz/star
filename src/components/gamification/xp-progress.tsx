@@ -1,4 +1,7 @@
+import Link from 'next/link';
 import { Flame, Sparkles, TrendingUp, Trophy } from 'lucide-react';
+
+import { xpPanelExtras } from '@/domain/gamification/achievements-view-rules';
 
 import type { XpProgress } from '@/domain/gamification/xp-rules';
 import { concordarPt } from '@/domain/shared/text-rules';
@@ -20,6 +23,7 @@ export function XpProgressPanel({
   seasonXp,
   cardsCollected,
   tasksCompleted,
+  cardsHref,
 }: {
   progress: XpProgress;
   currentStreak: number;
@@ -29,8 +33,17 @@ export function XpProgressPanel({
   seasonXp: number;
   cardsCollected: number;
   tasksCompleted: number;
+  /** O número de cartas leva ao álbum (FASE 194): o link solto no rodapé ninguém via. */
+  cardsHref?: string;
 }) {
   const percent = Math.round(progress.levelRatio * 100);
+  const extras = xpPanelExtras({ totalXp: progress.totalXp, seasonXp, currentStreak, longestStreak });
+  const footer = [
+    extras.showLongestStreak ? concordarPt(`Maior ofensiva: ${longestStreak} dia(s)`) : null,
+    concordarPt(`${tasksCompleted} missão(ões) resgatada(s)`),
+    rankedCount > 0 ? concordarPt(`${rankedCount} participante(s) pontuando`) : null,
+  ].filter(Boolean);
+  const statLink = 'rounded-md transition hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2';
 
   return (
     <section
@@ -41,7 +54,10 @@ export function XpProgressPanel({
     >
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
-          <p className="flex items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground">
+          <p
+            className="inline-flex items-center gap-1.5 rounded-full bg-warning/10 px-2.5 py-0.5 text-xs font-semibold text-warning-strong"
+            data-testid="xp-title"
+          >
             <Trophy className="size-3.5" aria-hidden />
             {progress.title}
           </p>
@@ -54,10 +70,13 @@ export function XpProgressPanel({
             ) : null}
           </h2>
           <p className="text-sm text-muted-foreground">
-            <span className="code-data" data-testid="xp-total">
+            <span className="font-medium tabular-nums text-foreground" data-testid="xp-total">
               {progress.totalXp.toLocaleString('pt-BR')}
             </span>{' '}
-            XP no total · {seasonXp.toLocaleString('pt-BR')} XP nesta temporada
+            XP no total
+            {extras.showSeason ? (
+              <span data-testid="xp-season"> · {seasonXp.toLocaleString('pt-BR')} XP nesta temporada</span>
+            ) : null}
           </p>
         </div>
 
@@ -71,11 +90,27 @@ export function XpProgressPanel({
           </div>
           <div>
             <dt className="text-xs uppercase tracking-wide text-muted-foreground">Ranking</dt>
-            <dd className="text-lg font-semibold">{rank ? `${rank}º` : '—'}</dd>
+            <dd className="text-lg font-semibold tabular-nums">
+              {rank ? (
+                <a href="#ranking" className={`${statLink} px-1`} data-testid="xp-rank-link">
+                  {rank}º
+                </a>
+              ) : (
+                '—'
+              )}
+            </dd>
           </div>
           <div>
             <dt className="text-xs uppercase tracking-wide text-muted-foreground">Cartas</dt>
-            <dd className="text-lg font-semibold">{cardsCollected}</dd>
+            <dd className="text-lg font-semibold tabular-nums">
+              {cardsHref ? (
+                <Link href={cardsHref} className={`${statLink} px-1`} data-testid="xp-cards-link" title="Ver meu álbum de cartas">
+                  {cardsCollected}
+                </Link>
+              ) : (
+                cardsCollected
+              )}
+            </dd>
           </div>
         </dl>
       </header>
@@ -87,7 +122,7 @@ export function XpProgressPanel({
               ? 'Complete o nível para subir de prestígio'
               : `Faltam ${progress.xpToNextLevel.toLocaleString('pt-BR')} XP para o nível ${progress.level + 1}`}
           </span>
-          <span className="code-data">{percent}%</span>
+          <span className="tabular-nums">{percent}%</span>
         </div>
 
         <div
@@ -117,7 +152,7 @@ export function XpProgressPanel({
                 <Sparkles className="size-3" aria-hidden />
                 Ciclo de prestígio {progress.prestigeLevel}/10
               </span>
-              <span className="code-data">{Math.round(progress.cycleRatio * 100)}%</span>
+              <span className="tabular-nums">{Math.round(progress.cycleRatio * 100)}%</span>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-muted">
               <div
@@ -131,8 +166,7 @@ export function XpProgressPanel({
 
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <TrendingUp className="size-3.5" aria-hidden />
-        {concordarPt(`Maior ofensiva: ${longestStreak} dia(s) · ${tasksCompleted} missão(ões) resgatada(s)`)}
-        {rankedCount > 0 ? concordarPt(` · ${rankedCount} participante(s) pontuando`) : ''}
+        {footer.join(' · ')}
       </p>
     </section>
   );
