@@ -1,4 +1,5 @@
 import { missionLockedLabel } from '@/domain/gamification/mission-sequence-rules';
+import { groupMissionsByEvent } from '@/domain/gamification/mission-event-rules';
 import Link from 'next/link';
 import { Medal, Sparkles, Trophy } from 'lucide-react';
 
@@ -20,7 +21,7 @@ import {
 import { resolveRankingEvent } from '@/domain/gamification/leaderboard-rules';
 import { listMissions } from '@/lib/gamification/task-service';
 import { XpProgressPanel } from '@/components/gamification/xp-progress';
-import { MissionList } from '@/components/gamification/mission-list';
+import { MissionList, type MissionItem } from '@/components/gamification/mission-list';
 import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import { claimMissionAction } from '@/app/actions/gamification-actions';
@@ -88,6 +89,48 @@ export default async function AchievementsPage({
 
   const claimable = missions.filter((mission) => mission.claimable).length;
 
+  /**
+   * Missões agrupadas por evento: com vários eventos, a lista única misturava a missão de
+   * um congresso de 2025 com a de amanhã. Os eventos encerrados ficam recolhidos no fim.
+   */
+  const groups = groupMissionsByEvent(missions);
+  const current = groups.filter((group) => !group.over);
+  const past = groups.filter((group) => group.over);
+  const toItem = (mission: (typeof missions)[number]): MissionItem => ({
+    taskDefinitionId: mission.taskDefinitionId,
+    name: mission.name,
+    description: mission.description,
+    kindLabel: TASK_KIND_LABELS[mission.kind] ?? mission.kind,
+    triggerLabel: mission.triggerLabel,
+    xpReward: mission.xpReward,
+    rewardCardSlug: mission.rewardCardSlug,
+    rewardCard: mission.rewardCard,
+    destination: mission.destination
+      ? { label: mission.destination.label, href: tenantPath(tenantSlug, mission.destination.path) }
+      : null,
+    deadlineLabel: mission.expiresAt ? `Até ${formatDateTimePtBr(mission.expiresAt, timezone)}` : null,
+    progress: mission.progress,
+    target: mission.target,
+    ratio: mission.ratio,
+    status: mission.status,
+    claimable: mission.claimable,
+    statusLabel: PROGRESS_STATUS_LABELS[mission.status] ?? mission.status,
+    lockedLabel: mission.lockedBy ? missionLockedLabel(mission.lockedBy) : null,
+  });
+  const groupHeading = (group: (typeof groups)[number]) => (
+    <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <h3 className="text-sm font-semibold" data-testid={`mission-group-${group.event?.id ?? 'instituicao'}`}>
+        {group.event?.title ?? 'Da instituição'}
+      </h3>
+      <span className="text-xs text-muted-foreground">
+        {group.missions.filter((mission) => mission.status === 'COMPLETED' || mission.status === 'CLAIMED').length} de{' '}
+        {group.missions.length} concluídas
+      </span>
+    </div>
+  );
+  /** Recompensa esperando num evento encerrado: a seção abre, senão o aviso do topo leva a nada. */
+  const pastHasClaimable = past.some((group) => group.missions.some((mission) => mission.claimable));
+
   return (
     <main className="max-w-5xl space-y-8">
       <PageHeader
@@ -131,31 +174,47 @@ export default async function AchievementsPage({
           </h2>
         </div>
 
-        <MissionList
-          tenantSlug={tenantSlug}
-          action={claimMissionAction}
-          missions={missions.map((mission) => ({
-            taskDefinitionId: mission.taskDefinitionId,
-            name: mission.name,
-            description: mission.description,
-            kindLabel: TASK_KIND_LABELS[mission.kind] ?? mission.kind,
-            triggerLabel: mission.triggerLabel,
-            xpReward: mission.xpReward,
-            rewardCardSlug: mission.rewardCardSlug,
-            rewardCard: mission.rewardCard,
-            destination: mission.destination
-              ? { label: mission.destination.label, href: tenantPath(tenantSlug, mission.destination.path) }
-              : null,
-            deadlineLabel: mission.expiresAt ? `Até ${formatDateTimePtBr(mission.expiresAt, timezone)}` : null,
-            progress: mission.progress,
-            target: mission.target,
-            ratio: mission.ratio,
-            status: mission.status,
-            claimable: mission.claimable,
-            statusLabel: PROGRESS_STATUS_LABELS[mission.status] ?? mission.status,
-            lockedLabel: mission.lockedBy ? missionLockedLabel(mission.lockedBy) : null,
-          }))}
-        />
+        {groups.length <= 1 ? (
+          // Com um grupo só, o título dele repetiria o da seção.
+          <MissionList tenantSlug={tenantSlug} action={claimMissionAction} missions={missions.map(toItem)} />
+        ) : (
+          <>
+            {current.map((group) => (
+              <div key={group.event?.id ?? 'instituicao'} className="space-y-2">
+                {groupHeading(group)}
+                <MissionList
+                  tenantSlug={tenantSlug}
+                  action={claimMissionAction}
+                  missions={group.missions.map(toItem)}
+                />
+              </div>
+            ))}
+
+            {past.length > 0 ? (
+              <details
+                open={pastHasClaimable}
+                className="rounded-lg border border-border bg-card p-4"
+                data-testid="missions-past"
+              >
+                <summary className="cursor-pointer text-sm font-medium">
+                  Eventos encerrados ({past.length})
+                </summary>
+                <div className="mt-3 space-y-5">
+                  {past.map((group) => (
+                    <div key={group.event?.id} className="space-y-2">
+                      {groupHeading(group)}
+                      <MissionList
+                        tenantSlug={tenantSlug}
+                        action={claimMissionAction}
+                        missions={group.missions.map(toItem)}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </details>
+            ) : null}
+          </>
+        )}
       </section>
 
       {/**

@@ -1,7 +1,12 @@
 /** O fim do evento encerra só o que acontece nele, e nunca o que a pessoa já concluiu. */
 import { describe, expect, it } from 'vitest';
 
-import { closesWithEvent, isEventOver, withEventClosure } from '@/domain/gamification/mission-event-rules';
+import {
+  closesWithEvent,
+  groupMissionsByEvent,
+  isEventOver,
+  withEventClosure,
+} from '@/domain/gamification/mission-event-rules';
 import { buildMobileOpenApiSpec } from '@/domain/mobile/mobile-openapi-spec';
 
 const state = (status: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED' | 'CLAIMED') => ({ progress: 1, target: 2, status });
@@ -32,6 +37,37 @@ describe('missão e o fim do evento', () => {
       target: 2,
       status: 'EXPIRED',
     });
+  });
+
+  it('agrupa por evento: em andamento, instituição e encerrados, nessa ordem', () => {
+    const event = (id: string, startsAt: string, endsAt: string, over: boolean) => ({
+      id,
+      title: id,
+      startsAt: new Date(startsAt),
+      endsAt: new Date(endsAt),
+      over,
+    });
+    const congresso = event('congresso', '2026-12-10', '2026-12-12', false);
+    const semana = event('semana', '2026-11-01', '2026-11-05', false);
+    const antigo = event('antigo', '2025-05-01', '2025-05-02', true);
+    const recente = event('recente', '2026-06-01', '2026-06-03', true);
+    const missions = [
+      { id: 'a', event: antigo },
+      { id: 'b', event: null },
+      { id: 'c', event: congresso },
+      { id: 'd', event: recente },
+      { id: 'e', event: semana },
+      { id: 'f', event: congresso },
+      { id: 'g', event: null },
+    ];
+
+    const groups = groupMissionsByEvent(missions);
+
+    expect(groups.map((group) => group.event?.id ?? null)).toEqual(['semana', 'congresso', null, 'recente', 'antigo']);
+    expect(groups.map((group) => group.over)).toEqual([false, false, false, true, true]);
+    expect(groups[1].missions.map((mission) => mission.id)).toEqual(['c', 'f']);
+    expect(groups[2].missions.map((mission) => mission.id)).toEqual(['b', 'g']);
+    expect(groupMissionsByEvent([])).toEqual([]);
   });
 
   it('o contrato da API móvel descreve o evento da missão', () => {
