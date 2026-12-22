@@ -4,8 +4,8 @@ import { getTenantContext } from '@/lib/events/event-repository';
 import { getAuthenticatedUser, loadPrincipal } from '@/lib/auth/session';
 import { readLiveMembership } from '@/lib/tenancy/membership';
 import { withTenant } from '@/lib/db/tenant-client';
-import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
+import { canOnEventItem } from '@/lib/auth/event-target';
 import { encodeThumbnailAsWebp } from '@/lib/storage/image-converter';
 import {
   getObjectBuffer,
@@ -105,7 +105,7 @@ export async function GET(
 
   const principal = await loadPrincipal(user.id, tenant.tenantId, 'ACTIVE');
 
-  if (!can(principal, PERMISSIONS.PAGE_MANAGE, { scope: 'TENANT' })) {
+  if (!(await canOnEventItem(principal, PERMISSIONS.PAGE_MANAGE, { mediaAsset: assetId }))) {
     return tenantApiError(403, 'FORBIDDEN', 'Você não gerencia o acervo desta instituição.');
   }
 

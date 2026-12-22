@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { Columns3 } from 'lucide-react';
 
-import { requirePagePermission } from '@/lib/auth/guard-page';
+import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
@@ -23,10 +23,10 @@ export default async function DemandColumnsPage({
   const eventId = requireUuidParam(resolvedParams, 'eventId');
   const { tenantSlug } = resolvedParams;
 
-  const { tenantId } = await requirePagePermission({
+  const { tenantId } = await requireEventPage({
     tenantSlug,
+    eventId,
     permission: PERMISSIONS.DEMAND_TEAM_MANAGE,
-    allowedScopes: ['TENANT', 'EVENT'],
   });
 
   /** A página só usa a CONTAGEM de cada coluna, então pede a menor janela de cartões. */

@@ -28,11 +28,10 @@
  *      que também é mentira sobre o que existe ali.
  *
  *  O que ela NÃO prova: que a permissão declarada é a única porta da página (a
- *  página pode ter guardas adicionais dentro) nem o ESCOPO em que a raiz avalia
- *  a permissão. O escopo é uma limitação conhecida e relatada: a raiz avalia no
- *  escopo TENANT; crachás aceita EVENT também, então quem só tem o papel por
- *  evento não vê o cartão embora consiga abrir a URL. A catraca prende o NOME da
- *  permissão, que é o que o defeito da fase quebrou.
+ *  página pode ter guardas adicionais dentro). O ESCOPO era uma limitação relatada —
+ *  a raiz avaliava só a instituição — e a FASE 199 a fechou: raiz e telas perguntam
+ *  pela mesma pessoa NESTE evento (`requireEventPage` / `canInEvent`), e a catraca do
+ *  escopo mora em `catracas-de-codigo.test.ts`.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -125,7 +124,7 @@ interface GuardaDaPagina {
  */
 function guardaDaPagina(arquivo: string): GuardaDaPagina {
   const fonte = semComentarios(readFileSync(arquivo, 'utf8'));
-  const guarda = /requirePagePermission\s*\(\s*\{([\s\S]*?)\}\s*\)/.exec(fonte);
+  const guarda = /(?:requirePagePermission|requireEventPage)\s*\(\s*\{([\s\S]*?)\}\s*\)/.exec(fonte);
 
   if (!guarda) return { temGuarda: false, permissao: null };
 

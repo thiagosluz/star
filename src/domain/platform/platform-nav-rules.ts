@@ -30,3 +30,14 @@
 
 /** A casa do operador de plataforma — a tela final, sem passar pelo índice. */
 export const PLATFORM_HOME_PATH = '/superadmin/metricas';
+
+/**
+ * Para onde vai quem opera a plataforma sem o segundo fator ligado (FASE 199). A própria
+ * conta é o único lugar em que dá para ligar, e continua aberta: ninguém fica trancado.
+ */
+export const PLATFORM_TWO_FACTOR_PATH = '/conta?exige=segundo-fator#segundo-fator';
+
+/** A conta foi aberta porque a plataforma exigiu o segundo fator? */
+export function requiresTwoFactorNotice(value: string | string[] | undefined): boolean {
+  return value === 'segundo-fator';
+}

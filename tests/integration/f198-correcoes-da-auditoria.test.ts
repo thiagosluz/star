@@ -21,12 +21,18 @@ vi.mock('../../src/lib/auth/session', () => ({
     assignments: [{ role: 'OWNER' as const, scope: 'TENANT' as const }],
   }),
 }));
-vi.mock('../../src/lib/auth/guard-action', () => ({
-  guardAction: async () =>
+vi.mock('../../src/lib/auth/guard-action', () => {
+  /** A mesma resposta nas duas portas: a do evento só acrescenta o alvo (F199). */
+  const mesmaGuarda = async () =>
     sessao.permitido
       ? { ok: true, userId: sessao.userId, tenantId: sessao.tenantId }
-      : { ok: false, state: { ok: false, code: 'FORBIDDEN', message: 'Sem permissão.' } },
-}));
+      : { ok: false, state: { ok: false, code: 'FORBIDDEN', message: 'Sem permissão.' } };
+
+  return {
+    guardAction: mesmaGuarda,
+    guardEventAction: mesmaGuarda,
+  };
+});
 
 import * as arteRoute from '../../src/app/api/t/[tenantSlug]/certificados/modelos/[templateId]/arte/route';
 import * as arquivoRoute from '../../src/app/api/certificados/[code]/arquivo/route';

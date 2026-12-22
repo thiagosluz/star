@@ -125,7 +125,7 @@ async function entrarPeloFormulario(
 }
 
 test.describe('a porta de entrada', () => {
-  test('1. superadmin pelo formulário vai para a governança da plataforma', async ({ page }) => {
+  test('1. superadmin sem segundo fator é levado a ligá-lo antes da governança', async ({ page }) => {
     const email = await cadastrarPeloFormulario(page, `Superadmin ${RUN_ID}`);
     const user = await e2eDb.user.findUniqueOrThrow({ where: { email }, select: { id: true } });
 
@@ -134,16 +134,21 @@ test.describe('a porta de entrada', () => {
      * (`grantPlatformRole`), então a conta é de uma pessoa comum até aqui — é a
      * entrada seguinte que precisa reconhecê-la como operadora.
      */
-    await grantPlatformRole({ userId: user.id });
+    await grantPlatformRole({ userId: user.id, twoFactor: false });
     await sairDaConta(page);
 
     await entrarPeloFormulario(page, email);
 
     /**
-     * O destino é `/superadmin/metricas` (a constante do domínio), e não o índice:
-     * `/superadmin` é um redirect para as métricas. Exigir o caminho final prende
-     * as duas coisas — que a regra foi consultada e que a governança abriu.
+     * O destino continua sendo a governança — quem o desvia é a guarda dela (FASE 199).
+     * Com o segundo fator ligado, a mesma conta chega às métricas: o percurso inteiro,
+     * com código, é o do `f199-acesso-por-evento.spec.ts`.
      */
+    await expect(page).toHaveURL(/\/conta\?exige=segundo-fator/, { timeout: 30_000 });
+    await expect(page.getByTestId('platform-two-factor-required')).toBeVisible();
+
+    await e2eDb.user.update({ where: { id: user.id }, data: { twoFactorEnabled: true } });
+    await page.goto('/superadmin');
     await expect(page).toHaveURL(/\/superadmin\/metricas$/, { timeout: 30_000 });
     await expect(page.getByTestId('platform-overview')).toBeVisible();
   });

@@ -63,7 +63,15 @@ vi.mock('../../src/lib/auth/guard-page', () => ({
     };
   },
   /** A lista de eventos do painel usa a porta de PERMISSÃO (não é o alvo do demo). */
-  requirePagePermission: async () => ({ tenantId: 'tenant-do-exemplo' }),
+  requirePagePermission: async () => ({
+    tenantId: 'tenant-do-exemplo',
+    principal: {
+      userId: 'pessoa-do-exemplo',
+      tenantId: 'tenant-do-exemplo',
+      membershipStatus: 'ACTIVE',
+      assignments: [{ role: 'OWNER', scope: 'TENANT' }],
+    },
+  }),
 }));
 
 vi.mock('next/navigation', () => ({

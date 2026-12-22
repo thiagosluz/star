@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BadgeCheck, Handshake, Pencil, Plus, Presentation, QrCode, Tags } from 'lucide-react';
 
-import { requirePagePermission } from '@/lib/auth/guard-page';
+import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
@@ -103,8 +103,9 @@ export default async function EventSponsorsPage({
   const { tenantSlug } = resolvedParams;
   const { aba, patrocinador, exportacao, erro, confirmarQr } = await searchParams;
 
-  const { tenantId } = await requirePagePermission({
+  const { tenantId } = await requireEventPage({
     tenantSlug,
+    eventId,
     permission: PERMISSIONS.SPONSOR_MANAGE,
   });
 
@@ -138,7 +139,12 @@ export default async function EventSponsorsPage({
 
   if (activeTab === 'estandes') {
     const [exportsList, created, qrLists, teamLists, leadLists, cards] = await Promise.all([
-      listRecentDataExports({ tenantId, kind: 'SPONSOR_CONTACTS_CSV', limit: 30 }),
+      listRecentDataExports({
+        tenantId,
+        kind: 'SPONSOR_CONTACTS_CSV',
+        sponsorIds: board.sponsors.map((sponsor) => sponsor.id),
+        limit: 30,
+      }),
       exportacao ? getDataExport({ tenantId, exportId: exportacao }) : Promise.resolve(null),
       Promise.all(board.sponsors.map((sponsor) => listSponsorQrCodes(tenantId, sponsor.id))),
       Promise.all(board.sponsors.map((sponsor) => listSponsorTeam(tenantId, sponsor.id))),
@@ -147,7 +153,8 @@ export default async function EventSponsorsPage({
     ]);
 
     recentExports = exportsList;
-    createdExport = created;
+    createdExport =
+      created && board.sponsors.some((sponsor) => sponsor.id === created.sponsorId) ? created : null;
     qrRows = qrLists.flat();
     teamRows = board.sponsors.flatMap((sponsor, index) =>
       (teamLists[index] ?? []).map((line) => ({ ...line, sponsorId: sponsor.id })),

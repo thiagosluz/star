@@ -14,9 +14,15 @@ const saveEvent = vi.fn();
 const saveActivity = vi.fn();
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
-vi.mock('../../src/lib/auth/guard-action', () => ({
-  guardAction: async () => ({ ok: true, userId: 'u-1', tenantId: 't-1', principal: {} }),
-}));
+vi.mock('../../src/lib/auth/guard-action', () => {
+  /** A mesma resposta nas duas portas: a do evento só acrescenta o alvo (F199). */
+  const mesmaGuarda = async () => ({ ok: true, userId: 'u-1', tenantId: 't-1', principal: {} });
+
+  return {
+    guardAction: mesmaGuarda,
+    guardEventAction: mesmaGuarda,
+  };
+});
 vi.mock('../../src/lib/cache/public-read-cache', () => ({ invalidatePublicEventCacheBySlug: vi.fn() }));
 vi.mock('../../src/lib/admin/catalog-service', async (original) => ({
   ...(await original<typeof import('../../src/lib/admin/catalog-service')>()),

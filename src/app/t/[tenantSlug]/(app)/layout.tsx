@@ -12,6 +12,8 @@ import { readClaimableTasksCount } from '@/lib/gamification/xp-service';
 import { isValidSlug, tenantPath } from '@/domain/tenancy/resolution';
 import { tenantLoginReturnPath } from '@/domain/tenancy/login-return-rules';
 import { can, holdsPermission } from '@/domain/rbac/authorization';
+import { EVENT_AREA_PERMISSIONS } from '@/domain/events/event-areas';
+import { accessibleEventsForAny, reachesAnyEvent } from '@/domain/rbac/event-access';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import {
   buildMobileBottomNavItems,
@@ -211,7 +213,8 @@ export default async function TenantLayout({
   const organizerItems = buildOrganizerBottomNavItems({
     tenantSlug,
     canCheckIn,
-    canManageEvents: can(principal, PERMISSIONS.EVENT_UPDATE, { scope: 'TENANT' }),
+    /** A mesma régua do menu lateral: basta alcançar UM evento (F199). */
+    canManageEvents: reachesAnyEvent(accessibleEventsForAny(principal, EVENT_AREA_PERMISSIONS)),
     canReadParticipants: can(principal, PERMISSIONS.PARTICIPANT_READ, { scope: 'TENANT' }),
     canReadSubmissions: can(principal, PERMISSIONS.SUBMISSION_READ_ANY, { scope: 'TENANT' }),
   });

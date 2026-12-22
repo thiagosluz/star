@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { readRequestMeta } from '@/lib/http/request-meta';
 
-import { guardAction } from '@/lib/auth/guard-action';
+import { guardEventAction } from '@/lib/auth/guard-action';
 import { tenantApiError } from '@/lib/api/tenant-api-error';
 import { isUuid } from '@/domain/validation/id-rules';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -84,9 +84,10 @@ export async function GET(
   /** O resto da rota fala `eventId`; o nome do PARAM é o que a URL carrega. */
   const eventId = evento;
 
-  const auth = await guardAction({
+  const auth = await guardEventAction({
     tenantSlug,
     permission: PERMISSIONS.CERTIFICATE_ISSUE,
+    eventId,
   });
 
   if (!auth.ok) {

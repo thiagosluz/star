@@ -873,10 +873,12 @@ export interface SponsorCandidate {
 export async function listSponsorCandidates(
   tenantId: string,
   eventId: string,
+  /** Só os eventos que a pessoa gerencia: o cadastro traz contato e CNPJ (FASE 199). */
+  eventIds?: { in: string[] },
 ): Promise<SponsorCandidate[]> {
   return withTenant(tenantId, async (tx) => {
     const sponsors = await tx.sponsor.findMany({
-      where: { tenantId, deletedAt: null },
+      where: { tenantId, deletedAt: null, eventId: eventIds },
       // ─── O desempate é o que torna "o primeiro do nome" o MAIS ANTIGO. Só com
       // `name`, dois cadastros de mesmo nome (a origem e a cópia) voltavam em ordem
       // qualquer, e a opção passava a carregar o id da CÓPIA — o E2E noturno pegou

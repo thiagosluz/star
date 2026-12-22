@@ -26,7 +26,7 @@ import {
 import { AUTH_LIMIT_MESSAGE } from '@/domain/identity/auth-limit-rules';
 import { consumeAuthLimit } from '@/lib/auth/auth-limit';
 import { auth } from '@/lib/auth/auth';
-import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
+import { type ActionGuardState, guardAction, guardEventAction } from '@/lib/auth/guard-action';
 import { formZonedDateTime } from '@/lib/http/form-data';
 import { getEventTimeZone } from '@/lib/admin/catalog-service';
 import { invalidatePublicEventCacheBySlug } from '@/lib/cache/public-read-cache';
@@ -314,9 +314,10 @@ export async function openEventRegistrationAction(
     return { ok: false, code: 'INVALID_INPUT', message: parsed.error.issues[0]?.message ?? 'Dados inválidos.' };
   }
 
-  const guard = await guardAction<ActionGuardState>({
+  const guard = await guardEventAction<ActionGuardState>({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.EVENT_UPDATE,
+    eventId: parsed.data.eventId,
   });
   if (!guard.ok) return guard.state;
 

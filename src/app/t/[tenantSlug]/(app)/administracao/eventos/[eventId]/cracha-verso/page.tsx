@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { IdCard } from 'lucide-react';
 
-import { requirePagePermission } from '@/lib/auth/guard-page';
+import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
@@ -39,8 +39,9 @@ export default async function EventBadgeBackPage({
   const eventId = requireUuidParam(resolvedParams, 'eventId');
   const { tenantSlug } = resolvedParams;
 
-  const { tenantId, tenantName } = await requirePagePermission({
+  const { tenantId, tenantName } = await requireEventPage({
     tenantSlug,
+    eventId,
     permission: PERMISSIONS.EVENT_UPDATE,
   });
 

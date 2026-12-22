@@ -9,9 +9,9 @@ import {
   cleanupRun,
   e2eDb,
   grantPlatformRole,
-  signOut,
   trackTestUser,
   uniqueEmail,
+  signInWithPassword,
 } from './helpers';
 
 const ORIGEM = process.env.E2E_BASE_URL ?? 'http://localhost:3000';
@@ -36,11 +36,7 @@ async function signUpSuperAdmin(api: APIRequestContext): Promise<{ id: string; e
 }
 
 async function signInAsSuperAdmin(page: Page): Promise<void> {
-  await signOut(page, ORIGEM);
-  const res = await page.request.post('/api/auth/sign-in/email', {
-    headers: { origin: ORIGEM },
-    data: { email: superAdminEmail, password: PASSWORD },
-  });
+  const res = await signInWithPassword(page, { email: superAdminEmail, password: PASSWORD }, ORIGEM);
   expect(res.ok(), `sign-in ${superAdminEmail} respondeu ${res.status()}`).toBe(true);
 }
 

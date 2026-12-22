@@ -74,7 +74,7 @@ export async function GET(
       ? await readSponsorIdFromFilters(tenant, exportId)
       : undefined;
 
-  const access = await authorizeDataExport({ tenantSlug, kind: record.kind, sponsorId });
+  const access = await authorizeDataExport({ tenantSlug, kind: record.kind, sponsorId, eventId: record.eventId });
 
   if (!access.ok) {
     /**

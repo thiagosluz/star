@@ -21,6 +21,7 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import { getAuthenticatedUser, loadPrincipal } from '@/lib/auth/session';
+import { resolveEventTarget, type EventTargetRefs } from '@/lib/auth/event-target';
 import { readLiveMembership, readMembership } from '@/lib/tenancy/membership';
 import { resolveOperationalTenant } from '@/lib/tenancy/operational-tenant';
 import { can, type Principal } from '@/domain/rbac/authorization';
@@ -169,6 +170,68 @@ export async function guardAction<TState extends ActionGuardState = ActionGuardS
   }
 
   return { ok: true, userId: user.id, tenantId: tenant.id, principal };
+}
+
+/**
+ * ═══════════════════════════════════════════════════════════════════════════════
+ *  Guarda das ações de UM evento (FASE 199 · ADR-715)
+ * ═══════════════════════════════════════════════════════════════════════════════
+ *  Quem tem o papel na INSTITUIÇÃO passa como sempre passou. Quem tem o papel só em um
+ *  evento passa quando TUDO o que a ação toca é daquele evento — e quem diz de que
+ *  evento é cada item é o banco (`event-target.ts`), não o formulário.
+ *
+ *  `refs` é a lista dos itens que vieram por id. Esquecer um deles abriria exatamente o
+ *  que a guarda fecha; a catraca de código confere que a ação que lê um id o declara.
+ *
+ *  `onlyEventId` vem preenchido só para quem passou PELO EVENTO: é o sinal para a ação
+ *  não oferecer o que é da instituição (o cadastro de outro evento, por exemplo).
+ */
+export type GuardedEventAction<TState extends ActionGuardState> =
+  | { ok: true; userId: string; tenantId: string; principal: Principal; onlyEventId: string | null }
+  | { ok: false; reason: GuardFailureReason; state: TState };
+
+export async function guardEventAction<TState extends ActionGuardState = ActionGuardState>(input: {
+  tenantSlug: string;
+  permission: ActionPermission;
+  /** Omitido: vale o evento dos itens. `null`: a operação é da instituição. */
+  eventId?: unknown;
+  refs?: EventTargetRefs;
+  deniedMessage?: string;
+}): Promise<GuardedEventAction<TState>> {
+  const auth = await guardAction<TState>({
+    tenantSlug: input.tenantSlug,
+    permission: input.permission,
+    allowedScopes: ['TENANT', 'EVENT'],
+    eventId: typeof input.eventId === 'string' ? input.eventId : null,
+    deniedMessage: input.deniedMessage,
+  });
+  if (!auth.ok) return auth;
+
+  if (can(auth.principal, input.permission, { scope: 'TENANT' })) {
+    return { ...auth, onlyEventId: null };
+  }
+
+  const eventId = await resolveEventTarget({
+    tenantId: auth.tenantId,
+    eventId: input.eventId,
+    refs: input.refs,
+  });
+
+  if (!eventId || !can(auth.principal, input.permission, { scope: 'EVENT', eventId })) {
+    return {
+      ok: false,
+      reason: 'FORBIDDEN',
+      state: {
+        ok: false,
+        code: 'FORBIDDEN',
+        message:
+          input.deniedMessage ??
+          'Seu acesso vale só para o seu evento, e isto é de outro evento ou da instituição. Peça a quem administra a instituição.',
+      } as TState,
+    };
+  }
+
+  return { ...auth, onlyEventId: eventId };
 }
 
 // ───────────────────────────────────────────────────────────────────────────────

@@ -10,7 +10,7 @@ telas: [/t/*/administracao/eventos/*]
 palavras: [gerenciar, painel do evento, pendências, áreas, módulos, prontidão, números, cartões, participantes, inscritos, frequência, exportar]
 relacionados: [criar-evento, abrir-inscricoes, dados-do-evento, participantes-do-evento]
 publico: nao
-atualizado: 2026-12-09
+atualizado: 2026-12-22
 ---
 
 ## O que você vai conseguir
@@ -19,7 +19,7 @@ Saber em um olhar o que falta para o evento ficar pronto e chegar à tela certa 
 
 ## Passo a passo
 
-1. Em **Administração → Eventos**, clique em **Gerenciar** no cartão do evento.
+1. Em **Administração → Eventos**, clique em **Gerenciar** no cartão do evento. Se o seu papel vale para um evento só, o caminho é **Gestão de eventos**, no menu.
 2. No topo, **O que precisa de atenção agora** lista as pendências — cada uma com o motivo e o atalho para resolver.
    ![O painel do evento: pendências, números e áreas](captura:evento-painel)
 3. Os números (inscrições, comparecimento, certificados, caixa) mostram o estado do evento.
@@ -34,4 +34,5 @@ O selo de cada cartão diz quanto já existe ali ("4 atividades", "nenhuma vaga 
 ## Problemas comuns
 
 - **Uma área sumiu**: o módulo está desligado. Ligue em **Gerenciar módulos**.
+- **Não acho um evento na lista**: a lista mostra os eventos em que você tem papel. Peça o acesso a quem administra a instituição.
 - **O painel acusa algo que não importa para o meu evento**: as pendências só aparecem quando atrapalham de verdade; desligar o módulo correspondente tira a pendência.

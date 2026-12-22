@@ -18,13 +18,26 @@
  *  Comparar o papel à mão espalharia a regra por cada página e cada ação, e a
  *  primeira que esquecesse a concessão expirada ou revogada seria a brecha. `can()`
  *  já valida vigência, revogação e vínculo operacional — a guarda só pergunta.
+ *
+ *  ─────────────────────────────────────────────────────────────────────────────
+ *  O SEGUNDO FATOR É CONDIÇÃO DE ENTRADA (FASE 199 · ADR-717)
+ *  ─────────────────────────────────────────────────────────────────────────────
+ *  Esta conta alcança TODAS as instituições: uma senha vazada não pode bastar. Quem
+ *  tem o papel e não ligou o segundo fator é levado à própria conta para ligar — e não
+ *  a um 404, que esconderia de quem opera o motivo de não entrar. A pergunta vem
+ *  DEPOIS da permissão: para quem não é da plataforma a resposta continua sendo 404, e
+ *  o desvio não revela o painel a ninguém.
+ *
+ *  A mesma guarda serve às ações, então desligar o segundo fator no meio do expediente
+ *  fecha o painel no clique seguinte.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 
 import { getPlatformContext } from '@/lib/auth/session';
 import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
+import { PLATFORM_TWO_FACTOR_PATH } from '@/domain/platform/platform-nav-rules';
 
 export interface PlatformOperator {
   userId: string;
@@ -53,6 +66,8 @@ export async function requirePlatformPermission(
   );
 
   if (!allowed) notFound();
+
+  if (!context.twoFactorEnabled) redirect(PLATFORM_TWO_FACTOR_PATH);
 
   return { userId: context.user.id, name: context.user.name, email: context.user.email };
 }

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 
 import { RUN_ID, cleanupRun, createTenant, e2eDb, grantPlatformRole, grantRole, linkUser,
-  signOut,
+  signInWithPassword,
 } from './helpers';
 
 /**
@@ -72,12 +72,7 @@ async function signUpVia(
 }
 
 async function signInAs(page: import('@playwright/test').Page, email: string): Promise<void> {
-  await signOut(page);
-
-  const response = await page.request.post('/api/auth/sign-in/email', {
-    headers: { origin: 'http://localhost:3000' },
-    data: { email, password: PASSWORD },
-  });
+  const response = await signInWithPassword(page, { email, password: PASSWORD });
 
   if (!response.ok()) throw new Error(`Falha ao autenticar ${email}: HTTP ${response.status()}`);
 }

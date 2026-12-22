@@ -26,7 +26,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
-import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
+import { type ActionGuardState, guardEventAction } from '@/lib/auth/guard-action';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { registrationFieldFromFormData } from '@/lib/admin/registration-form-editing';
@@ -63,9 +63,10 @@ export async function saveRegistrationFormFieldAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Formulário inválido.' };
   }
 
-  const auth = await guardAction<RegistrationFormActionState>({
+  const auth = await guardEventAction<RegistrationFormActionState>({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.EVENT_UPDATE,
+    eventId: parsed.data.eventId,
   });
   if (!auth.ok) return auth.state;
 
@@ -113,9 +114,10 @@ export async function removeRegistrationFormFieldAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Campo inválido para remoção.' };
   }
 
-  const auth = await guardAction<RegistrationFormActionState>({
+  const auth = await guardEventAction<RegistrationFormActionState>({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.EVENT_UPDATE,
+    eventId: parsed.data.eventId,
   });
   if (!auth.ok) return auth.state;
 
@@ -151,9 +153,10 @@ export async function moveRegistrationFormFieldAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Movimento inválido.' };
   }
 
-  const auth = await guardAction<RegistrationFormActionState>({
+  const auth = await guardEventAction<RegistrationFormActionState>({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.EVENT_UPDATE,
+    eventId: parsed.data.eventId,
   });
   if (!auth.ok) return auth.state;
 

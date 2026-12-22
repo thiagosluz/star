@@ -7,12 +7,24 @@ import NewActivityPage from '../../src/app/t/[tenantSlug]/(app)/administracao/ev
 
 const EVENT_ID = '11111111-1111-4111-8111-111111111111';
 
-vi.mock('../../src/lib/auth/guard-page', () => ({
-  requirePagePermission: vi.fn(async ({ tenantSlug }: { tenantSlug: string }) => ({
+vi.mock('../../src/lib/auth/guard-page', () => {
+  /** A mesma resposta nas duas portas: a do evento só acrescenta o alvo (F199). */
+  const mesmaGuarda = vi.fn(async ({ tenantSlug }: { tenantSlug: string }) => ({
     tenantId: `tenant-${tenantSlug}`,
     userId: 'user-admin',
-  })),
-}));
+    principal: {
+      userId: 'user-admin',
+      tenantId: 'tenant',
+      membershipStatus: 'ACTIVE',
+      assignments: [{ role: 'OWNER', scope: 'TENANT' }],
+    },
+  }));
+
+  return {
+    requirePagePermission: mesmaGuarda,
+    requireEventPage: mesmaGuarda,
+  };
+});
 
 vi.mock('../../src/lib/admin/catalog-service', () => ({
   getAdminEvent: vi.fn(async (tenantId: string, eventId: string) => {

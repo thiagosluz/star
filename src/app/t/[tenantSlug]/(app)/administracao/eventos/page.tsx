@@ -1,8 +1,18 @@
 import Link from 'next/link';
 import { CalendarPlus, Pencil, Plus, SlidersHorizontal } from 'lucide-react';
 
+import { redirect } from 'next/navigation';
+
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { can } from '@/domain/rbac/authorization';
+import {
+  accessibleEventsForAny,
+  canInEvent,
+  eventIdFilter,
+  reachesAnyEvent,
+} from '@/domain/rbac/event-access';
+import { EVENT_AREA_PERMISSIONS, visibleEventAreas } from '@/domain/events/event-areas';
+import { ACCESS_DENIED_DASHBOARD_PATH } from '@/domain/tenancy/entry-messages-rules';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { formatShortDatePtBr } from '@/domain/shared/date-format';
@@ -69,13 +79,23 @@ export default async function AdminEventsPage({
 
   const { tenantId, principal } = await requirePagePermission({
     tenantSlug,
-    permission: PERMISSIONS.EVENT_UPDATE,
+    permission: PERMISSIONS.EVENT_READ,
+    allowedScopes: ['TENANT', 'EVENT'],
   });
 
-  const canCreate = principal ? can(principal, PERMISSIONS.EVENT_CREATE, { scope: 'TENANT' }) : true;
-  const canDelete = principal ? can(principal, PERMISSIONS.EVENT_DELETE, { scope: 'TENANT' }) : true;
+  /**
+   * ─── A LISTA É DE QUEM TEM O QUE FAZER NO EVENTO (FASE 199 · ADR-714) ─────────
+   *  Ler eventos é de todo mundo; esta tela é de trabalho. Entra quem abre ao menos
+   *  uma área, e só com os eventos em que abre — o papel por evento não tinha nenhuma
+   *  porta até aqui, embora o próprio evento fosse dele.
+   */
+  const access = accessibleEventsForAny(principal, EVENT_AREA_PERMISSIONS);
+  if (!reachesAnyEvent(access)) redirect(tenantPath(tenantSlug, ACCESS_DENIED_DASHBOARD_PATH));
 
-  const allEvents = await listAdminEvents(tenantId);
+  /** Criar e clonar fazem um evento NOVO na instituição: papel de um evento não basta. */
+  const canCreate = can(principal, PERMISSIONS.EVENT_CREATE, { scope: 'TENANT' });
+
+  const allEvents = await listAdminEvents(tenantId, undefined, eventIdFilter(access));
   const events = filterEventsByArchive(allEvents, activeFilter);
   const baseHref = tenantPath(tenantSlug, '/administracao/eventos');
   const filterCounts = {
@@ -97,21 +117,23 @@ export default async function AdminEventsPage({
           { label: 'Eventos' },
         ]}
         actions={
-          <Link
-            href={tenantPath(tenantSlug, '/administracao/eventos/novo')}
-            data-testid="btn-novo-evento"
-            className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition hover:opacity-90"
-          >
-            <Plus className="size-4" aria-hidden />
-            Novo evento
-          </Link>
+          canCreate ? (
+            <Link
+              href={tenantPath(tenantSlug, '/administracao/eventos/novo')}
+              data-testid="btn-novo-evento"
+              className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition hover:opacity-90"
+            >
+              <Plus className="size-4" aria-hidden />
+              Novo evento
+            </Link>
+          ) : null
         }
       />
 
       <section className="space-y-3" aria-labelledby="lista-eventos">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="lista-eventos" className="text-lg font-semibold tracking-tight text-foreground">
-            Eventos da instituição
+            {access.all ? 'Eventos da instituição' : 'Seus eventos'}
           </h2>
 
           <nav
@@ -146,14 +168,19 @@ export default async function AdminEventsPage({
             data-testid="events-empty"
           >
             <p>
-              Nenhum evento cadastrado.{' '}
-              <Link
-                href={tenantPath(tenantSlug, '/administracao/eventos/novo')}
-                className="font-medium text-primary underline underline-offset-4 hover:opacity-80"
-              >
-                Cadastre o primeiro evento
-              </Link>{' '}
-              para começar.
+              Nenhum evento cadastrado.
+              {canCreate ? (
+                <>
+                  {' '}
+                  <Link
+                    href={tenantPath(tenantSlug, '/administracao/eventos/novo')}
+                    className="font-medium text-primary underline underline-offset-4 hover:opacity-80"
+                  >
+                    Cadastre o primeiro evento
+                  </Link>{' '}
+                  para começar.
+                </>
+              ) : null}
             </p>
             {/**
              * ─────────────────────────────────────────────────────────────────────
@@ -187,6 +214,14 @@ export default async function AdminEventsPage({
                   )
                 : formatShortDatePtBr(event.startsAt);
 
+              const canManage = canInEvent(principal, PERMISSIONS.EVENT_UPDATE, event.id);
+              /** Sem a raiz do evento, a pessoa vai direto às áreas que o papel dela abre. */
+              const areas = canManage
+                ? []
+                : visibleEventAreas({
+                    allowed: (permission) => canInEvent(principal, permission, event.id),
+                  }).filter((area) => area.permission !== undefined);
+
               return (
                 <li
                   key={event.id}
@@ -210,38 +245,53 @@ export default async function AdminEventsPage({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <Link
-                      href={tenantPath(tenantSlug, `/administracao/eventos/${event.id}`)}
-                      data-testid={`manage-${event.slug}`}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground shadow-xs transition hover:opacity-90"
-                    >
-                      <SlidersHorizontal className="size-3.5" aria-hidden="true" />
-                      Gerenciar
-                    </Link>
+                    {areas.map((area) => (
+                      <Link
+                        key={area.id}
+                        href={area.href({ tenantSlug, eventId: event.id, eventSlug: event.slug })}
+                        data-testid={`event-area-link-${area.id}-${event.slug}`}
+                        className="inline-flex items-center rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+                      >
+                        {area.label}
+                      </Link>
+                    ))}
 
-                    <Link
-                      href={tenantPath(tenantSlug, `/administracao/eventos/${event.id}/dados`)}
-                      data-testid={`edit-event-${event.slug}`}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
-                    >
-                      <Pencil className="size-3.5" aria-hidden="true" />
-                      Editar dados
-                    </Link>
+                    {canManage ? (
+                      <>
+                        <Link
+                          href={tenantPath(tenantSlug, `/administracao/eventos/${event.id}`)}
+                          data-testid={`manage-${event.slug}`}
+                          className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground shadow-xs transition hover:opacity-90"
+                        >
+                          <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+                          Gerenciar
+                        </Link>
 
-                    <EventLifecycleActions
-                      tenantSlug={tenantSlug}
-                      event={{
-                        id: event.id,
-                        slug: event.slug,
-                        title: event.title,
-                        status: event.status,
-                        startsAtIso: event.startsAt.toISOString(),
-                        endsAtIso: (event.endsAt ?? event.startsAt).toISOString(),
-                        timezone: event.timezone,
-                      }}
-                      canCreate={canCreate}
-                      canDelete={canDelete}
-                    />
+                        <Link
+                          href={tenantPath(tenantSlug, `/administracao/eventos/${event.id}/dados`)}
+                          data-testid={`edit-event-${event.slug}`}
+                          className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+                        >
+                          <Pencil className="size-3.5" aria-hidden="true" />
+                          Editar dados
+                        </Link>
+
+                        <EventLifecycleActions
+                          tenantSlug={tenantSlug}
+                          event={{
+                            id: event.id,
+                            slug: event.slug,
+                            title: event.title,
+                            status: event.status,
+                            startsAtIso: event.startsAt.toISOString(),
+                            endsAtIso: (event.endsAt ?? event.startsAt).toISOString(),
+                            timezone: event.timezone,
+                          }}
+                          canCreate={canCreate}
+                          canDelete={canInEvent(principal, PERMISSIONS.EVENT_DELETE, event.id)}
+                        />
+                      </>
+                    ) : null}
                   </div>
                 </li>
               );

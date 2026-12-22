@@ -62,8 +62,9 @@ const RESUMO =
 /** O que a guarda devolveria — o id da instituição é o que vai para as leituras. */
 const guarda = vi.hoisted(() => ({ tenantId: '', userId: '' }));
 
-vi.mock('../../src/lib/auth/guard-page', () => ({
-  requirePagePermission: async () => ({
+vi.mock('../../src/lib/auth/guard-page', () => {
+  /** A mesma resposta nas duas portas: a do evento só acrescenta o alvo (F199). */
+  const mesmaGuarda = async () => ({
     tenantId: guarda.tenantId,
     tenantName: `Instituição ${RUN}`,
     userId: guarda.userId,
@@ -74,8 +75,13 @@ vi.mock('../../src/lib/auth/guard-page', () => ({
       assignments: [{ role: 'OWNER', scope: 'TENANT' }],
     },
     context: null,
-  }),
-}));
+  });
+
+  return {
+    requirePagePermission: mesmaGuarda,
+    requireEventPage: mesmaGuarda,
+  };
+});
 
 vi.mock('../../src/lib/platform/guard', () => ({
   requirePlatformPermission: async () => ({

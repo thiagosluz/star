@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 
 import { invalidatePublicEventCache } from '@/lib/cache/public-read-cache';
-import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
+import { type ActionGuardState, guardEventAction } from '@/lib/auth/guard-action';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import {
@@ -82,9 +82,10 @@ export async function saveProceedingsVolumeAction(
   }
 
   const data = parsed.data;
-  const context = await guardAction<ProceedingsActionState>({
+  const context = await guardEventAction<ProceedingsActionState>({
     tenantSlug: data.tenantSlug,
     permission: PERMISSIONS.SUBMISSION_DECIDE,
+    eventId: data.eventId,
   });
   if (!context.ok) return context.state;
 
@@ -129,9 +130,10 @@ export async function importAcceptedToProceedingsAction(
   }
 
   const data = parsed.data;
-  const context = await guardAction<ProceedingsActionState>({
+  const context = await guardEventAction<ProceedingsActionState>({
     tenantSlug: data.tenantSlug,
     permission: PERMISSIONS.SUBMISSION_DECIDE,
+    eventId: data.eventId,
   });
   if (!context.ok) return context.state;
 
@@ -198,9 +200,11 @@ export async function updateProceedingsEntryAction(
   }
 
   const data = parsed.data;
-  const context = await guardAction<ProceedingsActionState>({
+  const context = await guardEventAction<ProceedingsActionState>({
     tenantSlug: data.tenantSlug,
     permission: PERMISSIONS.SUBMISSION_DECIDE,
+    eventId: data.eventId,
+    refs: { proceedingsEntry: data.entryId },
   });
   if (!context.ok) return context.state;
 
@@ -245,9 +249,10 @@ export async function publishProceedingsAction(
   }
 
   const data = parsed.data;
-  const context = await guardAction<ProceedingsActionState>({
+  const context = await guardEventAction<ProceedingsActionState>({
     tenantSlug: data.tenantSlug,
     permission: PERMISSIONS.SUBMISSION_DECIDE,
+    eventId: data.eventId,
   });
   if (!context.ok) return context.state;
 
@@ -282,9 +287,10 @@ export async function unpublishProceedingsAction(
   }
 
   const data = parsed.data;
-  const context = await guardAction<ProceedingsActionState>({
+  const context = await guardEventAction<ProceedingsActionState>({
     tenantSlug: data.tenantSlug,
     permission: PERMISSIONS.SUBMISSION_DECIDE,
+    eventId: data.eventId,
   });
   if (!context.ok) return context.state;
 

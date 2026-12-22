@@ -61,6 +61,8 @@ export function ReviewerAwardPanel({
   cardNames,
   reason,
   canAward,
+  canManageCatalog = true,
+  opensCommittee = true,
 }: {
   tenantSlug: string;
   eventId: string;
@@ -69,6 +71,9 @@ export function ReviewerAwardPanel({
   cardNames: readonly string[];
   reason: string | null;
   canAward: boolean;
+  /** O catálogo de cartas e o comitê são da instituição (F199). */
+  canManageCatalog?: boolean;
+  opensCommittee?: boolean;
 }) {
   const [state, action] = useActionState<GamificationActionState | null, FormData>(
     awardTopReviewersAction,
@@ -137,12 +142,14 @@ export function ReviewerAwardPanel({
               Cadastre ou ative uma carta no catálogo de cartas para liberar a premiação.
             </span>
           </p>
-          <AppLink
-            href={tenantPath(tenantSlug, '/administracao/cartas')}
-            className="rounded-md border border-warning/40 bg-card px-3 py-1.5 font-medium text-foreground transition hover:bg-muted"
-          >
-            Configurar cartas →
-          </AppLink>
+          {canManageCatalog ? (
+            <AppLink
+              href={tenantPath(tenantSlug, '/administracao/cartas')}
+              className="rounded-md border border-warning/40 bg-card px-3 py-1.5 font-medium text-foreground transition hover:bg-muted"
+            >
+              Configurar cartas →
+            </AppLink>
+          ) : null}
         </div>
       ) : null}
 
@@ -179,12 +186,14 @@ export function ReviewerAwardPanel({
               aparecerá automaticamente aqui.
             </p>
             <div>
-              <AppLink
-                href={tenantPath(tenantSlug, '/comite')}
-                className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
-              >
-                Acompanhar pareceres no Comitê científico →
-              </AppLink>
+              {opensCommittee ? (
+                <AppLink
+                  href={tenantPath(tenantSlug, '/comite')}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+                >
+                  Acompanhar pareceres no Comitê científico →
+                </AppLink>
+              ) : null}
             </div>
           </div>
         ) : (

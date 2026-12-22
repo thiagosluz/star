@@ -572,6 +572,10 @@ async function attachDownloaders(
 export async function listRecentDataExports(input: {
   tenantId: string;
   kind: ExportKind;
+  /** Só as exportações recortadas neste evento — filtradas ANTES do limite. */
+  eventId?: string;
+  /** Só as dos contatos destes patrocinadores. */
+  sponsorIds?: readonly string[];
   limit?: number;
   now?: Date;
 }): Promise<ExportRecordView[]> {
@@ -580,7 +584,18 @@ export async function listRecentDataExports(input: {
   try {
     const rows = await readTenant(input.tenantId, (tx) =>
       tx.dataExport.findMany({
-        where: { tenantId: input.tenantId, kind: input.kind },
+        where: {
+          tenantId: input.tenantId,
+          kind: input.kind,
+          ...(input.eventId ? { filters: { path: ['eventId'], equals: input.eventId } } : {}),
+          ...(input.sponsorIds
+            ? {
+                OR: input.sponsorIds.map((sponsorId) => ({
+                  filters: { path: ['sponsorId'], equals: sponsorId },
+                })),
+              }
+            : {}),
+        },
         orderBy: { createdAt: 'desc' },
         take: input.limit ?? RECENT_EXPORTS_LIMIT,
         select: {
@@ -627,6 +642,8 @@ export async function listRecentDataExports(input: {
 export async function getDataExport(input: {
   tenantId: string;
   exportId: string;
+  /** Exige que a exportação seja deste evento: o id chega pela URL da tela. */
+  eventId?: string;
   now?: Date;
 }): Promise<ExportRecordView | null> {
   const now = input.now ?? new Date();
@@ -651,6 +668,7 @@ export async function getDataExport(input: {
   );
 
   if (!row) return null;
+  if (input.eventId && eventIdOf(row.filters) !== input.eventId) return null;
 
   const record: ExportRecordView = {
     id: row.id,

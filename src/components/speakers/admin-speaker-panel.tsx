@@ -483,6 +483,7 @@ export function SpeakerCreateForm({
           data-testid="speaker-form"
         >
           <input type="hidden" name="tenantSlug" value={tenantSlug} />
+          <input type="hidden" name="eventId" value={eventId} />
 
           <SpeakerFields
             tenantSlug={tenantSlug}
@@ -554,6 +555,7 @@ export function SpeakerEditForm({
 
       <form action={formAction} onSubmit={onSubmit} className="space-y-3 border-t border-border p-4">
         <input type="hidden" name="tenantSlug" value={tenantSlug} />
+        <input type="hidden" name="eventId" value={eventId} />
         <input type="hidden" name="speakerProfileId" value={speaker.speakerProfileId} />
 
         <SpeakerFields
@@ -577,11 +579,13 @@ export function SpeakerEditForm({
 
 export function SpeakerLinkForm({
   tenantSlug,
+  eventId,
   speakerProfileId,
   activities,
   action,
 }: {
   tenantSlug: string;
+  eventId: string;
   speakerProfileId: string;
   activities: readonly { id: string; title: string }[];
   action: Action;
@@ -595,6 +599,7 @@ export function SpeakerLinkForm({
   return (
     <form action={formAction} className="flex flex-wrap items-end gap-2" data-testid={`link-speaker-${speakerProfileId}`}>
       <input type="hidden" name="tenantSlug" value={tenantSlug} />
+      <input type="hidden" name="eventId" value={eventId} />
       <input type="hidden" name="speakerProfileId" value={speakerProfileId} />
 
       <Field name={`link-activity-${speakerProfileId}`} label="Vincular a atividade">
@@ -642,10 +647,12 @@ export function SpeakerLinkForm({
 
 export function SpeakerInviteButton({
   tenantSlug,
+  eventId,
   speakerProfileId,
   action,
 }: {
   tenantSlug: string;
+  eventId: string;
   speakerProfileId: string;
   action: Action;
 }) {
@@ -657,6 +664,7 @@ export function SpeakerInviteButton({
     <div className="space-y-2">
       <form action={formAction}>
         <input type="hidden" name="tenantSlug" value={tenantSlug} />
+        <input type="hidden" name="eventId" value={eventId} />
         <input type="hidden" name="speakerProfileId" value={speakerProfileId} />
         <Button
           type="submit"

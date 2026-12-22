@@ -25,11 +25,12 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
 import { getAuthenticatedUser, loadPrincipal } from '@/lib/auth/session';
-import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
+import { canOnEventItem } from '@/lib/auth/event-target';
+import { type ActionGuardState, guardEventAction } from '@/lib/auth/guard-action';
 import { readLiveMembership } from '@/lib/tenancy/membership';
 import { resolveOperationalTenant } from '@/lib/tenancy/operational-tenant';
 import { withTenant } from '@/lib/db/tenant-client';
-import { can, holdsPermission, type Principal } from '@/domain/rbac/authorization';
+import { holdsPermission, type Principal } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { invalidatePublicEventCacheBySlug } from '@/lib/cache/public-read-cache';
@@ -318,9 +319,11 @@ export async function saveSpeakerProfileAction(
     };
   }
 
-  const auth = await guardAction<SpeakerActionState>({
+  const auth = await guardEventAction<SpeakerActionState>({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.SPEAKER_MANAGE,
+    eventId: formData.get('eventId') || undefined,
+    refs: { speakerProfile: parsed.data.speakerProfileId },
   });
   if (!auth.ok) return auth.state;
 
@@ -389,9 +392,14 @@ export async function linkSpeakerAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Escolha a atividade e o palestrante.' };
   }
 
-  const auth = await guardAction<SpeakerActionState>({
+  const auth = await guardEventAction<SpeakerActionState>({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.SPEAKER_MANAGE,
+    eventId: formData.get('eventId') || undefined,
+    refs: {
+      activity: parsed.data.activityId,
+      speakerVisible: parsed.data.speakerProfileId,
+    },
   });
   if (!auth.ok) return auth.state;
 
@@ -435,9 +443,10 @@ export async function unlinkSpeakerAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Vínculo inválido.' };
   }
 
-  const auth = await guardAction<SpeakerActionState>({
+  const auth = await guardEventAction<SpeakerActionState>({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.SPEAKER_MANAGE,
+    refs: { speakerLink: parsed.data.linkId },
   });
   if (!auth.ok) return auth.state;
 
@@ -475,9 +484,11 @@ export async function regenerateSpeakerInviteAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Palestrante inválido.' };
   }
 
-  const auth = await guardAction<SpeakerActionState>({
+  const auth = await guardEventAction<SpeakerActionState>({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.SPEAKER_MANAGE,
+    eventId: formData.get('eventId') || undefined,
+    refs: { speakerProfile: parsed.data.speakerProfileId },
   });
   if (!auth.ok) return auth.state;
 
@@ -1304,7 +1315,9 @@ export async function deleteSpeakerMaterialAction(
    * errado e não consegue mais entrar. O que não pode é remover o de OUTRO palestrante
    * sem ser da organização.
    */
-  const isOrganizer = can(auth.principal, PERMISSIONS.SPEAKER_MANAGE, { scope: 'TENANT' });
+  const isOrganizer = await canOnEventItem(auth.principal, PERMISSIONS.SPEAKER_MANAGE, {
+    speakerMaterial: parsed.data.materialId,
+  });
 
   if (ownership.ownerUserId !== auth.userId && !isOrganizer) {
     return { ok: false, code: 'FORBIDDEN', message: 'Este material é de outro palestrante.' };

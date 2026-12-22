@@ -19,7 +19,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
-import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
+import { type ActionGuardState, guardEventAction } from '@/lib/auth/guard-action';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { invalidatePublicEventCacheBySlug } from '@/lib/cache/public-read-cache';
@@ -97,7 +97,12 @@ export async function previewRaffleAction(
     };
   }
 
-  const auth = await guardAction({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.EVENT_MANAGE });
+  const auth = await guardEventAction({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.EVENT_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: { activity: parsed.data.activityId },
+  });
   if (!auth.ok) return auth.state;
 
   const result = await previewEligibility({
@@ -252,7 +257,12 @@ export async function createRaffleForStageAction(
   const config = readRaffleConfig(formData);
   if (!config.ok) return config.state;
 
-  const auth = await guardAction({ tenantSlug: config.data.tenantSlug, permission: PERMISSIONS.EVENT_MANAGE });
+  const auth = await guardEventAction({
+    tenantSlug: config.data.tenantSlug,
+    permission: PERMISSIONS.EVENT_MANAGE,
+    eventId: config.data.eventId,
+    refs: { activity: config.data.activityId, sponsor: config.data.sponsorId },
+  });
   if (!auth.ok) return auth.state;
 
   const created = await createFromConfig(config.data, auth);
@@ -296,7 +306,12 @@ export async function createAndDrawRaffleAction(
   const config = readRaffleConfig(formData);
   if (!config.ok) return config.state;
 
-  const auth = await guardAction({ tenantSlug: config.data.tenantSlug, permission: PERMISSIONS.EVENT_MANAGE });
+  const auth = await guardEventAction({
+    tenantSlug: config.data.tenantSlug,
+    permission: PERMISSIONS.EVENT_MANAGE,
+    eventId: config.data.eventId,
+    refs: { activity: config.data.activityId, sponsor: config.data.sponsorId },
+  });
   if (!auth.ok) return auth.state;
 
   const created = await createFromConfig(config.data, auth);
@@ -403,7 +418,12 @@ export async function prepareRoundAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Verifique os dados da próxima rodada.' };
   }
 
-  const auth = await guardAction({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.EVENT_MANAGE });
+  const auth = await guardEventAction({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.EVENT_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: { raffle: parsed.data.raffleId, sponsor: parsed.data.sponsorId },
+  });
   if (!auth.ok) return auth.state;
 
   const result = await prepareRound({
@@ -464,7 +484,16 @@ export async function updateRoundAnnouncementAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Verifique os dados do anúncio.' };
   }
 
-  const auth = await guardAction({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.EVENT_MANAGE });
+  const auth = await guardEventAction({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.EVENT_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: {
+      raffle: parsed.data.raffleId,
+      raffleRound: parsed.data.roundId,
+      sponsor: parsed.data.sponsorId,
+    },
+  });
   if (!auth.ok) return auth.state;
 
   const result = await updateRoundAnnouncement({
@@ -527,7 +556,12 @@ export async function drawRoundAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Dados inválidos para a apuração.' };
   }
 
-  const auth = await guardAction({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.EVENT_MANAGE });
+  const auth = await guardEventAction({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.EVENT_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: { raffle: parsed.data.raffleId, raffleRound: parsed.data.roundId },
+  });
   if (!auth.ok) return auth.state;
 
   const drawn = await drawRound({
@@ -622,7 +656,12 @@ export async function markPrizeDeliveredAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Dados inválidos para registrar a entrega.' };
   }
 
-  const auth = await guardAction({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.EVENT_MANAGE });
+  const auth = await guardEventAction({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.EVENT_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: { raffle: parsed.data.raffleId, raffleWinner: parsed.data.positionId },
+  });
   if (!auth.ok) return auth.state;
 
   const result = await markPrizeDelivered({
@@ -684,7 +723,12 @@ export async function reversePrizeDeliveryAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Dados inválidos para desfazer a entrega.' };
   }
 
-  const auth = await guardAction({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.EVENT_MANAGE });
+  const auth = await guardEventAction({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.EVENT_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: { raffle: parsed.data.raffleId, raffleWinner: parsed.data.positionId },
+  });
   if (!auth.ok) return auth.state;
 
   const result = await reversePrizeDelivery({
@@ -735,7 +779,12 @@ export async function setRaffleVisibilityAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Dados inválidos para publicar o resultado.' };
   }
 
-  const auth = await guardAction({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.EVENT_MANAGE });
+  const auth = await guardEventAction({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.EVENT_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: { raffle: parsed.data.raffleId },
+  });
   if (!auth.ok) return auth.state;
 
   const result = await setRaffleVisibility({
@@ -793,7 +842,12 @@ export async function cancelRaffleAction(
     };
   }
 
-  const auth = await guardAction({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.EVENT_MANAGE });
+  const auth = await guardEventAction({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.EVENT_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: { raffle: parsed.data.raffleId },
+  });
   if (!auth.ok) return auth.state;
 
   const result = await cancelRaffle({

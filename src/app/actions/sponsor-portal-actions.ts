@@ -22,7 +22,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
 import { getAuthenticatedUser } from '@/lib/auth/session';
-import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
+import { type ActionGuardState, guardEventAction } from '@/lib/auth/guard-action';
 import { readLiveMembership } from '@/lib/tenancy/membership';
 import { resolveOperationalTenant } from '@/lib/tenancy/operational-tenant';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -147,7 +147,12 @@ export async function setSponsorQrActiveAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Dados inválidos.' };
   }
 
-  const context = await guardAction({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.SPONSOR_MANAGE });
+  const context = await guardEventAction({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.SPONSOR_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: { sponsorQr: parsed.data.qrId },
+  });
   if (!context.ok) return context.state;
 
   const result = await setSponsorQrCodeActive({
@@ -184,7 +189,12 @@ export async function deleteSponsorQrAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Dados inválidos.' };
   }
 
-  const context = await guardAction({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.SPONSOR_MANAGE });
+  const context = await guardEventAction({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.SPONSOR_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: { sponsorQr: parsed.data.qrId },
+  });
   if (!context.ok) return context.state;
 
   const result = await deleteSponsorQrCode({
@@ -230,7 +240,12 @@ async function inviteSponsorUserAction(
     };
   }
 
-  const context = await guardAction({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.SPONSOR_MANAGE });
+  const context = await guardEventAction({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.SPONSOR_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: { sponsor: parsed.data.sponsorId },
+  });
   if (!context.ok) return context.state;
 
   const result = await inviteSponsorUser({
@@ -283,7 +298,12 @@ async function linkSponsorUserAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'E-mail inválido.' };
   }
 
-  const context = await guardAction({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.SPONSOR_MANAGE });
+  const context = await guardEventAction({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.SPONSOR_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: { sponsor: parsed.data.sponsorId },
+  });
   if (!context.ok) return context.state;
 
   const result = await linkSponsorUserByEmail({
@@ -346,7 +366,12 @@ export async function removeSponsorUserAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Dados inválidos.' };
   }
 
-  const context = await guardAction({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.SPONSOR_MANAGE });
+  const context = await guardEventAction({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.SPONSOR_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: { sponsorUser: parsed.data.linkId },
+  });
   if (!context.ok) return context.state;
 
   const result = await removeSponsorUser({

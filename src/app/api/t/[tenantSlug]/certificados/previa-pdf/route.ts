@@ -11,6 +11,7 @@ import {
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { isUuid } from '@/domain/validation/id-rules';
 import { tenantApiError } from '@/lib/api/tenant-api-error';
+import { canOnEventItem } from '@/lib/auth/event-target';
 import { guardAction } from '@/lib/auth/guard-action';
 import {
   getCertificateTemplate,
@@ -55,6 +56,9 @@ export async function POST(
   const auth = await guardAction({
     tenantSlug,
     permission: PERMISSIONS.CERTIFICATE_ISSUE,
+    // O rascunho vem no corpo e não lê nada da instituição: serve a quem emite em um
+    // evento. A arte guardada, sim — e ela é conferida pelo modelo, abaixo (F199).
+    allowedScopes: ['TENANT', 'EVENT'],
   });
 
   if (!auth.ok) {
@@ -91,6 +95,14 @@ export async function POST(
     const templateId = body.templateId.trim();
     if (!isUuid(templateId)) {
       return tenantApiError(400, 'INVALID_INPUT', 'Identificador do modelo inválido.');
+    }
+
+    if (
+      !(await canOnEventItem(auth.principal, PERMISSIONS.CERTIFICATE_ISSUE, {
+        certificateTemplate: templateId,
+      }))
+    ) {
+      return tenantApiError(403, 'FORBIDDEN', 'Este modelo não é do seu evento.');
     }
 
     const template = await getCertificateTemplate(auth.tenantId, templateId);

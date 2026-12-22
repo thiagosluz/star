@@ -2,8 +2,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Copy, Handshake } from 'lucide-react';
 
-import { requirePagePermission } from '@/lib/auth/guard-page';
+import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
+import { accessibleEvents, eventIdFilter } from '@/domain/rbac/event-access';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { pluralPt } from '@/domain/shared/text-rules';
@@ -39,8 +40,9 @@ export default async function NewSponsorPage({
   const eventId = requireUuidParam(resolvedParams, 'eventId');
   const { tenantSlug } = resolvedParams;
 
-  const { tenantId } = await requirePagePermission({
+  const { tenantId, principal } = await requireEventPage({
     tenantSlug,
+    eventId,
     permission: PERMISSIONS.SPONSOR_MANAGE,
   });
 
@@ -50,7 +52,11 @@ export default async function NewSponsorPage({
   const board = await listSponsorBoard(tenantId, eventId);
   if (!board) notFound();
 
-  const candidates = await listSponsorCandidates(tenantId, eventId);
+  const candidates = await listSponsorCandidates(
+    tenantId,
+    eventId,
+    eventIdFilter(accessibleEvents(principal, PERMISSIONS.SPONSOR_MANAGE)),
+  );
 
   const tierChoices = [
     { value: '', label: 'Sem cota (aparece em "Patrocinadores")' },

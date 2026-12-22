@@ -30,7 +30,7 @@
  *  espécie de coisa — e as vagas retidas vencem sozinhas.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
-import { PERMISSIONS } from '@/domain/rbac/permissions';
+import { PERMISSIONS, type Permission } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import {
   eventApiAreaMetric,
@@ -67,7 +67,7 @@ export interface EventArea {
   group: EventAreaGroup;
   href: (context: EventAreaContext) => string;
   /** A permissão que a TELA exige (medida no `page.tsx` dela), quando há. */
-  permission?: string;
+  permission?: Permission;
   /**
    * O `data-testid` que a FAIXA ANTIGA usava neste atalho. Os specs E2E de outras
    * fases navegam por ele — tirar o endereço antigo já quebrou nove cenários uma
@@ -339,6 +339,15 @@ export const EVENT_AREAS: readonly EventArea[] = [
  *  `sem-programacao` passou a apontar para um `activities-section` que a FASE 55
  *  removeu da RAIZ: o alvo continuou escrito à mão enquanto a tela mudou.
  */
+/**
+ * As permissões que abrem ao menos uma área do evento (FASE 199). Quem tem qualquer uma
+ * delas tem o que fazer no evento — e precisa de um caminho até ele, mesmo sem a
+ * permissão da raiz: o financeiro, a coordenação científica e a equipe do dia.
+ */
+export const EVENT_AREA_PERMISSIONS: readonly Permission[] = [
+  ...new Set(EVENT_AREAS.flatMap((area) => (area.permission ? [area.permission] : []))),
+];
+
 export function eventAreaTestId(area: EventArea): string {
   return area.legacyTestId ?? `event-area-${area.id}`;
 }
@@ -356,7 +365,7 @@ export function findEventAreaByTestId(testId: string): EventArea | undefined {
 
 /** As áreas que esta pessoa pode ver (o menu esconde o que a tela recusaria). */
 export function visibleEventAreas(options: {
-  allowed: (permission: string) => boolean;
+  allowed: (permission: Permission) => boolean;
   areas?: readonly EventArea[];
 }): EventArea[] {
   const areas = options.areas ?? EVENT_AREAS;

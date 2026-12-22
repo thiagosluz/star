@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
-import { guardAction } from '@/lib/auth/guard-action';
+import { guardEventAction } from '@/lib/auth/guard-action';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { concordarPt } from '@/domain/shared/text-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
@@ -43,7 +43,12 @@ export async function markWinnerAbsentAction(
     .safeParse(Object.fromEntries(formData));
   if (!parsed.success) return INVALID;
 
-  const auth = await guardAction({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.EVENT_MANAGE });
+  const auth = await guardEventAction({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.EVENT_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: { raffle: parsed.data.raffleId, raffleWinner: parsed.data.positionId },
+  });
   if (!auth.ok) return auth.state;
 
   const result = await markWinnerAbsent({
@@ -75,7 +80,12 @@ export async function undoWinnerAbsenceAction(
     .safeParse(Object.fromEntries(formData));
   if (!parsed.success) return INVALID;
 
-  const auth = await guardAction({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.EVENT_MANAGE });
+  const auth = await guardEventAction({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.EVENT_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: { raffle: parsed.data.raffleId, raffleWinner: parsed.data.positionId },
+  });
   if (!auth.ok) return auth.state;
 
   const result = await undoWinnerAbsence({
@@ -105,7 +115,12 @@ export async function drawReplacementAction(
     .safeParse(Object.fromEntries(formData));
   if (!parsed.success) return INVALID;
 
-  const auth = await guardAction({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.EVENT_MANAGE });
+  const auth = await guardEventAction({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.EVENT_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: { raffle: parsed.data.raffleId, raffleRound: parsed.data.roundId },
+  });
   if (!auth.ok) return auth.state;
 
   const drawn = await drawReplacement({

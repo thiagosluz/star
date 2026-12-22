@@ -24,14 +24,11 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
-import { getAuthenticatedUser, loadPrincipal } from '@/lib/auth/session';
-import { resolveOperationalTenant } from '@/lib/tenancy/operational-tenant';
-import { can, type Principal } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { sponsorQrInputSchema } from '@/domain/events/sponsor-experience-rules';
 import { countSponsorQrCodesInEvent, saveSponsorQrCode } from '@/lib/sponsors/sponsor-portal-service';
-import type { ActionGuardState } from '@/lib/auth/guard-action';
+import { guardEventAction, type ActionGuardState } from '@/lib/auth/guard-action';
 import { formNullableText as nullable } from '@/lib/http/form-data';
 
 export type SponsorQrConfirmationState = ActionGuardState;
@@ -93,28 +90,17 @@ export async function saveSponsorQrWithConfirmationAction(
     };
   }
 
-  const user = await getAuthenticatedUser();
-  if (!user) {
-    return { ok: false, code: 'NOT_AUTHENTICATED', message: 'Sessão expirada. Entre novamente.' };
-  }
-
-  const operational = await resolveOperationalTenant(data.tenantSlug);
-
-  if (!operational.ok) {
-    return { ok: false, code: operational.code, message: operational.message };
-  }
-
-  const { tenant } = operational;
-
-  const principal: Principal = await loadPrincipal(user.id, tenant.id, 'ACTIVE');
-
-  if (!can(principal, PERMISSIONS.SPONSOR_MANAGE, { scope: 'TENANT' })) {
-    return { ok: false, code: 'FORBIDDEN', message: 'Permissão negada: sponsor:manage.' };
-  }
+  const auth = await guardEventAction<SponsorQrConfirmationState>({
+    tenantSlug: data.tenantSlug,
+    permission: PERMISSIONS.SPONSOR_MANAGE,
+    eventId: data.eventId,
+    refs: { sponsor: data.sponsorId, sponsorQr: data.qrId },
+  });
+  if (!auth.ok) return auth.state;
 
   const result = await saveSponsorQrCode({
-    tenantId: tenant.id,
-    actorId: user.id,
+    tenantId: auth.tenantId,
+    actorId: auth.userId,
     sponsorId: data.sponsorId,
     eventId: data.eventId,
     ...(data.qrId ? { qrId: data.qrId } : {}),
@@ -139,7 +125,7 @@ export async function saveSponsorQrWithConfirmationAction(
      *  legítimo como formulário mal preenchido.
      */
     if (result.code === 'CONFIRMATION_REQUIRED') {
-      const existing = await countSponsorQrCodesInEvent(tenant.id, data.sponsorId, data.eventId);
+      const existing = await countSponsorQrCodesInEvent(auth.tenantId, data.sponsorId, data.eventId);
 
       return {
         ok: false,

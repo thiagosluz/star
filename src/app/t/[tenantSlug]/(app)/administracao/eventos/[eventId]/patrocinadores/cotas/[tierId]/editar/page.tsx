@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { Tags } from 'lucide-react';
 
-import { requirePagePermission } from '@/lib/auth/guard-page';
+import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
@@ -34,8 +34,9 @@ export default async function EditSponsorTierPage({
   const tierId = requireUuidParam(resolvedParams, 'tierId');
   const { tenantSlug } = resolvedParams;
 
-  const { tenantId } = await requirePagePermission({
+  const { tenantId } = await requireEventPage({
     tenantSlug,
+    eventId,
     permission: PERMISSIONS.SPONSOR_MANAGE,
   });
 

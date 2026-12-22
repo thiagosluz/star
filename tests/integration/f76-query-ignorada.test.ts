@@ -51,8 +51,9 @@ const ARQUIVO_OUTRO = `outro-${RUN}.webp`;
 /** O que a guarda de página devolve — o `tenantId` é o da fixture. */
 const guarda = vi.hoisted(() => ({ tenantId: '', userId: '' }));
 
-vi.mock('../../src/lib/auth/guard-page', () => ({
-  requirePagePermission: async () => ({
+vi.mock('../../src/lib/auth/guard-page', () => {
+  /** A mesma resposta nas duas portas: a do evento só acrescenta o alvo (F199). */
+  const mesmaGuarda = async () => ({
     tenantId: guarda.tenantId,
     tenantName: 'Instituição da F76',
     userId: guarda.userId,
@@ -63,8 +64,13 @@ vi.mock('../../src/lib/auth/guard-page', () => ({
       assignments: [{ role: 'OWNER', scope: 'TENANT' }],
     },
     context: null,
-  }),
-}));
+  });
+
+  return {
+    requirePagePermission: mesmaGuarda,
+    requireEventPage: mesmaGuarda,
+  };
+});
 
 /** `notFound()` interrompe a renderização — nenhum caso aqui deve chegar a ele. */
 vi.mock('next/navigation', () => ({

@@ -169,7 +169,7 @@ export async function GET(
 
   const principal = await loadPrincipal(user.id, tenant.id, membership.status);
 
-  if (!can(principal, PERMISSIONS.EVENT_MANAGE, { scope: 'TENANT' })) {
+  if (!can(principal, PERMISSIONS.EVENT_MANAGE, { scope: 'EVENT', eventId })) {
     return tenantApiError(403, 'FORBIDDEN', 'Permissão negada: event:manage.');
   }
 

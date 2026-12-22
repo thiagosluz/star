@@ -12,8 +12,9 @@ import {
   LayoutTemplate,
 } from 'lucide-react';
 
-import { requirePagePermission } from '@/lib/auth/guard-page';
+import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
+import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { getLandingForEdit } from '@/lib/admin/landing-service';
@@ -95,8 +96,9 @@ export default async function EventLandingPageEditor({
   const eventId = requireUuidParam(resolvedParams, 'eventId');
   const { tenantSlug } = resolvedParams;
 
-  const { tenantId } = await requirePagePermission({
+  const { tenantId, principal } = await requireEventPage({
     tenantSlug,
+    eventId,
     permission: PERMISSIONS.PAGE_MANAGE,
   });
 
@@ -106,7 +108,11 @@ export default async function EventLandingPageEditor({
   const [board, history, library] = await Promise.all([
     listSponsorBoard(tenantId, eventId),
     listPageVersions(tenantId, eventId),
-    listMediaLibrary(tenantId),
+    /** O seletor de reuso segue a biblioteca: só este evento para quem é só dele (F199). */
+    listMediaLibrary(tenantId, {
+      eventId,
+      includeEverywhere: can(principal, PERMISSIONS.PAGE_MANAGE, { scope: 'TENANT' }),
+    }),
   ]);
 
   const tierOptions = (board?.tiers ?? []).map((tier) => ({

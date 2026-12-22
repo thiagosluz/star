@@ -289,7 +289,7 @@ describe('catraca da página de chamadas', () => {
   it('é a MESMA página, com a guarda e o cartão do resultado', () => {
     const codigo = fonte(CAMINHO_DA_PAGINA);
 
-    expect(codigo).toContain('requirePagePermission');
+    expect(codigo).toContain('requireEventPage');
     expect(codigo).toContain('PERMISSIONS.EVENT_MANAGE');
 
     expect(codigo).toContain('getCallResultPanel');

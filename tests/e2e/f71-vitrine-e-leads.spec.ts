@@ -13,7 +13,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import { randomUUID } from 'node:crypto';
 
 import { shouldShowPlatformMetrics } from '../../src/domain/platform/platform-metrics-rules';
-import { RUN_ID, cleanupRun, e2eDb, grantPlatformRole } from './helpers';
+import { RUN_ID, cleanupRun, e2eDb, grantPlatformRole, signInWithPassword } from './helpers';
 
 const PASSWORD = 'senha-forte-e2e-2026';
 const superAdminEmail = `f71.super.${RUN_ID}.${randomUUID().slice(0, 6)}@example.test`;
@@ -29,11 +29,8 @@ async function signUp(api: APIRequestContext, name: string, email: string): Prom
 }
 
 async function loginAs(page: Page, email: string) {
-  await page.goto('/login');
-  await page.fill('#email', email);
-  await page.fill('#password', PASSWORD);
-  await page.click('form:has(#password) button[type="submit"]');
-  await page.waitForURL((url) => !url.pathname.includes('/login'));
+  const response = await signInWithPassword(page, { email, password: PASSWORD });
+  expect(response.ok(), `sign-in respondeu ${response.status()}`).toBe(true);
 }
 
 test.beforeAll(async ({ playwright, baseURL }) => {

@@ -74,7 +74,7 @@
  *
  *  Passar no arquivo inteiro e falhar sozinha é a assinatura do E71/I3.
  */
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../src/generated/prisma/client.ts';
@@ -274,8 +274,21 @@ export async function grantRole(options: {
  * instituição alguma (`scope = PLATFORM`, `tenant_id = NULL`). A linha é inserida
  * pela conexão administrativa, que é o mesmo caminho do provisionamento real —
  * nenhuma transação de instituição enxerga uma concessão de plataforma.
+ *
+ * O painel exige o segundo fator (FASE 199): a conta sai daqui com ele LIGADO, que é o
+ * estado normal de quem opera. O login dessas contas passa por `signInWithPassword`; o
+ * caminho real (ligar, sair, código) é provado em `f199-acesso-por-evento.spec.ts`.
  */
-export async function grantPlatformRole(options: { userId: string; role?: 'SUPERADMIN' }) {
+export async function grantPlatformRole(options: {
+  userId: string;
+  role?: 'SUPERADMIN';
+  /** `false` para provar a recusa de quem ainda não ligou. */
+  twoFactor?: boolean;
+}) {
+  if (options.twoFactor !== false) {
+    await e2eDb.user.update({ where: { id: options.userId }, data: { twoFactorEnabled: true } });
+  }
+
   return e2eDb.roleAssignment.create({
     data: {
       id: randomUUID(),
@@ -530,6 +543,38 @@ export async function signOut(
 }
 
 /**
+ * Sai da conta anterior e entra por e-mail e senha, pela API (FASE 199).
+ *
+ * A conta de plataforma tem o segundo fator ligado, e a senha sozinha devolveria o
+ * desafio em vez da sessão. O interruptor é desligado só durante ESTE pedido e volta em
+ * seguida: o painel confere o banco a cada acesso, então a exigência segue medida.
+ */
+export async function signInWithPassword(
+  page: Page,
+  credentials: { email: string; password: string },
+  origin: string = DEFAULT_E2E_ORIGIN,
+) {
+  await signOut(page, origin);
+
+  const where = { email: credentials.email, twoFactorEnabled: true };
+  const { count } = await e2eDb.user.updateMany({ where, data: { twoFactorEnabled: false } });
+
+  try {
+    return await page.request.post('/api/auth/sign-in/email', {
+      headers: { origin },
+      data: credentials,
+    });
+  } finally {
+    if (count > 0) {
+      await e2eDb.user.updateMany({
+        where: { email: credentials.email },
+        data: { twoFactorEnabled: true },
+      });
+    }
+  }
+}
+
+/**
  * Abre um `<details>` (pelo `data-testid` dele) só se estiver fechado. Clicar no
  * `summary` de um bloco que JÁ nasceu aberto o FECHARIA — e a aba Estandes abre
  * sozinha o próximo passo do patrocinador.
@@ -557,4 +602,51 @@ export async function drawWithConfirmation(
 /** O formulário de novo sorteio nasce recolhido quando o evento já tem sorteio (FASE 195). */
 export async function openNewRaffleForm(page: import('@playwright/test').Page): Promise<void> {
   await openDetails(page, 'raffle-new');
+}
+
+// ───────────────────────────────────────────────────────────────────────────────
+//  TOTP calculado no teste (sem biblioteca: é HMAC-SHA1 + truncagem, RFC 6238)
+// ───────────────────────────────────────────────────────────────────────────────
+function base32Decode(input: string): Buffer {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = '';
+
+  for (const char of input.replace(/=+$/, '').toUpperCase()) {
+    const index = alphabet.indexOf(char);
+    if (index < 0) continue;
+    bits += index.toString(2).padStart(5, '0');
+  }
+
+  const bytes: number[] = [];
+  for (let index = 0; index + 8 <= bits.length; index += 8) {
+    bytes.push(Number.parseInt(bits.slice(index, index + 8), 2));
+  }
+
+  return Buffer.from(bytes);
+}
+
+/**
+ * O código do aplicativo autenticador.
+ *
+ * A chave que a tela mostra é o SEGREDO em base32; o servidor assina o contador com o
+ * segredo em texto (a biblioteca usa a string como chave do HMAC). Por isso a chave é
+ * decodificada de volta para texto antes de assinar — é o mesmo que o aplicativo do
+ * celular faz a partir do QR.
+ */
+export function totpFromBase32(base32Key: string, at: number = Date.now()): string {
+  const secret = base32Decode(base32Key).toString('utf8');
+  const counter = Math.floor(at / 1000 / 30);
+
+  const buffer = Buffer.alloc(8);
+  buffer.writeBigUInt64BE(BigInt(counter));
+
+  const hmac = createHmac('sha1', secret).update(buffer).digest();
+  const offset = hmac[hmac.length - 1]! & 0x0f;
+  const truncated =
+    ((hmac[offset]! & 0x7f) << 24) |
+    ((hmac[offset + 1]! & 0xff) << 16) |
+    ((hmac[offset + 2]! & 0xff) << 8) |
+    (hmac[offset + 3]! & 0xff);
+
+  return String(truncated % 1_000_000).padStart(6, '0');
 }

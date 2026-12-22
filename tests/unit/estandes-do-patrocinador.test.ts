@@ -10,9 +10,15 @@ const vincular = vi.fn();
 const convidar = vi.fn();
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
-vi.mock('@/lib/auth/guard-action', () => ({
-  guardAction: async () => ({ ok: true, tenantId: 't1', userId: 'u1' }),
-}));
+vi.mock('@/lib/auth/guard-action', () => {
+  /** A mesma resposta nas duas portas: a do evento só acrescenta o alvo (F199). */
+  const mesmaGuarda = async () => ({ ok: true, tenantId: 't1', userId: 'u1' });
+
+  return {
+    guardAction: mesmaGuarda,
+    guardEventAction: mesmaGuarda,
+  };
+});
 vi.mock('@/lib/sponsors/sponsor-portal-service', () => ({
   linkSponsorUserByEmail: (input: unknown) => vincular(input),
   inviteSponsorUser: (input: unknown) => convidar(input),

@@ -60,7 +60,7 @@ export function EventExportPanel({
   recent = [],
   error = null,
 }: EventExportPanelProps) {
-  if (!canExportEventData(principal)) return null;
+  if (!canExportEventData(principal, eventId)) return null;
 
   return (
     <ExportPanel

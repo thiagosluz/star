@@ -6,7 +6,7 @@ import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import { PageHeader } from '@/components/ui';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
-import { requirePagePermission } from '@/lib/auth/guard-page';
+import { requireEventPage } from '@/lib/auth/guard-page';
 import { getFinancialEntryForEdit } from '@/lib/finance/event-finance-service';
 import { requireUuidParam } from '@/lib/validation/id';
 
@@ -23,10 +23,10 @@ export default async function EditFinancialEntryPage({
   const entryId = requireUuidParam(resolvedParams, 'entryId');
   const { tenantSlug } = resolvedParams;
 
-  const { tenantId } = await requirePagePermission({
+  const { tenantId } = await requireEventPage({
     tenantSlug,
+    eventId,
     permission: PERMISSIONS.SPONSOR_MANAGE,
-    allowedScopes: ['TENANT', 'EVENT'],
   });
 
   const loaded = await getFinancialEntryForEdit({ tenantId, eventId, entryId });

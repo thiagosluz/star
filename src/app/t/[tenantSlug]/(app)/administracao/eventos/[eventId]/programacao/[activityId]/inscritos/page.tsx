@@ -10,7 +10,7 @@ import {
   Users,
 } from 'lucide-react';
 
-import { requirePagePermission } from '@/lib/auth/guard-page';
+import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -61,8 +61,9 @@ export default async function ActivityRosterPage({
   const { tenantSlug } = resolvedParams;
   const { status, busca, exportacao, erro } = await searchParams;
 
-  const { tenantId, principal } = await requirePagePermission({
+  const { tenantId, principal } = await requireEventPage({
     tenantSlug,
+    eventId,
     permission: PERMISSIONS.EVENT_UPDATE,
   });
 
@@ -77,12 +78,14 @@ export default async function ActivityRosterPage({
   const canConfirm =
     can(principal, PERMISSIONS.REGISTRATION_UPDATE_ANY, { scope: 'TENANT' }) === true ||
     can(principal, PERMISSIONS.REGISTRATION_UPDATE_ANY, { scope: 'EVENT', eventId }) === true;
-  const canExport = canExportEventData(principal);
+  /** A ficha 360 é da instituição: quem é só deste evento não a abre (F199). */
+  const canOpenProfile = can(principal, PERMISSIONS.PARTICIPANT_READ, { scope: 'TENANT' });
+  const canExport = canExportEventData(principal, eventId);
 
   const [recentExports, createdExport] = canExport
     ? await Promise.all([
-        listRecentDataExports({ tenantId, kind: 'ATTENDANCES_CSV' }),
-        exportacao ? getDataExport({ tenantId, exportId: exportacao }) : Promise.resolve(null),
+        listRecentDataExports({ tenantId, kind: 'ATTENDANCES_CSV', eventId }),
+        exportacao ? getDataExport({ tenantId, eventId, exportId: exportacao }) : Promise.resolve(null),
       ])
     : [[], null];
 
@@ -422,12 +425,16 @@ export default async function ActivityRosterPage({
                       </span>
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium text-foreground">
-                          <Link
-                            href={tenantPath(tenantSlug, `/participantes/${entry.userId}`)}
-                            className="hover:text-primary hover:underline underline-offset-4"
-                          >
-                            {entry.name}
-                          </Link>
+                          {canOpenProfile ? (
+                            <Link
+                              href={tenantPath(tenantSlug, `/participantes/${entry.userId}`)}
+                              className="hover:text-primary hover:underline underline-offset-4"
+                            >
+                              {entry.name}
+                            </Link>
+                          ) : (
+                            entry.name
+                          )}
                         </p>
                         <p className="truncate text-xs text-muted-foreground">
                           {entry.emailMasked}
@@ -469,13 +476,15 @@ export default async function ActivityRosterPage({
                         <input type="hidden" name="registrationId" value={entry.registrationId} />
                       </InlineActionForm>
                     ) : null}
-                    <Link
-                      href={tenantPath(tenantSlug, `/participantes/${entry.userId}`)}
-                      className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
-                    >
-                      <UserRound className="size-3.5 text-muted-foreground" aria-hidden />
-                      Abrir ficha
-                    </Link>
+                    {canOpenProfile ? (
+                      <Link
+                        href={tenantPath(tenantSlug, `/participantes/${entry.userId}`)}
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+                      >
+                        <UserRound className="size-3.5 text-muted-foreground" aria-hidden />
+                        Abrir ficha
+                      </Link>
+                    ) : null}
                   </div>
                 </li>
               );
@@ -522,12 +531,16 @@ export default async function ActivityRosterPage({
                         </span>
                         <div className="min-w-0 space-y-0.5">
                           <p className="font-medium text-foreground">
-                            <Link
-                              href={tenantPath(tenantSlug, `/participantes/${entry.userId}`)}
-                              className="transition hover:text-primary hover:underline underline-offset-4"
-                            >
-                              {entry.name}
-                            </Link>
+                            {canOpenProfile ? (
+                              <Link
+                                href={tenantPath(tenantSlug, `/participantes/${entry.userId}`)}
+                                className="transition hover:text-primary hover:underline underline-offset-4"
+                              >
+                                {entry.name}
+                              </Link>
+                            ) : (
+                              entry.name
+                            )}
                           </p>
                           <p className="truncate text-xs text-muted-foreground">
                             {entry.emailMasked} · inscrito em{' '}
@@ -597,13 +610,15 @@ export default async function ActivityRosterPage({
                           </InlineActionForm>
                         ) : null}
 
-                        <Link
-                          href={tenantPath(tenantSlug, `/participantes/${entry.userId}`)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
-                        >
-                          <UserRound className="size-3.5 text-muted-foreground" aria-hidden />
-                          Ficha
-                        </Link>
+                        {canOpenProfile ? (
+                          <Link
+                            href={tenantPath(tenantSlug, `/participantes/${entry.userId}`)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+                          >
+                            <UserRound className="size-3.5 text-muted-foreground" aria-hidden />
+                            Ficha
+                          </Link>
+                        ) : null}
                       </div>
                     </td>
                   </tr>

@@ -22,7 +22,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
-import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
+import { type ActionGuardState, guardEventAction } from '@/lib/auth/guard-action';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { setBigscreenVisibility } from '@/lib/raffles/raffle-service';
@@ -75,9 +75,11 @@ export async function setBigscreenVisibilityAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Dados inválidos para o telão do sorteio.' };
   }
 
-  const auth = await guardAction<BigscreenActionState>({
+  const auth = await guardEventAction<BigscreenActionState>({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.EVENT_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: { raffle: parsed.data.raffleId },
   });
   if (!auth.ok) return auth.state;
 

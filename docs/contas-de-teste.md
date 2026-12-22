@@ -82,7 +82,7 @@ SEED_TEST_PASSWORD="MinhaSenhaForte123" npm run db:seed:dev
 
 | Funcionalidade | Entre com | Abra |
 |---|---|---|
-| Governança da plataforma | `superadmin@` | `/superadmin` |
+| Governança da plataforma (exige o segundo fator ligado) | `superadmin@` | `/superadmin` |
 | Diretório público (sem login) | — | `/organizacoes` |
 | Painel administrativo | `admin@` ou `owner@` | `/t/ufba-demo/administracao` |
 | Eventos, salas e programação | `organizador@` | `/t/ufba-demo/administracao/eventos` |
@@ -116,7 +116,8 @@ docker exec eventflow-postgres psql -U eventflow_admin -d eventflow -c \
 | Conta | O que você vai ver | Por quê |
 |---|---|---|
 | `multi@` | Ao entrar **sem cookie de contexto**, você é levado ao **seletor de instituição** | Existe um contexto implícito **determinístico** (cookie válido vence; sem ele, `MEMBER` → vínculo mais antigo → `tenantId`), mas com **2 ou mais** vínculos ativos e **nenhuma escolha registrada** a entrada **pergunta** em vez de adivinhar. O seletor também aparece por URL direta, pelo menu ("Ver todas as instituições") e quando o slug da URL difere do contexto |
-| `organizador-evento@` | O painel geral (`/administracao`) **redireciona** ao painel; a página do evento abre normalmente | O papel tem escopo de EVENTO: ele administra aquele evento, não a instituição |
+| `organizador-evento@` | O menu mostra **Gestão de eventos** no lugar de Administração, e a lista traz só o Congresso 2026. `/administracao` leva a essa lista | O papel tem escopo de EVENTO: ele administra aquele evento, não a instituição (FASE 199) |
+| `superadmin@` | Na primeira vez, `/superadmin` leva a **Minha conta** com o aviso de ligar o segundo fator | A plataforma exige o segundo fator (FASE 199). O seed não o liga: a chave precisa estar no seu aplicativo autenticador |
 | `convidado@` | A instituição aparece como "convite pendente", com "Entrar" desabilitado | A plataforma é **fail-closed**: `INVITED` não concede contexto. O acesso nasce do aceite do convite |
 | `suspenso@` | "Acesso bloqueado" na página da atividade | Decisão da instituição (ADR-061): a inscrição pública **não** readmite quem foi suspenso |
 | `patrocinador@` | "Inscrição não permitida" | Tem vínculo ativo, mas `SPONSOR` não tem `registration:create` — a fronteira entre "é membro" e "pode agir" |

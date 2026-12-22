@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Contact, FileDown, FileSpreadsheet, IdCard } from 'lucide-react';
 
-import { requirePagePermission } from '@/lib/auth/guard-page';
+import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -82,8 +82,9 @@ export default async function EventParticipantsPage({
   const eventId = requireUuidParam(resolvedParams, 'eventId');
   const { tenantSlug } = resolvedParams;
 
-  const { tenantId, principal } = await requirePagePermission({
+  const { tenantId, principal } = await requireEventPage({
     tenantSlug,
+    eventId,
     permission: PERMISSIONS.PARTICIPANT_READ,
   });
 
@@ -115,7 +116,7 @@ export default async function EventParticipantsPage({
     }
   }
 
-  const podeExportarDados = canExportEventData(principal);
+  const podeExportarDados = canExportEventData(principal, eventId);
   const canManageCredentials =
     can(principal, PERMISSIONS.ATTENDANCE_MANAGE, { scope: 'TENANT' }) === true ||
     can(principal, PERMISSIONS.ATTENDANCE_MANAGE, { scope: 'EVENT', eventId }) === true;
@@ -125,6 +126,7 @@ export default async function EventParticipantsPage({
   const canIssueCertificate =
     can(principal, PERMISSIONS.CERTIFICATE_ISSUE, { scope: 'TENANT' }) === true ||
     can(principal, PERMISSIONS.CERTIFICATE_ISSUE, { scope: 'EVENT', eventId }) === true;
+  const canOpenProfile = can(principal, PERMISSIONS.PARTICIPANT_READ, { scope: 'TENANT' });
   const canMessageParticipant =
     can(principal, PERMISSIONS.PARTICIPANT_MESSAGE, { scope: 'TENANT' }) === true;
 
@@ -147,10 +149,10 @@ export default async function EventParticipantsPage({
     }),
     podeExportarDados
       ? Promise.all([
-          listRecentDataExports({ tenantId, kind: 'PARTICIPANTS_CSV', limit: 30 }),
-          listRecentDataExports({ tenantId, kind: 'ATTENDANCES_CSV', limit: 30 }),
+          listRecentDataExports({ tenantId, kind: 'PARTICIPANTS_CSV', eventId, limit: 30 }),
+          listRecentDataExports({ tenantId, kind: 'ATTENDANCES_CSV', eventId, limit: 30 }),
           exportacao && isUuid(exportacao)
-            ? getDataExport({ tenantId, exportId: exportacao })
+            ? getDataExport({ tenantId, eventId, exportId: exportacao })
             : Promise.resolve(null),
         ])
       : Promise.resolve([[], [], null] as [ExportRecordView[], ExportRecordView[], ExportRecordView | null]),
@@ -321,6 +323,7 @@ export default async function EventParticipantsPage({
             canManageCredentials,
             canIssueCertificate,
             canMessageParticipant,
+            canOpenProfile,
           }}
         />
 

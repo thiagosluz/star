@@ -3,8 +3,8 @@ import { NextResponse } from 'next/server';
 import { getTenantContext } from '@/lib/events/event-repository';
 import { getAuthenticatedUser, loadPrincipal } from '@/lib/auth/session';
 import { readLiveMembership } from '@/lib/tenancy/membership';
-import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
+import { canOnEventItem } from '@/lib/auth/event-target';
 import { resolveMaterialDownload, resolveMaterialViewer } from '@/lib/speakers/material-service';
 import { tenantApiError } from '@/lib/api/tenant-api-error';
 import { isUuid } from '@/domain/validation/id-rules';
@@ -76,7 +76,7 @@ export async function GET(
 
     if (membership?.status === 'ACTIVE') {
       const principal = await loadPrincipal(user.id, tenant.tenantId, 'ACTIVE');
-      isOrganizer = can(principal, PERMISSIONS.SPEAKER_MANAGE, { scope: 'TENANT' });
+      isOrganizer = (await canOnEventItem(principal, PERMISSIONS.SPEAKER_MANAGE, { speakerMaterial: materialId }));
     }
   }
 

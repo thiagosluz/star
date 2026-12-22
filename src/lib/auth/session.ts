@@ -366,11 +366,18 @@ export async function loadPlatformPrincipal(userId: string): Promise<PlatformPri
 export async function getPlatformContext(): Promise<{
   user: AuthenticatedUser;
   principal: PlatformPrincipal;
+  /** Lido do BANCO: a sessão guarda uma cópia em cookie, que envelhece (FASE 199). */
+  twoFactorEnabled: boolean;
 } | null> {
   const user = await getAuthenticatedUser();
   if (!user) return null;
 
-  return { user, principal: await loadPlatformPrincipal(user.id) };
+  const [principal, account] = await Promise.all([
+    loadPlatformPrincipal(user.id),
+    adminPrisma.user.findUnique({ where: { id: user.id }, select: { twoFactorEnabled: true } }),
+  ]);
+
+  return { user, principal, twoFactorEnabled: account?.twoFactorEnabled === true };
 }
 
 // ───────────────────────────────────────────────────────────────────────────────
