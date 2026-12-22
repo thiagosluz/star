@@ -25,6 +25,7 @@ import { randomUUID } from 'node:crypto';
 
 import { RUN_ID, cleanupRun, e2eDb, grantPlatformRole,
   signOut,
+  signInWithPassword,
 } from './helpers';
 
 const PASSWORD = 'senha-forte-e2e-2026';
@@ -95,12 +96,7 @@ async function signUp(api: APIRequestContext, name: string, email: string): Prom
 
 async function signInAs(page: Page, email: string): Promise<void> {
   // Múltiplos cadastros no mesmo contexto reutilizariam a sessão anterior.
-  await signOut(page);
-
-  const response = await page.request.post('/api/auth/sign-in/email', {
-    headers: { origin: 'http://localhost:3000' },
-    data: { email, password: PASSWORD },
-  });
+  const response = await signInWithPassword(page, { email, password: PASSWORD });
 
   if (!response.ok()) throw new Error(`Falha ao autenticar ${email}: HTTP ${response.status()}`);
 }

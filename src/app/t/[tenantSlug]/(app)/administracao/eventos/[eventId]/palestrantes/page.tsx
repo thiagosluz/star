@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { CalendarDays, Mic, Plus, ShieldCheck, UserCheck, UserX } from 'lucide-react';
 
-import { requirePagePermission } from '@/lib/auth/guard-page';
+import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
@@ -55,8 +55,9 @@ export default async function EventSpeakersPage({
   const eventId = requireUuidParam(resolvedParams, 'eventId');
   const { tenantSlug } = resolvedParams;
 
-  const { tenantId } = await requirePagePermission({
+  const { tenantId } = await requireEventPage({
     tenantSlug,
+    eventId,
     permission: PERMISSIONS.SPEAKER_MANAGE,
   });
 
@@ -232,6 +233,7 @@ export default async function EventSpeakersPage({
                   {!speaker.hasAccount ? (
                     <SpeakerInviteButton
                       tenantSlug={tenantSlug}
+                      eventId={eventId}
                       speakerProfileId={speaker.speakerProfileId}
                       action={regenerateSpeakerInviteAction}
                     />
@@ -287,6 +289,7 @@ export default async function EventSpeakersPage({
 
                   <SpeakerLinkForm
                     tenantSlug={tenantSlug}
+                    eventId={eventId}
                     speakerProfileId={speaker.speakerProfileId}
                     activities={activityOptions}
                     action={linkSpeakerAction}

@@ -9,8 +9,8 @@ import {
   grantPlatformRole,
   grantRole,
   linkUser,
-  signOut,
   uniqueEmail,
+  signInWithPassword,
 } from './helpers';
 
 const ORIGEM = process.env.E2E_BASE_URL ?? 'http://localhost:3000';
@@ -40,11 +40,7 @@ async function cadastrarViaApi(
 }
 
 async function entrarComo(page: Page, email: string): Promise<void> {
-  await signOut(page, ORIGEM);
-  const res = await page.request.post('/api/auth/sign-in/email', {
-    headers: { origin: ORIGEM },
-    data: { email, password: SENHA },
-  });
+  const res = await signInWithPassword(page, { email, password: SENHA }, ORIGEM);
   expect(res.ok(), `sign-in ${email} respondeu ${res.status()}`).toBe(true);
 }
 

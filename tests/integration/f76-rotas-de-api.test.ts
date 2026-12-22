@@ -63,8 +63,9 @@ vi.mock('../../src/lib/auth/session', () => ({
 }));
 
 /** A guarda das rotas de crachá — a autorização tem cobertura própria (F75). */
-vi.mock('../../src/lib/auth/guard-action', () => ({
-  guardAction: async () => ({
+vi.mock('../../src/lib/auth/guard-action', () => {
+  /** A mesma resposta nas duas portas: a do evento só acrescenta o alvo (F199). */
+  const mesmaGuarda = async () => ({
     ok: true,
     userId: sessao.userId,
     tenantId: sessao.tenantId,
@@ -74,8 +75,13 @@ vi.mock('../../src/lib/auth/guard-action', () => ({
       membershipStatus: 'ACTIVE' as const,
       assignments: [{ role: 'OWNER' as const, scope: 'TENANT' as const }],
     },
-  }),
-}));
+  });
+
+  return {
+    guardAction: mesmaGuarda,
+    guardEventAction: mesmaGuarda,
+  };
+});
 
 import * as midiaRoute from '../../src/app/api/t/[tenantSlug]/midia/[assetId]/miniatura/route';
 import * as exportacoesRoute from '../../src/app/api/t/[tenantSlug]/exportacoes/[exportId]/arquivo/route';

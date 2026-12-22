@@ -3,6 +3,7 @@ import {
   BadgeCheck,
   BookOpenCheck,
   Building2,
+  CalendarCog,
   CalendarDays,
   ChartColumn,
   ClipboardCheck,
@@ -31,6 +32,8 @@ import {
 } from 'lucide-react';
 
 import { activeRoles, can, holdsPermission, type Principal } from '@/domain/rbac/authorization';
+import { accessibleEventsForAny, reachesAnyEvent } from '@/domain/rbac/event-access';
+import { EVENT_AREA_PERMISSIONS } from '@/domain/events/event-areas';
 import { PERMISSIONS, type RoleScope } from '@/domain/rbac/permissions';
 import { formatGamificationNavBadge } from '@/domain/gamification/dashboard-loop-rules';
 import { PLATFORM_HOME_PATH } from '@/domain/platform/platform-nav-rules';
@@ -412,6 +415,19 @@ export function buildTenantNav(input: {
           label: 'Administração',
           icon: <Settings2 className="size-4" aria-hidden />,
           permission: PERMISSIONS.TENANT_MEMBER_INVITE,
+        },
+        {
+          /**
+           * A porta de quem trabalha em eventos sem administrar a instituição (FASE 199):
+           * quem organiza, cuida do financeiro ou é da equipe de UM evento. Para quem vê
+           * "Administração" ela não aparece — é o primeiro cartão de lá.
+           */
+          href: href('/administracao/eventos'),
+          label: 'Gestão de eventos',
+          icon: <CalendarCog className="size-4" aria-hidden />,
+          visible:
+            !allowedFor(PERMISSIONS.TENANT_MEMBER_INVITE) &&
+            reachesAnyEvent(accessibleEventsForAny(principal, EVENT_AREA_PERMISSIONS)),
         },
         {
           // FASE 14: a instituição precisa distinguir EQUIPE de PARTICIPANTES. A

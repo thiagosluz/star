@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { LayoutGrid } from 'lucide-react';
 
-import { requirePagePermission } from '@/lib/auth/guard-page';
+import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -47,10 +47,10 @@ export default async function EventDemandsPage({
 
   // Instante único garante consistência entre situação do cartão, Gantt e calendário.
   const now = new Date();
-  const { tenantId, userId, principal } = await requirePagePermission({
+  const { tenantId, userId, principal } = await requireEventPage({
     tenantSlug,
+    eventId,
     permission: PERMISSIONS.DEMAND_READ,
-    allowedScopes: ['TENANT', 'EVENT'],
   });
 
   const event = await getAdminEvent(tenantId, eventId);

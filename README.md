@@ -14,7 +14,7 @@ Plataforma SaaS multi-tenant para gestão de **eventos acadêmicos, corporativos
 comunitários** — da inscrição ao certificado, passando por submissão de trabalhos,
 avaliação por pares e gamificação.
 
-> **Estado:** FASES 1 a 17, 21 a 25, 29 a 198 concluídas · **F198 entregue** (**Correções da auditoria** — telas que gravavam sozinhas, texto perdido, convite que reativava acesso e mensagens falsas, `ADR-708` … `713`); **36 dívidas abertas** · **6414 testes** unitários/integração (478 arquivos) · **662 testes E2E** aprovados
+> **Estado:** FASES 1 a 17, 21 a 25, 29 a 199 concluídas · **F199 entregue** (**Acesso por evento** — o papel em um evento abre só aquele evento, e a plataforma exige o segundo fator, `ADR-714` … `717`); **37 dívidas abertas** · **6455 testes** unitários/integração (480 arquivos) · **668 testes E2E** aprovados
 > · ESLint e `tsc` sem erros · isolamento multi-tenant provado contra o banco real
 > (inclusive sob PgBouncer em modo transação) · métricas em `/api/metrics`, `audit_logs`
 > particionada por mês · **quotas de plano aplicadas** (eventos, membros da equipe e
@@ -441,8 +441,8 @@ sem `FORCE ROW LEVEL SECURITY`, e o runtime **nunca** pode ter esse privilégio.
 ## 10. Testes
 
 ```bash
-npm test                  # 6414 testes (478 arquivos) — unit + integração com banco real
-npm run test:e2e          # 662 testes E2E contra o container de produção
+npm test                  # 6455 testes (480 arquivos) — unit + integração com banco real
+npm run test:e2e          # 668 testes E2E contra o container de produção
 npm run typecheck         # 0 erros
 npm run lint              # 0 erros / 0 warnings
 npm run db:verify         # contrato de RLS íntegro (tabelas, partições e tabelas de plataforma
@@ -496,7 +496,7 @@ reais encontrados por testes), **evidências de verificação** e **comandos**.
 | [`docs/indice.md`](docs/indice.md) | Índice de todos os documentos de fase |
 | [`docs/capacidades.md`](docs/capacidades.md) | O que a plataforma faz, domínio por domínio |
 | [`docs/limitacoes.md`](docs/limitacoes.md) | Limitações conhecidas, cada uma ligada à sua dívida |
-| [`docs/dividas-tecnicas.md`](docs/dividas-tecnicas.md) | **Levantamento consolidado:** 36 dívidas abertas, com o histórico das quitadas em [`docs/dividas-quitadas.md`](docs/dividas-quitadas.md) |
+| [`docs/dividas-tecnicas.md`](docs/dividas-tecnicas.md) | **Levantamento consolidado:** 37 dívidas abertas, com o histórico das quitadas em [`docs/dividas-quitadas.md`](docs/dividas-quitadas.md) |
 | [`docs/armadilhas.md`](docs/armadilhas.md) | **Armadilhas conhecidas do projeto:** as 107 que custaram depuração real, com sintoma, causa raiz e correção |
 | [`docs/design-system.md`](docs/design-system.md) | Sistema de design: tokens, primitivos e o que a trava reprova |
 | [`docs/contas-de-teste.md`](docs/contas-de-teste.md) | Uma conta por perfil, com o que testar em cada uma |
@@ -560,7 +560,7 @@ prisma/
 tests/
 ├── unit/              regras puras e de formato (sem banco)
 ├── integration/       com banco, Redis e storage reais
-└── e2e/               662 testes Playwright contra o container
+└── e2e/               668 testes Playwright contra o container
 ```
 
 **Cinco decisões que explicam o resto:**

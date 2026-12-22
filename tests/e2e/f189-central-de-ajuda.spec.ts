@@ -11,7 +11,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
-import { RUN_ID, cleanupRun, createTenant, e2eDb, grantPlatformRole, grantRole, linkUser, signOut } from './helpers';
+import { RUN_ID, cleanupRun, createTenant, e2eDb, grantPlatformRole, grantRole, linkUser, signOut, signInWithPassword } from './helpers';
 
 const PASSWORD = 'senha-forte-e2e-2026';
 const VOTADO = 'minhas-inscricoes';
@@ -29,11 +29,7 @@ async function createAccount(page: Page, label: string, name: string) {
 }
 
 async function signIn(page: Page, email: string) {
-  await signOut(page);
-  const res = await page.request.post('/api/auth/sign-in/email', {
-    headers: { origin: 'http://localhost:3000' },
-    data: { email, password: PASSWORD },
-  });
+  const res = await signInWithPassword(page, { email, password: PASSWORD });
   expect(res.ok()).toBe(true);
 }
 

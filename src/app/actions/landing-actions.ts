@@ -26,7 +26,7 @@ import { z } from 'zod';
 
 import { invalidatePublicEventCacheBySlug } from '@/lib/cache/public-read-cache';
 
-import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
+import { type ActionGuardState, guardEventAction } from '@/lib/auth/guard-action';
 import { formNullableText as nullable, formText as text } from '@/lib/http/form-data';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
@@ -99,7 +99,11 @@ export async function ensureHomePageAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Dados inválidos.' };
   }
 
-  const context = await guardAction<LandingActionState>({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.PAGE_MANAGE });
+  const context = await guardEventAction<LandingActionState>({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.PAGE_MANAGE,
+    eventId: parsed.data.eventId,
+  });
   if (!context.ok) return context.state;
 
   const result = await ensureHomePage({
@@ -249,7 +253,11 @@ export async function savePageSettingsAction(
     };
   }
 
-  const context = await guardAction<LandingActionState>({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.PAGE_MANAGE });
+  const context = await guardEventAction<LandingActionState>({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.PAGE_MANAGE,
+    eventId: parsed.data.eventId,
+  });
   if (!context.ok) return context.state;
 
   /**
@@ -318,7 +326,11 @@ export async function addBlockAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Selecione um tipo de bloco.' };
   }
 
-  const context = await guardAction<LandingActionState>({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.PAGE_MANAGE });
+  const context = await guardEventAction<LandingActionState>({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.PAGE_MANAGE,
+    eventId: parsed.data.eventId,
+  });
   if (!context.ok) return context.state;
 
   const result = await addPageBlock({
@@ -348,7 +360,11 @@ export async function seedRecommendedBlocksAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Dados inválidos.' };
   }
 
-  const context = await guardAction<LandingActionState>({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.PAGE_MANAGE });
+  const context = await guardEventAction<LandingActionState>({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.PAGE_MANAGE,
+    eventId: parsed.data.eventId,
+  });
   if (!context.ok) return context.state;
 
   const result = await seedRecommendedBlocks({
@@ -471,7 +487,12 @@ export async function updateBlockAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Dados do bloco inválidos.' };
   }
 
-  const context = await guardAction<LandingActionState>({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.PAGE_MANAGE });
+  const context = await guardEventAction<LandingActionState>({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.PAGE_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: { pageBlock: parsed.data.blockId },
+  });
   if (!context.ok) return context.state;
 
   const result = await updatePageBlock({
@@ -510,7 +531,12 @@ export async function moveBlockAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Dados inválidos.' };
   }
 
-  const context = await guardAction<LandingActionState>({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.PAGE_MANAGE });
+  const context = await guardEventAction<LandingActionState>({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.PAGE_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: { pageBlock: parsed.data.blockId },
+  });
   if (!context.ok) return context.state;
 
   const result = await movePageBlock({
@@ -544,7 +570,12 @@ export async function deleteBlockAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Dados inválidos.' };
   }
 
-  const context = await guardAction<LandingActionState>({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.PAGE_MANAGE });
+  const context = await guardEventAction<LandingActionState>({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.PAGE_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: { pageBlock: parsed.data.blockId },
+  });
   if (!context.ok) return context.state;
 
   const result = await deletePageBlock({
@@ -586,7 +617,12 @@ export async function restorePageVersionAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Dados inválidos.' };
   }
 
-  const context = await guardAction<LandingActionState>({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.PAGE_MANAGE });
+  const context = await guardEventAction<LandingActionState>({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.PAGE_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: { pageVersion: parsed.data.versionId },
+  });
   if (!context.ok) return context.state;
 
   const result = await restorePageVersion({
@@ -637,7 +673,12 @@ export async function deleteMediaAssetAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Dados inválidos.' };
   }
 
-  const context = await guardAction<LandingActionState>({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.PAGE_MANAGE });
+  const context = await guardEventAction<LandingActionState>({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.PAGE_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: { mediaAsset: parsed.data.assetId },
+  });
   if (!context.ok) return context.state;
 
   const result = await deleteMediaAsset({
@@ -710,9 +751,11 @@ export async function requestAssetUploadAction(
     };
   }
 
-  const context = await guardAction<LandingActionState>({
+  const context = await guardEventAction<LandingActionState>({
     tenantSlug: parsed.data.tenantSlug,
     permission: permissionForTarget(parsed.data.target),
+    eventId: parsed.data.eventId,
+    refs: { sponsor: parsed.data.sponsorId },
   });
   if (!context.ok) return context.state;
 
@@ -776,9 +819,11 @@ export async function confirmAssetUploadAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Dados de confirmação inválidos.' };
   }
 
-  const context = await guardAction<LandingActionState>({
+  const context = await guardEventAction<LandingActionState>({
     tenantSlug: parsed.data.tenantSlug,
     permission: permissionForTarget(parsed.data.target),
+    eventId: parsed.data.eventId,
+    refs: { sponsor: parsed.data.sponsorId },
   });
   if (!context.ok) return context.state;
 

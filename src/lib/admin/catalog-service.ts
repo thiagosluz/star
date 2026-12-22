@@ -512,10 +512,12 @@ export interface AdminEventRow {
 export async function listAdminEvents(
   tenantId: string,
   tx?: TxClient,
+  /** O recorte de quem tem papel só em alguns eventos (`eventIdFilter`, FASE 199). */
+  ids?: { in: string[] },
 ): Promise<AdminEventRow[]> {
   const query = async (client: TxClient): Promise<AdminEventRow[]> => {
     const rows = await client.event.findMany({
-      where: { tenantId, deletedAt: null },
+      where: { tenantId, deletedAt: null, id: ids },
       orderBy: { startsAt: 'desc' },
       take: 100,
       select: {

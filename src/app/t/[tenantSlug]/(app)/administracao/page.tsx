@@ -82,6 +82,11 @@ export default async function AdminHomePage({
   const { tenantId, principal } = await requirePagePermission({
     tenantSlug,
     permission: PERMISSIONS.TENANT_MEMBER_INVITE,
+    /**
+     * "Administração" é a trilha de todas as telas do evento. Para quem organiza só um
+     * evento, o degrau de cima é a lista dos eventos dele (FASE 199).
+     */
+    fallbackPath: '/administracao/eventos',
   });
 
   /** A página da instituição só é lida para quem pode editá-la — é a quem o aviso serve. */

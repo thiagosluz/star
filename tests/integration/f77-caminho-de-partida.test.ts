@@ -42,8 +42,9 @@ const TIME_ZONE = 'America/Bahia';
 /** O que a guarda devolveria — a instituição do caso e um principal OWNER. */
 const guarda = vi.hoisted(() => ({ tenantId: '', userId: '' }));
 
-vi.mock('../../src/lib/auth/guard-page', () => ({
-  requirePagePermission: async () => ({
+vi.mock('../../src/lib/auth/guard-page', () => {
+  /** A mesma resposta nas duas portas: a do evento só acrescenta o alvo (F199). */
+  const mesmaGuarda = async () => ({
     tenantId: guarda.tenantId,
     tenantName: `Instituição do caminho ${RUN}`,
     userId: guarda.userId,
@@ -54,8 +55,13 @@ vi.mock('../../src/lib/auth/guard-page', () => ({
       assignments: [{ role: 'OWNER', scope: 'TENANT' }],
     },
     context: null,
-  }),
-}));
+  });
+
+  return {
+    requirePagePermission: mesmaGuarda,
+    requireEventPage: mesmaGuarda,
+  };
+});
 
 /** Sem sessão: a guarda dublada acima é quem decide o contexto do caso. */
 vi.mock('../../src/lib/auth/session', () => ({

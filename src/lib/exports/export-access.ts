@@ -23,10 +23,11 @@
 import { readLiveMembership } from '@/lib/tenancy/membership';
 import { resolveOperationalTenant } from '@/lib/tenancy/operational-tenant';
 import { getAuthenticatedUser, loadPrincipal } from '@/lib/auth/session';
-import { can, type Principal } from '@/domain/rbac/authorization';
+import type { Principal } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { listSponsorAccess } from '@/lib/sponsors/sponsor-portal-service';
-import type { ExportKind } from '@/domain/exports/export-rules';
+import { canExportEventData, type ExportKind } from '@/domain/exports/export-rules';
+import { canOnEventItem } from '@/lib/auth/event-target';
 
 export type ExportAccess =
   | { ok: true; tenantId: string; tenantName: string; userId: string; principal: Principal }
@@ -37,6 +38,11 @@ export async function authorizeDataExport(input: {
   kind: ExportKind;
   /** Só para `SPONSOR_CONTACTS_CSV`. */
   sponsorId?: string | null;
+  /**
+   * O recorte do arquivo. Quem tem o papel só em um evento exporta quando o arquivo é
+   * DAQUELE evento; sem recorte o arquivo é da instituição (FASE 199).
+   */
+  eventId?: string | null;
 }): Promise<ExportAccess> {
   const user = await getAuthenticatedUser();
 
@@ -78,7 +84,7 @@ export async function authorizeDataExport(input: {
 
     const principal = await loadPrincipal(user.id, tenant.id, membership.status);
 
-    if (!can(principal, PERMISSIONS.PARTICIPANT_READ, { scope: 'TENANT' })) {
+    if (!canExportEventData(principal, input.eventId)) {
       return {
         ok: false,
         status: 403,
@@ -100,7 +106,7 @@ export async function authorizeDataExport(input: {
 
   const principal = await loadPrincipal(user.id, tenant.id, membership?.status ?? 'ACTIVE');
 
-  if (can(principal, PERMISSIONS.SPONSOR_MANAGE, { scope: 'TENANT' })) {
+  if (await canOnEventItem(principal, PERMISSIONS.SPONSOR_MANAGE, { sponsor: sponsorId })) {
     return { ok: true, tenantId: tenant.id, tenantName: tenant.name, userId: user.id, principal };
   }
 

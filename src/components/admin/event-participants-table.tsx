@@ -39,6 +39,8 @@ export interface EventParticipantsTablePermissions {
   canManageCredentials: boolean;
   canIssueCertificate: boolean;
   canMessageParticipant: boolean;
+  /** A ficha 360 é da instituição: quem é só deste evento não a abre (F199). */
+  canOpenProfile: boolean;
 }
 
 export interface EventParticipantsTableProps {
@@ -880,15 +882,17 @@ export function EventParticipantsTable({
                 </div>
               ) : null}
 
-              <div className="pt-2">
-                <AppLink
-                  href={tenantPath(tenantSlug, `/participantes/${drawerRow.userId}`)}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2 text-xs font-medium text-foreground transition hover:bg-muted"
-                >
-                  Abrir ficha 360 completa
-                  <ExternalLink className="size-3.5" aria-hidden />
-                </AppLink>
-              </div>
+              {permissions.canOpenProfile ? (
+                <div className="pt-2">
+                  <AppLink
+                    href={tenantPath(tenantSlug, `/participantes/${drawerRow.userId}`)}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2 text-xs font-medium text-foreground transition hover:bg-muted"
+                  >
+                    Abrir ficha 360 completa
+                    <ExternalLink className="size-3.5" aria-hidden />
+                  </AppLink>
+                </div>
+              ) : null}
             </div>
           </div>
         </div>

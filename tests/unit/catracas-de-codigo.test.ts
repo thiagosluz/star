@@ -438,3 +438,68 @@ describe('F198 · arquivo gerado e corpo das ações', () => {
     expect(comArquivo).toEqual([]);
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  F199 · o papel em um evento vale NAQUELE evento
+// ─────────────────────────────────────────────────────────────────────────────
+//  `can(..., { scope: 'EVENT' })` sem dizer o evento responde "sim" para quem tem o
+//  papel em QUALQUER um. A tela e a ação precisam dizer de qual evento falam — e, nas
+//  ações, quem diz de qual evento é cada item é o banco.
+describe('F199 · acesso por evento', () => {
+  const semComentario = (texto: string) =>
+    texto.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+
+  it('toda tela de um evento usa a guarda que recebe o evento', () => {
+    const telas = FONTES.filter(({ rel }) =>
+      /administracao\/eventos\/\[eventId\]\/(?:.*\/)?page\.tsx$/.test(rel),
+    );
+    expect(telas.length).toBeGreaterThan(35);
+
+    const semGuarda = telas
+      .filter(({ texto }) => {
+        const guarda = /requireEventPage\(\{([\s\S]*?)\}\)/.exec(semComentario(texto))?.[1];
+        return !guarda || !/\beventId\b/.test(guarda);
+      })
+      .map(({ rel }) => rel);
+    expect(semGuarda).toEqual([]);
+  });
+
+  it('ação que aceita papel por evento diz de qual evento e de qual item', () => {
+    const chamada = /guardEventAction(?:<[^(]*>)?\(\{([\s\S]*?)\n\s*\}\)/g;
+    const vagas: string[] = [];
+    let total = 0;
+
+    for (const { rel, texto } of FONTES) {
+      if (rel === 'src/lib/auth/guard-action.ts') continue;
+      for (const [, corpo] of semComentario(texto).matchAll(chamada)) {
+        total += 1;
+        if (!/\b(?:eventId|refs)\b/.test(corpo!)) vagas.push(rel);
+      }
+    }
+
+    expect(total).toBeGreaterThan(70);
+    expect(vagas).toEqual([]);
+  });
+
+  /**
+   * O id do item no formulário (`raffleId`, `tierId`…) e a guarda que só conhece o
+   * evento é o defeito que a fase encontrou em duas telas. Aqui a função exportada que
+   * LÊ um desses ids precisa declarar `refs`.
+   */
+  it('ação de evento que lê o id de um item o declara para a guarda', () => {
+    const IDS =
+      /formData\.get\('(?:roomId|trackId|callId|raffleId|roundId|winnerId|tierId|sponsorId|sponsorUserId|blockId|assetId|versionId|materialId|entryId|registrationId|certificateId)'\)/;
+    const violacoes: string[] = [];
+
+    for (const { rel, texto } of FONTES) {
+      if (!rel.startsWith('src/app/actions/')) continue;
+      for (const trecho of semComentario(texto).split(/(?=\n(?:export )?(?:async )?function )/)) {
+        if (!trecho.includes('guardEventAction') || !IDS.test(trecho)) continue;
+        if (!/\brefs\b/.test(trecho)) {
+          violacoes.push(`${rel}: ${/function (\w+)/.exec(trecho)?.[1] ?? '?'}`);
+        }
+      }
+    }
+    expect(violacoes).toEqual([]);
+  });
+});

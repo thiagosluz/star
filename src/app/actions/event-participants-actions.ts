@@ -13,7 +13,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
-import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
+import { guardAction, type ActionGuardState, guardEventAction } from '@/lib/auth/guard-action';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { withTenant } from '@/lib/db/tenant-client';
@@ -241,11 +241,11 @@ export async function confirmEventRegistrationsBulkAction(input: {
     return { ok: false, code: 'INVALID_INPUT', message: 'Selecione ao menos uma vaga pendente válida.' };
   }
 
-  const auth = await guardAction<EventParticipantActionState>({
+  const auth = await guardEventAction<EventParticipantActionState>({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.REGISTRATION_UPDATE_ANY,
-    allowedScopes: ['TENANT', 'EVENT'],
     eventId: parsed.data.eventId,
+    refs: { registration: parsed.data.registrationIds },
   });
   if (!auth.ok) return auth.state;
 

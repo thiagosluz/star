@@ -14,7 +14,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
-import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
+import { type ActionGuardState, guardAction, guardEventAction } from '@/lib/auth/guard-action';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { claimMission } from '@/lib/gamification/task-service';
@@ -377,7 +377,11 @@ export async function awardTopReviewersAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Dados inválidos para premiar revisores.' };
   }
 
-  const auth = await guardAction<GamificationActionState>({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.CARD_GRANT });
+  const auth = await guardEventAction<GamificationActionState>({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.CARD_GRANT,
+    eventId: parsed.data.eventId,
+  });
   if (!auth.ok) return auth.state;
 
   const result = await awardTopReviewers({

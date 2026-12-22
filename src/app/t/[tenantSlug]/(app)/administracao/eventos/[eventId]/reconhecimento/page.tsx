@@ -1,9 +1,10 @@
 import { GraduationCap } from 'lucide-react';
 
 import { can } from '@/domain/rbac/authorization';
+import { canInEvent } from '@/domain/rbac/event-access';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
-import { requirePagePermission } from '@/lib/auth/guard-page';
+import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
 import { getReviewerRanking } from '@/lib/gamification/achievement-service';
@@ -44,12 +45,13 @@ export default async function ReviewerRecognitionPage({
   const eventId = requireUuidParam(resolvedParams, 'eventId');
   const { tenantSlug } = resolvedParams;
 
-  const { tenantId, principal } = await requirePagePermission({
+  const { tenantId, principal } = await requireEventPage({
     tenantSlug,
+    eventId,
     permission: PERMISSIONS.CARD_GRANT,
   });
 
-  const canAward = can(principal, PERMISSIONS.CARD_GRANT, { scope: 'TENANT' });
+  const canAward = canInEvent(principal, PERMISSIONS.CARD_GRANT, eventId);
 
   const [event, reviewerRanking] = await Promise.all([
     getAdminEvent(tenantId, eventId),
@@ -85,6 +87,8 @@ export default async function ReviewerRecognitionPage({
             cardNames={reviewerRanking.cardNames}
             reason={reviewerRanking.reason}
             canAward={canAward}
+            canManageCatalog={can(principal, PERMISSIONS.CARD_TEMPLATE_MANAGE, { scope: 'TENANT' })}
+            opensCommittee={can(principal, PERMISSIONS.SUBMISSION_READ_ANY, { scope: 'TENANT' })}
           />
         ) : (
           /**

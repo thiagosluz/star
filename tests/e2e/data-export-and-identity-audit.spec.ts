@@ -28,7 +28,7 @@ import {
   grantRole,
   linkUser,
   uniqueEmail,
-  signOut,
+  signInWithPassword,
 } from './helpers';
 
 const PASSWORD = 'senha-forte-e2e-2026';
@@ -59,12 +59,7 @@ async function signUpVia(api: Page['request'], name: string): Promise<{ id: stri
 }
 
 async function signInAs(page: Page, email: string, password = PASSWORD) {
-  await signOut(page);
-
-  return page.request.post('/api/auth/sign-in/email', {
-    headers: { origin: 'http://localhost:3000' },
-    data: { email, password },
-  });
+  return signInWithPassword(page, { email, password });
 }
 
 test.beforeAll(async ({ request }) => {

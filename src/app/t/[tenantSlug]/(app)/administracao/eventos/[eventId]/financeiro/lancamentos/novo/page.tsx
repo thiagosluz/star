@@ -6,7 +6,7 @@ import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import { PageHeader } from '@/components/ui';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
-import { requirePagePermission } from '@/lib/auth/guard-page';
+import { requireEventPage } from '@/lib/auth/guard-page';
 import { loadEventFinanceDashboard } from '@/lib/finance/event-finance-service';
 import { requireUuidParam } from '@/lib/validation/id';
 
@@ -25,10 +25,10 @@ export default async function NewFinancialEntryPage({
   const { tenantSlug } = resolvedParams;
   const { fonte } = await searchParams;
 
-  const { tenantId } = await requirePagePermission({
+  const { tenantId } = await requireEventPage({
     tenantSlug,
+    eventId,
     permission: PERMISSIONS.SPONSOR_MANAGE,
-    allowedScopes: ['TENANT', 'EVENT'],
   });
 
   const loaded = await loadEventFinanceDashboard({ tenantId, eventId });

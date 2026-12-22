@@ -2,9 +2,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Award, ExternalLink } from 'lucide-react';
 
-import { requirePagePermission } from '@/lib/auth/guard-page';
+import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { can } from '@/domain/rbac/authorization';
+import { canInEvent } from '@/domain/rbac/event-access';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { CERTIFICATE_KIND_LABELS, CERTIFICATE_KINDS } from '@/domain/certificates/certificate-rules';
@@ -72,8 +73,9 @@ export default async function EventCertificatesPage({
   const eventId = requireUuidParam(resolvedParams, 'eventId');
   const { tenantSlug } = resolvedParams;
 
-  const { tenantId, principal } = await requirePagePermission({
+  const { tenantId, principal } = await requireEventPage({
     tenantSlug,
+    eventId,
     permission: PERMISSIONS.CERTIFICATE_ISSUE,
   });
 
@@ -131,7 +133,7 @@ export default async function EventCertificatesPage({
    *  os modelos é decidido por `can()`, e não pela permissão da tela. Mostrá-lo a
    *  quem não pode abrir seria o defeito da F72 dentro da própria seção.
    */
-  const canManageModels = can(principal, PERMISSIONS.EVENT_MANAGE, { scope: 'TENANT' });
+  const canManageModels = canInEvent(principal, PERMISSIONS.EVENT_MANAGE, eventId);
   const modelsHref = tenantPath(
     tenantSlug,
     `/administracao/eventos/${eventId}/certificados/modelos`,
@@ -267,16 +269,19 @@ export default async function EventCertificatesPage({
         />
       </div>
 
-      <nav className="flex flex-wrap items-center gap-4 text-sm">
-        <Link
-          href={inventoryHref}
-          data-testid="certificate-inventory-link"
-          className="inline-flex items-center gap-1.5 font-medium underline underline-offset-4"
-        >
-          <ExternalLink className="size-3.5" aria-hidden />
-          Ver os certificados deste evento no inventário
-        </Link>
-      </nav>
+      {/** O inventário é da instituição: quem emite só neste evento não o abre (F199). */}
+      {can(principal, PERMISSIONS.CERTIFICATE_ISSUE, { scope: 'TENANT' }) ? (
+        <nav className="flex flex-wrap items-center gap-4 text-sm">
+          <Link
+            href={inventoryHref}
+            data-testid="certificate-inventory-link"
+            className="inline-flex items-center gap-1.5 font-medium underline underline-offset-4"
+          >
+            <ExternalLink className="size-3.5" aria-hidden />
+            Ver os certificados deste evento no inventário
+          </Link>
+        </nav>
+      ) : null}
     </main>
   );
 }

@@ -35,7 +35,7 @@ import {
   grantPlatformRole,
   grantRole,
   linkUser,
-  signOut,
+  signInWithPassword,
 } from './helpers';
 import { decideReport } from '../../src/lib/platform/profile-moderation';
 import { reportPublicProfile } from '../../src/lib/profile/profile-report-service';
@@ -85,12 +85,7 @@ async function signUpVia(
 }
 
 async function signInAs(page: import('@playwright/test').Page, email: string): Promise<void> {
-  await signOut(page);
-
-  const response = await page.request.post('/api/auth/sign-in/email', {
-    headers: { origin: 'http://localhost:3000' },
-    data: { email, password: PASSWORD },
-  });
+  const response = await signInWithPassword(page, { email, password: PASSWORD });
 
   if (!response.ok()) throw new Error(`Falha ao autenticar ${email}: HTTP ${response.status()}`);
 }

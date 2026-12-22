@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { getAuthenticatedUser, loadPrincipal } from '@/lib/auth/session';
 import { readLiveMembership } from '@/lib/tenancy/membership';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
-import { can } from '@/domain/rbac/authorization';
+import { canOnEventItem } from '@/lib/auth/event-target';
 import { getTenantContext } from '@/lib/events/event-repository';
 import { getSponsorQrForDownload, listSponsorAccess } from '@/lib/sponsors/sponsor-portal-service';
 import { isSponsorQrFormat, sponsorQrFile } from '@/lib/sponsors/sponsor-qr-sheet';
@@ -79,7 +79,7 @@ export async function GET(
   }
 
   const principal = await loadPrincipal(user.id, tenant.tenantId, membership.status);
-  const gerencia = can(principal, PERMISSIONS.SPONSOR_MANAGE, { scope: 'TENANT' });
+  const gerencia = (await canOnEventItem(principal, PERMISSIONS.SPONSOR_MANAGE, { sponsorQr: qrId }));
 
   const qr = await getSponsorQrForDownload(tenant.tenantId, qrId);
 

@@ -2,8 +2,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CalendarClock, ChevronRight, FileText, Megaphone, Mic, Pencil } from 'lucide-react';
 
-import { requirePagePermission } from '@/lib/auth/guard-page';
+import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
+import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
@@ -91,10 +92,14 @@ export default async function EventCallsPage({
   const eventId = requireUuidParam(resolvedParams, 'eventId');
   const { tenantSlug } = resolvedParams;
 
-  const { tenantId } = await requirePagePermission({
+  const { tenantId, principal } = await requireEventPage({
     tenantSlug,
+    eventId,
     permission: PERMISSIONS.EVENT_MANAGE,
   });
+
+  /** Avaliar é no comitê, que é da instituição: o link só existe para quem o abre (F199). */
+  const opensCommittee = can(principal, PERMISSIONS.SUBMISSION_ASSIGN_REVIEWER, { scope: 'TENANT' });
 
   const event = await getAdminEvent(tenantId, eventId);
   if (!event) notFound();
@@ -502,7 +507,12 @@ export default async function EventCallsPage({
                                 </p>
                                 <ul className="space-y-2">
                                   {group.items.map((proposal) => (
-                                    <ProposalRow key={proposal.id} proposal={proposal} tenantSlug={tenantSlug} />
+                                    <ProposalRow
+                                      key={proposal.id}
+                                      proposal={proposal}
+                                      tenantSlug={tenantSlug}
+                                      opensCommittee={opensCommittee}
+                                    />
                                   ))}
                                 </ul>
                               </div>
@@ -751,7 +761,15 @@ function Chip({ children, testId }: { children: React.ReactNode; testId?: string
   );
 }
 
-function ProposalRow({ proposal, tenantSlug }: { proposal: CallProposalRow; tenantSlug: string }) {
+function ProposalRow({
+  proposal,
+  tenantSlug,
+  opensCommittee,
+}: {
+  proposal: CallProposalRow;
+  tenantSlug: string;
+  opensCommittee: boolean;
+}) {
   const acao = proposal.action;
   return (
     <li
@@ -780,18 +798,20 @@ function ProposalRow({ proposal, tenantSlug }: { proposal: CallProposalRow; tena
         ) : null}
       </div>
 
-      <Link
-        href={tenantPath(tenantSlug, `/comite/${proposal.id}`)}
-        className={
-          acao.pending
-            ? 'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition hover:bg-primary-hover'
-            : 'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted'
-        }
-        data-testid={`call-proposal-review-${proposal.id}`}
-      >
-        <FileText className="size-3.5" aria-hidden />
-        {acao.label}
-      </Link>
+      {opensCommittee ? (
+        <Link
+          href={tenantPath(tenantSlug, `/comite/${proposal.id}`)}
+          className={
+            acao.pending
+              ? 'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition hover:bg-primary-hover'
+              : 'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted'
+          }
+          data-testid={`call-proposal-review-${proposal.id}`}
+        >
+          <FileText className="size-3.5" aria-hidden />
+          {acao.label}
+        </Link>
+      ) : null}
     </li>
   );
 }

@@ -33,8 +33,9 @@ vi.mock('../../src/lib/auth/session', () => ({
   }),
 }));
 
-vi.mock('../../src/lib/auth/guard-action', () => ({
-  guardAction: async () =>
+vi.mock('../../src/lib/auth/guard-action', () => {
+  /** A mesma resposta nas duas portas: a do evento só acrescenta o alvo (F199). */
+  const mesmaGuarda = async () =>
     sessao.authenticated
       ? {
           ok: true,
@@ -51,8 +52,13 @@ vi.mock('../../src/lib/auth/guard-action', () => ({
           ok: false,
           reason: 'NOT_AUTHENTICATED' as const,
           state: { ok: false, code: 'NOT_AUTHENTICATED', message: 'Sessão expirada.' },
-        },
-}));
+        };
+
+  return {
+    guardAction: mesmaGuarda,
+    guardEventAction: mesmaGuarda,
+  };
+});
 
 import { adminPrisma } from '../../src/lib/db/admin-client';
 import { withTenant } from '../../src/lib/db/tenant-client';

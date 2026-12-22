@@ -37,7 +37,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 
 import { ACTIVE_TENANT_COOKIE, serializeActiveTenant } from '@/lib/auth/session';
-import { guardAction, guardSelfServiceAction, type ActionGuardState } from '@/lib/auth/guard-action';
+import { type ActionGuardState, guardAction, guardEventAction, guardSelfServiceAction } from '@/lib/auth/guard-action';
 import { TENANT_SUSPENDED_MESSAGE } from '@/lib/tenancy/operational-tenant';
 import {
   formNullableText as nullable,
@@ -171,9 +171,11 @@ export async function saveCallAction(
     };
   }
 
-  const auth = await guardAction({
+  const auth = await guardEventAction({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.EVENT_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: { call: parsed.data.callId, track: parsed.data.trackId },
   });
 
   if (!auth.ok) return auth.state;
@@ -258,9 +260,11 @@ export async function setCallPublishedAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Dados do formulário inválidos.' };
   }
 
-  const auth = await guardAction({
+  const auth = await guardEventAction({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.EVENT_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: { call: parsed.data.callId },
   });
 
   if (!auth.ok) return auth.state;
@@ -308,9 +312,11 @@ export async function deleteCallAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Dados do formulário inválidos.' };
   }
 
-  const auth = await guardAction({
+  const auth = await guardEventAction({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.EVENT_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: { call: parsed.data.callId },
   });
 
   if (!auth.ok) return auth.state;
@@ -439,9 +445,10 @@ async function runResultAction(input: {
   }
 
   /** A MESMA permissão da tela de chamadas (`chamadas/page.tsx` usa `event:manage`). */
-  const auth = await guardAction({
+  const auth = await guardEventAction({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.EVENT_MANAGE,
+    refs: { call: parsed.data.callId },
   });
 
   if (!auth.ok) return auth.state;

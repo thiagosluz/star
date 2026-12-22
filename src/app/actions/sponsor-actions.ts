@@ -25,7 +25,8 @@ import { z } from 'zod';
 
 import { invalidatePublicEventCacheBySlug } from '@/lib/cache/public-read-cache';
 
-import { guardAction } from '@/lib/auth/guard-action';
+import { canOnEventItem } from '@/lib/auth/event-target';
+import { guardEventAction } from '@/lib/auth/guard-action';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import {
@@ -169,7 +170,12 @@ export async function saveTierAction(
     };
   }
 
-  const context = await guardAction({ tenantSlug: data.tenantSlug, permission: PERMISSIONS.SPONSOR_MANAGE });
+  const context = await guardEventAction({
+    tenantSlug: data.tenantSlug,
+    permission: PERMISSIONS.SPONSOR_MANAGE,
+    eventId: data.eventId,
+    refs: { sponsorTier: data.tierId },
+  });
   if (!context.ok) return context.state;
 
   const result = await saveSponsorTier({
@@ -220,7 +226,12 @@ export async function deleteTierAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Dados inválidos.' };
   }
 
-  const context = await guardAction({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.SPONSOR_MANAGE });
+  const context = await guardEventAction({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.SPONSOR_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: { sponsorTier: parsed.data.tierId },
+  });
   if (!context.ok) return context.state;
 
   const result = await deleteSponsorTier({
@@ -316,7 +327,12 @@ export async function saveSponsorAction(
     };
   }
 
-  const context = await guardAction({ tenantSlug: data.tenantSlug, permission: PERMISSIONS.SPONSOR_MANAGE });
+  const context = await guardEventAction({
+    tenantSlug: data.tenantSlug,
+    permission: PERMISSIONS.SPONSOR_MANAGE,
+    eventId: data.eventId,
+    refs: { sponsor: data.sponsorId, sponsorTier: data.tierId },
+  });
   if (!context.ok) return context.state;
 
   const result = await saveSponsor({
@@ -379,7 +395,12 @@ export async function setSponsorActiveAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Dados inválidos.' };
   }
 
-  const context = await guardAction({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.SPONSOR_MANAGE });
+  const context = await guardEventAction({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.SPONSOR_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: { sponsor: parsed.data.sponsorId },
+  });
   if (!context.ok) return context.state;
 
   const result = await setSponsorActive({
@@ -432,8 +453,25 @@ export async function copySponsorAction(
     };
   }
 
-  const context = await guardAction({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.SPONSOR_MANAGE });
+  const context = await guardEventAction({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.SPONSOR_MANAGE,
+    eventId: parsed.data.eventId,
+  });
   if (!context.ok) return context.state;
+
+  /**
+   * Copiar traz contato e CNPJ do cadastro de ORIGEM. Quem chegou pelo evento copia de
+   * outro evento que também gerencia — nunca de um que não é dele (FASE 199).
+   */
+  if (
+    context.onlyEventId &&
+    !(await canOnEventItem(context.principal, PERMISSIONS.SPONSOR_MANAGE, {
+      sponsor: parsed.data.sourceSponsorId,
+    }))
+  ) {
+    return { ok: false, code: 'NOT_FOUND', message: 'Patrocinador não encontrado.' };
+  }
 
   const result = await copySponsorToEvent({
     tenantId: context.tenantId,
@@ -481,7 +519,12 @@ export async function syncSponsorAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Dados inválidos.' };
   }
 
-  const context = await guardAction({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.SPONSOR_MANAGE });
+  const context = await guardEventAction({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.SPONSOR_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: { sponsor: parsed.data.sponsorId },
+  });
   if (!context.ok) return context.state;
 
   const result = await syncSponsorFromSource({
@@ -529,7 +572,12 @@ export async function removeSponsorAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Dados inválidos.' };
   }
 
-  const context = await guardAction({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.SPONSOR_MANAGE });
+  const context = await guardEventAction({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.SPONSOR_MANAGE,
+    eventId: parsed.data.eventId,
+    refs: { sponsor: parsed.data.sponsorId },
+  });
   if (!context.ok) return context.state;
 
   const result = await removeSponsor({

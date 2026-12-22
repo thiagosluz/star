@@ -352,7 +352,8 @@ describe('FASE 75 · o catálogo das guardas locais', () => {
       const fonte = readFileSync(join(DIRETORIO, arquivo), 'utf8');
 
       expect(
-        fonte.includes('guardAction'),
+        /** `guardEventAction` (FASE 199) é a mesma guarda, com o alvo no evento. */
+        fonte.includes('guardAction') || fonte.includes('guardEventAction'),
         `${arquivo} não chama mais \`guardAction\` — a guarda local voltou pela porta dos fundos`,
       ).toBe(true);
 

@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { MessageSquare } from 'lucide-react';
 
-import { requirePagePermission } from '@/lib/auth/guard-page';
+import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -54,10 +54,10 @@ export default async function DemandDetailPage({
   const demandId = requireUuidParam(resolvedParams, 'demandId');
   const { tenantSlug } = resolvedParams;
 
-  const { tenantId, userId, principal } = await requirePagePermission({
+  const { tenantId, userId, principal } = await requireEventPage({
     tenantSlug,
+    eventId,
     permission: PERMISSIONS.DEMAND_READ,
-    allowedScopes: ['TENANT', 'EVENT'],
   });
 
   const allowed = (permission: (typeof PERMISSIONS)[keyof typeof PERMISSIONS]): boolean =>

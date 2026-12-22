@@ -24,10 +24,11 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import { expect, test } from '@playwright/test';
-import { createHmac, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 
 import { RUN_ID, cleanupRun, e2eDb, uniqueEmail,
   signOut,
+  totpFromBase32,
 } from './helpers';
 
 const PASSWORD = 'senha-forte-e2e-2026';
@@ -43,53 +44,6 @@ test.afterAll(async () => {
   await cleanupRun();
   await e2eDb.$disconnect();
 });
-
-// ───────────────────────────────────────────────────────────────────────────────
-//  TOTP calculado no teste (sem biblioteca: é HMAC-SHA1 + truncagem, RFC 6238)
-// ───────────────────────────────────────────────────────────────────────────────
-function base32Decode(input: string): Buffer {
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-  let bits = '';
-
-  for (const char of input.replace(/=+$/, '').toUpperCase()) {
-    const index = alphabet.indexOf(char);
-    if (index < 0) continue;
-    bits += index.toString(2).padStart(5, '0');
-  }
-
-  const bytes: number[] = [];
-  for (let index = 0; index + 8 <= bits.length; index += 8) {
-    bytes.push(Number.parseInt(bits.slice(index, index + 8), 2));
-  }
-
-  return Buffer.from(bytes);
-}
-
-/**
- * O código do aplicativo autenticador.
- *
- * A chave que a tela mostra é o SEGREDO em base32; o servidor assina o contador com o
- * segredo em texto (a biblioteca usa a string como chave do HMAC). Por isso a chave é
- * decodificada de volta para texto antes de assinar — é o mesmo que o aplicativo do
- * celular faz a partir do QR.
- */
-function totpFromBase32(base32Key: string, at: number = Date.now()): string {
-  const secret = base32Decode(base32Key).toString('utf8');
-  const counter = Math.floor(at / 1000 / 30);
-
-  const buffer = Buffer.alloc(8);
-  buffer.writeBigUInt64BE(BigInt(counter));
-
-  const hmac = createHmac('sha1', secret).update(buffer).digest();
-  const offset = hmac[hmac.length - 1]! & 0x0f;
-  const truncated =
-    ((hmac[offset]! & 0x7f) << 24) |
-    ((hmac[offset + 1]! & 0xff) << 16) |
-    ((hmac[offset + 2]! & 0xff) << 8) |
-    (hmac[offset + 3]! & 0xff);
-
-  return String(truncated % 1_000_000).padStart(6, '0');
-}
 
 async function signInAs(page: import('@playwright/test').Page, email: string, password = PASSWORD) {
   await signOut(page);

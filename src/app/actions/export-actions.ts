@@ -94,6 +94,7 @@ export async function createExportAction(formData: FormData): Promise<void> {
     tenantSlug: parsed.data.tenantSlug,
     kind,
     sponsorId: parsed.data.sponsorId,
+    eventId: parsed.data.evento,
   });
 
   if (!access.ok) {
@@ -178,6 +179,7 @@ export async function revokeExportAction(formData: FormData): Promise<void> {
     tenantSlug: parsed.data.tenantSlug,
     kind: record.kind,
     sponsorId: record.sponsorId ?? undefined,
+    eventId: record.eventId,
   });
 
   if (!access.ok) {

@@ -2,8 +2,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { HardDrive, ImageIcon, Search } from 'lucide-react';
 
-import { requirePagePermission } from '@/lib/auth/guard-page';
+import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
+import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
@@ -81,8 +82,9 @@ export default async function EventMediaLibraryPage({
   const { tenantSlug } = resolvedParams;
   const { busca, tipo, evento, uso, pagina } = await searchParams;
 
-  const { tenantId } = await requirePagePermission({
+  const { tenantId, principal } = await requireEventPage({
     tenantSlug,
+    eventId,
     permission: PERMISSIONS.PAGE_MANAGE,
   });
 
@@ -125,13 +127,16 @@ export default async function EventMediaLibraryPage({
     Boolean(filters.sourceEventId) ||
     filters.inUse !== null;
 
+  /** Quem organiza só este evento vê o que foi enviado NELE (FASE 199). */
+  const seesWholeLibrary = can(principal, PERMISSIONS.PAGE_MANAGE, { scope: 'TENANT' });
+
   /**
    * O acervo é da INSTITUIÇÃO (`includeEverywhere`), não só deste evento: uma
    * imagem enviada na edição passada é exatamente o que se quer reaproveitar agora.
    */
   const library = await listMediaLibrary(tenantId, {
     eventId,
-    includeEverywhere: true,
+    includeEverywhere: seesWholeLibrary,
     filters,
   });
 
@@ -153,11 +158,13 @@ export default async function EventMediaLibraryPage({
         descriptionTestId="media-summary"
         description={
           <>
-            {concordarPt(`${library.library.count} imagem(ns)`)} no acervo da instituição · {library.library.inUse} em
+            {concordarPt(`${library.library.count} imagem(ns)`)} no acervo {seesWholeLibrary ? 'da instituição' : 'deste evento'} · {library.library.inUse} em
             uso · {library.library.megabytes} MB ocupados
             <span className="mt-1 block">
-              O acervo é da instituição inteira: uma imagem enviada em outra edição pode ser
-              reaproveitada aqui. Quando o armazenamento do plano acaba, novos envios são
+              {seesWholeLibrary
+                ? 'O acervo é da instituição inteira: uma imagem enviada em outra edição pode ser reaproveitada aqui. '
+                : 'Aqui aparecem as imagens enviadas neste evento. '}
+              Quando o armazenamento do plano acaba, novos envios são
               recusados — o que já está no acervo continua no ar.
             </span>
           </>

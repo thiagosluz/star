@@ -5,12 +5,24 @@ import { describe, expect, it, vi } from 'vitest';
 import AdminEventsPage from '../../src/app/t/[tenantSlug]/(app)/administracao/eventos/page';
 import NewAdminEventPage from '../../src/app/t/[tenantSlug]/(app)/administracao/eventos/novo/page';
 
-vi.mock('../../src/lib/auth/guard-page', () => ({
-  requirePagePermission: vi.fn(async ({ tenantSlug }: { tenantSlug: string }) => ({
+vi.mock('../../src/lib/auth/guard-page', () => {
+  /** A mesma resposta nas duas portas: a do evento só acrescenta o alvo (F199). */
+  const mesmaGuarda = vi.fn(async ({ tenantSlug }: { tenantSlug: string }) => ({
     tenantId: `tenant-${tenantSlug}`,
     userId: 'user-admin',
-  })),
-}));
+    principal: {
+      userId: 'user-admin',
+      tenantId: 'tenant',
+      membershipStatus: 'ACTIVE',
+      assignments: [{ role: 'OWNER', scope: 'TENANT' }],
+    },
+  }));
+
+  return {
+    requirePagePermission: mesmaGuarda,
+    requireEventPage: mesmaGuarda,
+  };
+});
 
 vi.mock('../../src/lib/admin/catalog-service', () => ({
   /** FASE 182: o formulário nasce no fuso da instituição. */

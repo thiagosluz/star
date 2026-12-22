@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { BarChart3, MessageSquareHeart, Settings2 } from 'lucide-react';
 
-import { requirePagePermission } from '@/lib/auth/guard-page';
+import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
@@ -50,10 +50,10 @@ export default async function AdminEventSurveyPage({
   const eventId = requireUuidParam(resolved, 'eventId');
   const { tenantSlug } = resolved;
 
-  const { tenantId } = await requirePagePermission({
+  const { tenantId } = await requireEventPage({
     tenantSlug,
+    eventId,
     permission: PERMISSIONS.EVENT_UPDATE,
-    allowedScopes: ['TENANT', 'EVENT'],
   });
 
   const data = await getEventSurveyForAdmin(tenantId, eventId);

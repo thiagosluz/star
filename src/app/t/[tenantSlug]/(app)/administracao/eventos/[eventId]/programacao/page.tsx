@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AlertTriangle, CalendarRange, CheckCircle2, Clock, QrCode, Users } from 'lucide-react';
 
-import { requirePagePermission } from '@/lib/auth/guard-page';
+import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
@@ -96,8 +96,9 @@ export default async function EventSchedulePage({
   const rawAutoEnrolled = Number(resolvedSearchParams.incluidas ?? '0');
   const autoEnrolledCount = Number.isInteger(rawAutoEnrolled) && rawAutoEnrolled > 0 ? rawAutoEnrolled : 0;
 
-  const { tenantId } = await requirePagePermission({
+  const { tenantId } = await requireEventPage({
     tenantSlug,
+    eventId,
     permission: PERMISSIONS.EVENT_UPDATE,
   });
 

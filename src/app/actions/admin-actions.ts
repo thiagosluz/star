@@ -21,7 +21,7 @@ import { revalidatePath, revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 
-import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
+import { type ActionGuardState, guardAction, guardEventAction } from '@/lib/auth/guard-action';
 import {
   formZonedDateTime,
   formInt as toInt,
@@ -171,7 +171,11 @@ export async function saveEventAction(
     };
   }
 
-  const auth = await guardAction<AdminActionState>({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.EVENT_UPDATE });
+  const auth = await guardEventAction<AdminActionState>({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.EVENT_UPDATE,
+    eventId: parsed.data.eventId ?? null,
+  });
   if (!auth.ok) return auth.state;
 
   /**
@@ -323,9 +327,11 @@ export async function saveRoomAction(
   formData: FormData,
 ): Promise<AdminActionState> {
   const tenantSlug = String(formData.get('tenantSlug') ?? '').trim();
-  const auth = await guardAction<AdminActionState>({
+  const auth = await guardEventAction<AdminActionState>({
     tenantSlug,
     permission: PERMISSIONS.EVENT_UPDATE,
+    eventId: formData.get('eventId'),
+    refs: { room: formData.get('roomId') },
   });
   if (!auth.ok) return auth.state;
 
@@ -389,9 +395,11 @@ export async function deleteRoomAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Dados inválidos.' };
   }
 
-  const auth = await guardAction<AdminActionState>({
+  const auth = await guardEventAction<AdminActionState>({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.EVENT_UPDATE,
+    eventId: parsed.data.eventId,
+    refs: { room: parsed.data.roomId },
   });
   if (!auth.ok) return auth.state;
 
@@ -535,7 +543,12 @@ export async function saveActivityAction(
     };
   }
 
-  const auth = await guardAction<AdminActionState>({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.ACTIVITY_CREATE });
+  const auth = await guardEventAction<AdminActionState>({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.ACTIVITY_CREATE,
+    eventId: parsed.data.eventId,
+    refs: { activity: parsed.data.activityId, room: formData.get('roomId') },
+  });
   if (!auth.ok) return auth.state;
 
   const activityDescription = nullable(formData.get('description'));
@@ -665,9 +678,11 @@ export async function confirmRegistrationAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Confirmação inválida.' };
   }
 
-  const auth = await guardAction<AdminActionState>({
+  const auth = await guardEventAction<AdminActionState>({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.REGISTRATION_UPDATE_ANY,
+    eventId: parsed.data.eventId,
+    refs: { registration: parsed.data.registrationId },
   });
   if (!auth.ok) return auth.state;
 
@@ -752,9 +767,14 @@ export async function resolveConfirmationItemAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Item inválido.' };
   }
 
-  const auth = await guardAction<AdminActionState>({
+  const auth = await guardEventAction<AdminActionState>({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.REGISTRATION_UPDATE_ANY,
+    eventId: parsed.data.eventId,
+    refs: {
+      registration: parsed.data.registrationId,
+      confirmationItem: parsed.data.itemId,
+    },
   });
   if (!auth.ok) return auth.state;
 
@@ -834,9 +854,11 @@ export async function deleteActivityAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Dados inválidos.' };
   }
 
-  const auth = await guardAction<AdminActionState>({
+  const auth = await guardEventAction<AdminActionState>({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.ACTIVITY_CREATE,
+    eventId: parsed.data.eventId,
+    refs: { activity: parsed.data.activityId },
   });
   if (!auth.ok) return auth.state;
 
@@ -866,9 +888,11 @@ export async function saveTrackAction(
   formData: FormData,
 ): Promise<AdminActionState> {
   const tenantSlug = String(formData.get('tenantSlug') ?? '').trim();
-  const auth = await guardAction<AdminActionState>({
+  const auth = await guardEventAction<AdminActionState>({
     tenantSlug,
     permission: PERMISSIONS.TRACK_MANAGE,
+    eventId: formData.get('eventId'),
+    refs: { track: formData.get('trackId') },
   });
   if (!auth.ok) return auth.state;
 
@@ -1221,9 +1245,10 @@ export async function retryCertificateAction(
   formData: FormData,
 ): Promise<AdminActionState> {
   const tenantSlug = String(formData.get('tenantSlug') ?? '').trim();
-  const auth = await guardAction<AdminActionState>({
+  const auth = await guardEventAction<AdminActionState>({
     tenantSlug,
     permission: PERMISSIONS.CERTIFICATE_ISSUE,
+    refs: { certificate: formData.get('certificateId') },
   });
   if (!auth.ok) return auth.state;
 
@@ -1257,9 +1282,10 @@ export async function revokeCertificateAdminAction(
   formData: FormData,
 ): Promise<AdminActionState> {
   const tenantSlug = String(formData.get('tenantSlug') ?? '').trim();
-  const auth = await guardAction<AdminActionState>({
+  const auth = await guardEventAction<AdminActionState>({
     tenantSlug,
     permission: PERMISSIONS.CERTIFICATE_REVOKE,
+    refs: { certificate: formData.get('certificateId') },
   });
   if (!auth.ok) return auth.state;
 

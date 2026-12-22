@@ -1,8 +1,9 @@
 import { notFound, redirect } from 'next/navigation';
 import { FileBadge } from 'lucide-react';
 
-import { requirePagePermission } from '@/lib/auth/guard-page';
+import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
+import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
@@ -35,7 +36,7 @@ export const dynamic = 'force-dynamic';
  *  A ORDEM DA GUARDA É CONTRATO (F70/F76/F72)
  *  ─────────────────────────────────────────────────────────────────────────────
  *  1. `requireUuidParam` ANTES de tudo: um id malformado é 404, não `P2023` → 500;
- *  2. `EVENT_MANAGE` é a PRIMEIRA e ÚNICA `requirePagePermission` — desenhar o
+ *  2. `EVENT_MANAGE` é a PRIMEIRA e ÚNICA `requireEventPage` — desenhar o
  *     documento é ato de configuração, e quem só emite (`CERTIFICATE_ISSUE`) não
  *     muda a cara do certificado;
  *  3. o pertencimento do evento vem da CONSULTA (`getAdminEvent` com `tenantId` no
@@ -54,8 +55,9 @@ export default async function EventCertificateTemplatesPage({
   const { tenantSlug } = resolvedParams;
   const query = await searchParams;
 
-  const { tenantId } = await requirePagePermission({
+  const { tenantId, principal } = await requireEventPage({
     tenantSlug,
+    eventId,
     permission: PERMISSIONS.EVENT_MANAGE,
   });
 
@@ -111,7 +113,10 @@ export default async function EventCertificateTemplatesPage({
         ]}
       />
 
-      <CertificateTemplatesScreen data={data} />
+      <CertificateTemplatesScreen
+        data={data}
+        canManageInstitution={can(principal, PERMISSIONS.EVENT_MANAGE, { scope: 'TENANT' })}
+      />
     </main>
   );
 }

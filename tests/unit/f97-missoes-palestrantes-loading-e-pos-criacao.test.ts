@@ -162,12 +162,24 @@ vi.mock('@/app/actions/landing-actions', () => ({
   confirmAssetUploadAction: vi.fn(),
 }));
 
-vi.mock('@/lib/auth/guard-page', () => ({
-  requirePagePermission: vi.fn(async () => ({
+vi.mock('@/lib/auth/guard-page', () => {
+  /** A mesma resposta nas duas portas: a do evento só acrescenta o alvo (F199). */
+  const mesmaGuarda = vi.fn(async () => ({
     tenantId: '00000000-0000-4000-8000-000000000001',
     userId: '00000000-0000-4000-8000-000000000002',
-  })),
-}));
+    principal: {
+      userId: 'user-admin',
+      tenantId: 'tenant',
+      membershipStatus: 'ACTIVE',
+      assignments: [{ role: 'OWNER', scope: 'TENANT' }],
+    },
+  }));
+
+  return {
+    requirePagePermission: mesmaGuarda,
+    requireEventPage: mesmaGuarda,
+  };
+});
 
 vi.mock('@/lib/db/tenant-client', () => ({
   withTenant: (tenantId: string, fn: (tx: unknown) => Promise<unknown>) =>

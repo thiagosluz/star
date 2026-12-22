@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { IdCard, Search, Sparkles } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
+import { accessibleEvents, eventIdFilter } from '@/domain/rbac/event-access';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { formatShortDatePtBr, formatTimePtBr } from '@/domain/shared/date-format';
@@ -55,16 +56,24 @@ export default async function BadgesPage({
   const { tenantSlug } = await params;
   const { evento, q, faltando, categoria } = await searchParams;
 
-  const { tenantId } = await requirePagePermission({
+  const { tenantId, principal } = await requirePagePermission({
     tenantSlug,
     permission: PERMISSIONS.ATTENDANCE_MANAGE,
     allowedScopes: ['TENANT', 'EVENT'],
     fallbackPath: '/credenciamento',
   });
 
+  /** Quem é da equipe de UM evento vê a lista de pessoas só dele (F199). */
+  const access = accessibleEvents(principal, PERMISSIONS.ATTENDANCE_MANAGE);
+
   const events = await withTenant(tenantId, (tx) =>
     tx.event.findMany({
-      where: { tenantId, deletedAt: null, status: { not: 'DRAFT' } },
+      where: {
+        tenantId,
+        deletedAt: null,
+        status: { not: 'DRAFT' },
+        id: eventIdFilter(access),
+      },
       orderBy: { startsAt: 'desc' },
       take: 30,
       select: { id: true, title: true, startsAt: true },

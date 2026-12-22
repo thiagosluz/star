@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 
 import { getRequestContext } from '@/lib/auth/session';
-import { activeRoles, holdsPermission } from '@/domain/rbac/authorization';
+import { activeRoles, can, holdsPermission } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import {
   DASHBOARD_BLOCK_META,
@@ -228,6 +228,7 @@ export default async function DashboardPage({
      */
     hasPendingInvite: context.memberships.some((membership) => membership.status === 'INVITED'),
     hasReviewAssignments: reviewAssignments,
+    opensCommittee: can(principal, PERMISSIONS.SUBMISSION_READ_ANY, { scope: 'TENANT' }),
   };
 
   const plan = dashboardBlocksFor(subject);

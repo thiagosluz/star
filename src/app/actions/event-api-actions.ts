@@ -38,7 +38,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
-import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
+import { type ActionGuardState, guardEventAction } from '@/lib/auth/guard-action';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { EVENT_API_SECTIONS, type EventApiSectionToggles } from '@/domain/api/event-api-key-rules';
@@ -86,9 +86,10 @@ export async function createEventApiKeyAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Formulário inválido.' };
   }
 
-  const auth = await guardAction<EventApiActionState>({
+  const auth = await guardEventAction<EventApiActionState>({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.EVENT_UPDATE,
+    eventId: parsed.data.eventId,
   });
   if (!auth.ok) return auth.state;
 
@@ -121,9 +122,10 @@ export async function revealEventApiKeyAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Formulário inválido.' };
   }
 
-  const auth = await guardAction<EventApiActionState>({
+  const auth = await guardEventAction<EventApiActionState>({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.EVENT_UPDATE,
+    eventId: parsed.data.eventId,
   });
   if (!auth.ok) return auth.state;
 
@@ -158,9 +160,10 @@ export async function revokeEventApiKeyAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Formulário inválido.' };
   }
 
-  const auth = await guardAction<EventApiActionState>({
+  const auth = await guardEventAction<EventApiActionState>({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.EVENT_UPDATE,
+    eventId: parsed.data.eventId,
   });
   if (!auth.ok) return auth.state;
 
@@ -203,9 +206,10 @@ export async function updateEventApiSectionsAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Formulário inválido.' };
   }
 
-  const auth = await guardAction<EventApiActionState>({
+  const auth = await guardEventAction<EventApiActionState>({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.EVENT_UPDATE,
+    eventId: parsed.data.eventId,
   });
   if (!auth.ok) return auth.state;
 

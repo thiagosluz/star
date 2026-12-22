@@ -17,7 +17,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 
-import { guardAction, type ActionGuardState } from '@/lib/auth/guard-action';
+import { type ActionGuardState, guardAction, guardEventAction } from '@/lib/auth/guard-action';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import {
@@ -181,9 +181,10 @@ export async function issueEventCertificatesAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Selecione ao menos um tipo de certificado.' };
   }
 
-  const auth = await guardAction<CertificateActionState>({
+  const auth = await guardEventAction<CertificateActionState>({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.CERTIFICATE_ISSUE,
+    eventId: parsed.data.eventId,
   });
 
   if (!auth.ok) return auth.state;
@@ -276,11 +277,10 @@ export async function issueEventRoleCertificatesAction(
     };
   }
 
-  const auth = await guardAction<CertificateActionState>({
+  const auth = await guardEventAction<CertificateActionState>({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.CERTIFICATE_ISSUE,
     eventId: parsed.data.eventId,
-    allowedScopes: ['TENANT', 'EVENT'],
   });
 
   if (!auth.ok) return auth.state;
@@ -348,9 +348,10 @@ export async function revokeCertificateAction(
     };
   }
 
-  const auth = await guardAction<CertificateActionState>({
+  const auth = await guardEventAction<CertificateActionState>({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.CERTIFICATE_REVOKE,
+    refs: { certificate: parsed.data.certificateId },
   });
 
   if (!auth.ok) return auth.state;
@@ -476,11 +477,10 @@ export async function saveCertificatePolicyAction(
    * recusaria quem organiza o dia. A permissão da PÁGINA é `certificate:issue`
    * (quem lê a política); a de EDITAR é esta, mais estreita.
    */
-  const auth = await guardAction<CertificateActionState>({
+  const auth = await guardEventAction<CertificateActionState>({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.EVENT_MANAGE,
     eventId: parsed.data.eventId,
-    allowedScopes: ['TENANT', 'EVENT'],
   });
 
   if (!auth.ok) return auth.state;
@@ -620,7 +620,12 @@ export async function saveCertificateTemplateAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Dados inválidos para salvar o modelo.' };
   }
 
-  const auth = await guardAction<CertificateActionState>({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.EVENT_MANAGE });
+  const auth = await guardEventAction<CertificateActionState>({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.EVENT_MANAGE,
+    eventId: parsed.data.eventId ?? null,
+    refs: { certificateTemplate: parsed.data.templateId },
+  });
   if (!auth.ok) return auth.state;
 
   const hasRows = formData.getAll('elementKind').length > 0;
@@ -694,9 +699,10 @@ export async function createCertificateTemplateFromPresetAction(
     };
   }
 
-  const auth = await guardAction<CertificateActionState>({
+  const auth = await guardEventAction<CertificateActionState>({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.EVENT_MANAGE,
+    eventId: parsed.data.eventId ?? null,
   });
   if (!auth.ok) return auth.state;
 
@@ -768,7 +774,12 @@ export async function previewCertificateTemplateAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Dados inválidos para a prévia.' };
   }
 
-  const auth = await guardAction<CertificateActionState>({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.EVENT_MANAGE });
+  const auth = await guardEventAction<CertificateActionState>({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.EVENT_MANAGE,
+    eventId: formData.get('eventId') || undefined,
+    refs: { certificateTemplate: parsed.data.templateId },
+  });
   if (!auth.ok) return auth.state;
 
   const current = parsed.data.templateId
@@ -857,7 +868,11 @@ export async function clearTemplateBackgroundAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Modelo não identificado.' };
   }
 
-  const auth = await guardAction<CertificateActionState>({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.EVENT_MANAGE });
+  const auth = await guardEventAction<CertificateActionState>({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.EVENT_MANAGE,
+    refs: { certificateTemplate: parsed.data.templateId },
+  });
   if (!auth.ok) return auth.state;
 
   const eventId = scopedEventId(formData);
@@ -891,7 +906,11 @@ async function deleteCertificateTemplateAction(
     return { ok: false, code: 'INVALID_INPUT', message: 'Modelo não identificado.' };
   }
 
-  const auth = await guardAction<CertificateActionState>({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.EVENT_MANAGE });
+  const auth = await guardEventAction<CertificateActionState>({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.EVENT_MANAGE,
+    refs: { certificateTemplate: parsed.data.templateId },
+  });
   if (!auth.ok) return auth.state;
 
   const eventId = scopedEventId(formData);
@@ -947,9 +966,10 @@ export async function cloneInstitutionalTemplateFormAction(formData: FormData): 
 
   if (!parsed.success) return;
 
-  const auth = await guardAction<CertificateActionState>({
+  const auth = await guardEventAction<CertificateActionState>({
     tenantSlug: parsed.data.tenantSlug,
     permission: PERMISSIONS.EVENT_MANAGE,
+    eventId: parsed.data.eventId,
   });
   if (!auth.ok) return;
 

@@ -143,7 +143,16 @@ describe('FASE 128 — regras de ciclo de vida do acervo de eventos', () => {
   });
 
   it('renderiza atalho Editar dados, filtros e gatilhos sem montar <form> no SSR', async () => {
-    mockRequirePagePermission.mockResolvedValue({ tenantId: 't-1', userId: 'u-1' });
+    mockRequirePagePermission.mockResolvedValue({
+      tenantId: 't-1',
+      userId: 'u-1',
+      principal: {
+        userId: 'u-1',
+        tenantId: 't-1',
+        membershipStatus: 'ACTIVE',
+        assignments: [{ role: 'OWNER', scope: 'TENANT' }],
+      },
+    });
     mockListAdminEvents.mockResolvedValue([
       {
         id: 'ev-1',

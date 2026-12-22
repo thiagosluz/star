@@ -52,8 +52,9 @@ const contextoMock = vi.hoisted(() => ({
   userEmail: '',
 }));
 
-vi.mock('../../src/lib/auth/guard-page', () => ({
-  requirePagePermission: async () => ({
+vi.mock('../../src/lib/auth/guard-page', () => {
+  /** A mesma resposta nas duas portas: a do evento só acrescenta o alvo (F199). */
+  const mesmaGuarda = async () => ({
     tenantId: contextoMock.tenantId,
     tenantName: contextoMock.tenantName,
     userId: contextoMock.userId,
@@ -89,8 +90,13 @@ vi.mock('../../src/lib/auth/guard-page', () => ({
         assignments: [{ role: 'OWNER', scope: 'TENANT' }],
       },
     },
-  }),
-}));
+  });
+
+  return {
+    requirePagePermission: mesmaGuarda,
+    requireEventPage: mesmaGuarda,
+  };
+});
 
 vi.mock('../../src/lib/auth/session', () => ({
   getRequestContext: async () => ({

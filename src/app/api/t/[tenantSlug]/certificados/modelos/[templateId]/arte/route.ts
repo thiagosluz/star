@@ -10,7 +10,7 @@ import { buildTemplateEditHref } from '@/domain/certificates/certificate-studio-
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { isUuid } from '@/domain/validation/id-rules';
 import { tenantApiError } from '@/lib/api/tenant-api-error';
-import { guardAction } from '@/lib/auth/guard-action';
+import { guardEventAction } from '@/lib/auth/guard-action';
 import { setTemplateBackground } from '@/lib/certificates/certificate-template-service';
 import { assertSameOriginPost, redirectSeeOther } from '@/lib/http/native-form-post';
 
@@ -49,7 +49,11 @@ export async function POST(
   /** `null` = modelo padrão da instituição. */
   const eventId = evento || null;
 
-  const auth = await guardAction({ tenantSlug, permission: PERMISSIONS.EVENT_MANAGE });
+  const auth = await guardEventAction({
+    tenantSlug,
+    permission: PERMISSIONS.EVENT_MANAGE,
+    refs: { certificateTemplate: templateId },
+  });
   if (!auth.ok) {
     return NextResponse.json(
       { ok: false, code: auth.state.code, message: auth.state.message },

@@ -18,7 +18,7 @@ import {
 } from '@/domain/finance/event-finance-rules';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
-import { requirePagePermission } from '@/lib/auth/guard-page';
+import { requireEventPage } from '@/lib/auth/guard-page';
 import {
   loadEventFinanceDashboard,
   type FinanceLedgerFilters as FinanceFiltersInput,
@@ -59,10 +59,10 @@ export default async function EventFinancePage({
   const { tenantSlug } = resolvedParams;
   const { aba, tipo, situacao, fonte, categoria, conformidade, busca, pagina } = await searchParams;
 
-  const { tenantId } = await requirePagePermission({
+  const { tenantId } = await requireEventPage({
     tenantSlug,
+    eventId,
     permission: PERMISSIONS.SPONSOR_MANAGE,
-    allowedScopes: ['TENANT', 'EVENT'],
   });
 
   const filters: FinanceFiltersInput = {

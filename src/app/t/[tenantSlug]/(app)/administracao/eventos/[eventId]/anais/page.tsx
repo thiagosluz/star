@@ -1,8 +1,9 @@
 import { notFound } from 'next/navigation';
 import { BookOpen } from 'lucide-react';
 
+import { requireEventPage } from '@/lib/auth/guard-page';
 import { can } from '@/domain/rbac/authorization';
-import { requirePagePermission } from '@/lib/auth/guard-page';
+import { canInEvent } from '@/domain/rbac/event-access';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { requireUuidParam } from '@/lib/validation/id';
 import { tenantPath } from '@/domain/tenancy/resolution';
@@ -30,8 +31,9 @@ export default async function EventProceedingsAdminPage({
   const tenantSlug = resolved.tenantSlug;
   const eventId = requireUuidParam(resolved, 'eventId');
 
-  const { tenantId, principal } = await requirePagePermission({
+  const { tenantId, principal } = await requireEventPage({
     tenantSlug,
+    eventId,
     permission: PERMISSIONS.SUBMISSION_DECIDE,
   });
 
@@ -41,7 +43,7 @@ export default async function EventProceedingsAdminPage({
     notFound();
   }
 
-  const canUpdateEvent = can(principal, PERMISSIONS.EVENT_UPDATE, { scope: 'TENANT' });
+  const canUpdateEvent = canInEvent(principal, PERMISSIONS.EVENT_UPDATE, eventId);
   const breadcrumbs = canUpdateEvent
     ? [
         { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
@@ -55,10 +57,13 @@ export default async function EventProceedingsAdminPage({
       ]
     : [
         { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-        {
-          label: 'Comitê científico',
-          href: tenantPath(tenantSlug, `/comite?evento=${eventId}`),
-        },
+        /** O comitê é da instituição; a coordenação de um evento volta aos eventos dela. */
+        can(principal, PERMISSIONS.SUBMISSION_READ_ANY, { scope: 'TENANT' })
+          ? {
+              label: 'Comitê científico',
+              href: tenantPath(tenantSlug, `/comite?evento=${eventId}`),
+            }
+          : { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
         { label: 'Anais' },
       ];
 

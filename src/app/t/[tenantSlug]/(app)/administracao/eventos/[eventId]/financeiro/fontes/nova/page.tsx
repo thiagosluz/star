@@ -7,7 +7,7 @@ import { PageHeader } from '@/components/ui';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
-import { requirePagePermission } from '@/lib/auth/guard-page';
+import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 
 export const metadata = { title: 'Nova fonte de financiamento' };
@@ -22,10 +22,10 @@ export default async function NewFundingSourcePage({
   const eventId = requireUuidParam(resolvedParams, 'eventId');
   const { tenantSlug } = resolvedParams;
 
-  const { tenantId } = await requirePagePermission({
+  const { tenantId } = await requireEventPage({
     tenantSlug,
+    eventId,
     permission: PERMISSIONS.SPONSOR_MANAGE,
-    allowedScopes: ['TENANT', 'EVENT'],
   });
 
   const event = await getAdminEvent(tenantId, eventId);

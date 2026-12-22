@@ -68,6 +68,8 @@ export async function requirePagePermission(input: {
    *  acesso ao evento alheio.
    */
   allowedScopes?: readonly RoleScope[];
+  /** O evento da tela, quando ela é de UM evento. Ver `requireEventPage`. */
+  eventId?: string;
 }): Promise<{
   tenantId: string;
   tenantName: string;
@@ -105,7 +107,12 @@ export async function requirePagePermission(input: {
     : undefined;
 
   const allowed = (input.allowedScopes ?? ['TENANT']).some((scope) =>
-    can(context.principal, input.permission, { scope }, ownership),
+    can(
+      context.principal,
+      input.permission,
+      scope === 'EVENT' ? { scope, eventId: input.eventId } : { scope },
+      ownership,
+    ),
   );
 
   if (!allowed) {
@@ -133,6 +140,28 @@ export async function requirePagePermission(input: {
     principal: context.principal,
     context,
   };
+}
+
+/**
+ * ═══════════════════════════════════════════════════════════════════════════════
+ *  Guarda das telas de UM evento (FASE 199 · ADR-714)
+ * ═══════════════════════════════════════════════════════════════════════════════
+ *  Toda tela sob `administracao/eventos/[eventId]` passa por aqui. O `eventId` é
+ *  OBRIGATÓRIO no tipo porque um alvo de evento sem o evento é respondido com "sim"
+ *  para qualquer concessão por evento — a de outro evento inclusive. Sete telas
+ *  aceitavam o escopo e esqueciam o alvo; as outras exigiam a instituição inteira e
+ *  recusavam quem organiza justamente aquele evento.
+ *
+ *  O papel de instituição continua valendo: `can()` já o faz cobrir qualquer evento.
+ *  Que o evento pertence à instituição é conferido pela consulta da página.
+ */
+export async function requireEventPage(input: {
+  tenantSlug: string;
+  eventId: string;
+  permission: Permission;
+  fallbackPath?: string;
+}) {
+  return requirePagePermission({ ...input, allowedScopes: ['EVENT'] });
 }
 
 /**

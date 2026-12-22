@@ -27,10 +27,10 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-import { requirePagePermission } from '@/lib/auth/guard-page';
+import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { pluralPt } from '@/domain/shared/text-rules';
-import { can } from '@/domain/rbac/authorization';
+import { canInEvent } from '@/domain/rbac/event-access';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import {
   EMPTY_EVENT_AREA_COUNTS,
@@ -112,9 +112,12 @@ export default async function AdminEventDetailPage({
   const resolvedSearchParams = (await searchParams) ?? {};
   const createdNotice = parseEventCreatedNotice(resolvedSearchParams);
 
-  const { tenantId, principal } = await requirePagePermission({
+  const { tenantId, principal } = await requireEventPage({
     tenantSlug,
+    eventId,
     permission: PERMISSIONS.EVENT_UPDATE,
+    /** Quem só cuida de uma área volta para a lista, onde estão as áreas que abre. */
+    fallbackPath: '/administracao/eventos',
   });
 
   const event = await getAdminEvent(tenantId, eventId);
@@ -242,15 +245,13 @@ export default async function AdminEventDetailPage({
    */
   const podeAbrirInscricoes =
     canOpenRegistrationFromGuide(caminhoDePartida, event.status) &&
-    can(principal, PERMISSIONS.EVENT_UPDATE, { scope: 'TENANT' });
+    canInEvent(principal, PERMISSIONS.EVENT_UPDATE, eventId);
 
   const overviewMetrics = contagensLidas.ok
     ? contagensLidas.overview
     : EMPTY_EVENT_OVERVIEW_DB_METRICS;
 
-  const podeVerFinanceiro = can(principal, PERMISSIONS.SPONSOR_MANAGE, {
-    scope: 'TENANT',
-  });
+  const podeVerFinanceiro = canInEvent(principal, PERMISSIONS.SPONSOR_MANAGE, eventId);
 
   const effectiveConfirmedCount =
     contagensLidas.ok && contagensLidas.hasRegistrationRows
@@ -272,15 +273,11 @@ export default async function AdminEventDetailPage({
     },
   });
 
-  const podeVerParticipantes = can(principal, PERMISSIONS.PARTICIPANT_READ, {
-    scope: 'TENANT',
-  }) === true;
+  const podeVerParticipantes = canInEvent(principal, PERMISSIONS.PARTICIPANT_READ, eventId);
 
   const areasPermitidas = visibleEventAreas({
     allowed: (permission) =>
-      can(principal, permission as (typeof PERMISSIONS)[keyof typeof PERMISSIONS], {
-        scope: 'TENANT',
-      }),
+      canInEvent(principal, permission, eventId),
   });
   const areasAtivas = areasPermitidas.filter((area) =>
     isEventAreaEnabled(area.id, event.modules),

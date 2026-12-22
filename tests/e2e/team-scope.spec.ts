@@ -137,14 +137,19 @@ test.describe('equipe com escopo de evento', () => {
     });
 
     /**
-     * `STAFF` não administra. A asserção é sobre a URL FINAL, e não sobre o status:
-     * `page.goto` segue o redirecionamento, então a resposta que chega já é a do
-     * painel (200). Foi o que este teste aprendeu na primeira execução — esperar
-     * `307` aqui reprova um comportamento correto.
+     * `STAFF` não administra: a raiz da administração leva à lista dos eventos DELE
+     * (FASE 199), onde só há o que o papel abre — o quadro de demandas, sem gerenciar
+     * nem editar. A asserção é sobre a URL FINAL: `page.goto` segue o desvio.
      */
     await page.goto(`/t/${tenant.slug}/administracao`);
 
-    await expect(page).toHaveURL(new RegExp(`/t/${tenant.slug}/dashboard`));
+    await expect(page).toHaveURL(new RegExp(`/t/${tenant.slug}/administracao/eventos$`));
     await expect(page.getByTestId('admin-stats')).toHaveCount(0);
+    await expect(page.getByTestId(`event-area-link-demandas-${event.slug}`)).toBeVisible();
+    await expect(page.getByTestId(`manage-${event.slug}`)).toHaveCount(0);
+    await expect(page.getByTestId(`edit-event-${event.slug}`)).toHaveCount(0);
+
+    await page.goto(`/t/${tenant.slug}/administracao/eventos/${event.id}/dados`);
+    await expect(page).toHaveURL(/acesso=negado/);
   });
 });

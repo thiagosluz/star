@@ -96,6 +96,11 @@ export interface DashboardSubject {
    * que o comitê também designou. Opcional: ausente vale "não".
    */
   readonly hasReviewAssignments?: boolean;
+  /**
+   * O comitê (`/comite`) abre para esta pessoa? Ele é da INSTITUIÇÃO: quem coordena só
+   * um evento cairia em "acesso negado" (FASE 199). Opcional: ausente vale "sim".
+   */
+  readonly opensCommittee?: boolean;
 }
 
 /**
@@ -179,7 +184,7 @@ export const DASHBOARD_BLOCK_META: Readonly<Record<DashboardBlockId, DashboardBl
     gestao: {
       path: '/administracao/eventos',
       title: 'Gestão de eventos',
-      description: 'Criar, publicar e operar os eventos da instituição.',
+      description: 'Publicar e operar os eventos que você organiza.',
     },
     participacao: {
       path: '/minhas-inscricoes',
@@ -298,6 +303,7 @@ const BLOCK_RULES: readonly {
      */
     id: 'comite',
     applies: (subject) =>
+      subject.opensCommittee !== false &&
       holdsPermission(subject.roles, PERMISSIONS.SUBMISSION_READ_ANY) &&
       !subject.roles.some(isManagementRole),
   },

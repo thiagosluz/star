@@ -54,7 +54,7 @@ describe('a duplicação do contexto não volta', () => {
     it(`${pagina} não chama getRequestContext (a guarda já devolve o contexto)`, () => {
       const codigo = semComentarios(ler(pagina));
 
-      expect(codigo).toContain('requirePagePermission(');
+      expect(codigo).toMatch(/require(?:PagePermission|EventPage)\(/);
       expect(codigo).not.toContain('getRequestContext');
     });
   }

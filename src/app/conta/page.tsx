@@ -15,6 +15,7 @@ import {
 import { getCurrentSession, loadMemberships } from '@/lib/auth/session';
 import { summarizeMembershipAccess } from '@/domain/rbac/access-summary';
 import { ENTRY_DISCOVERY_PATH } from '@/domain/platform/entry-destination-rules';
+import { PLATFORM_HOME_PATH, requiresTwoFactorNotice } from '@/domain/platform/platform-nav-rules';
 import { tenantDashboardPath } from '@/domain/platform/vitrine-account-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { webPushPublicKey } from '@/lib/platform/push/web-push-client';
@@ -55,6 +56,7 @@ import { BrowserAlertSetting } from '@/components/notifications/browser-alerts';
 import { VerificationNotice } from '@/components/communication/verification-notice';
 import { ThemeChoice } from '@/components/theme/theme-choice';
 import {
+  Alert,
   Badge,
   buttonClasses,
   Card,
@@ -96,7 +98,7 @@ export const dynamic = 'force-dynamic';
 export default async function AccountPage({
   searchParams,
 }: {
-  searchParams: Promise<{ email?: string }>;
+  searchParams: Promise<{ email?: string; exige?: string }>;
 }) {
   const session = await getCurrentSession();
 
@@ -182,6 +184,29 @@ export default async function AccountPage({
         >
           E-mail confirmado e atualizado.
         </p>
+      ) : null}
+
+      {/**
+        * Só enquanto falta ligar: quem volta aqui depois de ligar vê o caminho de volta
+        * para o painel, e não a exigência que já cumpriu (F199).
+        */}
+      {requiresTwoFactorNotice(params.exige) ? (
+        account.twoFactorEnabled ? (
+          <Alert tone="success" data-testid="platform-two-factor-ready">
+            Segundo fator ligado.{' '}
+            <Link href={PLATFORM_HOME_PATH} className="font-medium underline underline-offset-4">
+              Abrir o painel da plataforma
+            </Link>
+          </Alert>
+        ) : (
+          <Alert tone="warning" data-testid="platform-two-factor-required">
+            O painel da plataforma exige o segundo fator. Ligue em{' '}
+            <a href="#segundo-fator" className="font-medium underline underline-offset-4">
+              Segundo fator
+            </a>{' '}
+            e volte ao painel.
+          </Alert>
+        )
       ) : null}
 
       {!account.emailVerified ? (
@@ -415,7 +440,7 @@ export default async function AccountPage({
       </Card>
 
       {/* ── Segundo fator ───────────────────────────────────────────────────── */}
-      <Card>
+      <Card id="segundo-fator" className="scroll-mt-4">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <ShieldCheck className="size-4 text-primary" aria-hidden />

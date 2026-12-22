@@ -10,7 +10,7 @@ telas: []
 palavras: [segurança, senha, trocar senha, e-mail, trocar e-mail, segundo fator, 2fa, verificação em duas etapas, autenticador, códigos de recuperação, sessões, dispositivos, sair, encerrar conta, excluir conta, lgpd]
 relacionados: [criar-conta-e-entrar, trocar-de-instituicao-e-conta]
 publico: sim
-atualizado: 2026-12-15
+atualizado: 2026-12-22
 ---
 
 ## O que você vai conseguir
@@ -43,5 +43,6 @@ Trocar a senha encerra as outras sessões abertas e mantém a sua. Cada mudança
 - **Perdi o celular, mas tenho os códigos**: na verificação em duas etapas, digite um dos códigos de recuperação. Já dentro da conta, use **Gerar códigos de recuperação novos** e configure o aplicativo no celular novo.
 - **Perdi o celular e os códigos**: procure o suporte da plataforma. Ele desliga o segundo fator de forma registrada, depois de confirmar a sua identidade.
 - **Quero desligar o segundo fator**: em **Desligar o segundo fator**, confirme com a sua senha. A conta volta a entrar só com a senha.
+- **O painel da plataforma pede o segundo fator**: quem opera a plataforma só entra com ele ligado. Siga os passos 4 a 6 e volte ao painel pelo aviso no topo de Minha conta.
 - **O e-mail novo não mudou**: ele só vale depois do clique no link de confirmação. Confira a caixa de spam do endereço novo.
 - **"Senha incorreta" ao trocar a senha**: se você entrou por convite e nunca criou senha, use **Criar senha**. Se esqueceu a senha, saia e use **Esqueci minha senha** na página Entrar.

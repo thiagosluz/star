@@ -2,9 +2,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Crown, MailPlus, Users } from 'lucide-react';
 
-import { requirePagePermission } from '@/lib/auth/guard-page';
+import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
-import { can } from '@/domain/rbac/authorization';
+import { can, holdsPermission } from '@/domain/rbac/authorization';
 import { PERMISSIONS, roleLabel } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { formatDateTimePtBr } from '@/domain/shared/date-format';
@@ -84,10 +84,10 @@ export default async function EventTeamsPage({
   const eventId = requireUuidParam(resolvedParams, 'eventId');
   const { tenantSlug } = resolvedParams;
 
-  const { tenantId, principal } = await requirePagePermission({
+  const { tenantId, principal } = await requireEventPage({
     tenantSlug,
+    eventId,
     permission: PERMISSIONS.DEMAND_READ,
-    allowedScopes: ['TENANT', 'EVENT'],
   });
 
   const event = await getAdminEvent(tenantId, eventId);
@@ -235,9 +235,13 @@ export default async function EventTeamsPage({
             Grupos organizam a execução das demandas (com um líder) e podem aparecer na página
             pública do evento no bloco <strong>Equipe do evento</strong>. Foto e contato só aparecem
             se a própria pessoa autorizar no{' '}
-            <Link href={tenantPath(tenantSlug, '/meu-perfil-publico')} className="underline">
-              perfil público
-            </Link>
+            {holdsPermission(principal, PERMISSIONS.PROFILE_MANAGE_OWN) ? (
+              <Link href={tenantPath(tenantSlug, '/meu-perfil-publico')} className="underline">
+                perfil público
+              </Link>
+            ) : (
+              'perfil público'
+            )}
             . As setas <strong>↑</strong> e <strong>↓</strong> definem a ordem na vitrine.
           </p>
         </header>

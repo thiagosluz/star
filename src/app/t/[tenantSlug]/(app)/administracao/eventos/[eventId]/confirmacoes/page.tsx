@@ -4,7 +4,7 @@ import { AlertTriangle, BadgeCheck, Clock, Search, Users } from 'lucide-react';
 
 import { AppLink } from '@/components/ui/app-link';
 
-import { requirePagePermission } from '@/lib/auth/guard-page';
+import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
@@ -58,8 +58,9 @@ export default async function EventConfirmationsPage({
   const { tenantSlug } = resolvedParams;
   const { atividade, busca } = await searchParams;
 
-  const { tenantId } = await requirePagePermission({
+  const { tenantId } = await requireEventPage({
     tenantSlug,
+    eventId,
     permission: PERMISSIONS.REGISTRATION_UPDATE_ANY,
   });
 

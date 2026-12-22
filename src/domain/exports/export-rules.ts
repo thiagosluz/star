@@ -82,11 +82,19 @@ export const EXPORT_KIND_FILE_SLUG: Readonly<Record<ExportKind, string>> = {
  *  as duas leem a MESMA regra, e o teste monta os dois principals (com e sem
  *  `participant:read`) sem banco e sem navegador.
  *
- *  O escopo é TENANT de propósito: um `participant:read` concedido só por EVENTO
- *  não abre a exportação — e a tela não pode prometer o que a action recusaria.
+ *  O alvo é o EVENTO (FASE 199): quem organiza só aquele evento exporta os inscritos
+ *  dele. Sem o evento a pergunta é a do diretório inteiro, e aí só vale a concessão na
+ *  instituição — é o que impede o papel de um evento de levar a lista de todos.
  */
-export function canExportEventData(principal: Principal | null | undefined): boolean {
-  return principal ? can(principal, PERMISSIONS.PARTICIPANT_READ, { scope: 'TENANT' }) : false;
+export function canExportEventData(
+  principal: Principal | null | undefined,
+  eventId: string | null | undefined,
+): boolean {
+  return can(
+    principal,
+    PERMISSIONS.PARTICIPANT_READ,
+    eventId ? { scope: 'EVENT', eventId } : { scope: 'TENANT' },
+  );
 }
 
 

@@ -301,7 +301,14 @@ export async function loadCertificateTemplatesScreen(input: {
 }
 
 /** A bancada. Síncrona de propósito: ver o cabeçalho do módulo. */
-export function CertificateTemplatesScreen({ data }: { data: CertificateTemplatesScreenData }) {
+export function CertificateTemplatesScreen({
+  data,
+  canManageInstitution = true,
+}: {
+  data: CertificateTemplatesScreenData;
+  /** Quem organiza só este evento usa os modelos padrão, mas não os edita (F199). */
+  canManageInstitution?: boolean;
+}) {
   const { tenantSlug, event, basePath, own, inherited } = data;
 
   return (
@@ -427,14 +434,16 @@ export function CertificateTemplatesScreen({ data }: { data: CertificateTemplate
                   ? 'A instituição não tem modelos padrão. Sem modelo do evento, o certificado sai no desenho do sistema.'
                   : 'Todos os modelos padrão da instituição já foram substituídos por modelos deste evento.'}
               </span>
-              <Link
-                href={tenantPath(tenantSlug, '/administracao/certificados/modelos')}
-                className="inline-flex shrink-0 items-center gap-1.5 font-medium text-foreground underline underline-offset-4"
-                data-testid="institution-models-link"
-              >
-                <FileBadge className="size-3.5" aria-hidden />
-                Ver e editar os modelos padrão da instituição
-              </Link>
+              {canManageInstitution ? (
+                <Link
+                  href={tenantPath(tenantSlug, '/administracao/certificados/modelos')}
+                  className="inline-flex shrink-0 items-center gap-1.5 font-medium text-foreground underline underline-offset-4"
+                  data-testid="institution-models-link"
+                >
+                  <FileBadge className="size-3.5" aria-hidden />
+                  Ver e editar os modelos padrão da instituição
+                </Link>
+              ) : null}
             </div>
           ) : (
             <>
@@ -452,14 +461,16 @@ export function CertificateTemplatesScreen({ data }: { data: CertificateTemplate
                   </li>
                 ))}
               </ul>
-              <Link
-                href={tenantPath(tenantSlug, '/administracao/certificados/modelos')}
-                className="inline-flex w-fit items-center gap-1.5 text-sm font-medium underline underline-offset-4"
-                data-testid="institution-models-link"
-              >
-                <FileBadge className="size-3.5" aria-hidden />
-                Ver e editar os modelos padrão da instituição
-              </Link>
+              {canManageInstitution ? (
+                <Link
+                  href={tenantPath(tenantSlug, '/administracao/certificados/modelos')}
+                  className="inline-flex w-fit items-center gap-1.5 text-sm font-medium underline underline-offset-4"
+                  data-testid="institution-models-link"
+                >
+                  <FileBadge className="size-3.5" aria-hidden />
+                  Ver e editar os modelos padrão da instituição
+                </Link>
+              ) : null}
             </>
           )}
         </section>

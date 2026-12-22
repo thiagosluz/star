@@ -86,7 +86,7 @@ export function welcomeAfterAcceptance(role: string | null | undefined): EntryMe
     case 'ORGANIZER':
       return {
         title: 'Agora você organiza eventos aqui',
-        description: 'Os eventos, a programação e o credenciamento ficam em "Administração".',
+        description: 'Os eventos e a programação ficam em "Gestão de eventos", no menu.',
       };
     case 'ADMIN':
       return {
@@ -96,7 +96,7 @@ export function welcomeAfterAcceptance(role: string | null | undefined): EntryMe
     case 'FINANCE':
       return {
         title: 'Agora você cuida do financeiro',
-        description: 'Patrocínios e relatórios financeiros ficam em "Administração".',
+        description: 'Patrocínios e finanças de cada evento ficam em "Gestão de eventos", no menu.',
       };
     default:
       return null;

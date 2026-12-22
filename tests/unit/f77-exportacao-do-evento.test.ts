@@ -183,19 +183,25 @@ describe('o painel não existe sem `participant:read` no TENANT', () => {
 
   it('sem a permissão, o painel NÃO rende NADA (nem botão, nem aviso)', () => {
     expect(render(principal({ role: 'REVIEWER', scope: 'TENANT' }))).toBe('');
-    expect(canExportEventData(principal({ role: 'REVIEWER', scope: 'TENANT' }))).toBe(false);
+    expect(canExportEventData(principal({ role: 'REVIEWER', scope: 'TENANT' }), EVENT_ID)).toBe(false);
   });
 
-  it('permissão só por EVENTO não abre a exportação — a action exige TENANT', () => {
-    const soNoEvento = principal({ role: 'ORGANIZER', scope: 'EVENT', eventId: EVENT_ID });
+  it('permissão por EVENTO abre a exportação DAQUELE evento, e de nenhum outro (FASE 199)', () => {
+    const outro = '99999999-9999-4999-8999-999999999999';
+    const doEvento = principal({ role: 'ORGANIZER', scope: 'EVENT', eventId: EVENT_ID });
+    const deOutro = principal({ role: 'ORGANIZER', scope: 'EVENT', eventId: outro });
 
-    expect(canExportEventData(soNoEvento)).toBe(false);
-    expect(render(soNoEvento)).toBe('');
+    expect(canExportEventData(doEvento, EVENT_ID)).toBe(true);
+    expect(render(doEvento)).toContain('event-export-create-participantes');
+
+    expect(canExportEventData(doEvento, outro)).toBe(false);
+    expect(canExportEventData(deOutro, EVENT_ID)).toBe(false);
+    expect(render(deOutro)).toBe('');
   });
 
   it('sem principal (sessão de outro caminho) também não rende', () => {
-    expect(canExportEventData(null)).toBe(false);
-    expect(canExportEventData(undefined)).toBe(false);
+    expect(canExportEventData(null, EVENT_ID)).toBe(false);
+    expect(canExportEventData(undefined, EVENT_ID)).toBe(false);
   });
 
   it('com a permissão, o painel rende os DOIS tipos e o aviso de prazo', () => {
@@ -250,7 +256,7 @@ describe('a raiz do evento não ganha a 6ª seção e a exportação vive em Par
 
   it('o painel é renderizado como `div` e decide o gate antes de renderizar', () => {
     expect(painel).toContain('surface="div"');
-    expect(painel).toContain('if (!canExportEventData(principal)) return null;');
+    expect(painel).toContain('if (!canExportEventData(principal, eventId)) return null;');
   });
 });
 

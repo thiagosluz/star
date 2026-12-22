@@ -12,7 +12,7 @@ import { PageHeader } from '@/components/ui';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
-import { requirePagePermission } from '@/lib/auth/guard-page';
+import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 
 export const metadata = { title: 'Novo modelo de certificado' };
@@ -30,8 +30,9 @@ export default async function NewEventCertificateTemplatePage({
   const { tenantSlug } = resolvedParams;
   const query = await searchParams;
 
-  const { tenantId } = await requirePagePermission({
+  const { tenantId } = await requireEventPage({
     tenantSlug,
+    eventId,
     permission: PERMISSIONS.EVENT_MANAGE,
   });
 
