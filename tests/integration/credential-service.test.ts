@@ -52,7 +52,7 @@ let pastActivityId: string;
 let liveActivityId: string;
 let closedActivityId: string;
 
-const people: Record<string, string> = {};
+const people = {} as Record<'ana' | 'bruno' | 'carla' | 'diego', string>;
 
 async function createPerson(name: string, tenant = tenantId): Promise<string> {
   const id = randomUUID();
@@ -1358,7 +1358,7 @@ describe('Resiliência de Balcão e Modos Estritos (FASE 35 · Dívidas E40 e E4
 
   it('idempotência via idempotencyKey evita duplicação de presença em sincronizações repetidas', async () => {
     const { code } = await personWithCredential('Sincronizacao Idempotente', null);
-    const context = { kind: 'EVENT' as const };
+    const context = { kind: 'EVENT' as const, activityId: null };
     const idempotencyKey = `idemp-${randomUUID()}`;
     const readAt = new Date('2026-09-21T14:30:00.000Z');
 

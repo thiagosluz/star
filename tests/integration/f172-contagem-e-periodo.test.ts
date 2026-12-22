@@ -37,6 +37,9 @@ const activity = (slug: string, start: number, hours = 1) => ({
   title: `Atividade ${slug}`,
   type: 'LECTURE' as const,
   modality: 'IN_PERSON' as const,
+  status: 'SCHEDULED' as const,
+  workloadMinutes: hours * 60,
+  waitlistEnabled: false,
   startsAt: new Date(startsAt.getTime() + start),
   endsAt: new Date(startsAt.getTime() + start + hours * 3_600_000),
 });

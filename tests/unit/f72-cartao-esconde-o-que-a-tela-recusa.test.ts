@@ -128,7 +128,7 @@ function guardaDaPagina(arquivo: string): GuardaDaPagina {
 
   if (!guarda) return { temGuarda: false, permissao: null };
 
-  const permissao = /permission\s*:\s*PERMISSIONS\.([A-Z0-9_]+)/.exec(guarda[1]);
+  const permissao = /permission\s*:\s*PERMISSIONS\.([A-Z0-9_]+)/.exec(guarda[1]!);
 
   return { temGuarda: true, permissao: permissao?.[1] ?? null };
 }

@@ -48,9 +48,9 @@ import {
   auditPoolDocument,
   getPublicRaffleResult,
   getRaffleAudit,
-  getRaffleStageView,
   listPublicRaffleResults,
 } from '../../src/lib/raffles/raffle-public-view-service';
+import { lerTelaoLigado } from './telao';
 
 const RUN = randomUUID().slice(0, 8);
 const TIME_ZONE = 'America/Bahia';
@@ -298,7 +298,7 @@ describe('antes da decisão, as quatro leituras públicas citam quem ganhou', ()
   });
 
   it('o telão cita quem ganhou e rola os nomes da lista publicada', async () => {
-    const stage = await getRaffleStageView({ tenantId, eventId, raffleId });
+    const stage = await lerTelaoLigado({ tenantId, eventId, raffleId });
     expect(stage).not.toBeNull();
 
     const nomes = stage!.winners.map((winner) => winner.name);
@@ -419,7 +419,7 @@ describe('depois da decisão, o resultado do sorteio mascara — e não some com
   });
 
   it('o telão abrevia quem foi ocultado e mantém o colega no ar', async () => {
-    const stage = await getRaffleStageView({ tenantId, eventId, raffleId });
+    const stage = await lerTelaoLigado({ tenantId, eventId, raffleId });
     expect(stage).not.toBeNull();
 
     const nomes = stage!.winners.map((winner) => winner.name);

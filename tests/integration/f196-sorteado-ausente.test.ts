@@ -18,8 +18,8 @@ import {
   getPublicRaffleResult,
   getRaffleAudit,
   getRaffleLiveState,
-  getRaffleStageView,
 } from '../../src/lib/raffles/raffle-public-view-service';
+import { lerTelaoLigado } from './telao';
 
 const RUN = randomUUID().slice(0, 8);
 const PRESENTES = 5;
@@ -175,7 +175,7 @@ describe('com suplente', () => {
     expect(audit!.rounds[0]!.winners.map((winner) => winner.situation)).toEqual(['ABSENT', 'CALLED', 'RESERVE']);
 
     const live = await getRaffleLiveState({ tenantId, eventId, raffleId });
-    const stage = await getRaffleStageView({ tenantId, eventId, raffleId });
+    const stage = await lerTelaoLigado({ tenantId, eventId, raffleId });
     expect(live!.absenceKey).toBe('1');
     expect(stage!.absenceKey).toBe('1');
     expect(stage!.currentRound!.alternates[0]!.situation).toBe('CALLED');

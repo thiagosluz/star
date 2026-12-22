@@ -151,7 +151,7 @@ describe('F197 · filtros e ficha', () => {
   });
 
   it('a ficha traz as colunas do quadro na ordem, com a atual entre elas', async () => {
-    const result = await loadDemandDetail({ tenantId, eventId, demandId });
+    const result = await loadDemandDetail({ tenantId, demandId });
     if (!result.ok) throw new Error(result.message);
     expect(result.detail.columns.map((c) => c.name)[0]).toBe('A fazer');
     expect(result.detail.columns.some((c) => c.id === result.detail.card.columnId)).toBe(true);

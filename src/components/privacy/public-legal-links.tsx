@@ -7,13 +7,13 @@ import Link from 'next/link';
 export function PublicLegalLinks() {
   return (
     <nav aria-label="Documentos institucionais" className="flex flex-wrap items-center justify-center gap-5 text-xs">
-      <Link href="/privacidade" className="hover:text-foreground transition">
+      <Link href="/privacidade" className="inline-flex min-h-6 items-center hover:text-foreground transition">
         Privacidade e cookies
       </Link>
-      <Link href="/termos" className="hover:text-foreground transition">
+      <Link href="/termos" className="inline-flex min-h-6 items-center hover:text-foreground transition">
         Termos de uso
       </Link>
-      <Link href="/acessibilidade" className="hover:text-foreground transition">
+      <Link href="/acessibilidade" className="inline-flex min-h-6 items-center hover:text-foreground transition">
         Acessibilidade
       </Link>
     </nav>

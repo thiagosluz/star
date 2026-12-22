@@ -128,7 +128,7 @@ export function RaffleWinnerItem({
                   type="button"
                   onClick={() => setReversing(true)}
                   data-testid={`reverse-delivery-${winner.id}`}
-                  className="rounded-md border border-border px-2 py-0.5 text-xs text-muted-foreground hover:bg-muted"
+                  className="rounded-md border border-border min-h-6 px-2 py-0.5 text-xs text-muted-foreground hover:bg-muted"
                 >
                   Desfazer
                 </button>

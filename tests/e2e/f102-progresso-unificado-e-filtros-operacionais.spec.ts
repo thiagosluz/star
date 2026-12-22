@@ -41,7 +41,7 @@ async function createUser(
   page: Page,
   tenantId: string,
   name: string,
-  role: 'ADMIN' | 'CHAIR' | 'PARTICIPANT' | 'STAFF' = 'ADMIN',
+  role: 'ADMIN' | 'CHAIR' | 'ORGANIZER' | 'PARTICIPANT' | 'STAFF' = 'ADMIN',
 ): Promise<{ id: string; email: string }> {
   const email = `f102.${RUN_ID}.${randomUUID().slice(0, 8)}@example.test`;
 
@@ -66,7 +66,7 @@ async function registerParticipant(input: {
   eventId: string;
   activityId?: string;
   userId: string;
-  status?: 'CONFIRMED' | 'CANCELED' | 'WAITLIST';
+  status?: 'CONFIRMED' | 'CANCELED' | 'WAITLISTED';
 }): Promise<string> {
   const registrationId = randomUUID();
 

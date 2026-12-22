@@ -158,7 +158,7 @@ function LinkRow({
         <AppLink
           href={path}
           target="_blank"
-          className="inline-flex items-center gap-1 text-sm font-medium underline underline-offset-4"
+          className="inline-flex min-h-6 items-center gap-1 text-sm font-medium underline underline-offset-4"
           data-testid={openTestId}
         >
           {icon === 'stage' ? (

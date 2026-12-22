@@ -160,7 +160,7 @@ function InboxEntryItem({
           />
           <div className="min-w-0 flex-1 space-y-1">
             <h2 className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-              {!read ? <span className="size-2 shrink-0 rounded-full bg-primary" aria-label="Não lida" /> : null}
+              {!read ? <span role="img" className="size-2 shrink-0 rounded-full bg-primary" aria-label="Não lida" /> : null}
               {entry.subject}
               {entry.stateShort ? (
                 <Badge tone="neutral" size="sm">
@@ -467,7 +467,7 @@ function MarkAllButton() {
       type="submit"
       disabled={pending}
       data-testid="inbox-mark-all"
-      className="inline-flex items-center gap-1.5 text-xs font-medium text-primary-text hover:underline disabled:opacity-60"
+      className="inline-flex min-h-6 items-center gap-1.5 text-xs font-medium text-primary-text hover:underline disabled:opacity-60"
     >
       <CheckCheck className="size-3.5" aria-hidden />
       {pending ? 'Marcando…' : 'Marcar todas como lidas'}

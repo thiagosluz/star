@@ -31,7 +31,7 @@ import {
   eventIdFilter,
   reachesAnyEvent,
 } from '@/domain/rbac/event-access';
-import { PERMISSIONS, type RoleName } from '@/domain/rbac/permissions';
+import { PERMISSIONS, type RoleKey } from '@/domain/rbac/permissions';
 import { buildTenantNav } from '@/components/shell/tenant-nav';
 import { requirePlatformPermission } from '@/lib/platform/guard';
 
@@ -45,9 +45,9 @@ function pessoa(
 ): Principal {
   return { userId: 'u', tenantId: 't', membershipStatus, assignments } as Principal;
 }
-const noEvento = (role: RoleName, eventId = A, extra: object = {}) =>
+const noEvento = (role: RoleKey, eventId = A, extra: object = {}) =>
   pessoa([{ role, scope: 'EVENT', eventId, ...extra } as never]);
-const naInstituicao = (role: RoleName) => pessoa([{ role, scope: 'TENANT' } as never]);
+const naInstituicao = (role: RoleKey) => pessoa([{ role, scope: 'TENANT' } as never]);
 
 describe('em quais eventos a pessoa pode', () => {
   it('papel na instituição vale para todos; papel no evento, só para ele', () => {

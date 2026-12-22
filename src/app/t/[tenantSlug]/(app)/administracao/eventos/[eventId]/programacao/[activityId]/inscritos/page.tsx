@@ -329,13 +329,14 @@ export default async function ActivityRosterPage({
         {activeStatus !== 'ALL' ? <input type="hidden" name="status" value={activeStatus} /> : null}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filtrar por situação">
+          <nav className="flex flex-wrap items-center gap-1.5" aria-label="Filtrar por situação">
             {statusTabs.map((tab) => {
               const isCurrent = activeStatus === tab.key;
               return (
                 <Link
                   key={tab.key}
                   href={buildFilterHref(tab.key)}
+                  aria-current={isCurrent ? 'page' : undefined}
                   data-testid={`roster-tab-${tab.key.toLowerCase()}`}
                   className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
                     isCurrent
@@ -350,7 +351,7 @@ export default async function ActivityRosterPage({
                 </Link>
               );
             })}
-          </div>
+          </nav>
 
           <div className="flex w-full items-center gap-2 sm:w-auto">
             <div className="relative flex-1 sm:flex-initial">

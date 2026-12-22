@@ -16,7 +16,7 @@
 import { randomUUID } from 'node:crypto';
 
 import Redis from 'ioredis';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GET as metricsRoute } from '../../src/app/api/metrics/route';
 import { recordAudit } from '../../src/lib/admin/audit';
@@ -180,10 +180,9 @@ describe('B1 — endpoint de métricas', () => {
 
   it('em produção SEM token responde 404 (não anuncia que a rota existe)', async () => {
     const originalToken = process.env.METRICS_TOKEN;
-    const originalEnv = process.env.NODE_ENV;
 
     delete process.env.METRICS_TOKEN;
-    process.env.NODE_ENV = 'production';
+    vi.stubEnv('NODE_ENV', 'production');
 
     try {
       const response = await metricsRoute(new Request('http://localhost/api/metrics'));
@@ -191,7 +190,7 @@ describe('B1 — endpoint de métricas', () => {
       expect(response.status).toBe(404);
     } finally {
       if (originalToken !== undefined) process.env.METRICS_TOKEN = originalToken;
-      process.env.NODE_ENV = originalEnv;
+      vi.unstubAllEnvs();
     }
   });
 });

@@ -261,7 +261,7 @@ export function ParticipantDirectory({
                         aria-label="Selecionar a página"
                         title="Selecionar todos desta página"
                         data-testid="directory-select-all"
-                        className="size-3.5 accent-primary"
+                        className="size-4 accent-primary"
                       />
                     </th>
                   ) : null}
@@ -302,7 +302,7 @@ export function ParticipantDirectory({
                             onChange={(event) => toggle(entry.userId, event.target.checked)}
                             aria-label={`Selecionar ${entry.name}`}
                             data-testid={`participant-select-${entry.userId}`}
-                            className="mt-1 size-3.5 accent-primary"
+                            className="mt-1 size-4 accent-primary"
                           />
                         </td>
                       ) : null}

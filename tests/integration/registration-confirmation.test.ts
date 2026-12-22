@@ -631,7 +631,7 @@ describe('a varredura libera o que venceu', () => {
     const rows = await withTenant(tenantId, (tx) =>
       tx.registration.findMany({
         where: { activityId },
-        select: { userId: true, status: true, cancelReason: true },
+        select: { userId: true, status: true, cancelReason: true, confirmationDueAt: true },
       }),
     );
 
@@ -645,7 +645,7 @@ describe('a varredura libera o que venceu', () => {
      * quem foi chamado, e vence sozinha se ele não confirmar.
      */
     expect(segunda.status).toBe('PENDING');
-    expect(segunda.confirmationDueAt).not.toBeNull();
+    expect(segunda.confirmationDueAt).toBeInstanceOf(Date);
 
     /** A vaga não sumiu: passou para quem esperava. */
     expect((await counters(activityId)).activity).toBe(1);

@@ -488,7 +488,7 @@ describe('F191 · Concorrência e integridade transacional no PostgreSQL', () =>
     const legacyKeyId = `legacy-${RUN}`;
     const legacySecret = `segredo-legado-${RUN}-1234567890`;
     const legacySignature = signContentHash({
-      contentHash: rowAfterGen.contentHash,
+      contentHash: rowAfterGen.contentHash!,
       keyId: legacyKeyId,
       secret: legacySecret,
     });

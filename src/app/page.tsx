@@ -141,14 +141,14 @@ export default async function PlatformHomePage() {
             <nav className="hidden md:flex items-center gap-4 text-sm font-medium">
               <Link
                 href="/eventos"
-                className="text-muted-foreground transition hover:text-foreground inline-flex items-center gap-1.5"
+                className="text-muted-foreground transition hover:text-foreground inline-flex min-h-6 items-center gap-1.5"
               >
                 <Compass className="size-4" aria-hidden />
                 Explorar Eventos
               </Link>
               <Link
                 href="/para-instituicoes"
-                className="text-muted-foreground transition hover:text-foreground inline-flex items-center gap-1.5"
+                className="text-muted-foreground transition hover:text-foreground inline-flex min-h-6 items-center gap-1.5"
               >
                 <Building2 className="size-4" aria-hidden />
                 Para Instituições
@@ -327,7 +327,7 @@ export default async function PlatformHomePage() {
 
           <Link
             href="/eventos"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground underline underline-offset-4 hover:text-muted-foreground shrink-0"
+            className="inline-flex min-h-6 items-center gap-1.5 text-sm font-semibold text-foreground underline underline-offset-4 hover:text-muted-foreground shrink-0"
           >
             Ver todos os eventos
             <ArrowRight className="size-4" aria-hidden />
@@ -652,23 +652,23 @@ export default async function PlatformHomePage() {
             <div className="flex flex-wrap items-center justify-center gap-6 text-xs">
               <Link
                 href="/eventos"
-                className="hover:text-foreground transition"
+                className="inline-flex min-h-6 items-center hover:text-foreground transition"
               >
                 Explorar Eventos
               </Link>
               <Link
                 href="/eventos?aba=instituicoes"
-                className="hover:text-foreground transition"
+                className="inline-flex min-h-6 items-center hover:text-foreground transition"
               >
                 Diretório de Instituições
               </Link>
               <Link
                 href="/para-instituicoes"
-                className="hover:text-foreground transition"
+                className="inline-flex min-h-6 items-center hover:text-foreground transition"
               >
                 Para Instituições
               </Link>
-              <Link href="/login" className="hover:text-foreground transition">
+              <Link href="/login" className="inline-flex min-h-6 items-center hover:text-foreground transition">
                 Área do Participante
               </Link>
             </div>

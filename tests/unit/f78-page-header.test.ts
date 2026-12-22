@@ -212,7 +212,7 @@ describe('PageHeader — a volta é DERIVADA da trilha (FASE 78)', () => {
     const volta = Array.from(dom.querySelectorAll('a')).find((link) =>
       link.textContent?.includes('Voltar para'),
     );
-    const seta = volta?.querySelector('span');
+    const seta = Array.from(volta?.querySelectorAll('span') ?? []).find((span) => span.textContent === '←');
 
     expect(seta?.getAttribute('aria-hidden')).toBe('true');
     expect(seta?.textContent).toBe('←');

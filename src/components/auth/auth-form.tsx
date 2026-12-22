@@ -102,7 +102,7 @@ export function AuthForm({
           {!isSignUp && forgotPasswordHref ? (
             <AppLink
               href={forgotPasswordHref}
-              className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+              className="inline-flex min-h-6 items-center text-xs font-medium text-primary underline-offset-4 hover:underline"
               data-testid="login-forgot-password"
             >
               Esqueci minha senha

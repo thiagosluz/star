@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Prisma } from '@/generated/prisma/client';
 
 import { adminPrisma } from '../../src/lib/db/admin-client';
 import { withTenant } from '../../src/lib/db/tenant-client';
@@ -169,7 +170,7 @@ async function withCallReview(input: {
         title: 'Chamada com rubrica própria',
         isPublished: true,
         requiresBlindReview: false,
-        reviewRubric: input.callRubric,
+        reviewRubric: input.callRubric as unknown as Prisma.InputJsonValue,
         trackId: input.trackId,
       },
     });
@@ -324,7 +325,6 @@ describe('a rubrica aceita qualquer número de critérios', () => {
       tenantId,
       actorId: authorId,
       eventId,
-      eventSlug,
       kind: 'WORKSHOP',
       slug: `chamada-cinco-${RUN}`,
       title: 'Chamada de oficinas',
@@ -451,7 +451,6 @@ describe('a chamada congela pelo próprio parecer', () => {
       tenantId,
       actorId: authorId,
       eventId,
-      eventSlug,
       kind: 'WORKSHOP',
       slug: `chamada-congela-${RUN}`,
       title: 'Chamada que congela',
@@ -464,6 +463,7 @@ describe('a chamada congela pelo próprio parecer', () => {
     const published = await setCallPublished({
       tenantId,
       actorId: authorId,
+      eventId,
       callId: created.callId,
       isPublished: true,
     });
@@ -500,7 +500,6 @@ describe('a chamada congela pelo próprio parecer', () => {
       tenantId,
       actorId: authorId,
       eventId,
-      eventSlug,
       kind: 'WORKSHOP',
       callId: created.callId,
       slug: `chamada-congela-${RUN}`,

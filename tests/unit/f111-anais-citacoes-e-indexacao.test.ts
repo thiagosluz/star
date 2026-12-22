@@ -42,6 +42,7 @@ const VOLUME: ProceedingsVolumeCitationMeta = {
   eventTitle: 'X Congresso Brasileiro de Ciência Aberta',
   volumeLabel: 'v. 1',
   editionYear: 2026,
+  eventCity: 'Salvador',
   editors: 'Maria Silva; João Souza',
   isbn: '978-65-12345-00-1',
   issn: '2595-1234',
@@ -51,6 +52,7 @@ const VOLUME: ProceedingsVolumeCitationMeta = {
 
 const WORK: ProceedingsWorkCitationMeta = {
   protocol: '2026-AB12',
+  sectionName: null,
   title: 'Arquiteturas Multi-Tenant com Isolamento por Linha em Eventos Científicos',
   language: 'pt-BR',
   keywords: ['Multi-tenant', 'RLS', 'Eventos Científicos'],

@@ -51,7 +51,7 @@ function ler(caminho: string): string {
 
 /** A frase que abre o arquivo, antes dos comentários — é o que o Next exige. */
 function primeiraLinha(caminho: string): string {
-  return ler(caminho).split(/\r?\n/)[0].trim();
+  return ler(caminho).split(/\r?\n/)[0]!.trim();
 }
 
 const SLUG = 'ufba-demo';

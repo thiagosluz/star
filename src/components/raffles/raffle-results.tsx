@@ -144,7 +144,7 @@ export function RaffleResults({
                 ))}
               </div>
 
-              <div className="space-y-0.5 text-xs opacity-60">
+              <div className="ef-muted-on-card space-y-0.5 text-xs">
                 {raffle.resultHash ? (
                   <p className="break-all code-data">resultado (SHA-256): {raffle.resultHash}</p>
                 ) : null}
@@ -159,7 +159,7 @@ export function RaffleResults({
               <Link
                 href={tenantPath(tenantSlug, `/eventos/${eventSlug}/sorteios/${raffle.id}`)}
                 data-testid={`public-raffle-link-${raffle.id}`}
-                className="inline-block text-sm font-medium underline underline-offset-4"
+                className="inline-flex min-h-6 items-center text-sm font-medium underline underline-offset-4"
               >
                 Página do sorteio →
               </Link>

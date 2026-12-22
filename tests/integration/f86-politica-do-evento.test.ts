@@ -181,6 +181,8 @@ beforeAll(async () => {
         minMinutes: 30,
         requireCheckOut: true,
         aggregateBy: 'ACTIVITY',
+        mode: 'FREQUENCY',
+        defaultWorkloadMinutes: 60,
       },
     },
   });
@@ -406,6 +408,8 @@ describe('gravar a política: validação, preservação e trilha', () => {
         minMinutes: 60,
         requireCheckOut: true,
         aggregateBy: 'ACTIVITY',
+        mode: 'FREQUENCY',
+        defaultWorkloadMinutes: 60,
       },
     });
 
@@ -463,7 +467,7 @@ describe('gravar a política: validação, preservação e trilha', () => {
       tenantId,
       eventId: EVENT_PRESERVE.eventId,
       actorId: userIds.gestor!,
-      policy: { minRatio: 0, minMinutes: 30, requireCheckOut: true, aggregateBy: 'ACTIVITY' },
+      policy: { minRatio: 0, minMinutes: 30, requireCheckOut: true, aggregateBy: 'ACTIVITY', mode: 'FREQUENCY', defaultWorkloadMinutes: 60 },
     });
 
     expect(result.ok).toBe(false);
@@ -498,6 +502,8 @@ describe('gravar a política: validação, preservação e trilha', () => {
         minMinutes: 30,
         requireCheckOut: 'nao' as unknown as boolean,
         aggregateBy: 'ACTIVITY',
+        mode: 'FREQUENCY',
+        defaultWorkloadMinutes: 60,
       },
     });
 
@@ -511,7 +517,7 @@ describe('gravar a política: validação, preservação e trilha', () => {
       tenantId,
       eventId: EVENT_PRESERVE.eventId,
       actorId: userIds.gestor!,
-      policy: { minRatio: 0.75, minMinutes: 30, requireCheckOut: false, aggregateBy: 'ACTIVITY' },
+      policy: { minRatio: 0.75, minMinutes: 30, requireCheckOut: false, aggregateBy: 'ACTIVITY', mode: 'FREQUENCY', defaultWorkloadMinutes: 60 },
     });
 
     expect(result.ok).toBe(true);

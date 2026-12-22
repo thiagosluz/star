@@ -1,7 +1,7 @@
 'use client';
 
 import type { MediaKitContent } from '@/domain/sponsors/media-kit-rules';
-import { Field, Input } from '@/components/ui';
+import { Field, fieldAria, Input } from '@/components/ui';
 
 export function MediaKitTabContact({
   contact,
@@ -13,13 +13,13 @@ export function MediaKitTabContact({
   return (
     <div className="space-y-3">
       <Field name="mk-contact-name" label="Responsável pelo patrocínio">
-        <Input
+        <Input {...fieldAria('mk-contact-name')}
           value={contact.contactName}
           onChange={(e) => onContactChange({ ...contact, contactName: e.target.value })}
         />
       </Field>
       <Field name="mk-contact-email" label="E-mail de contato">
-        <Input
+        <Input {...fieldAria('mk-contact-email')}
           type="email"
           value={contact.email}
           onChange={(e) => onContactChange({ ...contact, email: e.target.value })}
@@ -32,7 +32,7 @@ export function MediaKitTabContact({
         label="WhatsApp comercial (com DDD)"
         hint="Gera um botão direto para WhatsApp com mensagem pré-preenchida."
       >
-        <Input
+        <Input {...fieldAria('mk-contact-whatsapp', { hint: true })}
           value={contact.whatsapp}
           onChange={(e) => onContactChange({ ...contact, whatsapp: e.target.value })}
           placeholder="(71) 99999-0000"

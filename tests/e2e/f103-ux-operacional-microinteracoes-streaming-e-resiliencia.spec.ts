@@ -66,7 +66,7 @@ async function registerParticipant(input: {
   eventId: string;
   activityId?: string;
   userId: string;
-  status?: 'CONFIRMED' | 'CANCELED' | 'WAITLIST';
+  status?: 'CONFIRMED' | 'CANCELED' | 'WAITLISTED';
 }): Promise<string> {
   const registrationId = randomUUID();
 

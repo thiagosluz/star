@@ -203,7 +203,7 @@ export interface WithTenantOptions {
  * (FASE 159 · ADR-565), evitando `P2028` em rajadas de abertura de inscrições.
  */
 export function resolveRuntimeTxOptions(
-  env: NodeJS.ProcessEnv = process.env,
+  env: Readonly<Record<string, string | undefined>> = process.env,
 ): Required<WithTenantOptions> {
   const parsedTimeout = Number(env.DB_TX_TIMEOUT_MS ?? 10_000);
   const timeout =

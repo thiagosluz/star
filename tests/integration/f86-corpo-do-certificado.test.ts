@@ -321,7 +321,7 @@ describe('modelo com corpo próprio', () => {
       }),
     );
 
-    const layout = row.layoutSnapshot as CertificateLayout;
+    const layout = row.layoutSnapshot as unknown as CertificateLayout;
     const body = layout.elements.find((element) => element.kind === 'BODY');
 
     expect(body?.text).toBe(GABARITO);
@@ -414,7 +414,7 @@ describe('modelo SEM corpo continua como antes', () => {
       }),
     );
 
-    const layout = row.layoutSnapshot as CertificateLayout;
+    const layout = row.layoutSnapshot as unknown as CertificateLayout;
     expect(layout.elements.some((element) => element.kind === 'BODY')).toBe(false);
 
     // A frase gerada (`buildCertificateText`) continua sendo o corpo do documento.
@@ -496,7 +496,7 @@ describe('certificado emitido ANTES da fase continua verificando', () => {
     const stored = await withTenant(tenantId, (tx) =>
       tx.certificate.findUniqueOrThrow({ where: { id: created.id }, select: { layoutSnapshot: true } }),
     );
-    expect(serializeLayout(stored.layoutSnapshot as CertificateLayout)).toBe(OLD_LAYOUT_JSON);
+    expect(serializeLayout(stored.layoutSnapshot as unknown as CertificateLayout)).toBe(OLD_LAYOUT_JSON);
 
     const integrity = await verifyCertificateIntegrity(created.id, tenantId);
     expect(integrity.ok).toBe(true);

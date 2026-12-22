@@ -72,6 +72,8 @@ const SOURCE: PublicProfileSource = {
     },
   ],
   standing: { topPercent: 10, sampleSize: 42 },
+  email: null,
+  socialLinks: {},
 };
 
 // ═══════════════════════════════════════════════════════════════════════════════

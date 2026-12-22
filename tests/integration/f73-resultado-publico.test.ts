@@ -32,6 +32,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { Prisma } from '@/generated/prisma/client';
 
 import { adminPrisma } from '../../src/lib/db/admin-client';
 import { withTenant } from '../../src/lib/db/tenant-client';
@@ -557,7 +558,7 @@ describe('o JSON torto não derruba a página', () => {
       aviso.mockRestore();
 
       await withTenant(tenantId, (tx) =>
-        tx.callForProposals.update({ where: { id: callId }, data: { result: antes.result } }),
+        tx.callForProposals.update({ where: { id: callId }, data: { result: antes.result as Prisma.InputJsonValue } }),
       );
     }
   });

@@ -18,6 +18,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { Prisma } from '@/generated/prisma/client';
 
 import { adminPrisma } from '../../src/lib/db/admin-client';
 import { withTenant } from '../../src/lib/db/tenant-client';
@@ -29,10 +30,10 @@ import {
 import {
   getRaffleAudit,
   getRaffleLiveState,
-  getRaffleStageView,
 } from '../../src/lib/raffles/raffle-public-view-service';
 import { poolHash } from '../../src/domain/raffles/pool-rules';
 import { buildResultPayload, hashResult } from '../../src/domain/raffles/raffle-rules';
+import { lerTelaoLigado } from './telao';
 
 const RUN = randomUUID().slice(0, 8);
 const TIME_ZONE = 'America/Bahia';
@@ -412,7 +413,7 @@ describe('a auditoria reproduz o resultado — e acusa quando não reproduz', ()
     await withTenant(tenantId, (tx) =>
       tx.raffleRound.update({
         where: { id: round.id },
-        data: { poolSnapshot: null, poolHash: null, resultVersion: 2 },
+        data: { poolSnapshot: Prisma.DbNull, poolHash: null, resultVersion: 2 },
       }),
     );
 
@@ -460,7 +461,7 @@ describe('o palco mostra o compromisso ANTES da apuração', () => {
 
     if (!created.ok) throw new Error('criação falhou');
 
-    const stage = await getRaffleStageView({ tenantId, eventId, raffleId: created.raffleId });
+    const stage = await lerTelaoLigado({ tenantId, eventId, raffleId: created.raffleId });
 
     expect(stage).not.toBeNull();
     expect(stage!.state).toBe('AGUARDANDO');
@@ -472,7 +473,7 @@ describe('o palco mostra o compromisso ANTES da apuração', () => {
     const drawn = await drawRaffle({ tenantId, raffleId: created.raffleId, actorId });
     expect(drawn.ok).toBe(true);
 
-    const depois = await getRaffleStageView({ tenantId, eventId, raffleId: created.raffleId });
+    const depois = await lerTelaoLigado({ tenantId, eventId, raffleId: created.raffleId });
 
     expect(depois!.state).toBe('REVELADO');
     expect(depois!.winners).toHaveLength(1);
@@ -500,7 +501,7 @@ describe('o palco mostra o compromisso ANTES da apuração', () => {
       tx.raffle.update({ where: { id: created.raffleId }, data: { status: 'CANCELED' } }),
     );
 
-    const stage = await getRaffleStageView({ tenantId, eventId, raffleId: created.raffleId });
+    const stage = await lerTelaoLigado({ tenantId, eventId, raffleId: created.raffleId });
     expect(stage!.state).toBe('CANCELADO');
   });
 

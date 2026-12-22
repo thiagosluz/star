@@ -88,7 +88,7 @@ export function AccountPasswordForm({
 
         <AppLink
           href="/esqueci-senha"
-          className="text-xs text-muted-foreground underline underline-offset-4"
+          className="inline-flex min-h-6 items-center text-xs text-muted-foreground underline underline-offset-4"
           data-testid="account-forgot-password"
         >
           Esqueci a minha senha

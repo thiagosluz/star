@@ -9,6 +9,7 @@
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 import { hasAuditEntityLabel } from '@/domain/admin/audit-presentation-rules';
@@ -501,5 +502,93 @@ describe('F199 · acesso por evento', () => {
       }
     }
     expect(violacoes).toEqual([]);
+  });
+});
+
+// ─── F200 · acessibilidade e tipos dos testes ────────────────────────────────────
+const CONTROLES = new Set(['Input', 'Textarea', 'Select', 'input', 'textarea', 'select']);
+
+/**
+ * Campos que o leitor de tela anuncia sem nome. Tem nome quem traz `id` (o `Field` liga o
+ * rótulo por ele), `aria-label`, `aria-labelledby`, um spread (`fieldAria`) ou está dentro
+ * de um `<label>`. O `placeholder` não conta: some quando a pessoa digita.
+ */
+function camposSemNome(rel: string, texto: string): string[] {
+  const fonte = ts.createSourceFile(rel, texto, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const achados: string[] = [];
+  const visitar = (no: ts.Node, dentroDeLabel: boolean): void => {
+    let rotulado = dentroDeLabel;
+    if (ts.isJsxElement(no) || ts.isJsxSelfClosingElement(no)) {
+      const abertura = ts.isJsxElement(no) ? no.openingElement : no;
+      const nome = abertura.tagName.getText();
+      const atributos = new Map<string, string>();
+      let temSpread = false;
+      for (const atributo of abertura.attributes.properties) {
+        if (ts.isJsxAttribute(atributo)) atributos.set(atributo.name.getText(), atributo.initializer?.getText() ?? 'true');
+        else temSpread = true;
+      }
+      if (CONTROLES.has(nome)) {
+        const escondido = /hidden|submit/.test(atributos.get('type') ?? '') || atributos.has('aria-hidden');
+        const nomeado =
+          temSpread || rotulado || ['id', 'aria-label', 'aria-labelledby'].some((chave) => atributos.has(chave));
+        if (!escondido && !nomeado) {
+          achados.push(`${rel}:${fonte.getLineAndCharacterOfPosition(no.getStart()).line + 1} <${nome}>`);
+        }
+      }
+      if (nome === 'label' || nome === 'Label') rotulado = true;
+    }
+    ts.forEachChild(no, (filho) => visitar(filho, rotulado));
+  };
+  visitar(fonte, false);
+  return achados;
+}
+
+describe('F200 · acessibilidade e tipos dos testes', () => {
+  const TELAS = FONTES.filter(({ rel }) => rel.endsWith('.tsx'));
+
+  it('a varredura de campos reconhece o defeito e os quatro jeitos de dar nome', () => {
+    const ruim = '<Field label="Nome" name="nome"><Input name="nome" placeholder="Nome" /></Field>';
+    expect(camposSemNome('a.tsx', ruim)).toEqual(['a.tsx:1 <Input>']);
+    for (const bom of [
+      '<Input {...fieldAria("nome", {})} />',
+      '<input aria-label="Buscar" />',
+      '<label>Nome<input name="nome" /></label>',
+      '<input id="nome" />',
+      '<input type="hidden" name="nome" />',
+    ]) {
+      expect(camposSemNome('a.tsx', bom), bom).toEqual([]);
+    }
+  });
+
+  it('todo campo tem nome acessível (placeholder não é nome)', () => {
+    expect(TELAS.flatMap(({ rel, texto }) => camposSemNome(rel, texto))).toEqual([]);
+  });
+
+  it('quem declara role="tablist" tem abas dentro: filtro por link é <nav> com aria-current', () => {
+    const semAbas = TELAS.filter(({ texto }) => /role="tablist"/.test(texto) && !/role="tab"/.test(texto));
+    expect(semAbas.map(({ rel }) => rel)).toEqual([]);
+  });
+
+  it('texto não é esmaecido por opacidade de 65% ou menos (só ícone decorativo e estado)', () => {
+    const achados = TELAS.flatMap(({ rel, texto }) =>
+      texto
+        .split('\n')
+        .map((linha, indice) => ({ linha, onde: `${rel}:${indice + 1}` }))
+        .filter(({ linha }) => /<(p|span|li|dd|dt|h[1-6]|small|time|code)\b[^>]*["'\s]opacity-([1-5]\d|60|65)\b/.test(linha))
+        .filter(({ linha }) => !/aria-hidden|\/>\s*$/.test(linha))
+        .map(({ onde }) => onde),
+    );
+    expect(achados).toEqual([]);
+  });
+
+  it('os testes passam pela checagem de tipos, no mesmo comando que o CI roda', () => {
+    const { scripts } = JSON.parse(readFileSync(join(RAIZ, 'package.json'), 'utf8')) as { scripts: Record<string, string> };
+    expect(scripts.typecheck).toContain('-p tsconfig.tests.json');
+    expect(readFileSync(join(RAIZ, '.github/workflows/ci.yml'), 'utf8')).toMatch(/run: npm run typecheck\r?$/m);
+
+    const calados = ['tests/unit', 'tests/integration', 'tests/componentes', 'tests/e2e']
+      .flatMap((pasta) => arquivosDe(pasta))
+      .filter((rel) => /^\s*(\/\/|\/\*)\s*@ts-(ignore|nocheck)/m.test(readFileSync(join(RAIZ, rel), 'utf8')));
+    expect(calados).toEqual([]);
   });
 });

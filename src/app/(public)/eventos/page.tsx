@@ -200,7 +200,7 @@ export default async function PublicEventsDirectoryPage({ searchParams }: Evento
           <nav className="flex items-center gap-3">
             <Link
               href="/para-instituicoes"
-              className="text-sm font-medium text-muted-foreground transition hover:text-foreground"
+              className="inline-flex min-h-6 items-center text-sm font-medium text-muted-foreground transition hover:text-foreground"
             >
               Para Instituições
             </Link>
@@ -304,6 +304,7 @@ export default async function PublicEventsDirectoryPage({ searchParams }: Evento
                     type="search"
                     name="q"
                     defaultValue={query}
+                    aria-label="Buscar eventos por título, resumo ou instituição"
                     placeholder="Buscar por título, resumo ou instituição..."
                     className="w-full rounded-xl border border-input bg-background pl-10 pr-4 py-2 text-sm placeholder:text-muted-foreground focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-primary"
                   />
@@ -758,7 +759,7 @@ export default async function PublicEventsDirectoryPage({ searchParams }: Evento
         <div className="mx-auto max-w-7xl px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
           <p>© {new Date().getFullYear()} Koveno. Plataforma SaaS multi-instituição de gestão de eventos.</p>
           <div className="flex flex-wrap items-center justify-center gap-4">
-            <Link href="/para-instituicoes" className="hover:text-foreground">Para Organizadores</Link>
+            <Link href="/para-instituicoes" className="inline-flex min-h-6 items-center hover:text-foreground">Para Organizadores</Link>
             <PublicLegalLinks />
             <ThemeChoice variant="public" />
           </div>

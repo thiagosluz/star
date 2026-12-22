@@ -14,7 +14,7 @@ Plataforma SaaS multi-tenant para gestão de **eventos acadêmicos, corporativos
 comunitários** — da inscrição ao certificado, passando por submissão de trabalhos,
 avaliação por pares e gamificação.
 
-> **Estado:** FASES 1 a 17, 21 a 25, 29 a 199 concluídas · **F199 entregue** (**Acesso por evento** — o papel em um evento abre só aquele evento, e a plataforma exige o segundo fator, `ADR-714` … `717`); **37 dívidas abertas** · **6455 testes** unitários/integração (480 arquivos) · **668 testes E2E** aprovados
+> **Estado:** FASES 1 a 17, 21 a 25, 29 a 200 concluídas · **F200 entregue** (**Acessibilidade e testes** — telas medidas no navegador e testes na checagem de tipos, `ADR-718` … `720`); **37 dívidas abertas** · **6460 testes** unitários/integração (480 arquivos) · **671 testes E2E** aprovados
 > · ESLint e `tsc` sem erros · isolamento multi-tenant provado contra o banco real
 > (inclusive sob PgBouncer em modo transação) · métricas em `/api/metrics`, `audit_logs`
 > particionada por mês · **quotas de plano aplicadas** (eventos, membros da equipe e
@@ -441,8 +441,8 @@ sem `FORCE ROW LEVEL SECURITY`, e o runtime **nunca** pode ter esse privilégio.
 ## 10. Testes
 
 ```bash
-npm test                  # 6455 testes (480 arquivos) — unit + integração com banco real
-npm run test:e2e          # 668 testes E2E contra o container de produção
+npm test                  # 6460 testes (480 arquivos) — unit + integração com banco real
+npm run test:e2e          # 671 testes E2E contra o container de produção
 npm run typecheck         # 0 erros
 npm run lint              # 0 erros / 0 warnings
 npm run db:verify         # contrato de RLS íntegro (tabelas, partições e tabelas de plataforma
@@ -560,7 +560,7 @@ prisma/
 tests/
 ├── unit/              regras puras e de formato (sem banco)
 ├── integration/       com banco, Redis e storage reais
-└── e2e/               668 testes Playwright contra o container
+└── e2e/               671 testes Playwright contra o container
 ```
 
 **Cinco decisões que explicam o resto:**

@@ -14,6 +14,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { Prisma } from '@/generated/prisma/client';
 
 import { adminPrisma } from '../../src/lib/db/admin-client';
 import { withTenant } from '../../src/lib/db/tenant-client';
@@ -98,7 +99,7 @@ async function createCard(input: {
         trigger: input.trigger,
         maxSupply: input.maxSupply ?? 0,
         levelRequired: input.levelRequired ?? 1,
-        triggerCondition: input.triggerCondition ?? {},
+        triggerCondition: (input.triggerCondition ?? {}) as Prisma.InputJsonObject,
         palette: { primary: '#123456' },
         art: {},
       },

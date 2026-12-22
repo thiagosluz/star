@@ -372,8 +372,9 @@ describe('envio de imagem guarda WebP (FASE 46)', () => {
     // Mesma URL: o segundo envio devolveu o registro do primeiro.
     expect(second.confirmed.url).toBe(first.confirmed.url);
 
+    const { url } = first.confirmed;
     const library = await listMediaLibrary(tenantId);
-    const rows = library.assets.filter((asset) => asset.url === first.confirmed.url);
+    const rows = library.assets.filter((asset) => asset.url === url);
     expect(rows).toHaveLength(1);
   }, 60_000);
 });

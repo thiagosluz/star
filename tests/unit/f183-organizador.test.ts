@@ -147,6 +147,6 @@ describe('a página da UFBA do seed', () => {
   });
 
   it('tem apresentação, edições anteriores e contato', () => {
-    expect(UFBA_TENANT_PAGE.blocks.map((bloco) => bloco.type)).toEqual(['ABOUT', 'PAST_EVENTS', 'CONTACT']);
+    expect(UFBA_TENANT_PAGE.blocks!.map((bloco) => bloco.type)).toEqual(['ABOUT', 'PAST_EVENTS', 'CONTACT']);
   });
 });

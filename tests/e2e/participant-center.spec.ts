@@ -223,7 +223,7 @@ test.describe('central do participante', () => {
     // O e-mail aparece MASCARADO na lista (o endereço completo é da ficha).
     const masked = page.getByTestId(`participant-email-${participantId}`);
     await expect(masked).toContainText('@example.test');
-    await expect(masked).not.toContainText(participantEmail.split('@')[0]);
+    await expect(masked).not.toContainText(participantEmail.split('@')[0]!);
 
     // A taxa de comparecimento da participante: 1 presença em 1 confirmada.
     await expect(page.getByTestId(`participant-rate-${participantId}`)).toContainText('100%');

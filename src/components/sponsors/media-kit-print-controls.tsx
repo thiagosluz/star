@@ -42,7 +42,7 @@ export function MediaKitPrintControls({
         <div className="flex flex-wrap items-center gap-3">
           <AppLink
             href={backHref}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+            className="inline-flex min-h-6 items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="size-3.5" aria-hidden />
             Voltar ao Mídia Kit

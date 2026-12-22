@@ -445,13 +445,12 @@ describe('recusa de upload quando não há espaço', () => {
   it('imagem do evento é recusada antes de o navegador enviar qualquer byte', async () => {
     const result = await requestAssetUpload({
       tenantId: tightTenantId,
-      actorId: ownerId,
       eventId: tightEventId,
       target: 'COVER',
       fileName: 'capa.png',
       mimeType: 'image/png',
       sizeBytes: PNG_1X1.length,
-      magicBytes: PNG_1X1,
+      magicBytes: [...PNG_1X1],
     });
 
     expect(result.ok).toBe(false);
@@ -463,13 +462,12 @@ describe('recusa de upload quando não há espaço', () => {
     // E a instituição com espaço continua podendo assinar.
     const allowed = await requestAssetUpload({
       tenantId,
-      actorId: ownerId,
       eventId,
       target: 'COVER',
       fileName: 'capa.png',
       mimeType: 'image/png',
       sizeBytes: PNG_1X1.length,
-      magicBytes: PNG_1X1,
+      magicBytes: [...PNG_1X1],
     });
 
     expect(allowed.ok, allowed.ok ? 'ok' : allowed.message).toBe(true);

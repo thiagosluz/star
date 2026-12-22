@@ -178,8 +178,15 @@ export default async function TenantPublicHomePage({
         * Ele fica FORA do escopo do tema (`TenantComTheme`) de propósito: os três
         * botões são controles da PLATAFORMA, e pintá-los com a paleta da instituição
         * faria o "estado atual" depender da cor que a casa escolheu.
+        *
+        * É `<section>` com nome, e não `<footer>`: a página da instituição já traz o seu
+        * rodapé, e dois anunciam "rodapé" duas vezes ao leitor de tela (FASE 200).
         */}
-      <footer className="border-t border-border bg-surface px-6 py-6" data-testid="tenant-page-footer">
+      <section
+        aria-label="Aparência da página"
+        className="border-t border-border bg-surface px-6 py-6"
+        data-testid="tenant-page-footer"
+      >
         <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground">
             {tenant.name} · página pública da instituição
@@ -187,7 +194,7 @@ export default async function TenantPublicHomePage({
 
           <ThemeChoice variant="public" />
         </div>
-      </footer>
+      </section>
     </>
   );
 }

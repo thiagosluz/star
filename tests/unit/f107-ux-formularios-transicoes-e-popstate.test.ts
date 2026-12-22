@@ -1,4 +1,4 @@
-import { createElement } from 'react';
+import { createElement, type ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { JSDOM } from 'jsdom';
 import { describe, expect, it, vi } from 'vitest';
@@ -41,7 +41,7 @@ describe('FASE 107 · Preservação de Estado, Pending em Diálogos, AppLink Can
             testId: 'create-call',
             backHref: '/t/demo/administracao',
             backLabel: 'Voltar',
-          },
+          } as unknown as ComponentProps<typeof AdminForm>,
           createElement('input', { name: 'title', defaultValue: '' }),
         ),
       );

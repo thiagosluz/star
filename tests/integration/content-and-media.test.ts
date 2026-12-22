@@ -261,6 +261,7 @@ describe('cópia de patrocinador (E11)', () => {
       currency: 'BRL',
       maxSponsors: 0,
       benefits: [],
+      logoScale: 'MEDIUM',
     });
     expect(gold.ok).toBe(true);
     if (gold.ok) goldTierId = gold.tierId;
@@ -278,6 +279,7 @@ describe('cópia de patrocinador (E11)', () => {
       currency: 'BRL',
       maxSponsors: 0,
       benefits: [],
+      logoScale: 'MEDIUM',
     });
     expect(goldSecond.ok).toBe(true);
     if (goldSecond.ok) goldTierSecondEventId = goldSecond.tierId;
@@ -295,6 +297,7 @@ describe('cópia de patrocinador (E11)', () => {
       currency: 'BRL',
       maxSponsors: 0,
       benefits: [],
+      logoScale: 'MEDIUM',
     });
     expect(silverSecond.ok).toBe(true);
 
@@ -408,6 +411,7 @@ describe('cópia de patrocinador (E11)', () => {
       currency: 'BRL',
       maxSponsors: 0,
       benefits: [],
+      logoScale: 'MEDIUM',
     });
     expect(bronze.ok).toBe(true);
     if (!bronze.ok) return;

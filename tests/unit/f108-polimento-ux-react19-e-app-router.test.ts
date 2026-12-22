@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { createElement, createRef } from 'react';
+import { createElement, createRef, type ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { JSDOM } from 'jsdom';
 import { describe, expect, it, vi } from 'vitest';
@@ -83,7 +83,7 @@ describe('FASE 108 · Polimento Final de UX, React 19 & App Router', () => {
                 roles: ['ADMIN'],
               },
             ],
-          },
+          } as unknown as ComponentProps<typeof TenantMenu>,
           createElement('span', null, 'Conta Demo'),
         ),
       );

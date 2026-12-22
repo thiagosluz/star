@@ -459,7 +459,7 @@ test.describe('(c) a paleta da instituição e o modo do visitante', () => {
     expect(fundo).toMatch(/^rgb\((1[0-9]|2[0-9]|3[0-9]), /);
 
     /** O controle do visitante está no rodapé DESTA página, com o estado atual. */
-    const controle = page.locator('footer').getByTestId('theme-choice');
+    const controle = page.getByTestId('tenant-page-footer').getByTestId('theme-choice');
 
     await expect(controle).toBeVisible();
     await expect(page.getByTestId('theme-option-escuro')).toHaveAttribute('aria-pressed', 'true');
@@ -643,7 +643,7 @@ test.describe('(d) o portão de acessibilidade da tela nova', () => {
 
     await page.goto(`/t/${tenant.slug}`);
 
-    const controle = page.locator('footer').getByTestId('theme-choice');
+    const controle = page.getByTestId('tenant-page-footer').getByTestId('theme-choice');
 
     await expect(controle, 'o controle de aparência não está no rodapé da página').toBeVisible();
     await expect(controle).toContainText('Aparência:');

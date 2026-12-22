@@ -105,7 +105,7 @@ describe('F176 · o template preenche o vazio e respeita a permissão', () => {
       template: 'SIMPOSIO_ACADEMICO',
       pageBlocks: 9,
       certificateCreated: true,
-      plan: { page: 'CREATE', certificate: 'CREATE' },
+      plan: { page: 'CREATE', certificate: 'CREATE', track: 'SKIP_NOT_APPLICABLE' },
       failed: [],
     };
     expect(eventTemplateSummary(tudo, { modulesFromTemplate: true })).toBe(
@@ -113,7 +113,7 @@ describe('F176 · o template preenche o vazio e respeita a permissão', () => {
     );
 
     const semPermissao = eventTemplateSummary(
-      { ...tudo, pageBlocks: 0, certificateCreated: false, plan: { page: 'SKIP_NO_PERMISSION', certificate: 'SKIP_NO_PERMISSION' } },
+      { ...tudo, pageBlocks: 0, certificateCreated: false, plan: { page: 'SKIP_NO_PERMISSION', certificate: 'SKIP_NO_PERMISSION', track: 'SKIP_NOT_APPLICABLE' } },
       { modulesFromTemplate: false },
     );
     expect(semPermissao).toContain('módulos como você escolheu');

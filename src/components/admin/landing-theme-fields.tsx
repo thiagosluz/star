@@ -106,7 +106,7 @@ export function LandingThemeFields({ theme }: { theme: ThemeValues }) {
                     aria-label="Restaurar padrão do sistema"
                     data-testid={`theme-clear-${field.name}`}
                     onClick={() => set(field.name, '')}
-                    className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                    className="min-h-6 text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
                   >
                     Padrão
                   </button>
@@ -152,7 +152,7 @@ export function LandingThemeFields({ theme }: { theme: ThemeValues }) {
                       aria-pressed={isSelected}
                       data-testid={`theme-preset-${field.name}-${preset.id}`}
                       onClick={() => set(field.name, preset.value)}
-                      className={`size-5 rounded-full border transition hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring ${
+                      className={`size-6 rounded-full border transition hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring ${
                         isSelected ? 'border-foreground ring-2 ring-ring/50' : 'border-border'
                       }`}
                       style={{ backgroundColor: preset.value }}

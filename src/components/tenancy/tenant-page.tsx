@@ -709,7 +709,16 @@ function BlocoDaInstituicao({
 // ───────────────────────────────────────────────────────────────────────────────
 //  O cabeçalho da página (capa + identidade)
 // ───────────────────────────────────────────────────────────────────────────────
-function CabecalhoDaInstituicao({ page }: { page: PublicTenantPageView }) {
+function CabecalhoDaInstituicao({
+  page,
+  embedded,
+}: {
+  page: PublicTenantPageView;
+  embedded: boolean;
+}) {
+  // Na prévia do editor o `<h1>` é o da tela; aqui o título é uma seção dela.
+  const Titulo = embedded ? 'h2' : 'h1';
+
   return (
     <header className="border-b border-border bg-card" data-testid="tenant-page-header">
       {page.coverImageUrl ? (
@@ -752,12 +761,12 @@ function CabecalhoDaInstituicao({ page }: { page: PublicTenantPageView }) {
 
         <div className="min-w-0 flex-1 space-y-3">
           <p className="label-caps">Instituição</p>
-          <h1
+          <Titulo
             className="text-balance text-3xl font-semibold tracking-tight text-foreground sm:text-4xl"
             data-testid="tenant-page-title"
           >
             {page.title}
-          </h1>
+          </Titulo>
           {page.description ? (
             <p
               className="max-w-3xl text-pretty text-muted-foreground"
@@ -819,7 +828,7 @@ export function TenantPublicPage({ page, preview, landmark = 'main' }: TenantPag
     <Container className="bg-surface" data-testid="tenant-public-page">
       {preview ? <AvisoDePrevia preview={preview} /> : null}
 
-      <CabecalhoDaInstituicao page={page} />
+      <CabecalhoDaInstituicao page={page} embedded={landmark === 'none'} />
 
       {/**
         * ─────────────────────────────────────────────────────────────────────────

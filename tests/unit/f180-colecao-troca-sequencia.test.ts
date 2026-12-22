@@ -153,7 +153,7 @@ describe('F180 · missões em sequência (ADR-636)', () => {
       'encerrada',
       'encerrada-travada',
     ]);
-    expect(missions[0].id).toBe('travada-1');
+    expect(missions[0]!.id).toBe('travada-1');
   });
 
   it('trava até a anterior estar concluída; sem anterior, livre', () => {

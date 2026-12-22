@@ -303,7 +303,7 @@ describe('G9 — busca e filtro no histórico', () => {
       allowPriorEventWinners: true,
     });
     expect(created.ok).toBe(true);
-    if (created.ok) await cancelRaffle({ tenantId, raffleId: created.raffleId, actorId });
+    if (created.ok) await cancelRaffle({ tenantId, raffleId: created.raffleId, actorId, reason: 'Cancelado no teste' });
 
     await createRaffle({
       tenantId,

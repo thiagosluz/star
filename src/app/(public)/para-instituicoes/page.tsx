@@ -72,14 +72,14 @@ export default function ParaInstituicoesPage() {
             <nav className="hidden md:flex items-center gap-4 text-sm font-medium">
               <Link
                 href="/eventos"
-                className="text-muted-foreground transition hover:text-foreground inline-flex items-center gap-1.5"
+                className="text-muted-foreground transition hover:text-foreground inline-flex min-h-6 items-center gap-1.5"
               >
                 <Compass className="size-4" aria-hidden />
                 Explorar Eventos
               </Link>
               <Link
                 href="/para-instituicoes"
-                className="text-foreground transition font-semibold inline-flex items-center gap-1.5"
+                className="text-foreground transition font-semibold inline-flex min-h-6 items-center gap-1.5"
               >
                 <Building2 className="size-4" aria-hidden />
                 Para Instituições
@@ -332,16 +332,16 @@ export default function ParaInstituicoesPage() {
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-6 text-xs">
-              <Link href="/eventos" className="hover:text-foreground transition">
+              <Link href="/eventos" className="inline-flex min-h-6 items-center hover:text-foreground transition">
                 Explorar Eventos
               </Link>
-              <Link href="/eventos?aba=instituicoes" className="hover:text-foreground transition">
+              <Link href="/eventos?aba=instituicoes" className="inline-flex min-h-6 items-center hover:text-foreground transition">
                 Diretório de Instituições
               </Link>
-              <Link href="/para-instituicoes" className="hover:text-foreground transition font-semibold text-foreground">
+              <Link href="/para-instituicoes" className="inline-flex min-h-6 items-center hover:text-foreground transition font-semibold text-foreground">
                 Para Instituições
               </Link>
-              <Link href="/login" className="hover:text-foreground transition">
+              <Link href="/login" className="inline-flex min-h-6 items-center hover:text-foreground transition">
                 Área do Participante
               </Link>
             </div>

@@ -135,7 +135,7 @@ export function DecisionForm({
             <span className="font-medium text-foreground">
               {formatRecommendationLabel(suggested)}
             </span>{' '}
-            <span className="opacity-70">
+            <span>
               — é apenas uma sugestão; a decisão é do comitê.
             </span>
           </p>

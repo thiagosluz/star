@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { ProposalKind } from '../../src/domain/proposals/call-rules';
 
 import { adminPrisma } from '../../src/lib/db/admin-client';
 import { withTenant } from '../../src/lib/db/tenant-client';
@@ -76,7 +77,7 @@ async function createUser(name: string): Promise<string> {
 }
 
 async function createCall(input: {
-  kind: 'PAPER' | 'SPEAKER' | 'MINICOURSE' | 'POSTER';
+  kind: ProposalKind;
   slug: string;
   title: string;
   trackId?: string | null;

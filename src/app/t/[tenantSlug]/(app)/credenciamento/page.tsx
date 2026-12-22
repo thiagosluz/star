@@ -126,7 +126,7 @@ async function CheckinDeskSummarySection({
             eventId,
             tab: 'autocredenciamento',
           })}
-          className="font-medium text-primary hover:underline"
+          className="inline-flex min-h-6 items-center font-medium text-primary hover:underline"
         >
           Configurar QR Codes e cartazes →
         </AppLink>

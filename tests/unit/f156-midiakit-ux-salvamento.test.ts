@@ -16,10 +16,11 @@ const BASE_CONTENT: MediaKitContent = {
   },
   metrics: {
     expectedAudience: 500,
-    averageReach: '15 mil',
-    engagementRate: '6,5%',
+    averageReach: 15_000,
+    engagementRate: 6.5,
     contentHours: 20,
     pastEditions: 3,
+    customHighlight: '',
   },
   socials: [],
   demographics: {

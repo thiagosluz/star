@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, createElement } from 'react';
+import { act, createElement, type ComponentProps } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { JSDOM } from 'jsdom';
@@ -101,7 +101,7 @@ describe('FASE 109 · Fechamento de UX, React 19 & App Router', () => {
                 submitLabel: 'Salvar',
                 testId: 'admin-form-f109',
                 warnUnsaved: true,
-              },
+              } as unknown as ComponentProps<typeof AdminForm>,
               createElement('input', {
                 name: 'summary',
                 defaultValue: 'Inicial',
@@ -250,7 +250,7 @@ describe('FASE 109 · Fechamento de UX, React 19 & App Router', () => {
       const leadHtml = renderToStaticMarkup(
         createElement(LeadStatusForm, {
           leadId: 'lead-1',
-          currentStatus: 'NEW',
+          currentStatus: 'OPEN',
           currentNotes: 'Nota',
         }),
       );
@@ -272,7 +272,7 @@ describe('FASE 109 · Fechamento de UX, React 19 & App Router', () => {
           root.render(
             createElement(
               GetSearchForm,
-              { action: '/t/demo/administracao/comunicacao', 'data-testid': 'seg-form' },
+              { action: '/t/demo/administracao/comunicacao', ...{ 'data-testid': 'seg-form' } },
               createElement('input', { type: 'hidden', name: 'aba', value: 'segmentos' }),
               createElement(
                 'button',
@@ -309,7 +309,7 @@ describe('FASE 109 · Fechamento de UX, React 19 & App Router', () => {
       const btnHtml = renderToStaticMarkup(
         createElement(
           FormStatusButton,
-          { pendingContent: 'Saindo…', showSpinner: true, 'data-testid': 'logout-btn' },
+          { pendingContent: 'Saindo…', showSpinner: true, ...{ 'data-testid': 'logout-btn' } },
           'Sair da conta',
         ),
       );

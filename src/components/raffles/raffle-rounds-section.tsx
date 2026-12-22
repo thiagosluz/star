@@ -104,7 +104,7 @@ export function RaffleRoundsSection({
                   type="button"
                   onClick={() => setEditingRoundId(editingRoundId === round.id ? null : round.id)}
                   data-testid={`edit-round-announcement-${round.roundNumber}`}
-                  className="rounded border border-border px-2 py-0.5 text-xs text-muted-foreground hover:bg-muted"
+                  className="rounded border border-border min-h-6 px-2 py-0.5 text-xs text-muted-foreground hover:bg-muted"
                 >
                   {editingRoundId === round.id ? 'Fechar edição' : 'Editar anúncio'}
                 </button>

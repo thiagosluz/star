@@ -94,6 +94,7 @@ export default async function PlatformTenantsPage({
                 name="q"
                 type="search"
                 defaultValue={query}
+                aria-label="Buscar instituição por nome ou slug"
                 placeholder="Buscar por nome ou slug"
                 data-testid="tenant-search"
                 className="w-full rounded-md border border-border bg-background py-2 pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-primary/40"

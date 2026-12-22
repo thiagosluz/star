@@ -70,7 +70,7 @@ export function Breadcrumbs({ items, className }: { items: readonly Crumb[]; cla
               {item.href && !isLast ? (
                 <AppLink
                   href={item.href}
-                  className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                  className="inline-flex min-h-6 items-center text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
                 >
                   {item.label}
                 </AppLink>
@@ -182,10 +182,12 @@ export function PageHeader({
              */
             <AppLink
               href={parent.href}
-              className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+              className="inline-flex min-h-6 items-center text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
               data-testid={backTestId}
             >
-              <span aria-hidden>←</span> Voltar para {parent.label}
+              <span>
+                <span aria-hidden>←</span> Voltar para {parent.label}
+              </span>
             </AppLink>
           ) : null}
         </div>

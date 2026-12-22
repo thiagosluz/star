@@ -67,9 +67,9 @@ describe('FASE 155 — Catálogo das vitrines públicas (/ e /para-instituicoes)
       expect(stage.items.length).toBeGreaterThanOrEqual(4);
     }
 
-    expect(INSTITUTION_LIFECYCLE_STAGES[0].items.join(' ')).toMatch(/Mídia Kit/i);
-    expect(INSTITUTION_LIFECYCLE_STAGES[1].items.join(' ')).toMatch(/offline/i);
-    expect(INSTITUTION_LIFECYCLE_STAGES[2].items.join(' ')).toMatch(/NPS/i);
+    expect(INSTITUTION_LIFECYCLE_STAGES[0]!.items.join(' ')).toMatch(/Mídia Kit/i);
+    expect(INSTITUTION_LIFECYCLE_STAGES[1]!.items.join(' ')).toMatch(/offline/i);
+    expect(INSTITUTION_LIFECYCLE_STAGES[2]!.items.join(' ')).toMatch(/NPS/i);
   });
 
   it('mantém 4 planos com exatamente um destacado e recursos atualizados', () => {

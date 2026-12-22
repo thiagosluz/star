@@ -126,7 +126,7 @@ export function ColorField({
                 aria-label={`Usar a cor ${suggestion.label}`}
                 aria-pressed={selected}
                 onClick={() => pick(suggestion.value)}
-                className={`size-5 rounded-full border transition hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring ${
+                className={`size-6 rounded-full border transition hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring ${
                   selected ? 'border-foreground ring-2 ring-ring/50' : 'border-border'
                 }`}
                 style={{ backgroundColor: suggestion.value }}

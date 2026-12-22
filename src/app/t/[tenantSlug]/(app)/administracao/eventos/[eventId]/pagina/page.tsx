@@ -437,7 +437,7 @@ export default async function EventLandingPageEditor({
               </div>
               <a
                 href="#topo"
-                className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                className="inline-flex min-h-6 items-center text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
               >
                 Ir para o topo ↑
               </a>

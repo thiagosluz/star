@@ -317,7 +317,7 @@ describe('a equipe marca item por item no balcão', () => {
     );
 
     const meusItens = new Set(items.map((item) => item.id));
-    const daInscricao = trilhaItens.filter((row) => meusItens.has(row.entityId));
+    const daInscricao = trilhaItens.filter((row) => row.entityId !== null && meusItens.has(row.entityId));
 
     expect(daInscricao).toHaveLength(3);
     expect(daInscricao.every((row) => row.userId === organizerId)).toBe(true);

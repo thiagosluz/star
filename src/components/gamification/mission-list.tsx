@@ -219,7 +219,7 @@ function MissionRow({
       {open && mission.destination ? (
         <AppLink
           href={mission.destination.href}
-          className="inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-4 hover:underline"
+          className="inline-flex min-h-6 items-center gap-1 text-xs font-medium text-primary underline-offset-4 hover:underline"
           data-testid={`mission-destination-${mission.taskDefinitionId}`}
         >
           {mission.destination.label}
