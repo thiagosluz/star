@@ -1,14 +1,14 @@
 import Link from 'next/link';
-import { Search } from 'lucide-react';
 
 import { DEMAND_COLUMN_PAGE_SIZE, loadDemandBoard } from '@/lib/events/demand-service';
-import { DEMAND_SITUATION_LABELS } from '@/domain/events/demand-rules';
+import { demandShortcuts } from '@/domain/events/demand-screen-rules';
 import { isDemandView, type DemandViewFilters } from '@/components/admin/demand-view-switcher';
 import { calendarMonthKey, ganttAnchorKey, toTimelineDemands } from '@/lib/events/demand-timeline';
 import { timelineWindow } from '@/domain/events/demand-timeline-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
-import { Alert, GetSearchForm } from '@/components/ui';
-import { DemandsColumnsConfig } from '@/components/demands/demands-columns-config';
+import { Alert } from '@/components/ui';
+import { DemandFilters } from '@/components/demands/demand-filters';
+import { DemandShortcutsBar } from '@/components/demands/demand-shortcuts-bar';
 import { DemandsCreateDetails } from '@/components/demands/demands-create-details';
 import { DemandsKanbanBoard } from '@/components/demands/demands-kanban-board';
 import { DemandsSummarySection } from '@/components/demands/demands-summary-section';
@@ -28,6 +28,8 @@ export interface DemandBoardSectionProps {
   eventId: string;
   canManage: boolean;
   canConfigure: boolean;
+  /** Quem está olhando: é dele o atalho "Minhas". */
+  userId: string;
   /** Instante único: situação do cartão, Gantt e calendário contam o mesmo "agora". */
   now: Date;
   query: DemandViewFilters & { vista?: string; de?: string; mes?: string };
@@ -54,6 +56,7 @@ export async function DemandBoardSection({
   eventId,
   canManage,
   canConfigure,
+  userId,
   now,
   query,
 }: DemandBoardSectionProps) {
@@ -113,6 +116,14 @@ export async function DemandBoardSection({
         })
       : null;
 
+  /** O período que a pessoa ESCOLHEU: filtrar ou limpar não a tira dele. */
+  const period =
+    view === 'gantt' && ganttWindow && de
+      ? ({ key: 'de', value: ganttWindow.fromKey } as const)
+      : view === 'calendario' && calendarKey && mes
+        ? ({ key: 'mes', value: calendarKey } as const)
+        : undefined;
+
   const filters: DemandViewFilters = {
     responsavel,
     equipe,
@@ -157,104 +168,41 @@ export async function DemandBoardSection({
 
   return (
     <>
-      <DemandsSummarySection summary={board.summary} teams={board.teams} />
+      <DemandShortcutsBar
+        shortcuts={demandShortcuts({
+          summary: board.summary,
+          userId: board.people.some((person) => person.id === userId) ? userId : null,
+          filters,
+        })}
+        boardPath={boardPath}
+        view={view}
+        period={period}
+      />
 
-      <GetSearchForm
-        action={boardPath}
-        className="flex flex-wrap items-end gap-2"
-        data-testid="demand-filters"
-      >
-        {view === 'kanban' ? null : <input type="hidden" name="vista" value={view} />}
-        <label className="space-y-1 text-xs">
-          <span className="block text-muted-foreground">Buscar</span>
-          <input
-            type="search"
-            name="busca"
-            defaultValue={busca ?? ''}
-            placeholder="título, descrição ou pessoa"
-            className="w-56 rounded-md border border-border bg-background px-2 py-1.5 text-sm"
-            data-testid="demand-filter-search"
+      <div className="flex flex-wrap items-start gap-2">
+        {canManage ? (
+          <DemandsCreateDetails
+            tenantSlug={tenantSlug}
+            eventId={eventId}
+            columns={board.columns}
+            teams={board.teams}
+            people={board.people}
           />
-        </label>
+        ) : null}
 
-        <label className="space-y-1 text-xs">
-          <span className="block text-muted-foreground">Responsável</span>
-          <select
-            name="responsavel"
-            defaultValue={responsavel ?? ''}
-            className="rounded-md border border-border bg-background px-2 py-1.5 text-sm"
-            data-testid="demand-filter-assignee"
-          >
-            <option value="">todos</option>
-            {board.people.map((person) => (
-              <option key={person.id} value={person.id}>
-                {person.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="space-y-1 text-xs">
-          <span className="block text-muted-foreground">Equipe</span>
-          <select
-            name="equipe"
-            defaultValue={equipe ?? ''}
-            className="rounded-md border border-border bg-background px-2 py-1.5 text-sm"
-            data-testid="demand-filter-team"
-          >
-            <option value="">todas</option>
-            {board.teams.map((team) => (
-              <option key={team.id} value={team.id}>
-                {team.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="space-y-1 text-xs">
-          <span className="block text-muted-foreground">Situação</span>
-          <select
-            name="situacao"
-            defaultValue={situacao ?? ''}
-            className="rounded-md border border-border bg-background px-2 py-1.5 text-sm"
-            data-testid="demand-filter-situation"
-          >
-            <option value="">todas</option>
-            {Object.entries(DEMAND_SITUATION_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <button
-          type="submit"
-          className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-accent"
-          data-testid="demand-filter-submit"
-        >
-          <Search className="mr-1 inline size-3.5" aria-hidden />
-          Filtrar
-        </button>
-
-        <Link
-          href={boardPath}
-          className="text-xs text-muted-foreground underline"
-          data-testid="demand-filter-clear"
-        >
-          limpar
-        </Link>
-      </GetSearchForm>
-
-      {canManage ? (
-        <DemandsCreateDetails
-          tenantSlug={tenantSlug}
-          eventId={eventId}
-          columns={board.columns}
-          teams={board.teams}
-          people={board.people}
-        />
-      ) : null}
+        <div className="min-w-0 flex-1 basis-72">
+          <DemandFilters
+            boardPath={boardPath}
+            view={view}
+            period={period}
+            filters={{ responsavel, equipe, situacao, busca }}
+            people={board.people}
+            teams={board.teams}
+            shown={board.columns.reduce((sum, column) => sum + column.totalCards, 0)}
+            total={board.summary.total}
+          />
+        </div>
+      </div>
 
       {view === 'kanban' ? (
         <DemandsKanbanBoard
@@ -262,6 +210,7 @@ export async function DemandBoardSection({
           eventId={eventId}
           basePath={basePath}
           columns={board.columns}
+          showTeam={board.teams.length > 1}
           moreCardsHrefByColumnId={moreCardsHrefByColumnId}
           canManage={canManage}
           keyboardHintId={KEYBOARD_HINT_ID}
@@ -285,13 +234,16 @@ export async function DemandBoardSection({
 
       {board.columns.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          Este quadro ainda não tem colunas. Abra a configuração abaixo para criar a primeira.
+          Este quadro ainda não tem colunas.{' '}
+          {canConfigure ? (
+            <Link href={`${boardPath}/colunas`} className="underline underline-offset-4">
+              Criar a primeira
+            </Link>
+          ) : null}
         </p>
       ) : null}
 
-      {canConfigure ? (
-        <DemandsColumnsConfig tenantSlug={tenantSlug} eventId={eventId} columns={board.columns} />
-      ) : null}
+      <DemandsSummarySection summary={board.summary} teams={board.teams} />
     </>
   );
 }

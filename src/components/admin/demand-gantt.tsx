@@ -33,14 +33,17 @@ import Link from 'next/link';
 import { CalendarRange, ChevronLeft, ChevronRight } from 'lucide-react';
 
 import {
+  dayKeyLabel,
   ganttLayout,
   monthKeyOf,
   monthLabel,
   type TimelineDemand,
   type TimelineWindow,
 } from '@/domain/events/demand-timeline-rules';
+import { localDayKey } from '@/domain/events/demand-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { demandViewQuery, type DemandViewFilters } from '@/components/admin/demand-view-switcher';
+import { DemandOverdueBehind } from '@/components/admin/demand-overdue-behind';
 import { demandSituationTone } from '@/components/admin/demand-situation-tone';
 import { shiftedWindowAnchor } from '@/lib/events/demand-timeline';
 import { cn } from '@/lib/utils/cn';
@@ -65,6 +68,7 @@ export function DemandGantt({
   demands,
   window,
   timeZone,
+  now,
   filters,
 }: {
   tenantSlug: string;
@@ -72,12 +76,14 @@ export function DemandGantt({
   demands: readonly TimelineDemand[];
   window: TimelineWindow;
   timeZone: string;
+  now: Date;
   filters: DemandViewFilters;
 }) {
   const layout = ganttLayout({ demands, window, timeZone });
   const basePath = `/administracao/eventos/${eventId}/demandas`;
   const boardPath = tenantPath(tenantSlug, basePath);
   const columns = layout.window.days.length;
+  const todayIndex = layout.window.days.indexOf(localDayKey(now, timeZone));
   const template = `repeat(${columns}, minmax(0, 1fr))`;
 
   return (
@@ -89,11 +95,21 @@ export function DemandGantt({
             Linha do tempo das demandas
           </h2>
           <p className="text-xs text-muted-foreground">
-            {layout.window.fromKey} a {layout.window.toKey} · {layout.rows.length} no período.
+            {dayKeyLabel(layout.window.fromKey)} a {dayKeyLabel(layout.window.toKey)} ·{' '}
+            {concordarPt(`${layout.rows.length} demanda(s) no período`)}
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {todayIndex < 0 ? (
+            <Link
+              href={`${boardPath}?${demandViewQuery('gantt', filters)}`}
+              data-testid="demand-gantt-today"
+              className={NAV_LINK}
+            >
+              Hoje
+            </Link>
+          ) : null}
           <Link
             href={`${boardPath}?${demandViewQuery('gantt', filters, {
               key: 'de',
@@ -121,6 +137,13 @@ export function DemandGantt({
         </div>
       </header>
 
+      <DemandOverdueBehind
+        demands={layout.overdueBefore}
+        demandsPath={boardPath}
+        timeZone={timeZone}
+        testId="demand-gantt-overdue-behind"
+      />
+
       <div className="relative overflow-x-auto">
         <div className="min-w-[48rem] space-y-1">
           {/* ── O eixo: o número do dia, e o mês quando ele vira ─────────────── */}
@@ -134,8 +157,12 @@ export function DemandGantt({
                 return (
                   <div
                     key={dayKey}
-                    title={monthLabel(monthKeyOf(dayKey))}
-                    className="border-l border-border/60 px-0.5 py-1 text-center last:border-r"
+                    title={index === todayIndex ? 'Hoje' : monthLabel(monthKeyOf(dayKey))}
+                    aria-current={index === todayIndex ? 'date' : undefined}
+                    className={cn(
+                      'border-l border-border/60 px-0.5 py-1 text-center last:border-r',
+                      index === todayIndex ? 'rounded-t-sm bg-primary-soft font-semibold' : '',
+                    )}
                   >
                     <span className="block text-xs tabular-nums text-muted-foreground">
                       {dayKey.slice(8)}
@@ -176,10 +203,18 @@ export function DemandGantt({
                 </p>
               </div>
 
-              <div className="grid flex-1 items-center py-0.5" style={{ gridTemplateColumns: template }}>
+              <div className="grid flex-1 items-center" style={{ gridTemplateColumns: template }}>
+                {/* A faixa de hoje atravessa todas as linhas, atrás das barras. */}
+                {todayIndex >= 0 ? (
+                  <span
+                    aria-hidden
+                    className="h-9 bg-primary-soft"
+                    style={{ gridColumn: todayIndex + 1, gridRow: 1 }}
+                  />
+                ) : null}
                 <Link
                   href={tenantPath(tenantSlug, `${basePath}/${row.id}`)}
-                  style={{ gridColumn: `${row.startColumn + 1} / span ${row.spanColumns}` }}
+                  style={{ gridColumn: `${row.startColumn + 1} / span ${row.spanColumns}`, gridRow: 1 }}
                   data-testid={`demand-gantt-bar-${row.id}`}
                   /** `"1"` e não string vazia: o atributo afirma, e o teste o lê. */
                   data-estimated={row.estimatedStart ? '1' : undefined}
@@ -187,18 +222,19 @@ export function DemandGantt({
                   data-clipped-end={row.clippedEnd ? '1' : undefined}
                   data-situation={row.situation}
                   data-kind={row.kind}
-                  title={`${row.title} · ${row.startKey} a ${row.endKey}${
+                  title={`${row.title} · ${dayKeyLabel(row.startKey)} a ${dayKeyLabel(row.endKey)}${
                     row.estimatedStart ? ' (início estimado)' : ''
                   }`}
                   className={cn(
-                    'flex h-7 items-center gap-1 overflow-hidden rounded-sm border px-1.5 text-xs',
+                    /** A faixa de hoje passa por trás: o tom da situação é translúcido e precisa de fundo. */
+                    'relative flex h-7 items-center gap-1 overflow-hidden rounded-sm border bg-card px-1.5 text-xs',
                     demandSituationTone(row.situation),
                     row.estimatedStart ? 'border-dashed' : '',
                   )}
                 >
                   <span className="truncate font-medium">{row.title}</span>
                   {row.estimatedStart ? (
-                    <span className="shrink-0 text-xs text-muted-foreground">(início estimado)</span>
+                    <span className="sr-only">(início estimado)</span>
                   ) : null}
                 </Link>
               </div>
@@ -212,6 +248,12 @@ export function DemandGantt({
           ) : null}
         </div>
       </div>
+
+      {layout.rows.some((row) => row.estimatedStart) ? (
+        <p className="text-xs text-muted-foreground" data-testid="demand-gantt-legend">
+          Borda tracejada: a demanda não tem data de início, e a barra começa no dia em que ela foi criada.
+        </p>
+      ) : null}
 
       <p className="text-xs text-muted-foreground" data-testid="demand-gantt-outside">
         {layout.outside === 0

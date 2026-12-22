@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { LayoutGrid } from 'lucide-react';
 
@@ -13,7 +12,7 @@ import {
   isDemandView,
   type DemandViewFilters,
 } from '@/components/admin/demand-view-switcher';
-import { PageHeader } from '@/components/ui';
+import { AppLink, PageHeader, buttonClasses } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import { DemandBoardSection } from '@/components/demands/demand-board-section';
 
@@ -48,7 +47,7 @@ export default async function EventDemandsPage({
 
   // Instante único garante consistência entre situação do cartão, Gantt e calendário.
   const now = new Date();
-  const { tenantId, principal } = await requirePagePermission({
+  const { tenantId, userId, principal } = await requirePagePermission({
     tenantSlug,
     permission: PERMISSIONS.DEMAND_READ,
     allowedScopes: ['TENANT', 'EVENT'],
@@ -75,12 +74,12 @@ export default async function EventDemandsPage({
   };
 
   return (
-    <main className="mx-auto max-w-7xl space-y-8">
+    <main className="mx-auto max-w-7xl space-y-5">
       <PageHeader
         title="Demandas do evento"
         eyebrow={TENANT_NAV_GROUPS.operacao}
         icon={<LayoutGrid className="size-5" aria-hidden />}
-        description={`${event.title} · o que a equipe precisa fazer, quem está com cada frente e o que está atrasado.`}
+        description="O que a equipe precisa fazer, com quem está e até quando."
         breadcrumbs={[
           { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
           {
@@ -97,17 +96,27 @@ export default async function EventDemandsPage({
           },
           { label: 'Demandas do evento' },
         ]}
+        actions={
+          <>
+            <AppLink
+              href={tenantPath(tenantSlug, `/administracao/eventos/${eventId}/equipes`)}
+              className={buttonClasses({ variant: 'ghost', size: 'sm' })}
+              data-testid="demand-teams-link"
+            >
+              Equipes
+            </AppLink>
+            {canConfigure ? (
+              <AppLink
+                href={tenantPath(tenantSlug, `/administracao/eventos/${eventId}/demandas/colunas`)}
+                className={buttonClasses({ variant: 'ghost', size: 'sm' })}
+                data-testid="demand-columns-link"
+              >
+                Configurar colunas
+              </AppLink>
+            ) : null}
+          </>
+        }
       />
-
-      <p className="text-xs text-muted-foreground">
-        <Link
-          href={tenantPath(tenantSlug, `/administracao/eventos/${eventId}/equipes`)}
-          className="underline"
-        >
-          Equipes do evento
-        </Link>{' '}
-        · as pessoas atribuídas saem da equipe ativa da instituição.
-      </p>
 
       <DemandViewSwitcher
         tenantSlug={tenantSlug}
@@ -122,6 +131,7 @@ export default async function EventDemandsPage({
         eventId={eventId}
         canManage={canManage}
         canConfigure={canConfigure}
+        userId={userId}
         now={now}
         query={{
           responsavel,
@@ -134,15 +144,6 @@ export default async function EventDemandsPage({
           mes,
         }}
       />
-
-      <p className="text-xs text-muted-foreground">
-        <Link
-          href={tenantPath(tenantSlug, `/administracao/eventos/${eventId}`)}
-          className="underline"
-        >
-          Voltar ao painel do evento
-        </Link>
-      </p>
     </main>
   );
 }

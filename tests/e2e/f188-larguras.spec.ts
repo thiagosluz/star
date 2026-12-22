@@ -155,6 +155,7 @@ test.describe('FASE 188 — nenhuma tela rola para o lado', () => {
       `${ev}/programacao`,
       `${ev}/financeiro`,
       `${ev}/demandas`,
+      `${ev}/demandas/colunas`,
       `${ev}/chamadas`,
       `${t}/participantes`,
       `${t}/panorama`,

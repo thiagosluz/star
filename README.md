@@ -14,7 +14,7 @@ Plataforma SaaS multi-tenant para gestão de **eventos acadêmicos, corporativos
 comunitários** — da inscrição ao certificado, passando por submissão de trabalhos,
 avaliação por pares e gamificação.
 
-> **Estado:** FASES 1 a 17, 21 a 25, 29 a 196 concluídas · **F196 entregue** (**O sorteado não está presente** — o suplente assume com um clique ou sai outra pessoa com o mesmo prêmio, sem mudar o resultado assinado, `ADR-700` … `703`); **36 dívidas abertas** · **6361 testes** unitários/integração (472 arquivos) · **649 testes E2E** aprovados
+> **Estado:** FASES 1 a 17, 21 a 25, 29 a 197 concluídas · **F197 entregue** (**O quadro de demandas mostra primeiro o que se usa** — cada número filtra o que conta, um formulário só, colunas em página própria e Gantt no presente, `ADR-704` … `707`); **36 dívidas abertas** · **6383 testes** unitários/integração (475 arquivos) · **656 testes E2E** aprovados
 > · ESLint e `tsc` sem erros · isolamento multi-tenant provado contra o banco real
 > (inclusive sob PgBouncer em modo transação) · métricas em `/api/metrics`, `audit_logs`
 > particionada por mês · **quotas de plano aplicadas** (eventos, membros da equipe e
@@ -441,8 +441,8 @@ sem `FORCE ROW LEVEL SECURITY`, e o runtime **nunca** pode ter esse privilégio.
 ## 10. Testes
 
 ```bash
-npm test                  # 6361 testes (472 arquivos) — unit + integração com banco real
-npm run test:e2e          # 649 testes E2E contra o container de produção
+npm test                  # 6383 testes (475 arquivos) — unit + integração com banco real
+npm run test:e2e          # 656 testes E2E contra o container de produção
 npm run typecheck         # 0 erros
 npm run lint              # 0 erros / 0 warnings
 npm run db:verify         # contrato de RLS íntegro (tabelas, partições e tabelas de plataforma
@@ -560,7 +560,7 @@ prisma/
 tests/
 ├── unit/              regras puras e de formato (sem banco)
 ├── integration/       com banco, Redis e storage reais
-└── e2e/               649 testes Playwright contra o container
+└── e2e/               656 testes Playwright contra o container
 ```
 
 **Cinco decisões que explicam o resto:**

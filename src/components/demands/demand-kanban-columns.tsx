@@ -1,13 +1,15 @@
 'use client';
 
 import { useOptimistic } from 'react';
-import { CalendarClock, Loader2, Users } from 'lucide-react';
+import { CalendarClock, CheckCircle2, Loader2, MessageSquare, Users } from 'lucide-react';
 
 import { moveDemandAction, moveDemandFormAction } from '@/app/actions/demand-actions';
 import { DemandBoardDnd } from '@/components/admin/demand-board-dnd';
 import { demandSituationTone } from '@/components/admin/demand-situation-tone';
 import { AppLink } from '@/components/ui/app-link';
+import { Badge } from '@/components/ui/badge';
 import { applyOptimisticDemandMove, type OptimisticDemandMove } from '@/domain/events/demand-optimistic-rules';
+import { demandCardFacts } from '@/domain/events/demand-screen-rules';
 import { concordarPt } from '@/domain/shared/text-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import type { DemandCard, DemandColumnView } from '@/lib/events/demand-service';
@@ -41,6 +43,7 @@ export function DemandKanbanColumns({
   moreCardsHrefByColumnId,
   canManage,
   keyboardHintId,
+  showTeam = false,
 }: {
   tenantSlug: string;
   eventId: string;
@@ -49,6 +52,8 @@ export function DemandKanbanColumns({
   moreCardsHrefByColumnId: Record<string, string>;
   canManage: boolean;
   keyboardHintId: string;
+  /** Com uma equipe só, o nome dela em todo cartão não distingue nada. */
+  showTeam?: boolean;
 }) {
   const [board, moveOptimistically] = useOptimistic<OptimisticBoard, OptimisticDemandMove>(
     { columns, movingId: null },
@@ -75,22 +80,25 @@ export function DemandKanbanColumns({
             key={column.id}
             data-column-drop={column.id}
             data-testid={`demand-column-${column.id}`}
-            className="flex min-h-40 flex-col gap-2 rounded-lg border border-border bg-card/60 p-2"
+            className="flex flex-col gap-2 rounded-lg border border-border bg-card/60 p-2 lg:min-h-40"
           >
             <header className="flex items-center justify-between gap-2 px-1">
-              <h2 className="text-sm font-medium">
+              <h2 className="flex items-center gap-1.5 text-sm font-medium">
                 {column.name}
                 {column.isDone ? (
-                  <span className="ml-1 text-xs uppercase tracking-wide text-muted-foreground">conclui</span>
+                  <>
+                    <CheckCircle2 className="size-3.5 text-muted-foreground" aria-hidden />
+                    <span className="sr-only">(conclui a demanda)</span>
+                  </>
                 ) : null}
               </h2>
               <span className="text-xs text-muted-foreground" data-testid={`demand-column-count-${column.id}`}>
-                {column.cards.length}
+                {column.totalCards}
               </span>
             </header>
 
             {column.cards.length === 0 ? (
-              <p className="px-1 py-4 text-xs text-muted-foreground">Nenhuma demanda aqui.</p>
+              <p className="hidden px-1 py-4 text-xs text-muted-foreground lg:block">Nenhuma demanda aqui.</p>
             ) : null}
 
             {column.totalCards > column.cards.length && moreHref ? (
@@ -114,6 +122,8 @@ export function DemandKanbanColumns({
                 key={card.id}
                 card={card}
                 columnId={column.id}
+                columnIsDone={column.isDone}
+                showTeam={showTeam}
                 index={index}
                 columns={board.columns}
                 tenantSlug={tenantSlug}
@@ -134,6 +144,8 @@ export function DemandKanbanColumns({
 function DemandCardItem({
   card,
   columnId,
+  columnIsDone,
+  showTeam,
   index,
   columns,
   tenantSlug,
@@ -145,6 +157,8 @@ function DemandCardItem({
 }: {
   card: DemandCard;
   columnId: string;
+  columnIsDone: boolean;
+  showTeam: boolean;
   index: number;
   columns: DemandColumnView[];
   tenantSlug: string;
@@ -154,6 +168,9 @@ function DemandCardItem({
   keyboardHintId: string;
   moving: boolean;
 }) {
+  const facts = demandCardFacts(card, columnIsDone);
+  const hasFacts = facts.priority || facts.due || facts.situation || card.commentCount > 0 || moving;
+
   return (
     <article
       data-demand-id={card.id}
@@ -179,64 +196,87 @@ function DemandCardItem({
         {card.title}
       </AppLink>
 
-      <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <span data-testid={`demand-card-priority-${card.id}`}>{card.priorityLabel}</span>
-        {card.dueLabel ? (
-          <span className="flex items-center gap-1" data-testid={`demand-card-due-${card.id}`}>
-            <CalendarClock className="size-3" aria-hidden />
-            {card.dueLabel}
-          </span>
-        ) : null}
-        <span data-testid={`demand-card-situation-${card.id}`}>{card.situationLabel}</span>
-        {card.commentCount > 0 ? <span>{concordarPt(`${card.commentCount} comentário(s)`)}</span> : null}
-        {moving ? (
-          <span className="flex items-center gap-1" data-testid={`demand-card-saving-${card.id}`}>
-            <Loader2 className="size-3 animate-spin" aria-hidden />
-            salvando
-          </span>
-        ) : null}
-      </p>
+      {hasFacts ? (
+        <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          {facts.priority ? (
+            <Badge tone={facts.priority.tone} size="sm" data-testid={`demand-card-priority-${card.id}`}>
+              {facts.priority.label}
+            </Badge>
+          ) : null}
+          {facts.due ? (
+            <span
+              className={`flex items-center gap-1 ${card.situation === 'OVERDUE' ? 'font-medium text-destructive' : ''}`}
+              data-testid={`demand-card-due-${card.id}`}
+            >
+              <CalendarClock className="size-3" aria-hidden />
+              {facts.due}
+            </span>
+          ) : null}
+          {facts.situation ? (
+            <span data-testid={`demand-card-situation-${card.id}`}>{facts.situation}</span>
+          ) : null}
+          {card.commentCount > 0 ? (
+            <span className="flex items-center gap-1">
+              <MessageSquare className="size-3" aria-hidden />
+              <span aria-hidden>{card.commentCount}</span>
+              <span className="sr-only">{concordarPt(`${card.commentCount} comentário(s)`)}</span>
+            </span>
+          ) : null}
+          {moving ? (
+            <span className="flex items-center gap-1" data-testid={`demand-card-saving-${card.id}`}>
+              <Loader2 className="size-3 animate-spin" aria-hidden />
+              salvando
+            </span>
+          ) : null}
+        </p>
+      ) : null}
 
-      <p className="flex flex-wrap items-center gap-1 text-xs" data-testid={`demand-card-people-${card.id}`}>
-        <Users className="size-3 text-muted-foreground" aria-hidden />
-        {card.teamName ? <span className="font-medium">{card.teamName}</span> : null}
-        {card.assignees.length > 0 ? (
-          <span className="text-muted-foreground">{card.assignees.map((assignee) => assignee.name).join(', ')}</span>
-        ) : (
-          <span className="text-muted-foreground">sem responsável</span>
-        )}
+      <p
+        className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground"
+        data-testid={`demand-card-people-${card.id}`}
+      >
+        <Users className="size-3" aria-hidden />
+        {card.assignees.length > 0
+          ? card.assignees.map((assignee) => assignee.name).join(', ')
+          : 'Sem responsável'}
+        {showTeam && card.teamName ? <span>· {card.teamName}</span> : null}
       </p>
 
       {/* Caminho nativo sem JavaScript; arrastar/teclado atua como atalho progressivo. */}
       {canManage && columns.length > 1 ? (
-        <form action={moveDemandFormAction} className="flex items-center gap-1">
-          <input type="hidden" name="tenantSlug" value={tenantSlug} />
-          <input type="hidden" name="eventId" value={eventId} />
-          <input type="hidden" name="demandId" value={card.id} />
-          <input type="hidden" name="fromColumnId" value={columnId} />
-          <select
-            /** A chave pela coluna: o cartão que mudou de coluna remonta o seletor nela. */
-            key={columnId}
-            name="toColumnId"
-            defaultValue={columnId}
-            aria-label={`Mover "${card.title}" para`}
-            className="min-w-0 flex-1 rounded-md border border-border bg-background px-1.5 py-1 text-xs"
-            data-testid={`demand-move-select-${card.id}`}
-          >
-            {columns.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.name}
-              </option>
-            ))}
-          </select>
-          <button
-            type="submit"
-            className="rounded-md border border-border px-2 py-1 text-xs hover:bg-accent"
-            data-testid={`demand-move-submit-${card.id}`}
-          >
-            Mover
-          </button>
-        </form>
+        <details data-testid={`demand-move-${card.id}`}>
+          <summary className="cursor-pointer py-1 text-xs text-muted-foreground hover:text-foreground">
+            Mover<span className="sr-only"> &quot;{card.title}&quot;</span>
+          </summary>
+          <form action={moveDemandFormAction} className="mt-1 flex items-center gap-1">
+            <input type="hidden" name="tenantSlug" value={tenantSlug} />
+            <input type="hidden" name="eventId" value={eventId} />
+            <input type="hidden" name="demandId" value={card.id} />
+            <input type="hidden" name="fromColumnId" value={columnId} />
+            <select
+              /** A chave pela coluna: o cartão que mudou de coluna remonta o seletor nela. */
+              key={columnId}
+              name="toColumnId"
+              defaultValue={columnId}
+              aria-label={`Mover "${card.title}" para`}
+              className="min-w-0 flex-1 rounded-md border border-border bg-background px-1.5 py-1 text-xs"
+              data-testid={`demand-move-select-${card.id}`}
+            >
+              {columns.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="submit"
+              className="rounded-md border border-border px-2 py-1 text-xs hover:bg-accent"
+              data-testid={`demand-move-submit-${card.id}`}
+            >
+              Mover
+            </button>
+          </form>
+        </details>
       ) : null}
     </article>
   );

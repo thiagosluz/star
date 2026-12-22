@@ -146,6 +146,7 @@ async function eventTimeZone(tenantId: string, eventId: string): Promise<string>
 
 function revalidateBoard(tenantSlug: string, eventId: string, demandId?: string): void {
   revalidatePath(tenantPath(tenantSlug, `/administracao/eventos/${eventId}/demandas`));
+  revalidatePath(tenantPath(tenantSlug, `/administracao/eventos/${eventId}/demandas/colunas`));
   revalidatePath(tenantPath(tenantSlug, `/administracao/eventos/${eventId}/equipes`));
   revalidatePath(tenantPath(tenantSlug, `/administracao/eventos/${eventId}`));
 
@@ -170,6 +171,12 @@ const demandFieldsSchema = z.object({
   startAt: z.string().trim().optional(),
   dueAt: z.string().trim().optional(),
 });
+
+function samePeople(left: readonly string[], right: readonly string[]): boolean {
+  const wanted = new Set(right);
+
+  return new Set(left).size === wanted.size && left.every((id) => wanted.has(id));
+}
 
 export async function createDemandAction(
   _prev: DemandActionState | null,
@@ -255,6 +262,39 @@ export async function updateDemandAction(
   });
   if (!auth.ok) return auth.state;
 
+  /**
+   * As pessoas vêm no mesmo formulário (FASE 197), mas são outra permissão. Só há escrita
+   * se a lista MUDOU em relação à que a tela mostrou: salvar o prazo não pode desfazer a
+   * atribuição que outra pessoa fez nesse meio-tempo, nem exigir permissão de atribuir.
+   */
+  const before = formData.get('assigneesBefore');
+  const wanted = formData.getAll('assigneeIds').map((value) => String(value));
+  let notified = 0;
+  let peopleSaved = false;
+
+  if (typeof before === 'string' && !samePeople(before.split(',').filter(Boolean), wanted)) {
+    const assignAuth = await guard({
+      tenantSlug: parsed.data.tenantSlug,
+      permission: PERMISSIONS.DEMAND_ASSIGN,
+      alternatePermission: PERMISSIONS.DEMAND_ASSIGN_OWN_TEAM,
+      eventId: parsed.data.eventId,
+    });
+    if (!assignAuth.ok) return assignAuth.state;
+
+    const assigned = await setDemandAssignees({
+      tenantId: auth.tenantId,
+      eventId: parsed.data.eventId,
+      demandId: parsed.data.demandId,
+      actorId: auth.userId,
+      userIds: wanted,
+      leadOnly: assignAuth.viaAlternate,
+    });
+    if (!assigned.ok) return { ok: false, code: assigned.code, message: assigned.message };
+
+    peopleSaved = true;
+    notified = assigned.notices.filter((notice) => notice.ok).length;
+  }
+
   const timeZone = await eventTimeZone(auth.tenantId, parsed.data.eventId);
 
   const result = await updateDemand({
@@ -272,7 +312,20 @@ export async function updateDemandAction(
 
   revalidateBoard(parsed.data.tenantSlug, parsed.data.eventId, parsed.data.demandId);
 
-  return result.ok ? { ok: true, message: 'Demanda salva.' } : { ok: false, code: result.code, message: result.message };
+  if (!result.ok) {
+    return {
+      ok: false,
+      code: result.code,
+      message: peopleSaved
+        ? `Os responsáveis foram salvos, mas o resto não: ${result.message}`
+        : result.message,
+    };
+  }
+
+  return {
+    ok: true,
+    message: notified > 0 ? concordarPt(`Demanda salva · ${notified} pessoa(s) avisada(s).`) : 'Demanda salva.',
+  };
 }
 
 /**

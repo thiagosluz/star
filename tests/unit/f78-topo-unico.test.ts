@@ -270,9 +270,11 @@ describe('catraca — todo `page.tsx` do produto usa o topo único (FASE 78)', (
      * /superadmin/ajuda (grupo da plataforma), todas com `PageHeader`.
      * a FASE 194 acrescentou /conquistas/extrato (o extrato de XP completo), com `PageHeader` e
      * `eyebrow={TENANT_NAV_GROUPS.participacao}`.
+     * a FASE 197 acrescentou /administracao/eventos/[eventId]/demandas/colunas (as colunas saíram
+     * do pé do quadro), com `PageHeader` e `eyebrow={TENANT_NAV_GROUPS.operacao}`.
      */
-    expect(PAGINAS.length).toBe(144);
-    expect(MIGRADAS.length).toBe(127);
+    expect(PAGINAS.length).toBe(145);
+    expect(MIGRADAS.length).toBe(128);
     expect(Object.keys(ALLOWLIST)).toHaveLength(17);
     expect(Object.keys(TOPO_COMPARTILHADO)).toHaveLength(2);
   });

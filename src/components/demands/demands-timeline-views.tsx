@@ -60,6 +60,7 @@ export function DemandsTimelineViews({
           demands={demands}
           window={ganttWindow}
           timeZone={timeZone}
+          now={now}
           filters={filters}
         />
       ) : (

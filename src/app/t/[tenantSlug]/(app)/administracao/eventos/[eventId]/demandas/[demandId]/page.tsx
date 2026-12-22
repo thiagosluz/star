@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { Clock, MessageSquare, Users } from 'lucide-react';
+import { MessageSquare } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
@@ -12,6 +12,8 @@ import {
   DEMAND_PRIORITY_LABELS,
   dayFromDueAt,
 } from '@/domain/events/demand-rules';
+import { DemandSituationPanel } from '@/components/demands/demand-situation-panel';
+import { PeopleCheckboxes } from '@/components/demands/people-checkboxes';
 import { InlineActionForm } from '@/components/admin/inline-action-form';
 import {
   assignDemandAction,
@@ -52,7 +54,7 @@ export default async function DemandDetailPage({
   const demandId = requireUuidParam(resolvedParams, 'demandId');
   const { tenantSlug } = resolvedParams;
 
-  const { tenantId, principal } = await requirePagePermission({
+  const { tenantId, userId, principal } = await requirePagePermission({
     tenantSlug,
     permission: PERMISSIONS.DEMAND_READ,
     allowedScopes: ['TENANT', 'EVENT'],
@@ -69,6 +71,25 @@ export default async function DemandDetailPage({
   if (!result.ok) notFound();
 
   const { detail } = result;
+  /** Quem só tem `:own-team` distribui dentro da equipe que LIDERA, entre os membros dela. */
+  const team = detail.teams.find((candidate) => candidate.id === detail.card.teamId);
+  const leadsThisTeam =
+    allowed(PERMISSIONS.DEMAND_ASSIGN_OWN_TEAM) && team !== undefined && team.leadId === userId;
+  const assignable = canAssign ? detail.people : leadsThisTeam ? team.members : [];
+  const showAssign = canAssign || leadsThisTeam;
+  const isAssignable = (id: string) => assignable.some((person) => person.id === id);
+  const assigneeIds = detail.card.assignees.map((person) => person.id).filter(isAssignable);
+  /**
+   * Quem está na demanda e não cabe na lista (saiu da equipe, ou é de fora da equipe do
+   * líder). Salvar substitui a lista inteira, então a tela avisa em vez de tirar em silêncio.
+   */
+  const outsiders = detail.card.assignees.filter((person) => !isAssignable(person.id));
+  const outsidersNote =
+    outsiders.length > 0
+      ? `${outsiders.map((person) => person.name).join(', ')} também está na demanda, mas não aparece nesta lista. Mudar os responsáveis retira essa atribuição.`
+      : undefined;
+  const column = detail.columns.find((candidate) => candidate.id === detail.card.columnId);
+
   const basePath = `/administracao/eventos/${eventId}/demandas`;
   const formatter = dateTimeFormat('pt-BR', {
     dateStyle: 'short',
@@ -77,27 +98,17 @@ export default async function DemandDetailPage({
   });
 
   return (
-    <main className="space-y-8">
+    <main className="mx-auto max-w-7xl space-y-6">
       <PageHeader
         title={detail.card.title}
         titleTestId="demand-detail-title"
         eyebrow={TENANT_NAV_GROUPS.operacao}
         description={
-          <span className="flex flex-wrap items-center gap-3">
-            <span data-testid="demand-detail-situation">{detail.card.situationLabel}</span>
-            <span>{detail.card.priorityLabel}</span>
-            {detail.card.dueLabel ? (
-              <span className="flex items-center gap-1" data-testid="demand-detail-due">
-                <Clock className="size-3" aria-hidden />
-                {detail.card.dueLabel}
-              </span>
-            ) : null}
-            <span>
-              {detail.card.teamName ? `${detail.card.teamName} · ` : ''}
-              {detail.card.assignees.length > 0
-                ? detail.card.assignees.map((assignee) => assignee.name).join(', ')
-                : 'sem responsável'}
-            </span>
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {column ? <span data-testid="demand-detail-column">{column.name}</span> : null}
+            {detail.card.situation === 'DONE' && column?.isDone ? null : (
+              <span data-testid="demand-detail-situation">{detail.card.situationLabel}</span>
+            )}
             <span>
               {detail.createdByName ? `criada por ${detail.createdByName} em ` : 'criada em '}
               {formatter.format(detail.createdAt)}
@@ -108,81 +119,34 @@ export default async function DemandDetailPage({
           { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
           { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
           { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
+          {
+            label: detail.eventTitle,
+            href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`),
+          },
           { label: 'Demandas do evento', href: tenantPath(tenantSlug, basePath) },
           { label: detail.card.title },
         ]}
       />
 
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        {/* Primeiro no DOM: no celular a situação vem antes da conversa. */}
+        <aside className="lg:order-last" aria-label="Situação da demanda">
+          <DemandSituationPanel
+            detail={detail}
+            tenantSlug={tenantSlug}
+            eventId={eventId}
+            canManage={canManage}
+          />
+        </aside>
+
+        <div className="space-y-6">
       {detail.card.description ? (
         <p className="max-w-3xl whitespace-pre-line text-sm" data-testid="demand-detail-description">
           {detail.card.description}
         </p>
       ) : null}
 
-      {/* ── Responsáveis e equipe ───────────────────────────────────────────── */}
-      {canAssign ? (
-        <section className="rounded-lg border border-border bg-card p-4" data-testid="demand-detail-assign">
-          <h2 className="flex items-center gap-2 text-sm font-medium">
-            <Users className="size-4" aria-hidden />
-            Responsáveis
-          </h2>
-
-          <InlineActionForm
-            action={assignDemandAction}
-            submitLabel="Salvar responsáveis"
-            testId="demand-assign-form"
-            variant="primary"
-            className="mt-3 space-y-3"
-          >
-            <input type="hidden" name="tenantSlug" value={tenantSlug} />
-            <input type="hidden" name="eventId" value={eventId} />
-            <input type="hidden" name="demandId" value={demandId} />
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="space-y-1 text-xs">
-                <span className="block text-muted-foreground">Equipe</span>
-                <select
-                  name="teamId"
-                  defaultValue={detail.card.teamId ?? ''}
-                  className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm"
-                  data-testid="demand-assign-team"
-                >
-                  <option value="">sem equipe</option>
-                  {detail.teams.map((team) => (
-                    <option key={team.id} value={team.id}>
-                      {team.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="space-y-1 text-xs">
-                <span className="block text-muted-foreground">Pessoas</span>
-                <select
-                  name="assigneeIds"
-                  multiple
-                  size={Math.min(Math.max(detail.people.length, 3), 8)}
-                  defaultValue={detail.card.assignees.map((assignee) => assignee.id)}
-                  className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm"
-                  data-testid="demand-assign-people"
-                >
-                  {detail.people.map((person) => (
-                    <option key={person.id} value={person.id}>
-                      {person.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-
-            <p className="text-xs text-muted-foreground">
-              Sem permissão de coordenação, o líder distribui apenas dentro da equipe que lidera.
-            </p>
-          </InlineActionForm>
-        </section>
-      ) : null}
-
-      {/* ── Cadastro ────────────────────────────────────────────────────────── */}
+      {/* ── Cadastro: um formulário só, com as pessoas dentro ───────────────── */}
       {canManage ? (
         <details className="rounded-lg border border-border bg-card p-4" data-testid="demand-detail-edit">
           <summary className="cursor-pointer text-sm font-medium">Editar demanda</summary>
@@ -192,6 +156,7 @@ export default async function DemandDetailPage({
             submitLabel="Salvar demanda"
             testId="demand-edit-form"
             className="mt-4 space-y-3"
+            variant="primary"
           >
             <input type="hidden" name="tenantSlug" value={tenantSlug} />
             <input type="hidden" name="eventId" value={eventId} />
@@ -246,7 +211,7 @@ export default async function DemandDetailPage({
                   className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm"
                   data-testid="demand-edit-team"
                 >
-                  <option value="">sem equipe</option>
+                  <option value="">Sem equipe</option>
                   {detail.teams.map((team) => (
                     <option key={team.id} value={team.id}>
                       {team.name}
@@ -267,7 +232,7 @@ export default async function DemandDetailPage({
               </label>
 
               <label className="space-y-1 text-xs">
-                <span className="block text-muted-foreground">Prazo (fim do dia, no fuso do evento)</span>
+                <span className="block text-muted-foreground">Prazo (até o fim do dia)</span>
                 <input
                   type="date"
                   name="dueAt"
@@ -277,6 +242,20 @@ export default async function DemandDetailPage({
                 />
               </label>
             </div>
+
+            {showAssign ? (
+              <>
+                <input type="hidden" name="assigneesBefore" value={assigneeIds.join(',')} />
+                <PeopleCheckboxes
+                  legend={canAssign ? 'Responsáveis' : 'Responsáveis (membros da equipe que você lidera)'}
+                  name="assigneeIds"
+                  people={assignable}
+                  selectedIds={assigneeIds}
+                  testId="demand-edit-assignees"
+                  note={outsidersNote}
+                />
+              </>
+            ) : null}
           </InlineActionForm>
 
           <div className="mt-4 border-t border-border pt-3">
@@ -298,6 +277,31 @@ export default async function DemandDetailPage({
             </InlineActionForm>
           </div>
         </details>
+      ) : null}
+
+      {/* ── Só atribuir: quem distribui sem poder editar o cadastro ─────────── */}
+      {showAssign && !canManage ? (
+        <section className="rounded-lg border border-border bg-card p-4" data-testid="demand-detail-assign">
+          <InlineActionForm
+            action={assignDemandAction}
+            submitLabel="Salvar responsáveis"
+            testId="demand-assign-form"
+            variant="primary"
+            className="space-y-3"
+          >
+            <input type="hidden" name="tenantSlug" value={tenantSlug} />
+            <input type="hidden" name="eventId" value={eventId} />
+            <input type="hidden" name="demandId" value={demandId} />
+            <PeopleCheckboxes
+              legend="Responsáveis"
+              name="assigneeIds"
+              people={assignable}
+              selectedIds={assigneeIds}
+              testId="demand-assign-people"
+              note={outsidersNote}
+            />
+          </InlineActionForm>
+        </section>
       ) : null}
 
       {/* ── Conversa ────────────────────────────────────────────────────────── */}
@@ -352,24 +356,17 @@ export default async function DemandDetailPage({
             />
           </label>
 
-          <label className="space-y-1 text-xs">
-            <span className="block text-muted-foreground">
-              Avisar quem (a pessoa recebe e-mail e mensagem na caixa de entrada)
-            </span>
-            <select
-              name="mentionIds"
-              multiple
-              size={Math.min(Math.max(detail.people.length, 3), 6)}
-              className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm"
-              data-testid="demand-comment-mentions"
-            >
-              {detail.people.map((person) => (
-                <option key={person.id} value={person.id}>
-                  {person.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <details data-testid="demand-comment-notify">
+            <summary className="cursor-pointer text-sm text-muted-foreground">Avisar alguém</summary>
+            <div className="mt-2">
+              <PeopleCheckboxes
+                legend="Quem avisar (recebe e-mail e mensagem na caixa de entrada)"
+                name="mentionIds"
+                people={detail.people}
+                testId="demand-comment-mentions"
+              />
+            </div>
+          </details>
         </InlineActionForm>
       </section>
 
@@ -396,6 +393,8 @@ export default async function DemandDetailPage({
           ))}
         </ol>
       </section>
+        </div>
+      </div>
     </main>
   );
 }

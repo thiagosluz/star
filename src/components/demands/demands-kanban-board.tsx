@@ -9,6 +9,7 @@ interface DemandsKanbanBoardProps {
   moreCardsHrefByColumnId: Record<string, string>;
   canManage: boolean;
   keyboardHintId: string;
+  showTeam: boolean;
 }
 
 /**
