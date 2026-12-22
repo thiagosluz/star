@@ -422,7 +422,7 @@ test.describe('a exportação na página de participantes do evento', () => {
     await signInAs(page, staffEmail);
     await page.goto(participantesUrl(eventPublicadoId));
 
-    await expect(page).toHaveURL(new RegExp(`/t/${tenantSlug}/dashboard$`), { timeout: 30_000 });
+    await expect(page).toHaveURL(new RegExp(`/t/${tenantSlug}/dashboard\\?acesso=negado$`), { timeout: 30_000 });
     await expect(page.getByTestId('event-export')).toHaveCount(0);
 
     /**

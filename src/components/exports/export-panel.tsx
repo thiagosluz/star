@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { Clock, Download, FileSpreadsheet, ShieldCheck } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -225,14 +224,14 @@ function ReadyBox({
         {concordarPt(`Válido por ${record.hoursLeft} hora(s) — até`)}{' '}
         {record.expiresAt.toLocaleString('pt-BR', { timeZone: PLATFORM_TIME_ZONE, dateStyle: 'short', timeStyle: 'short' })}.
       </p>
-      <Link
+      <a
         href={downloadPath}
         className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
         data-testid={`${testId}-download`}
       >
         <Download className="size-3.5" aria-hidden />
         Baixar o arquivo agora
-      </Link>
+      </a>
     </div>
   );
 }
@@ -305,13 +304,13 @@ function RecentList({
               <StatusBadge status={record.status} hoursLeft={record.hoursLeft} />
 
               {record.status === 'ATIVA' ? (
-                <Link
+                <a
                   href={exportDownloadPath(tenantSlug, record.id)}
                   className="underline underline-offset-4"
                   data-testid={`${testId}-redownload-${record.id}`}
                 >
                   Baixar de novo
-                </Link>
+                </a>
               ) : null}
 
               {record.status !== 'REVOGADA' ? (

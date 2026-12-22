@@ -422,6 +422,11 @@ const ROTAS: readonly RotaEsperada[] = [
     paramsDaQuery: ['atividade', 'evento'],
   },
   {
+    arquivo: 'src/app/api/t/[tenantSlug]/certificados/modelos/[templateId]/arte/route.ts',
+    paramsDoCaminho: ['templateId'],
+    paramsDaQuery: ['evento'],
+  },
+  {
     arquivo: 'src/app/api/t/[tenantSlug]/certificados/zip/route.ts',
     paramsDoCaminho: [],
     paramsDaQuery: ['evento'],
@@ -973,10 +978,10 @@ describe('FASE 76 · o catálogo das rotas de API com id', () => {
     ).toEqual([]);
   });
 
-  it('são 18 rotas — 8 params de caminho e 15 de query (23 no total)', () => {
-    expect(ROTAS).toHaveLength(18);
-    expect(ROTAS.reduce((total, rota) => total + rota.paramsDoCaminho.length, 0)).toBe(8);
-    expect(ROTAS.reduce((total, rota) => total + rota.paramsDaQuery.length, 0)).toBe(15);
+  it('são 19 rotas — 9 params de caminho e 16 de query (25 no total)', () => {
+    expect(ROTAS).toHaveLength(19);
+    expect(ROTAS.reduce((total, rota) => total + rota.paramsDoCaminho.length, 0)).toBe(9);
+    expect(ROTAS.reduce((total, rota) => total + rota.paramsDaQuery.length, 0)).toBe(16);
     expect(ROTAS_FORA_DA_REGRA).toHaveLength(1);
   });
 

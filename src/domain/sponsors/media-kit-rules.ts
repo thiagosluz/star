@@ -322,6 +322,16 @@ function readDemographicList(
 }
 
 /**
+ * O período escrito no kit é uma CÓPIA do dia em que ele foi montado (FASE 198). Quando o
+ * evento muda de data, o editor avisa — e não troca sozinho, porque o texto é livre
+ * ("outubro de 2026"). Kit sem período escolheu não mostrar: nada a avisar.
+ */
+export function mediaKitPeriodIsStale(stored: string, current: string): boolean {
+  const written = stored.trim();
+  return written.length > 0 && written !== current.trim().slice(0, 120);
+}
+
+/**
  * Lê e sanitiza `EventMediaKit.content` com tolerância (nunca lança).
  */
 export function readMediaKitContent(

@@ -370,7 +370,7 @@ export async function inspectObject(
   } catch (error) {
     // `NotFound` e `NoSuchKey` significam "o upload não chegou" — que é um
     // resultado de negócio válido, não uma falha de infraestrutura.
-    if (isNotFound(error)) {
+    if (isObjectNotFound(error)) {
       return {
         exists: false,
         sizeBytes: 0,
@@ -413,7 +413,7 @@ function normalizeChecksum(head: {
   return null;
 }
 
-function isNotFound(error: unknown): boolean {
+export function isObjectNotFound(error: unknown): boolean {
   if (typeof error !== 'object' || error === null) return false;
   const name = (error as { name?: string }).name;
   const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata

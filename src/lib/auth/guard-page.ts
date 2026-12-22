@@ -6,6 +6,7 @@ import { can, holdsPermission } from '@/domain/rbac/authorization';
 import type { Principal } from '@/domain/rbac/authorization';
 import type { Permission } from '@/domain/rbac/permissions';
 import type { RoleScope } from '@/domain/rbac/permissions';
+import { ACCESS_DENIED_DASHBOARD_PATH } from '@/domain/tenancy/entry-messages-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
 
 /**
@@ -108,7 +109,7 @@ export async function requirePagePermission(input: {
   );
 
   if (!allowed) {
-    redirect(tenantPath(input.tenantSlug, input.fallbackPath ?? '/dashboard'));
+    redirect(deniedPath(input));
   }
 
   /**
@@ -117,7 +118,7 @@ export async function requirePagePermission(input: {
    * o principal não pode receber nulo.
    */
   if (!context.principal) {
-    redirect(tenantPath(input.tenantSlug, input.fallbackPath ?? '/dashboard'));
+    redirect(deniedPath(input));
   }
 
   return {
@@ -265,7 +266,7 @@ export async function requirePersonalPage(input: {
       : false);
 
   if (!allowed) {
-    redirect(tenantPath(input.tenantSlug, input.fallbackPath ?? '/dashboard'));
+    redirect(deniedPath(input));
   }
 
   return {
@@ -274,4 +275,16 @@ export async function requirePersonalPage(input: {
     userId: context.user.id,
     userEmail: context.user.email,
   };
+}
+
+/**
+ * Para onde vai quem foi recusado: a tela-mãe, quando a página declara uma; senão o
+ * painel, com a marca que o faz EXPLICAR a recusa (F198 · ADR-713).
+ */
+function deniedPath(input: { tenantSlug: string; fallbackPath?: string }): string {
+  const fallback = input.fallbackPath ?? '/dashboard';
+  return tenantPath(
+    input.tenantSlug,
+    fallback === '/dashboard' ? ACCESS_DENIED_DASHBOARD_PATH : fallback,
+  );
 }

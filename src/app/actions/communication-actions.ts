@@ -35,6 +35,7 @@ import { getAuthenticatedUser } from '@/lib/auth/session';
 import { guardAction } from '@/lib/auth/guard-action';
 import { resolveOperationalTenant } from '@/lib/tenancy/operational-tenant';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
+import { VERIFICATION_CALLBACK_PATH } from '@/domain/platform/email-verification-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import {
   acceptInvitation,
@@ -430,7 +431,7 @@ export async function resendVerificationEmailAction(
 
   try {
     await auth.api.sendVerificationEmail({
-      body: { email: user.email, callbackURL: '/verificacao' },
+      body: { email: user.email, callbackURL: VERIFICATION_CALLBACK_PATH },
     });
   } catch {
     // O Better Auth pode recusar por limite de taxa; a mensagem não promete sucesso.

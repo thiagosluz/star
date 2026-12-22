@@ -10,7 +10,7 @@ telas: [/t/*/administracao/eventos/*/midiakit]
 palavras: [mídia kit, media kit, apresentação comercial, proposta, captação, patrocínio, pdf, link público, cotas]
 relacionados: [patrocinadores-e-cotas]
 publico: nao
-atualizado: 2026-12-08
+atualizado: 2026-12-22
 ---
 
 ## O que você vai conseguir
@@ -33,4 +33,5 @@ A tela conta as **visualizações** do link. Quando uma empresa demonstra intere
 ## Problemas comuns
 
 - **A empresa não abre o link**: confira se o mídia kit foi publicado; o rascunho não fica público.
+- **O evento mudou de data e o kit não**: em **1. Identidade**, o aviso mostra a data atual do evento. Clique em **Usar a data do evento** e salve.
 - **As cotas no kit estão diferentes das cadastradas**: o kit tem a própria aba **Comercial**. Ajuste lá depois de mudar as cotas em [Patrocinadores e cotas](artigo:patrocinadores-e-cotas).

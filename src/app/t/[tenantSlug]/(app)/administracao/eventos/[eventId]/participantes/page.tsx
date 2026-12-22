@@ -195,6 +195,11 @@ export default async function EventParticipantsPage({
     .slice(0, RECENT_EVENT_EXPORTS_LIMIT);
 
   const baseHref = tenantPath(tenantSlug, `/administracao/eventos/${event.id}/participantes`);
+  /**
+   * Arquivo gerado é `<a>`, nunca `<Link>` (F198 · ADR-708): o Next busca o destino de um
+   * `<Link>` antes do clique, e só abrir esta tela marcava os crachás como impressos e
+   * gravava uma exportação de dados pessoais na auditoria.
+   */
   const badgesSheetHref = `/api/t/${tenantSlug}/credenciamento/crachas/folha?eventId=${event.id}`;
   const pdfListHref = `/api/t/${tenantSlug}/participantes/evento-pdf?${buildPdfQueryString(event.id, sp)}`;
 
@@ -220,7 +225,7 @@ export default async function EventParticipantsPage({
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {canManageCredentials ? (
-              <Link
+              <a
                 href={badgesSheetHref}
                 target="_blank"
                 rel="noreferrer"
@@ -229,10 +234,10 @@ export default async function EventParticipantsPage({
               >
                 <IdCard className="size-3.5 text-primary" aria-hidden />
                 Etiquetas para crachá
-              </Link>
+              </a>
             ) : null}
 
-            <Link
+            <a
               href={pdfListHref}
               target="_blank"
               rel="noreferrer"
@@ -241,7 +246,7 @@ export default async function EventParticipantsPage({
             >
               <FileDown className="size-3.5 text-primary" aria-hidden />
               Gerar PDF
-            </Link>
+            </a>
 
             {podeExportarDados ? (
               <a

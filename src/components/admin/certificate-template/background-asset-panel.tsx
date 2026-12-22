@@ -1,6 +1,6 @@
 'use client';
 
-import { Image as ImageIcon, Trash2, Upload } from 'lucide-react';
+import { Image as ImageIcon, Loader2, Trash2, Upload } from 'lucide-react';
 
 import type { CertificateTemplateActionState } from '@/app/actions/certificate-actions';
 import type { EditorModel } from '@/components/admin/certificate-template/types';
@@ -19,10 +19,12 @@ export const BACKGROUND_CLEAR_FORM_ID = 'template-background-clear-form';
 export function BackgroundAssetPanel({
   model,
   uploadState,
+  isUploading,
   clearState,
 }: {
   model: EditorModel;
   uploadState: CertificateTemplateActionState | null;
+  isUploading: boolean;
   clearState: CertificateTemplateActionState | null;
 }) {
   return (
@@ -69,17 +71,22 @@ export function BackgroundAssetPanel({
             <button
               type="submit"
               form={BACKGROUND_UPLOAD_FORM_ID}
+              disabled={isUploading}
               data-testid="background-submit"
-              className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-accent"
+              className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-accent disabled:opacity-60"
             >
-              <Upload className="size-3.5" aria-hidden />
-              Aplicar arte
+              {isUploading ? (
+                <Loader2 className="size-3.5 animate-spin" aria-hidden />
+              ) : (
+                <Upload className="size-3.5" aria-hidden />
+              )}
+              {isUploading ? 'Enviando…' : 'Aplicar arte'}
             </button>
           </div>
           <p className="text-xs text-muted-foreground">
             Aceita <strong>PNG, WebP ou JPEG em RGB</strong> (mínimo 150 dpi; recomendado 3508 × 2480 px para A4
             paisagem). Arquivos PNG/WebP (como exportados do Canva) são convertidos automaticamente para JPEG RGB;
-            CMYK e JPEG progressivo são recusados.
+            CMYK e JPEG progressivo são recusados. Até 20 MB.
           </p>
 
           {[uploadState, clearState].map((feedback, index) =>

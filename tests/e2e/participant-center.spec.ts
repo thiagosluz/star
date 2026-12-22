@@ -414,7 +414,7 @@ test.describe('central do participante', () => {
 
     for (const path of ['/participantes', '/panorama']) {
       await page.goto(`/t/${slug}${path}`);
-      await expect(page).toHaveURL(new RegExp(`/t/${slug}/dashboard$`), { timeout: 15_000 });
+      await expect(page).toHaveURL(new RegExp(`/t/${slug}/dashboard\\?acesso=negado$`), { timeout: 15_000 });
     }
 
     // Também não aparece no menu: esconder link é a primeira linha, a guarda é a segunda.

@@ -5,6 +5,7 @@ import { useFormStatus } from 'react-dom';
 import { AlertCircle, CheckCircle2, Loader2, RotateCcw, Save } from 'lucide-react';
 
 import type { CertificateTemplateActionState } from '@/app/actions/certificate-actions';
+import type { BackgroundUploadNotice } from '@/domain/certificates/background-upload-rules';
 import { MAX_LAYOUT_ELEMENTS } from '@/domain/certificates/certificate-layout-rules';
 import { useIsInteractive } from '@/hooks/use-is-interactive';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
@@ -16,6 +17,7 @@ import {
 import { TemplateElementsFieldset } from '@/components/admin/certificate-template/elements-fieldset';
 import { TemplateIdentityBar } from '@/components/admin/certificate-template/template-identity-bar';
 import { TemplateWorkbench } from '@/components/admin/certificate-template/template-workbench';
+import { useBackgroundUpload } from '@/components/admin/certificate-template/use-background-upload';
 import { useTemplateStudio } from '@/components/admin/certificate-template/use-template-studio';
 import {
   emptyElement,
@@ -54,10 +56,8 @@ export interface TemplateEditorProps {
     prev: CertificateTemplateActionState | null,
     formData: FormData,
   ) => Promise<CertificateTemplateActionState>;
-  uploadAction: (
-    prev: CertificateTemplateActionState | null,
-    formData: FormData,
-  ) => Promise<CertificateTemplateActionState>;
+  /** Resultado do envio da arte sem JavaScript, trazido pela URL. */
+  uploadNotice?: BackgroundUploadNotice | null;
   clearBackgroundAction: (
     prev: CertificateTemplateActionState | null,
     formData: FormData,
@@ -76,7 +76,7 @@ export function CertificateTemplateEditor({
   kinds,
   saveAction,
   previewAction,
-  uploadAction,
+  uploadNotice = null,
   clearBackgroundAction,
 }: TemplateEditorProps) {
   const interactive = useIsInteractive();
@@ -94,10 +94,12 @@ export function CertificateTemplateEditor({
     previewAction,
     null,
   );
-  const [uploadState, uploadFormAction] = useActionState<CertificateTemplateActionState | null, FormData>(
-    uploadAction,
-    null,
-  );
+  const upload = useBackgroundUpload({
+    tenantSlug,
+    templateId: model.templateId,
+    eventId: model.eventId,
+    notice: uploadNotice,
+  });
   const [clearState, clearFormAction] = useActionState<CertificateTemplateActionState | null, FormData>(
     clearBackgroundAction,
     null,
@@ -120,11 +122,14 @@ export function CertificateTemplateEditor({
     <div className="space-y-6" data-testid="template-editor">
       {model.templateId ? (
         <>
-          <form id={BACKGROUND_UPLOAD_FORM_ID} action={uploadFormAction} encType="multipart/form-data" className="hidden">
-            <input type="hidden" name="tenantSlug" value={tenantSlug} />
-            <input type="hidden" name="templateId" value={model.templateId} />
-            <input type="hidden" name="eventId" value={model.eventId} />
-          </form>
+          <form
+            id={BACKGROUND_UPLOAD_FORM_ID}
+            action={upload.href}
+            method="post"
+            encType="multipart/form-data"
+            onSubmit={upload.onSubmit}
+            className="hidden"
+          />
           <form id={BACKGROUND_CLEAR_FORM_ID} action={clearFormAction} className="hidden">
             <input type="hidden" name="tenantSlug" value={tenantSlug} />
             <input type="hidden" name="templateId" value={model.templateId} />
@@ -199,7 +204,8 @@ export function CertificateTemplateEditor({
           backgroundSlot={
             <BackgroundAssetPanel
               model={model}
-              uploadState={uploadState}
+              uploadState={upload.state}
+              isUploading={upload.isUploading}
               clearState={clearState}
             />
           }

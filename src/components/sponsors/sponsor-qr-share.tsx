@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { Download, Printer } from 'lucide-react';
 
 import type { SponsorQrSheet } from '@/lib/sponsors/sponsor-qr-sheet';
@@ -70,23 +69,23 @@ export function SponsorQrShare({
         </code>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Link
+          <a
             href={downloadBase}
             className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-accent"
             data-testid={`qr-download-png-${qrId}`}
           >
             <Download className="size-3.5" aria-hidden />
             Baixar PNG
-          </Link>
+          </a>
 
-          <Link
+          <a
             href={`${downloadBase}?formato=svg`}
             className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-accent"
             data-testid={`qr-download-svg-${qrId}`}
           >
             <Download className="size-3.5" aria-hidden />
             Baixar SVG (vetor, para ampliar)
-          </Link>
+          </a>
 
           <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
             <Printer className="size-3.5" aria-hidden />

@@ -51,6 +51,7 @@ import {
   validateLayout,
   type CertificateBackground,
 } from '@/domain/certificates/certificate-layout-rules';
+import { certificateTemplatesPath } from '@/domain/certificates/background-upload-rules';
 import { buildTemplateEditHref } from '@/domain/certificates/certificate-studio-rules';
 import {
   clearTemplateBackground,
@@ -59,7 +60,6 @@ import {
   getCertificateTemplate,
   readTemplateBackground,
   saveCertificateTemplate,
-  setTemplateBackground,
   type SavedLayoutInput,
 } from '@/lib/certificates/certificate-template-service';
 import { renderCertificateLayoutSvg } from '@/lib/certificates/layout-renderer';
@@ -590,12 +590,6 @@ const templateBaseSchema = z.object({
  * redirecionamento para a rota da instituição arrancaria o organizador do evento no
  * primeiro salvamento.
  */
-function templatesPath(tenantSlug: string, eventId: string | null): string {
-  return eventId
-    ? tenantPath(tenantSlug, `/administracao/eventos/${eventId}/certificados/modelos`)
-    : tenantPath(tenantSlug, '/administracao/certificados/modelos');
-}
-
 /**
  * O alvo que o formulário declara, com a distinção que o `FormData` não faz:
  * campo AUSENTE é "não sei" (`undefined`), campo vazio é "padrão da instituição"
@@ -647,7 +641,7 @@ export async function saveCertificateTemplateAction(
     return { ok: false, code: result.code, message: result.message, details: result.details };
   }
 
-  const basePath = templatesPath(parsed.data.tenantSlug, eventId);
+  const basePath = certificateTemplatesPath(parsed.data.tenantSlug, eventId);
   revalidatePath(basePath);
   revalidatePath(buildTemplateEditHref(basePath, result.templateId));
 
@@ -748,7 +742,7 @@ export async function createCertificateTemplateFromPresetAction(
     };
   }
 
-  const basePath = templatesPath(parsed.data.tenantSlug, eventId);
+  const basePath = certificateTemplatesPath(parsed.data.tenantSlug, eventId);
   revalidatePath(basePath);
   redirect(buildTemplateEditHref(basePath, result.templateId, { saved: true }));
 }
@@ -851,66 +845,6 @@ function buildPreviewLayout(input: { rows: SavedLayoutInput | null; background: 
   });
 }
 
-/**
- * Upload da arte de fundo.
- *
- * O arquivo chega pelo FormData (e não por URL assinada) porque a validação precisa
- * dos BYTES: o tipo que vale é o detectado pela assinatura do arquivo, e as medidas
- * que decidem o recorte saem do próprio JPEG. O limite de corpo da Server Action já
- * cobre o teto da arte.
- */
-export async function uploadTemplateBackgroundAction(
-  _prev: CertificateTemplateActionState | null,
-  formData: FormData,
-): Promise<CertificateTemplateActionState> {
-  const parsed = z
-    .object({
-      tenantSlug: z.string().trim().min(1).max(63),
-      templateId: z.string().uuid(),
-    })
-    .safeParse({
-      tenantSlug: formData.get('tenantSlug'),
-      templateId: formData.get('templateId'),
-    });
-
-  if (!parsed.success) {
-    return { ok: false, code: 'INVALID_INPUT', message: 'Modelo não identificado.' };
-  }
-
-  const auth = await guardAction<CertificateActionState>({ tenantSlug: parsed.data.tenantSlug, permission: PERMISSIONS.EVENT_MANAGE });
-  if (!auth.ok) return auth.state;
-
-  const file = formData.get('background');
-
-  if (!(file instanceof File) || file.size === 0) {
-    return { ok: false, code: 'INVALID_INPUT', message: 'Escolha o arquivo da arte de fundo.' };
-  }
-
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const eventId = scopedEventId(formData);
-
-  const result = await setTemplateBackground({
-    tenantId: auth.tenantId,
-    templateId: parsed.data.templateId,
-    bytes,
-    eventId,
-  });
-
-  if (!result.ok) {
-    return { ok: false, code: result.code, message: result.message, details: result.details };
-  }
-
-  const basePath = templatesPath(parsed.data.tenantSlug, eventId ?? null);
-  revalidatePath(basePath);
-  revalidatePath(buildTemplateEditHref(basePath, parsed.data.templateId));
-
-  return {
-    ok: true,
-    message: 'Arte de fundo aplicada ao modelo.',
-    data: { templateId: parsed.data.templateId, notice: result.notice },
-  };
-}
-
 export async function clearTemplateBackgroundAction(
   _prev: CertificateTemplateActionState | null,
   formData: FormData,
@@ -938,7 +872,7 @@ export async function clearTemplateBackgroundAction(
     return { ok: false, code: result.code, message: result.message };
   }
 
-  const basePath = templatesPath(parsed.data.tenantSlug, eventId ?? null);
+  const basePath = certificateTemplatesPath(parsed.data.tenantSlug, eventId ?? null);
   revalidatePath(basePath);
   revalidatePath(buildTemplateEditHref(basePath, parsed.data.templateId));
 
@@ -972,7 +906,7 @@ async function deleteCertificateTemplateAction(
     return { ok: false, code: result.code, message: result.message };
   }
 
-  const basePath = templatesPath(parsed.data.tenantSlug, eventId ?? null);
+  const basePath = certificateTemplatesPath(parsed.data.tenantSlug, eventId ?? null);
   revalidatePath(basePath);
   revalidatePath(buildTemplateEditHref(basePath, parsed.data.templateId));
 
@@ -1028,7 +962,7 @@ export async function cloneInstitutionalTemplateFormAction(formData: FormData): 
 
   if (!cloned.ok) return;
 
-  const targetModelsPath = templatesPath(parsed.data.tenantSlug, parsed.data.eventId);
+  const targetModelsPath = certificateTemplatesPath(parsed.data.tenantSlug, parsed.data.eventId);
   revalidatePath(targetModelsPath);
   revalidatePath(
     tenantPath(parsed.data.tenantSlug, `/administracao/eventos/${parsed.data.eventId}/certificados`),

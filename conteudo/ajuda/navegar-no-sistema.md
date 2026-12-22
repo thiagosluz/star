@@ -10,7 +10,7 @@ telas: [/t/*/dashboard, /t/*/ajuda, /t/*/ajuda/*]
 palavras: [menu, painel, atalho, ctrl k, busca, sino, notificações, ajuda, modo organizador, modo participante]
 relacionados: [criar-conta-e-entrar, trocar-de-instituicao-e-conta]
 publico: sim
-atualizado: 2026-12-07
+atualizado: 2026-12-22
 ---
 
 ## O que você vai conseguir
@@ -24,7 +24,7 @@ Achar qualquer tela em poucos segundos e saber onde pedir ajuda sem sair do que 
 2. Use a **busca rápida** (1): clique nela ou aperte `Ctrl+K` (no Mac, `Cmd+K`) e digite o nome da tela ou o que você quer fazer. Os guias desta central também aparecem ali, no grupo **Ajuda**.
 3. Em qualquer tela, o botão **?** (2) abre ao lado o guia daquela tela, com o passo a passo — dá para ler e fazer ao mesmo tempo. Quando a tela tem guia, o botão mostra um pequeno ponto.
 4. O **sino** ao lado reúne os avisos: certificado emitido, prazo chegando, recado da organização.
-5. Se você organiza eventos **e** também participa deles, o menu tem dois modos: **Organizador** e **Participante**. Trocar o modo só muda o menu — nenhuma permissão muda.
+5. Se você organiza eventos **e** também participa deles, o menu tem dois modos: **Organizador** e **Participante**. Trocar o modo só muda o menu — nenhuma permissão muda. Se uma página não é do seu papel, você volta ao painel com o aviso **Você não tem acesso a essa página**.
 
 ## O que acontece depois
 

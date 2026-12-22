@@ -14,6 +14,7 @@ import {
   type MediaKitContent,
   type MediaKitLayout,
 } from '@/domain/sponsors/media-kit-rules';
+import { MediaKitPeriodNotice } from '@/components/sponsors/media-kit/media-kit-period-notice';
 import { Button, Field, Input, Select, Textarea } from '@/components/ui';
 
 export function MediaKitTabProfile({
@@ -23,6 +24,7 @@ export function MediaKitTabProfile({
   coverImageUrl,
   avatarImageUrl,
   profile,
+  eventPeriodLabel,
   libraryImages,
   bioTone,
   bioAssistFeedback,
@@ -42,6 +44,8 @@ export function MediaKitTabProfile({
   coverImageUrl: string;
   avatarImageUrl: string;
   profile: MediaKitContent['profile'];
+  /** A data ATUAL do evento, para comparar com a que está escrita no kit. */
+  eventPeriodLabel: string;
   libraryImages: { url: string; fileName: string }[];
   bioTone: MediaKitBioTone;
   bioAssistFeedback: string | null;
@@ -179,6 +183,11 @@ export function MediaKitTabProfile({
           onChange={(e) => onUpdateProfile('eventPeriodLabel', e.target.value)}
         />
       </Field>
+      <MediaKitPeriodNotice
+        written={profile.eventPeriodLabel}
+        current={eventPeriodLabel}
+        onUseCurrent={(value) => onUpdateProfile('eventPeriodLabel', value)}
+      />
 
       <div className="space-y-2">
         <Field name="mk-bio" label="Apresentação / Bio curta">

@@ -43,7 +43,7 @@ import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import { Alert, AppLink, Card, CardContent, EmptyState, PageHeader, StatCard } from '@/components/ui';
 import { claimReminderTitle } from '@/domain/gamification/mission-options-rules';
 import { nextCommitment, recentCertificate } from '@/domain/events/next-commitment-rules';
-import { dashboardTitle, welcomeAfterAcceptance } from '@/domain/tenancy/entry-messages-rules';
+import { accessDeniedMessage, dashboardTitle, welcomeAfterAcceptance } from '@/domain/tenancy/entry-messages-rules';
 
 export const metadata = { title: 'Painel' };
 export const dynamic = 'force-dynamic';
@@ -167,10 +167,12 @@ export default async function DashboardPage({
   searchParams,
 }: {
   params: Promise<{ tenantSlug: string }>;
-  searchParams?: Promise<{ 'boas-vindas'?: string | string[] }>;
+  searchParams?: Promise<{ 'boas-vindas'?: string | string[]; acesso?: string | string[] }>;
 }) {
   const { tenantSlug } = await params;
-  const boasVindasParam = (await searchParams)?.['boas-vindas'];
+  const query = await searchParams;
+  const boasVindasParam = query?.['boas-vindas'];
+  const acessoNegado = accessDeniedMessage(query?.acesso);
   const context = await getRequestContext();
 
   if (!context?.activeTenant) {
@@ -385,6 +387,12 @@ export default async function DashboardPage({
           <AppLink href={`/t/${tenantSlug}/conquistas#missoes`} className="font-medium underline underline-offset-2">
             Resgatar agora
           </AppLink>
+        </Alert>
+      ) : null}
+
+      {acessoNegado ? (
+        <Alert tone="warning" title={acessoNegado.title} data-testid="dashboard-access-denied">
+          {acessoNegado.description}
         </Alert>
       ) : null}
 

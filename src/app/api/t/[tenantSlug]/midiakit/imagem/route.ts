@@ -1,3 +1,4 @@
+import { safeDecodeURIComponent } from '@/domain/shared/safe-decode';
 import { getTenantContext } from '@/lib/events/event-repository';
 import { getObjectBuffer } from '@/lib/storage/s3-client';
 
@@ -32,8 +33,8 @@ function extractTenantAssetKey(rawUrl: string, tenantId: string): string | null 
   const idx = pathname.indexOf(marker);
   if (idx === -1) return null;
 
-  const key = decodeURIComponent(pathname.slice(idx + marker.length));
-  if (!key.startsWith(`tenants/${tenantId}/`)) return null;
+  const key = safeDecodeURIComponent(pathname.slice(idx + marker.length));
+  if (!key?.startsWith(`tenants/${tenantId}/`)) return null;
   if (key.includes('..') || key.includes('\\')) return null;
 
   return key;

@@ -38,6 +38,18 @@ export function emailStatusLabel(status: string): string {
   return EMAIL_STATUS_LABELS[status as EmailStatusValue] ?? status;
 }
 
+/**
+ * A situação como a PESSOA a lê (FASE 198): o modo de registro grava `SENT` com
+ * `driver = 'log'`, e "Enviado" ao lado de uma mensagem que não saiu é mentira.
+ */
+export function emailDeliveryLabel(status: string, driver: string | null): string {
+  return isLoggedOnly(status, driver) ? 'Registrado, não enviado' : emailStatusLabel(status);
+}
+
+export function isLoggedOnly(status: string, driver: string | null): boolean {
+  return status === 'SENT' && driver === 'log';
+}
+
 export interface EmailEnvironment {
   EMAIL_DRIVER?: string | undefined;
   RESEND_API_KEY?: string | undefined;

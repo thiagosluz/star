@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { AlertTriangle, BadgeCheck, Ban, FileText, QrCode, ShieldCheck, XCircle } from 'lucide-react';
 
+import { safeDecodeURIComponent } from '@/domain/shared/safe-decode';
 import { PublicLegalLinks } from '@/components/privacy/public-legal-links';
 import { ThemeChoice } from '@/components/theme/theme-choice';
 import { PageHeader } from '@/components/ui';
@@ -70,7 +71,7 @@ export default async function ValidateCertificatePage({
 }) {
   const { code } = await params;
 
-  const result = await getPublicCertificate(decodeURIComponent(code));
+  const result = await getPublicCertificate(safeDecodeURIComponent(code) ?? '');
 
   if (!result.ok) {
     return (

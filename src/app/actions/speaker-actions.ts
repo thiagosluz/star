@@ -59,7 +59,6 @@ import {
 } from '@/lib/speakers/material-service';
 import { issueCertificate } from '@/lib/certificates/certificate-service';
 import { confirmAssetUpload, requestAssetUpload } from '@/lib/admin/asset-service';
-import { isUniqueViolation } from '@/lib/db/prisma-errors';
 import { logger } from '@/lib/observability/logger';
 import { concordarPt } from '@/domain/shared/text-rules';
 
@@ -718,49 +717,6 @@ export async function claimSpeakerInviteAction(
 
   if (!result.ok) {
     return { ok: false, code: result.code, message: result.message, values: { token: tokenValue } };
-  }
-
-  /**
-   * O vínculo com a instituição nasce aqui, quando ainda não existe.
-   *
-   * `PARTICIPANT` e não `MEMBER`: o convidado de um minicurso não é equipe, e
-   * contá-lo como membro consumiria a quota do plano — um evento com 20 palestrantes
-   * esgotaria o plano gratuito sozinho. O acesso ao portal vem do PAPEL
-   * (`SPEAKER`, concedido por atividade), não do tipo de vínculo.
-   */
-  try {
-    await withTenant(tenant.id, async (tx) => {
-      const existing = await tx.userTenantProfile.findFirst({
-        where: { tenantId: tenant.id, userId: user.id },
-        select: { id: true, status: true },
-      });
-
-      if (existing) {
-        if (existing.status !== 'ACTIVE') {
-          await tx.userTenantProfile.update({
-            where: { id: existing.id },
-            data: { status: 'ACTIVE', deletedAt: null, joinedAt: new Date() },
-          });
-        }
-        return;
-      }
-
-      await tx.userTenantProfile.create({
-        data: {
-          tenantId: tenant.id,
-          userId: user.id,
-          kind: 'PARTICIPANT',
-          status: 'ACTIVE',
-          joinedAt: new Date(),
-        },
-      });
-    });
-  } catch (error) {
-    // Conflito de corrida (dois cliques no mesmo convite) não invalida o aceite: o
-    // perfil já foi vinculado na transação anterior.
-    if (!isUniqueViolation(error)) {
-      logger.error('[speakers] falha ao criar vínculo no aceite do convite', { error: error });
-    }
   }
 
   /**

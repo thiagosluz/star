@@ -24,6 +24,7 @@ import { resolveUuidQueryFilter } from '@/domain/validation/query-filter-rules';
 import { InlineActionForm } from '@/components/admin/inline-action-form';
 import { AssetUploader } from '@/components/admin/asset-uploader';
 import { Alert, GetSearchForm, PageHeader } from '@/components/ui';
+import { MediaThumbnail } from '@/components/admin/media-thumbnail';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import {
   confirmAssetUploadAction,
@@ -156,8 +157,8 @@ export default async function EventMediaLibraryPage({
             uso · {library.library.megabytes} MB ocupados
             <span className="mt-1 block">
               O acervo é da instituição inteira: uma imagem enviada em outra edição pode ser
-              reaproveitada aqui. A quota de armazenamento do plano ainda não bloqueia o envio
-              (dívida C4) — esta tela apenas mede.
+              reaproveitada aqui. Quando o armazenamento do plano acaba, novos envios são
+              recusados — o que já está no acervo continua no ar.
             </span>
           </>
         }
@@ -374,12 +375,9 @@ export default async function EventMediaLibraryPage({
                       * a miniatura na primeira visita e a guarda no mesmo bucket — o
                       * ORIGINAL segue sendo o que a página pública renderiza.
                       */}
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <MediaThumbnail
                       src={`/api/t/${tenantSlug}/midia/${asset.id}/miniatura`}
                       alt={asset.fileName}
-                      loading="lazy"
-                      className="size-full object-cover"
                     />
                 </div>
 

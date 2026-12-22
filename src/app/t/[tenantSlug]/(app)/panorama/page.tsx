@@ -321,7 +321,7 @@ export default async function PanoramaPage({
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {plural(result.insight.totals.unreadMessages, 'não lido', 'não lidos')} ·{' '}
-                  {plural(result.insight.totals.emailsSent, 'e-mail entregue', 'e-mails entregues')}
+                  {plural(result.insight.totals.emailsSent, 'e-mail registrado', 'e-mails registrados')}
                 </p>
                 {result.insight.totals.emailsFailed > 0 ? (
                   <p className="mt-0.5 text-xs font-medium text-destructive">

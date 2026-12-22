@@ -7,7 +7,12 @@ import { withTenant } from '@/lib/db/tenant-client';
 import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { encodeThumbnailAsWebp } from '@/lib/storage/image-converter';
-import { getObjectBuffer, inspectObject, putObjectBuffer } from '@/lib/storage/s3-client';
+import {
+  getObjectBuffer,
+  inspectObject,
+  isObjectNotFound,
+  putObjectBuffer,
+} from '@/lib/storage/s3-client';
 import { tenantApiError } from '@/lib/api/tenant-api-error';
 import { isUuid } from '@/domain/validation/id-rules';
 import { logger } from '@/lib/observability/logger';
@@ -129,7 +134,15 @@ export async function GET(
     return imageResponse(bytes);
   }
 
-  const original = await getObjectBuffer(asset.bucket, asset.objectKey);
+  /** O registro existe e o arquivo não (bucket restaurado, limpeza): é 404, não erro 500. */
+  let original: Buffer;
+  try {
+    original = await getObjectBuffer(asset.bucket, asset.objectKey);
+  } catch (error) {
+    if (!isObjectNotFound(error)) throw error;
+    return tenantApiError(404, 'FILE_MISSING', 'O arquivo desta imagem não está mais no armazenamento.');
+  }
+
   const thumbnail = await encodeThumbnailAsWebp({ bytes: original });
 
   if (!thumbnail.ok) {
