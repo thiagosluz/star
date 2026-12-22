@@ -64,11 +64,11 @@ export function RaffleWinnerItem({
         ) : null}
       </span>
 
-      <span className="flex shrink-0 items-center gap-2">
-        <span className="code-data text-muted-foreground">{winner.minutes} min</span>
+      <span className="flex min-w-0 flex-wrap items-center gap-2">
+        <span className="tabular-nums text-muted-foreground">{winner.minutes} min</span>
 
         {winner.deliveredAtLabel ? (
-          <span className="flex items-center gap-2">
+          <span className="flex min-w-0 flex-wrap items-center gap-2">
             <span
               className="text-success-strong"
               data-testid={`delivered-${winner.id}`}
@@ -80,7 +80,7 @@ export function RaffleWinnerItem({
 
             {raffleStatus === 'DRAWN' ? (
               reversing ? (
-                <form action={reverseFormAction} className="flex items-center gap-1">
+                <form action={reverseFormAction} className="flex flex-wrap items-center gap-1">
                   <input type="hidden" name="tenantSlug" value={tenantSlug} />
                   <input type="hidden" name="eventId" value={eventId} />
                   <input type="hidden" name="raffleId" value={raffleId} />
@@ -92,7 +92,7 @@ export function RaffleWinnerItem({
                     maxLength={300}
                     placeholder="Motivo da reversão (obrigatório)"
                     aria-label={`Motivo para desfazer a entrega de ${winner.userName}`}
-                    className="w-56 rounded-md border border-border bg-background px-2 py-0.5 text-xs"
+                    className="w-full max-w-56 rounded-md border border-border bg-background px-2 py-0.5 text-xs"
                   />
                   <button
                     type="submit"
@@ -123,7 +123,7 @@ export function RaffleWinnerItem({
           </span>
         ) : raffleStatus === 'DRAWN' ? (
           delivering ? (
-            <form action={deliverFormAction} className="flex items-center gap-1">
+            <form action={deliverFormAction} className="flex flex-wrap items-center gap-1">
               <input type="hidden" name="tenantSlug" value={tenantSlug} />
               <input type="hidden" name="eventId" value={eventId} />
               <input type="hidden" name="raffleId" value={raffleId} />
@@ -133,7 +133,7 @@ export function RaffleWinnerItem({
                 maxLength={300}
                 placeholder="Observação (opcional)"
                 aria-label={`Observação da entrega de ${winner.userName}`}
-                className="w-40 rounded-md border border-border bg-background px-2 py-0.5 text-xs"
+                className="w-full max-w-40 rounded-md border border-border bg-background px-2 py-0.5 text-xs"
               />
               <button
                 type="submit"

@@ -37,7 +37,7 @@ import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
 import { RUN_ID, cleanupRun, createTenant, e2eDb, grantRole, linkUser,
-  signOut,
+  drawWithConfirmation, openDetails, openNewRaffleForm, signOut,
 } from './helpers';
 
 const PASSWORD = 'senha-forte-e2e-2026';
@@ -228,6 +228,8 @@ test.describe('sorteios de ponta a ponta', () => {
     const response = await page.goto(`/t/${TENANT_LABEL}-${RUN_ID}/administracao/eventos/${eventId}/sorteios`);
     expect(response?.status()).toBe(200);
 
+    await openNewRaffleForm(page);
+
     const live = page.getByTestId('raffle-live');
     await expect(live).toBeVisible();
 
@@ -249,6 +251,8 @@ test.describe('sorteios de ponta a ponta', () => {
 
     await page.goto(`/t/${TENANT_LABEL}-${RUN_ID}/administracao/eventos/${eventId}/sorteios`);
 
+    await openNewRaffleForm(page);
+
     const form = page.getByTestId('raffle-form');
     await form.getByLabel('Título do sorteio').fill(`Sorteio F16 ${RUN_ID}`);
     await form.getByLabel('Quantos vencedores').fill('1');
@@ -260,7 +264,8 @@ test.describe('sorteios de ponta a ponta', () => {
     await page.getByTestId('preview-raffle').click();
     await expect(page.getByTestId('raffle-preview')).toContainText(/elegíve(l|is)/i, { timeout: 20_000 });
 
-    await page.getByTestId('draw-raffle').click();
+    await page.getByTestId('raffle-announce-NOW').check();
+    await drawWithConfirmation(page, 'draw-raffle');
 
     const result = page.getByTestId('raffle-result');
     await expect(result).toContainText(/titular/i, { timeout: 30_000 });
@@ -375,6 +380,8 @@ test.describe('operação de palco (FASE 22)', () => {
     await signInAs(page, adminEmail);
 
     await page.goto(`/t/${TENANT_LABEL}-${RUN_ID}/administracao/eventos/${eventId}/sorteios`);
+
+    await openNewRaffleForm(page);
 
     const live = page.getByTestId('raffle-live');
     await expect(live).toBeVisible();
@@ -688,6 +695,8 @@ test.describe('palco e auditoria (FASE 29 · rodadas na FASE 30)', () => {
 
     await page.goto(`/t/${TENANT_LABEL}-${RUN_ID}/administracao/eventos/${eventId}/sorteios`);
 
+    await openNewRaffleForm(page);
+
     const form = page.getByTestId('raffle-form');
     await form.getByLabel('Título do sorteio').fill(titulo);
     await form.getByLabel('Quantos vencedores').fill('1');
@@ -737,7 +746,7 @@ test.describe('palco e auditoria (FASE 29 · rodadas na FASE 30)', () => {
      * mais de um botão).
      */
     const linha = page.getByTestId(`raffle-${sorteio.id}`);
-    await linha.getByTestId('draw-existing').click();
+    await drawWithConfirmation(linha, 'draw-existing');
 
     /**
      * O retorno vem da LINHA do histórico (é lá que o botão vive) — e a prova da
@@ -765,6 +774,7 @@ test.describe('palco e auditoria (FASE 29 · rodadas na FASE 30)', () => {
     const linhas = page.getByTestId(`raffle-rounds-${sorteio.id}`);
     await expect(linhas).toContainText(/Rodadas \(1\)/);
 
+    await openDetails(page, `prepare-round-details-${sorteio.id}`);
     await page.getByTestId(`prepare-prize-title-${sorteio.id}`).fill('Vale-presente');
     await page.getByTestId(`prepare-round-${sorteio.id}`).click();
 
@@ -780,7 +790,7 @@ test.describe('palco e auditoria (FASE 29 · rodadas na FASE 30)', () => {
     /** E o que já foi sorteado continua na parede. */
     await expect(stagePage.getByTestId('stage-previous-rounds')).toContainText('Rodada 1');
 
-    await page.getByTestId('draw-round-2').click();
+    await drawWithConfirmation(page, 'draw-round-2');
 
     /**
      * O banco confirma a segunda rodada ANTES da tela: se a apuração recusou (por
@@ -855,10 +865,13 @@ test.describe('palco e auditoria (FASE 29 · rodadas na FASE 30)', () => {
 
     await page.goto(`/t/${TENANT_LABEL}-${RUN_ID}/administracao/eventos/${eventId}/sorteios`);
 
+    await openNewRaffleForm(page);
+
     const form = page.getByTestId('raffle-form');
     await form.getByLabel('Título do sorteio').fill(titulo);
     await form.getByLabel('Quantos vencedores').fill('1');
-    await page.getByTestId('draw-raffle').click();
+    await page.getByTestId('raffle-announce-NOW').check();
+    await drawWithConfirmation(page, 'draw-raffle');
 
     /**
      * A apuração terminou quando a SEMENTE está revelada — é dela que a auditoria
@@ -931,6 +944,8 @@ test.describe('palco e auditoria (FASE 29 · rodadas na FASE 30)', () => {
 
     await page.goto(`/t/${TENANT_LABEL}-${RUN_ID}/administracao/eventos/${eventId}/sorteios`);
 
+    await openNewRaffleForm(page);
+
     const form = page.getByTestId('raffle-form');
     await form.getByLabel('Título do sorteio').fill(titulo);
     await page.getByTestId('raffle-prize-title').fill('Caneca do evento');
@@ -946,7 +961,8 @@ test.describe('palco e auditoria (FASE 29 · rodadas na FASE 30)', () => {
     const draftId = draft.id;
     const commitment = draft.rounds[0]!.seedCommitment!;
 
-    const painel = page.getByTestId('stage-links');
+    // Desde a FASE 195 o telão mora no cartão do sorteio, dentro do histórico.
+    const painel = page.getByTestId('raffle-history');
     await expect(painel).toBeVisible();
     await expect(painel.getByTestId(`stage-link-${draftId}`)).toBeVisible();
 

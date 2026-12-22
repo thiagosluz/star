@@ -3,6 +3,8 @@
 import { useActionState } from 'react';
 import { ExternalLink, Loader2, MonitorOff, MonitorPlay, ShieldCheck } from 'lucide-react';
 
+import { bigscreenStateLabel } from '@/domain/raffles/raffle-screen-rules';
+
 import { Alert, AppLink, Button, CopyButton } from '@/components/ui';
 import type { BigscreenActionState } from '@/app/actions/bigscreen-actions';
 
@@ -83,23 +85,24 @@ function BigscreenSwitch({
 
   return (
     <div
-      className="space-y-2 rounded-md border border-border bg-surface-low p-3"
+      className="space-y-2"
       data-testid={`stage-switch-${raffleId}`}
       data-bigscreen-visible={visible ? 'true' : 'false'}
     >
-      <p className="text-xs">
-        <strong className="font-medium">{visible ? 'Telão no ar' : 'Telão desligado'}</strong>
-        {' — '}
-        {visible
-          ? 'quem tem o endereço vê o sorteio ao vivo, com o prêmio anunciado.'
-          : 'quem tem o endereço vê apenas o aviso de que a organização desligou; nem o prêmio, nem quem concorre aparecem.'}
-      </p>
-
-      <form action={formAction} className="flex flex-wrap items-center gap-2">
+      <form action={formAction} className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <input type="hidden" name="tenantSlug" value={tenantSlug} />
         <input type="hidden" name="eventId" value={eventId} />
         <input type="hidden" name="raffleId" value={raffleId} />
         <input type="hidden" name="visible" value={visible ? 'false' : 'true'} />
+
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium ${
+            visible ? 'border-success/40 text-success-strong' : 'border-border text-muted-foreground'
+          }`}
+        >
+          {visible ? <MonitorPlay className="size-3.5" aria-hidden /> : <MonitorOff className="size-3.5" aria-hidden />}
+          {bigscreenStateLabel(visible)}
+        </span>
 
         <Button
           type="submit"
@@ -108,18 +111,14 @@ function BigscreenSwitch({
           disabled={pending}
           data-testid={`stage-switch-submit-${raffleId}`}
         >
-          {pending ? (
-            <Loader2 className="size-3.5 animate-spin" aria-hidden />
-          ) : visible ? (
-            <MonitorOff className="size-3.5" aria-hidden />
-          ) : (
-            <MonitorPlay className="size-3.5" aria-hidden />
-          )}
+          {pending ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
           {visible ? 'Desligar o telão' : 'Ligar o telão'}
         </Button>
 
         <span className="text-xs text-muted-foreground">
-          A mudança fica na trilha, com quem ligou ou desligou e quando.
+          {visible
+            ? 'quem tem o endereço vê o sorteio ao vivo, com o prêmio anunciado.'
+            : 'quem tem o endereço vê só o aviso de que a organização desligou.'}
         </span>
       </form>
 
@@ -132,145 +131,167 @@ function BigscreenSwitch({
   );
 }
 
-function CopyField({ label, value, testId }: { label: string; value: string; testId: string }) {
+/**
+ * ─── ENDEREÇO EM UMA LINHA, NÃO EM CINCO ─────────────────────────────────────────────
+ * O endereço inteiro quebrava em cinco linhas no celular. Quem projeta precisa COPIAR ou
+ * ABRIR, não ler: a linha fica cortada com reticências e o endereço completo segue no
+ * `title` e no botão de copiar.
+ */
+function LinkRow({
+  label,
+  value,
+  path,
+  testId,
+  openTestId,
+  icon,
+}: {
+  label: string;
+  value: string;
+  path: string;
+  testId: string;
+  openTestId: string;
+  icon: 'stage' | 'audit';
+}) {
   return (
-    <div className="space-y-1">
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+    <div className="min-w-0 space-y-1">
       <div className="flex flex-wrap items-center gap-2">
-        <code className="code-data min-w-0 break-all text-xs" data-testid={`${testId}-value`}>
-          {value}
-        </code>
+        <AppLink
+          href={path}
+          target="_blank"
+          className="inline-flex items-center gap-1 text-sm font-medium underline underline-offset-4"
+          data-testid={openTestId}
+        >
+          {icon === 'stage' ? (
+            <ExternalLink className="size-3.5" aria-hidden />
+          ) : (
+            <ShieldCheck className="size-3.5" aria-hidden />
+          )}
+          {label}
+        </AppLink>
         <CopyButton value={value} data-testid={`${testId}-copy`} />
+      </div>
+      <code className="code-data block truncate text-xs text-muted-foreground" title={value} data-testid={`${testId}-value`}>
+        {value}
+      </code>
+    </div>
+  );
+}
+
+/**
+ * O telão de UM sorteio, para morar dentro do cartão dele (FASE 195 · ADR-698): o
+ * interruptor no topo, os dois endereços e o QR. O compromisso da rodada fica nos
+ * detalhes técnicos — ele é prova, não instrução.
+ */
+export function StageBlock({
+  raffle,
+  tenantSlug,
+  eventId,
+  bigscreenAction,
+}: {
+  raffle: StageLinkRaffle;
+  tenantSlug: string;
+  eventId: string;
+  bigscreenAction: BigscreenAction;
+}) {
+  return (
+    <div
+      className="space-y-3 rounded-lg border border-border bg-surface-low p-3"
+      data-testid={`stage-link-${raffle.raffleId}`}
+      data-stage-status={raffle.status}
+    >
+      <BigscreenSwitch
+        tenantSlug={tenantSlug}
+        eventId={eventId}
+        raffleId={raffle.raffleId}
+        visible={raffle.bigscreenVisible}
+        action={bigscreenAction}
+      />
+
+      <div className="flex items-start gap-4">
+        <div className="min-w-0 flex-1 space-y-3">
+          <LinkRow
+            label="Abrir o telão"
+            value={raffle.stageUrl}
+            path={raffle.stagePath}
+            testId={`stage-url-${raffle.raffleId}`}
+            openTestId={`open-stage-${raffle.raffleId}`}
+            icon="stage"
+          />
+          <LinkRow
+            label="Abrir a auditoria"
+            value={raffle.auditUrl}
+            path={raffle.auditPath}
+            testId={`audit-url-${raffle.raffleId}`}
+            openTestId={`open-audit-${raffle.raffleId}`}
+            icon="audit"
+          />
+          {raffle.prizeTitle ? (
+            <p className="text-xs text-muted-foreground">
+              No telão{raffle.roundNumber === null ? '' : `, rodada ${raffle.roundNumber}`}:{' '}
+              <strong className="font-medium text-foreground">{raffle.prizeTitle}</strong>
+            </p>
+          ) : null}
+          <details className="text-xs text-muted-foreground">
+            <summary className="cursor-pointer">Compromisso da semente</summary>
+            <p className="mt-1 break-all code-data">
+              {raffle.roundNumber === null
+                ? 'compromisso: sem rodada preparada'
+                : `compromisso da rodada ${raffle.roundNumber}: ${
+                    raffle.seedCommitment ?? 'sem compromisso (cofre de sementes não configurado)'
+                  }`}
+            </p>
+          </details>
+        </div>
+
+        {/* O QR é para a câmera do computador da projeção: o endereço não é digitado. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={raffle.qrDataUrl}
+          alt={`QR Code do telão do sorteio ${raffle.title}`}
+          className="size-24 shrink-0 rounded-md border border-border bg-surface-lowest p-1 sm:size-28"
+          data-testid={`stage-qr-${raffle.raffleId}`}
+        />
       </div>
     </div>
   );
 }
 
-const STATUS_LABELS: Record<StageLinkRaffle['status'], string> = {
-  DRAFT: 'aguardando apuração',
-  DRAWN: 'apurado',
-  CANCELED: 'cancelado',
-};
-
+/**
+ * Os telões que o histórico não mostra agora (filtro ou outra página). O endereço que vai
+ * ser projetado não pode sumir porque a pessoa filtrou a lista — a garantia é da FASE 29.
+ */
 export function StageLinkPanel({
   raffles,
-  vaultConfigured,
   tenantSlug,
   eventId,
   bigscreenAction,
 }: {
   raffles: readonly StageLinkRaffle[];
-  vaultConfigured: boolean;
   tenantSlug: string;
   eventId: string;
   bigscreenAction: BigscreenAction;
 }) {
-  if (raffles.length === 0) {
-    return (
-      <p className="text-xs text-muted-foreground" data-testid="stage-links-empty">
-        Nenhum sorteio ainda. Crie um sorteio para obter o endereço do palco e da auditoria.
-      </p>
-    );
-  }
+  if (raffles.length === 0) return null;
 
   return (
-    <div className="space-y-4" data-testid="stage-links">
-      {!vaultConfigured ? (
-        <p className="rounded-lg border border-border bg-card p-3 text-xs text-warning-strong">
-          O cofre de sementes não está configurado neste ambiente: o palco funciona, mas o compromisso
-          não existe e a auditoria não poderá reproduzir o resultado.
-        </p>
-      ) : null}
-
-      <ul className="space-y-4">
+    <section className="space-y-3" aria-labelledby="telao-fora" data-testid="stage-links">
+      <h2 id="telao-fora" className="flex items-center gap-2 text-sm font-semibold">
+        <MonitorPlay className="size-4" aria-hidden />
+        Telão de sorteios fora desta lista
+      </h2>
+      <ul className="space-y-3">
         {raffles.map((raffle) => (
-          <li
-            key={raffle.raffleId}
-            className="space-y-3 rounded-lg border border-border bg-card p-4"
-            data-testid={`stage-link-${raffle.raffleId}`}
-            data-stage-status={raffle.status}
-          >
-            <header className="flex flex-wrap items-center justify-between gap-2">
-              <p className="flex items-center gap-2 text-sm font-medium">
-                <MonitorPlay className="size-4 text-primary" aria-hidden />
-                {raffle.title}
-              </p>
-              <span className="text-xs text-muted-foreground">{STATUS_LABELS[raffle.status]}</span>
-            </header>
-
-            <div className="flex flex-wrap items-start gap-6">
-              <div className="min-w-0 flex-1 space-y-3">
-                <CopyField
-                  label="Endereço do telão (projete esta página no dia do evento)"
-                  value={raffle.stageUrl}
-                  testId={`stage-url-${raffle.raffleId}`}
-                />
-
-                <CopyField
-                  label="Endereço da auditoria (para quem quiser conferir as contas)"
-                  value={raffle.auditUrl}
-                  testId={`audit-url-${raffle.raffleId}`}
-                />
-
-                <div className="flex flex-wrap items-center gap-3 text-xs">
-                  <AppLink
-                    href={raffle.stagePath}
-                    target="_blank"
-                    className="inline-flex items-center gap-1 underline underline-offset-4"
-                    data-testid={`open-stage-${raffle.raffleId}`}
-                  >
-                    <ExternalLink className="size-3" aria-hidden />
-                    Abrir o telão
-                  </AppLink>
-                  <AppLink
-                    href={raffle.auditPath}
-                    target="_blank"
-                    className="inline-flex items-center gap-1 underline underline-offset-4"
-                    data-testid={`open-audit-${raffle.raffleId}`}
-                  >
-                    <ShieldCheck className="size-3" aria-hidden />
-                    Abrir a auditoria
-                  </AppLink>
-                </div>
-
-                <p className="break-all code-data text-xs text-muted-foreground">
-                  {raffle.roundNumber === null
-                    ? 'compromisso: sem rodada preparada'
-                    : `compromisso da rodada ${raffle.roundNumber}: `}
-                  {raffle.roundNumber === null
-                    ? ''
-                    : (raffle.seedCommitment ?? 'sem compromisso (cofre de sementes não configurado)')}
-                </p>
-                {raffle.prizeTitle ? (
-                  <p className="text-xs text-muted-foreground">
-                    prêmio anunciado: <strong className="font-medium">{raffle.prizeTitle}</strong>
-                  </p>
-                ) : null}
-
-                <BigscreenSwitch
-                  tenantSlug={tenantSlug}
-                  eventId={eventId}
-                  raffleId={raffle.raffleId}
-                  visible={raffle.bigscreenVisible}
-                  action={bigscreenAction}
-                />
-              </div>
-
-              {/**
-               * O QR aponta para o TELÃO: é o que a câmera do computador da projeção
-               * lê para abrir a página sem ninguém digitar.
-               */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={raffle.qrDataUrl}
-                alt={`QR Code do telão do sorteio ${raffle.title}`}
-                className="size-32 shrink-0 rounded-md border border-border bg-surface-lowest p-1"
-                data-testid={`stage-qr-${raffle.raffleId}`}
-              />
-            </div>
+          <li key={raffle.raffleId} className="space-y-2">
+            <p className="text-sm font-medium">{raffle.title}</p>
+            <StageBlock
+              raffle={raffle}
+              tenantSlug={tenantSlug}
+              eventId={eventId}
+              bigscreenAction={bigscreenAction}
+            />
           </li>
         ))}
       </ul>
-    </div>
+    </section>
   );
 }

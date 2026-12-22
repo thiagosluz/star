@@ -619,3 +619,35 @@ export async function getLiveEligibility(input: {
     sampledAt: new Date(),
   };
 }
+
+// ─── Os telões do evento (FASE 29 · movido para cá na FASE 195) ──────────────────────
+/**
+ * Os sorteios do PALCO, sem o filtro do histórico e sem a paginação: o link que o
+ * organizador vai projetar não pode desaparecer porque ele acabou de filtrar o histórico
+ * por "apurado" ou está na página 2. Desde a FASE 195 o telão mora no cartão do sorteio,
+ * e os que o histórico esconde aparecem à parte (`stageLinksOutsideHistory`).
+ *
+ * As RODADAS vêm junto porque desde a FASE 30 é a rodada que carrega o compromisso do
+ * momento — as colunas de semente em `raffles` são legado congelado e ficariam vazias,
+ * mostrando "sem compromisso" para um sorteio que tem um.
+ */
+export async function listStageRaffles(tenantId: string, eventId: string) {
+  return withTenant(tenantId, (tx) =>
+    tx.raffle.findMany({
+      where: { tenantId, eventId, deletedAt: null, status: { not: 'CANCELED' } },
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        /** O interruptor do telão (E37): o estado ATUAL, para oferecer a virada. */
+        bigscreenVisible: true,
+        rounds: {
+          orderBy: { roundNumber: 'asc' },
+          select: { roundNumber: true, seedCommitment: true, prizeTitle: true, drawnAt: true },
+        },
+      },
+    }),
+  );
+}

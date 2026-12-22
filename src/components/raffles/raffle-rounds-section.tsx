@@ -5,7 +5,9 @@ import { useFormStatus } from 'react-dom';
 import { Dices, Loader2 } from 'lucide-react';
 
 import type { RaffleActionState } from '@/app/actions/raffle-actions';
+import { ConfirmDraw } from '@/components/raffles/confirm-draw';
 import type { RaffleActionFn, RaffleItem } from '@/components/raffles/raffle-history-types';
+import { drawConfirmationText } from '@/domain/raffles/raffle-screen-rules';
 import { concordarPt } from '@/domain/shared/text-rules';
 
 function RoundButton({ label, testId }: { label: string; testId: string }) {
@@ -19,7 +21,7 @@ function RoundButton({ label, testId }: { label: string; testId: string }) {
       className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
     >
       {pending ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Dices className="size-3.5" aria-hidden />}
-      {pending ? 'Sorteando…' : label}
+      {pending ? 'Preparando…' : label}
     </button>
   );
 }
@@ -73,8 +75,7 @@ export function RaffleRoundsSection({
   return (
     <div className="space-y-2" data-testid={`raffle-rounds-${raffle.id}`}>
       <p className="text-xs font-medium text-muted-foreground">
-        Rodadas ({raffle.rounds.length}) — cada uma com o próprio prêmio, o próprio compromisso de semente e o
-        próprio resultado
+        Rodadas ({raffle.rounds.length})
       </p>
 
       <ol className="space-y-1">
@@ -108,7 +109,7 @@ export function RaffleRoundsSection({
                 {round.state === 'DRAWN' ? (
                   <>
                     <span>
-                      {concordarPt(`${round.winnersCount} titular(es)`)}
+                      {concordarPt(`${round.winnersCount} vencedor(es)`)}
                       {round.alternatesCount > 0 ? concordarPt(` + ${round.alternatesCount} suplente(s)`) : ''} entre{' '}
                       {round.eligibleCount}
                     </span>
@@ -121,14 +122,21 @@ export function RaffleRoundsSection({
                       {round.alternatesCount > 0 ? ` + ${round.alternatesCount}` : ''}
                     </span>
                     {drawHere ? (
-                      <form action={drawRoundFormAction}>
+                      <form action={drawRoundFormAction} className="w-full">
                         <input type="hidden" name="tenantSlug" value={tenantSlug} />
                         <input type="hidden" name="eventId" value={eventId} />
                         <input type="hidden" name="raffleId" value={raffle.id} />
                         <input type="hidden" name="roundId" value={round.id} />
-                        <RoundButton
+                        <ConfirmDraw
+                          compact
                           label={`Sortear a rodada ${round.roundNumber}`}
                           testId={`draw-round-${round.roundNumber}`}
+                          text={drawConfirmationText({
+                            winners: round.winnersCount,
+                            alternates: round.alternatesCount,
+                            eligible: null,
+                            prizeTitle: round.prizeTitle,
+                          })}
                         />
                       </form>
                     ) : null}
@@ -248,16 +256,22 @@ export function RaffleRoundsSection({
           próxima — o telão anuncia uma rodada por vez.
         </p>
       ) : canPrepare ? (
+        /**
+         * Preparar outra rodada é exceção (o prêmio extra, a segunda leva de brindes), não o
+         * passo seguinte de todo sorteio: o formulário fica atrás de um clique (FASE 195).
+         */
+        <details className="text-xs" data-testid={`prepare-round-details-${raffle.id}`}>
+          <summary className="cursor-pointer font-medium" data-testid={`prepare-round-toggle-${raffle.id}`}>
+            Preparar outra rodada
+          </summary>
         <form
           action={prepareFormAction}
-          className="space-y-2 rounded border border-dashed border-border p-2"
+          className="mt-2 space-y-2 rounded border border-dashed border-border p-2"
           data-testid={`prepare-round-form-${raffle.id}`}
         >
           <input type="hidden" name="tenantSlug" value={tenantSlug} />
           <input type="hidden" name="eventId" value={eventId} />
           <input type="hidden" name="raffleId" value={raffle.id} />
-
-          <p className="text-xs font-medium">Preparar a próxima rodada</p>
 
           <div className="grid gap-2 sm:grid-cols-2">
             <label className="space-y-1 text-xs">
@@ -293,7 +307,7 @@ export function RaffleRoundsSection({
             </label>
 
             <label className="space-y-1 text-xs">
-              <span className="block text-muted-foreground">Titulares</span>
+              <span className="block text-muted-foreground">Vencedores</span>
               <input
                 type="number"
                 name="winnersCount"
@@ -301,7 +315,7 @@ export function RaffleRoundsSection({
                 max={500}
                 value={form.winnersCount}
                 onChange={(event) => update({ winnersCount: event.target.value })}
-                aria-label="Titulares da próxima rodada"
+                aria-label="Vencedores da próxima rodada"
                 className="w-full rounded-md border border-border bg-background px-2 py-1 text-xs"
               />
             </label>
@@ -335,6 +349,7 @@ export function RaffleRoundsSection({
 
           <RoundButton label="Preparar próxima rodada" testId={`prepare-round-${raffle.id}`} />
         </form>
+        </details>
       ) : null}
     </div>
   );

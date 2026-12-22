@@ -541,3 +541,20 @@ export async function openDetails(page: import('@playwright/test').Page, testId:
   }
   await expect(details).toHaveAttribute('open', '');
 }
+
+/**
+ * Apurar pede dois cliques desde a FASE 195 (ADR-696): o primeiro abre o resumo do que vai
+ * acontecer, o segundo apura. `scope` pode ser a página ou o cartão de um sorteio.
+ */
+export async function drawWithConfirmation(
+  scope: Pick<import('@playwright/test').Page, 'getByTestId'>,
+  testId: string,
+): Promise<void> {
+  await scope.getByTestId(`${testId}-open`).click();
+  await scope.getByTestId(testId).click();
+}
+
+/** O formulário de novo sorteio nasce recolhido quando o evento já tem sorteio (FASE 195). */
+export async function openNewRaffleForm(page: import('@playwright/test').Page): Promise<void> {
+  await openDetails(page, 'raffle-new');
+}

@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import QRCode from 'qrcode';
-import { History, KeyRound, MonitorPlay, ShieldCheck, Trophy } from 'lucide-react';
+import { AlertTriangle, History, KeyRound, ShieldCheck, Trophy } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
@@ -9,13 +9,14 @@ import { tenantPath } from '@/domain/tenancy/resolution';
 import { formatDateTimePtBr } from '@/domain/shared/date-format';
 import { RAFFLE_SCOPE_LABELS } from '@/domain/raffles/raffle-rules';
 import { lastDrawnRound, pendingRound } from '@/domain/raffles/round-rules';
+import { newRaffleFormStartsOpen, stageLinksOutsideHistory } from '@/domain/raffles/raffle-screen-rules';
 import {
   describeRaffleHistoryFilter,
   parseRaffleHistoryFilter,
   raffleFilterIsActive,
 } from '@/domain/raffles/stage-rules';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
-import { listRaffles } from '@/lib/raffles/raffle-read-service';
+import { listRaffles, listStageRaffles } from '@/lib/raffles/raffle-read-service';
 import { seedVaultStatus } from '@/lib/raffles/seed-vault';
 import {
   raffleAuditPath,
@@ -26,6 +27,7 @@ import {
 import { withTenant } from '@/lib/db/tenant-client';
 import { RaffleConsole } from '@/components/raffles/raffle-console';
 import { RaffleHistory } from '@/components/raffles/raffle-history';
+import { NewRaffleDisclosure } from '@/components/raffles/new-raffle-disclosure';
 import { StageLinkPanel, type StageLinkRaffle } from '@/components/raffles/stage-link-panel';
 import {
   cancelRaffleAction,
@@ -121,36 +123,8 @@ export default async function RafflesPage({
         select: { id: true, name: true },
       }),
     ),
-    /**
-     * Os sorteios do PALCO, sem o filtro do histórico e sem a paginação: o link que o
-     * organizador vai projetar não pode desaparecer porque ele acabou de filtrar o
-     * histórico por "apurado" ou está na página 2.
-     *
-     * As RODADAS vêm junto porque desde a FASE 30 é a rodada que carrega o compromisso
-     * do momento — as colunas de semente em `raffles` são legado congelado e ficariam
-     * vazias aqui, mostrando "sem compromisso" para um sorteio que tem um.
-     */
-    withTenant(tenantId, (tx) =>
-      tx.raffle.findMany({
-        where: { tenantId, eventId, deletedAt: null, status: { not: 'CANCELED' } },
-        orderBy: { createdAt: 'desc' },
-        take: 20,
-        select: {
-          id: true,
-          title: true,
-          status: true,
-          /**
-           * O interruptor do telão (E37): a tela de "Palco e auditoria" precisa do
-           * estado ATUAL para oferecer a virada — e mostrar se a parede está no ar.
-           */
-          bigscreenVisible: true,
-          rounds: {
-            orderBy: { roundNumber: 'asc' },
-            select: { roundNumber: true, seedCommitment: true, prizeTitle: true, drawnAt: true },
-          },
-        },
-      }),
-    ),
+    /** Os telões, sem o filtro e a paginação do histórico (ver `listStageRaffles`). */
+    listStageRaffles(tenantId, eventId),
   ]);
 
   const raffles = rafflesResult.ok ? rafflesResult.raffles : [];
@@ -209,8 +183,8 @@ export default async function RafflesPage({
         icon={<Trophy className="size-6 text-warning" aria-hidden />}
         description={
           <>
-            Elegibilidade por <strong>presença real</strong>: só concorre quem compareceu, conforme o
-            credenciamento registrado. A apuração usa gerador criptográfico e fica auditada por hash.
+            Só concorre quem compareceu, conforme o credenciamento. Cada apuração é definitiva e pode ser
+            conferida por qualquer pessoa na auditoria.
           </>
         }
         breadcrumbs={[
@@ -244,6 +218,30 @@ export default async function RafflesPage({
         </p>
       )}
 
+      {/**
+       * O cofre ausente ou com problema é AVISO, e aviso fica à vista — o resto da
+       * explicação da auditoria desceu para o fim da página, recolhido (ADR-699).
+       */}
+      {!vault.configured || vault.problems.length > 0 ? (
+        <p
+          className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-soft p-3 text-sm text-warning-strong"
+          data-testid="raffle-vault-warning"
+        >
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span>
+            {vault.configured
+              ? vault.problems.join(' ')
+              : 'O cofre de sementes não está configurado neste ambiente: o resultado continua auditável por hash, mas não é reproduzível por terceiros.'}
+          </span>
+        </p>
+      ) : null}
+
+      <NewRaffleDisclosure
+        defaultOpen={newRaffleFormStartsOpen({
+          totalRaffles: rafflesResult.ok ? rafflesResult.total : 0,
+          filterActive,
+        })}
+      >
       <RaffleConsole
         tenantSlug={tenantSlug}
         eventId={eventId}
@@ -257,38 +255,25 @@ export default async function RafflesPage({
         drawAction={createAndDrawRaffleAction}
         stageAction={createRaffleForStageAction}
       />
+      </NewRaffleDisclosure>
 
       {/**
-       * ── PALCO E AUDITORIA (FASE 29) ────────────────────────────────────────────
-       * O endereço do telão nasce junto com o sorteio, e é aqui que o organizador
-       * pega o que vai projetar: link copiável, QR Code para a câmera do computador
-       * da projeção e o endereço da auditoria para quem quiser conferir as contas.
+       * ── O TELÃO FICA NO CARTÃO DO SORTEIO (FASE 195 · ADR-698) ─────────────────────
+       * A seção "Palco e auditoria" repetia cada sorteio do histórico com a outra metade
+       * das ações. Agora o telão mora no cartão; à parte ficam só os telões que o filtro
+       * ou a página esconderam — o endereço projetado nunca some (FASE 29).
        */}
-      <section className="space-y-4" aria-labelledby="palco">
-        <h2 id="palco" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-          <MonitorPlay className="size-4" aria-hidden />
-          Palco e auditoria
-        </h2>
-        <p className="text-xs text-muted-foreground">
-          O telão mostra o compromisso da semente e a contagem ao vivo enquanto o público espera, e se
-          revela sozinho quando a apuração acontece. O endereço é o mesmo desde a criação do sorteio —
-          teste antes do evento e projete no dia. O interruptor desliga a parede sem apagar nada: quem
-          tem o link passa a ver só o aviso até você ligar de novo.
-        </p>
-
-        <StageLinkPanel
-          raffles={stageLinks}
-          vaultConfigured={vault.configured}
-          tenantSlug={tenantSlug}
-          eventId={eventId}
-          bigscreenAction={setBigscreenVisibilityAction}
-        />
-      </section>
+      <StageLinkPanel
+        raffles={stageLinksOutsideHistory(stageLinks, raffles.map((raffle) => raffle.id))}
+        tenantSlug={tenantSlug}
+        eventId={eventId}
+        bigscreenAction={setBigscreenVisibilityAction}
+      />
 
       <section className="space-y-4" aria-labelledby="historico">
         <h2 id="historico" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
           <History className="size-4" aria-hidden />
-          Histórico de apurações
+          Sorteios do evento
         </h2>
 
         <RaffleHistory
@@ -314,6 +299,8 @@ export default async function RafflesPage({
             description: filter ? describeRaffleHistoryFilter(filter) : '',
           }}
           filterQuery={filterQuery}
+          stageLinks={stageLinks}
+          bigscreenAction={setBigscreenVisibilityAction}
           raffles={raffles.map((raffle) => ({
             id: raffle.id,
             title: raffle.title,
@@ -366,48 +353,50 @@ export default async function RafflesPage({
         />
       </section>
 
-      <p className="flex items-start gap-2 rounded-lg border border-border bg-card p-4 text-xs text-muted-foreground">
-        <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
-        Cada apuração grava o hash SHA-256 do resultado (regras aplicadas + titulares e suplentes na
-        ordem sorteada) e entra na trilha de auditoria do painel. O compromisso da semente é publicado
-        na <strong>criação</strong> do sorteio e a semente só é revelada na apuração: quem conferir
-        recalcula o hash da semente, compara com o compromisso e reproduz o resultado com ela.
-        {vault.configured ? null : (
-          <span className="block pt-1 text-warning-strong">
-            O cofre de sementes não está configurado neste ambiente: o resultado continua auditável por
-            hash, mas não é reproduzível por terceiros.
-          </span>
-        )}
-      </p>
-
       {/**
-       * ── SITUAÇÃO DO COFRE (FASE 22, item G12) ───────────────────────────────────
-       * A chave tem VERSÃO, e a tela diz qual está em uso e quais continuam
-       * disponíveis — é aqui que alguém descobre, ANTES do palco, que a chave com que
-       * um sorteio antigo foi selado já não está no ambiente. Sem esta linha, a
-       * descoberta aconteceria na apuração, com o público esperando.
+       * ── COMO CONFERIR, RECOLHIDO (FASE 195 · ADR-699) ──────────────────────────────
+       * O parágrafo antigo era `flex` com texto solto e um `<strong>` no meio: cada pedaço
+       * virava uma coluna e a frase se partia em três. Agora o texto mora num bloco comum
+       * dentro de um `<details>` — é para quem quer entender a prova, não para operar.
        */}
-      <p
-        className="flex items-start gap-2 rounded-lg border border-border bg-card p-4 text-xs text-muted-foreground"
-        data-testid="raffle-vault-status"
-        data-vault-configured={vault.configured ? 'true' : 'false'}
-        data-vault-version={vault.currentVersion === null ? '' : String(vault.currentVersion)}
+      <details
+        className="rounded-lg border border-border bg-card p-4 text-xs text-muted-foreground"
+        data-testid="raffle-audit-explainer"
       >
-        <KeyRound className="mt-0.5 size-4 shrink-0" aria-hidden />
-        <span>
-          Chave do cofre em uso: <strong>{vault.currentVersionLabel}</strong>
-          {vault.versions.length > 0
-            ? ` · versões disponíveis para abrir sementes antigas: ${vault.versions.join(', ')}`
-            : ''}
-          . Sorteios novos selam com a versão atual; abrir um selo antigo usa a versão GRAVADA nele, então
-          girar a chave não invalida compromisso publicado.
-          {vault.problems.length > 0 ? (
-            <span className="block pt-1 text-warning-strong" data-testid="raffle-vault-problems">
-              {vault.problems.join(' ')}
+        <summary className="flex cursor-pointer items-center gap-2 font-medium text-foreground">
+          <ShieldCheck className="size-4 shrink-0" aria-hidden />
+          Como qualquer pessoa confere um sorteio
+        </summary>
+        <div className="mt-3 space-y-3">
+          <p>
+            Cada apuração grava o hash SHA-256 do resultado (regras aplicadas + vencedores e suplentes na
+            ordem sorteada) e entra na trilha de auditoria do painel. O compromisso da semente é publicado
+            na <strong>criação</strong> do sorteio e a semente só é revelada na apuração: quem conferir
+            recalcula o hash da semente, compara com o compromisso e reproduz o resultado com ela.
+          </p>
+          <p
+            className="flex items-start gap-2"
+            data-testid="raffle-vault-status"
+            data-vault-configured={vault.configured ? 'true' : 'false'}
+            data-vault-version={vault.currentVersion === null ? '' : String(vault.currentVersion)}
+          >
+            <KeyRound className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span>
+              Chave do cofre em uso: <strong>{vault.currentVersionLabel}</strong>
+              {vault.versions.length > 0
+                ? ` · versões disponíveis para abrir sementes antigas: ${vault.versions.join(', ')}`
+                : ''}
+              . Sorteios novos selam com a versão atual; abrir um selo antigo usa a versão gravada nele,
+              então girar a chave não invalida compromisso publicado.
+              {vault.problems.length > 0 ? (
+                <span className="block pt-1 text-warning-strong" data-testid="raffle-vault-problems">
+                  {vault.problems.join(' ')}
+                </span>
+              ) : null}
             </span>
-          ) : null}
-        </span>
-      </p>
+          </p>
+        </div>
+      </details>
     </main>
   );
 }
