@@ -23,10 +23,15 @@ import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 
 import {
   calendarMonth,
+  dayKeyLabel,
+  monthKeyOf,
+  weekdayOf,
   type TimelineDemand,
 } from '@/domain/events/demand-timeline-rules';
+import { localDayKey } from '@/domain/events/demand-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { demandViewQuery, type DemandViewFilters } from '@/components/admin/demand-view-switcher';
+import { DemandOverdueBehind } from '@/components/admin/demand-overdue-behind';
 import { demandSituationTone } from '@/components/admin/demand-situation-tone';
 import { cn } from '@/lib/utils/cn';
 import { concordarPt } from '@/domain/shared/text-rules';
@@ -58,6 +63,8 @@ export function DemandCalendar({
   const basePath = `/administracao/eventos/${eventId}/demandas`;
   const boardPath = tenantPath(tenantSlug, basePath);
 
+  const daysWithDemands = month.weeks.flat().filter((cell) => cell.inMonth && cell.demands.length > 0);
+
   return (
     <section className="space-y-4 rounded-lg border border-border bg-card p-4" data-testid="demand-calendar">
       <header className="flex flex-wrap items-start justify-between gap-2">
@@ -70,11 +77,20 @@ export function DemandCalendar({
             {month.monthLabel}
           </h2>
           <p className="text-xs text-muted-foreground">
-            As demandas aparecem no dia do PRAZO — a atrasada fica no dia em que venceu.
+            Cada demanda aparece no dia do prazo.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {month.monthKey !== monthKeyOf(localDayKey(now, timeZone)) ? (
+            <Link
+              href={`${boardPath}?${demandViewQuery('calendario', filters)}`}
+              data-testid="demand-calendar-today"
+              className={NAV_LINK}
+            >
+              Hoje
+            </Link>
+          ) : null}
           <Link
             href={`${boardPath}?${demandViewQuery('calendario', filters, {
               key: 'mes',
@@ -102,7 +118,46 @@ export function DemandCalendar({
         </div>
       </header>
 
-      <div className="relative overflow-x-auto">
+      <DemandOverdueBehind
+        demands={month.overdueBefore}
+        demandsPath={boardPath}
+        timeZone={timeZone}
+        testId="demand-calendar-overdue-behind"
+      />
+
+      {/* No celular, sete colunas não cabem: a mesma informação em lista, só com os dias que
+          têm alguma coisa (FASE 197). */}
+      <div className="md:hidden" data-testid="demand-calendar-list">
+        {daysWithDemands.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nada vence em {month.monthLabel}.</p>
+        ) : (
+          <ol className="space-y-3">
+            {daysWithDemands.map((cell) => (
+              <li key={cell.dayKey} className="space-y-1">
+                <p className="text-xs font-medium">
+                  {WEEKDAY_LABELS[weekdayOf(cell.dayKey)]}, {dayKeyLabel(cell.dayKey).slice(0, 5)}
+                  {cell.isToday ? ' · hoje' : ''}
+                </p>
+                {cell.demands.map((item) => (
+                  <Link
+                    key={item.id}
+                    href={tenantPath(tenantSlug, `${basePath}/${item.id}`)}
+                    className={cn(
+                      'block rounded-md border px-3 py-2 text-sm',
+                      demandSituationTone(item.situation),
+                    )}
+                  >
+                    {item.title}
+                    <span className="block text-xs text-muted-foreground">{item.situationLabel}</span>
+                  </Link>
+                ))}
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+
+      <div className="relative hidden overflow-x-auto md:block">
         <div className="min-w-[42rem] space-y-1">
           <div className="grid grid-cols-7 border-b border-border pb-1">
             {WEEKDAY_LABELS.map((label) => (

@@ -23,7 +23,9 @@
  *  do cartão, que é onde o dado já estava disponível.
  */
 import {
+  GANTT_LEAD_DAYS,
   barStartKey,
+  timelineWindow,
   withSituation,
   type TimelineDemand,
   type TimelineWindow,
@@ -103,14 +105,15 @@ export function isTimelineMonthKey(value: unknown): value is string {
 /**
  * Em que dia o eixo do Gantt começa.
  *
- * A precedência é: **o dia pedido no endereço** → **o início mais cedo das demandas com
- * prazo** → **hoje** (no fuso do evento).
+ * A precedência é: **o dia pedido no endereço** → **perto de hoje** (no fuso do evento) →
+ * **a próxima demanda**, se nada toca o período de hoje.
  *
- * ─── POR QUE O MAIS CEDO IGNORA A DEMANDA SEM PRAZO ───────────────────────────
- *  Quem não tem prazo não entra no eixo: ela vai para a faixa "sem data". Deixar uma
- *  demanda sem prazo — criada meses atrás — definir a âncora abriria o Gantt num período
- *  onde NADA é desenhado, e a tela pareceria vazia por causa de um cartão que nem
- *  aparece ali.
+ * ─── POR QUE NÃO É MAIS O INÍCIO MAIS CEDO (FASE 197 · ADR-707) ───────────────
+ *  Ancorar na demanda mais antiga abria o gráfico cada vez mais longe do presente: uma
+ *  atrasada de outubro fazia o Gantt de dezembro mostrar outubro. O que ficou para trás
+ *  não some: a tela nomeia as atrasadas anteriores ao eixo (`overdueBefore`).
+ *
+ *  Demanda sem prazo não decide a âncora: ela não é desenhada no eixo.
  */
 export function ganttAnchorKey(input: {
   requested?: string | null;
@@ -120,11 +123,23 @@ export function ganttAnchorKey(input: {
 }): string {
   if (isTimelineDayKey(input.requested)) return input.requested;
 
-  const starts = input.demands
+  const window = timelineWindow({
+    anchorKey: addDaysToDayKey(localDayKey(input.now, input.timeZone), -GANTT_LEAD_DAYS),
+  });
+  const spans = input.demands
     .filter((demand) => demand.dueAt !== null)
-    .map((demand) => barStartKey(demand, input.timeZone));
+    .map((demand) => ({
+      start: barStartKey(demand, input.timeZone),
+      end: localDayKey(demand.dueAt!, input.timeZone),
+    }));
 
-  return starts.length > 0 ? starts.reduce((a, b) => (a < b ? a : b)) : localDayKey(input.now, input.timeZone);
+  if (spans.some((span) => span.start <= window.toKey && span.end >= window.fromKey)) {
+    return window.fromKey;
+  }
+
+  const upcoming = spans.map((span) => span.start).filter((start) => start > window.toKey);
+
+  return upcoming.length > 0 ? upcoming.reduce((a, b) => (a < b ? a : b)) : window.fromKey;
 }
 
 /** O mês que o calendário abre: o pedido, senão o mês de hoje no fuso do evento. */

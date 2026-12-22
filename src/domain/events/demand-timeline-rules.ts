@@ -54,12 +54,28 @@ export interface TimelineDemand {
   situationLabel: string;
 }
 
+/** `AAAA-MM-DD` → `DD/MM/AAAA`: a chave do dia é do sistema, não de quem lê. */
+export function dayKeyLabel(dayKey: string): string {
+  return dayKey.split('-').reverse().join('/');
+}
+
+/** A que venceu há mais tempo primeiro. */
+function byDueDate(demands: readonly TimelineDemand[]): TimelineDemand[] {
+  return [...demands].sort((left, right) => (left.dueAt?.getTime() ?? 0) - (right.dueAt?.getTime() ?? 0));
+}
+
 // ───────────────────────────────────────────────────────────────────────────────
 //  A JANELA DO GANTT
 // ───────────────────────────────────────────────────────────────────────────────
 
 /** Quantos dias o eixo mostra por padrão (duas semanas de trabalho, mais o fim de semana). */
 export const GANTT_WINDOW_DAYS = 21;
+
+/**
+ * Quantos dias antes de hoje o eixo começa. O Gantt responde "o que vem agora": três dias
+ * de folga mostram o que acabou de vencer sem gastar o eixo com o passado (FASE 197).
+ */
+export const GANTT_LEAD_DAYS = 3;
 
 /** Teto do período: além disto a barra fica ilegível e o eixo, inútil. */
 export const GANTT_WINDOW_MAX_DAYS = 120;
@@ -140,6 +156,8 @@ export interface GanttLayout {
   rows: readonly GanttRow[];
   /** Demandas com datas, mas fora do período — contadas, nunca escondidas. */
   outside: number;
+  /** Atrasadas que venceram antes do eixo: contam em `outside` e são nomeadas na tela. */
+  overdueBefore: readonly TimelineDemand[];
   /** Demandas sem `dueAt`: ficam na faixa "sem data", fora do eixo. */
   undated: readonly TimelineDemand[];
 }
@@ -162,6 +180,7 @@ export function ganttLayout(input: {
 }): GanttLayout {
   const rows: GanttRow[] = [];
   let outside = 0;
+  const overdueBefore: TimelineDemand[] = [];
   const undated: TimelineDemand[] = [];
 
   for (const demand of input.demands) {
@@ -180,6 +199,7 @@ export function ganttLayout(input: {
 
     if (!startsInside && !endsInside && !spansWindow) {
       outside += 1;
+      if (demand.situation === 'OVERDUE' && endKey < input.window.fromKey) overdueBefore.push(demand);
       continue;
     }
 
@@ -224,7 +244,7 @@ export function ganttLayout(input: {
     return left.endKey.localeCompare(right.endKey);
   });
 
-  return { window: input.window, rows, outside, undated };
+  return { window: input.window, rows, outside, overdueBefore: byDueDate(overdueBefore), undated };
 }
 
 // ───────────────────────────────────────────────────────────────────────────────
@@ -317,6 +337,8 @@ export interface CalendarMonth {
   weeks: readonly (readonly CalendarCell[])[];
   /** Demandas que vencem FORA deste mês — contadas, nunca escondidas. */
   outside: number;
+  /** Atrasadas que venceram antes deste mês: contam em `outside` e são nomeadas na tela. */
+  overdueBefore: readonly TimelineDemand[];
   /** Sem prazo: não há dia para desenhar. */
   undated: readonly TimelineDemand[];
 }
@@ -366,6 +388,7 @@ export function calendarMonth(input: {
 
   const byDay = new Map<string, TimelineDemand[]>();
   let outside = 0;
+  const overdueBefore: TimelineDemand[] = [];
   const undated: TimelineDemand[] = [];
 
   for (const demand of input.demands) {
@@ -378,6 +401,7 @@ export function calendarMonth(input: {
 
     if (monthKeyOf(dayKey) !== input.monthKey) {
       outside += 1;
+      if (demand.situation === 'OVERDUE' && dayKey < firstKey) overdueBefore.push(demand);
       continue;
     }
 
@@ -436,6 +460,7 @@ export function calendarMonth(input: {
     nextMonthKey: shiftMonthKey(input.monthKey, 1),
     weeks,
     outside,
+    overdueBefore: byDueDate(overdueBefore),
     undated,
   };
 }

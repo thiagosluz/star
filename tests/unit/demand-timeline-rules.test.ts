@@ -610,31 +610,30 @@ describe('a âncora do eixo e o mês do calendário', () => {
     ).toBe('2026-11-20');
   });
 
-  it('sem dia pedido, a âncora é o início mais cedo das demandas COM prazo', () => {
-    const ancoras = ganttAnchorKey({
-      requested: null,
-      demands: [
-        demand({ id: 'a', dueAt: at('2026-09-20T12:00:00.000Z'), createdAt: at('2026-09-05T12:00:00.000Z') }),
-        demand({ id: 'b', startAt: at('2026-09-02T12:00:00.000Z'), dueAt: at('2026-09-09T12:00:00.000Z') }),
-        /** Sem prazo e antiga: não define a âncora, porque não entra no eixo. */
-        demand({ id: 'c', createdAt: at('2025-01-01T12:00:00.000Z') }),
-      ],
-      timeZone: BAHIA,
-      now: agora,
-    });
+  /** F197 · ADR-707: o eixo abre perto de hoje, e não na demanda mais antiga. */
+  const semPedido = (demands: TimelineDemand[]) =>
+    ganttAnchorKey({ requested: null, demands, timeZone: BAHIA, now: agora });
 
-    expect(ancoras).toBe('2026-09-02');
+  it('sem dia pedido, o eixo abre três dias antes de hoje, mesmo com atrasada antiga', () => {
+    expect(
+      semPedido([
+        demand({ id: 'velha', startAt: at('2026-06-02T12:00:00.000Z'), dueAt: at('2026-06-09T12:00:00.000Z') }),
+        demand({ id: 'atual', dueAt: at('2026-09-20T12:00:00.000Z'), createdAt: at('2026-09-05T12:00:00.000Z') }),
+      ]),
+    ).toBe('2026-09-07');
   });
 
-  it('sem nenhuma demanda com prazo, a âncora é HOJE no fuso do evento', () => {
-    expect(
-      ganttAnchorKey({
-        requested: 'sei-la',
-        demands: [demand({ id: 'sem-prazo' })],
-        timeZone: BAHIA,
-        now: agora,
-      }),
-    ).toBe('2026-09-10');
+  it('se nada toca o período de hoje, vai à próxima demanda; só com passado, fica em hoje', () => {
+    const passado = demand({ id: 'p', startAt: at('2026-06-02T12:00:00.000Z'), dueAt: at('2026-06-09T12:00:00.000Z') });
+    const futura = demand({ id: 'f', startAt: at('2026-11-10T12:00:00.000Z'), dueAt: at('2026-11-20T12:00:00.000Z') });
+    const maisFutura = demand({ id: 'g', startAt: at('2026-12-10T12:00:00.000Z'), dueAt: at('2026-12-20T12:00:00.000Z') });
+
+    expect(semPedido([passado, maisFutura, futura])).toBe('2026-11-10');
+    expect(semPedido([passado])).toBe('2026-09-07');
+  });
+
+  it('demanda sem prazo não decide a âncora', () => {
+    expect(semPedido([demand({ id: 'sem-prazo', createdAt: at('2025-01-01T12:00:00.000Z') })])).toBe('2026-09-07');
   });
 
   it('o mês do calendário aceita o pedido válido e cai em hoje no resto', () => {

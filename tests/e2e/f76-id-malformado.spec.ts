@@ -196,6 +196,14 @@ const CASOS: readonly Caso[] = [
     area: 'app',
   },
   {
+    nome: 'colunas do quadro de demandas',
+    tipo: 'pagina',
+    caminho: (slug) => `/t/${slug}/administracao/eventos/${ID_MALFORMADO}/demandas/colunas`,
+    sessao: 'admin',
+    status: 404,
+    area: 'app',
+  },
+  {
     nome: 'equipes do evento',
     tipo: 'pagina',
     caminho: (slug) => `/t/${slug}/administracao/eventos/${ID_MALFORMADO}/equipes`,
@@ -528,7 +536,7 @@ test.afterAll(async () => {
 });
 
 test.describe('FASE 76 · a tabela de comportamento do id malformado', () => {
-  test('a tabela tem 37 casos — 26 de página e 11 de API', () => {
+  test('a tabela tem 38 casos — 27 de página e 11 de API', () => {
     /**
      * A contagem é o contrato do spec: 24 páginas (+1 param de `demandas`) e 9
      * rotas (+1 param da agenda, +1 `activityId` da prévia). A FASE 85 acrescentou
@@ -537,8 +545,8 @@ test.describe('FASE 76 · a tabela de comportamento do id malformado', () => {
      * fatia 3 fechou. Se alguém acrescentar um caso, este número obriga a atualizar
      * o comentário e a saber o que se está medindo.
      */
-    expect(CASOS).toHaveLength(37);
-    expect(CASOS.filter((caso) => caso.tipo === 'pagina')).toHaveLength(26);
+    expect(CASOS).toHaveLength(38);
+    expect(CASOS.filter((caso) => caso.tipo === 'pagina')).toHaveLength(27);
     expect(CASOS.filter((caso) => caso.tipo === 'api')).toHaveLength(11);
   });
 

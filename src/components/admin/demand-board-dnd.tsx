@@ -289,13 +289,6 @@ export function DemandBoardDnd({
         </p>
       ) : null}
 
-      {canMove ? (
-        <p id={keyboardHintId} className="text-xs text-muted-foreground">
-          Arraste o cartão para outra coluna, use o formulário de cada cartão ou, com o cartão
-          focado, <strong>Alt + ↑/↓</strong> para mudar a ordem dentro da coluna.
-        </p>
-      ) : null}
-
       <div
         className="grid gap-3 lg:grid-cols-3 xl:grid-cols-5"
         data-dragging={dragging ?? undefined}
@@ -303,6 +296,15 @@ export function DemandBoardDnd({
       >
         {children}
       </div>
+
+      {/* Depois do quadro: é ajuda para quem procura, não leitura obrigatória. No toque não há
+          teclado nem arrastar, mas o texto continua no DOM para o `aria-describedby`. */}
+      {canMove ? (
+        <p id={keyboardHintId} className="hidden text-xs text-muted-foreground lg:block">
+          Arraste o cartão para outra coluna ou use <strong>Mover</strong>. Com o cartão focado,{' '}
+          <strong>Alt + ↑/↓</strong> muda a ordem dentro da coluna.
+        </p>
+      ) : null}
     </div>
   );
 }

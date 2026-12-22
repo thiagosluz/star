@@ -61,6 +61,7 @@ import {
   DEMAND_SITUATION_LABELS,
   type DemandSummary,
 } from '@/domain/events/demand-rules';
+import { matchesAssigneeFilter, matchesSituationFilter } from '@/domain/events/demand-screen-rules';
 import { orderTeamsForDisplay, planTeamOrder } from '@/domain/events/team-order-rules';
 import {
   notifyDemandAssigned,
@@ -204,6 +205,8 @@ export interface DemandDetail {
   timeZone: string;
   createdByName: string | null;
   createdAt: Date;
+  /** As colunas do quadro, em ordem: a ficha mostra onde o cartão está e o move dali. */
+  columns: { id: string; name: string; isDone: boolean }[];
   timeline: DemandTimelineEntry[];
   comments: DemandCommentView[];
   people: DemandPerson[];
@@ -286,16 +289,23 @@ export async function ensureDemandBoard(
     });
   }
 
-  await tx.demandColumn.createMany({
-    data: DEFAULT_DEMAND_COLUMNS.map((column, index) => ({
-      tenantId,
-      boardId: board.id,
-      name: column.name,
-      isDone: column.isDone,
-      position: (index + 1) * DEMAND_POSITION_STEP,
-    })),
-    skipDuplicates: true,
-  });
+  /**
+   * As colunas padrão são o ponto de partida, e não um piso (FASE 197). Recriar as que
+   * faltam a cada leitura desfazia a escolha da organização: a coluna renomeada ganhava
+   * uma gêmea com o nome antigo, e a excluída voltava na abertura seguinte.
+   */
+  if ((await tx.demandColumn.count({ where: { boardId: board.id } })) === 0) {
+    await tx.demandColumn.createMany({
+      data: DEFAULT_DEMAND_COLUMNS.map((column, index) => ({
+        tenantId,
+        boardId: board.id,
+        name: column.name,
+        isDone: column.isDone,
+        position: (index + 1) * DEMAND_POSITION_STEP,
+      })),
+      skipDuplicates: true,
+    });
+  }
 
   const columns = await tx.demandColumn.findMany({
     where: { boardId: board.id },
@@ -447,9 +457,14 @@ function filterCards(cards: readonly DemandCard[], filters: BoardFilters): Deman
   const search = filters.search?.trim().toLowerCase() ?? '';
 
   return cards.filter((card) => {
-    if (filters.assigneeId && !card.assignees.some((a) => a.id === filters.assigneeId)) return false;
+    if (
+      filters.assigneeId &&
+      !matchesAssigneeFilter(filters.assigneeId, card.assignees.map((a) => a.id))
+    ) {
+      return false;
+    }
     if (filters.teamId && card.teamId !== filters.teamId) return false;
-    if (filters.situation && card.situation !== filters.situation) return false;
+    if (filters.situation && !matchesSituationFilter(filters.situation, card.situation)) return false;
     if (search) {
       const haystack = `${card.title} ${card.description ?? ''} ${card.assignees
         .map((a) => a.name)
@@ -538,6 +553,7 @@ export async function loadDemandDetail(input: {
           teamId: true,
           createdAt: true,
           eventId: true,
+          boardId: true,
           team: { select: { name: true } },
           createdBy: { select: { name: true } },
           assignees: { select: { user: { select: { id: true, name: true } } } },
@@ -572,7 +588,12 @@ export async function loadDemandDetail(input: {
         isLate: situation === 'OVERDUE',
       };
 
-      const [timeline, comments] = await Promise.all([
+      const [columns, timeline, comments] = await Promise.all([
+        tx.demandColumn.findMany({
+          where: { tenantId, boardId: demand.boardId },
+          select: { id: true, name: true, isDone: true },
+          orderBy: [{ position: 'asc' }, { id: 'asc' }],
+        }),
         tx.demandEvent.findMany({
           where: { tenantId, demandId },
           select: {
@@ -610,6 +631,7 @@ export async function loadDemandDetail(input: {
           timeZone: demand.event.timezone,
           createdByName: demand.createdBy?.name ?? null,
           createdAt: demand.createdAt,
+          columns,
           timeline: timeline.map((entry) => ({
             id: entry.id,
             kind: entry.kind,

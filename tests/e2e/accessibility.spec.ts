@@ -2883,6 +2883,23 @@ test.describe('telas autenticadas', () => {
     );
   });
 
+  test('a ficha da demanda e as colunas do quadro não têm violação crítica', async ({ page }) => {
+    await signInAs(page, adminEmail);
+
+    const quadro = `/t/${tenantSlug}/administracao/eventos/${eventId}/demandas`;
+
+    await page.goto(quadro);
+    await page.getByTestId('demand-create').locator(':scope > summary').click();
+    await page.locator('[data-testid^="demand-card-title-"]').first().click();
+    await expect(page.getByTestId('demand-detail-facts')).toBeVisible();
+    await page.getByTestId('demand-detail-edit').locator(':scope > summary').click();
+    await expectNoCriticalViolations(page, `ficha da demanda (${quadro}/<id>)`);
+
+    await page.goto(`${quadro}/colunas`);
+    await expect(page.getByTestId('demand-columns-config')).toBeVisible();
+    await expectNoCriticalViolations(page, `colunas do quadro (${quadro}/colunas)`);
+  });
+
   // ───────────────────────────────────────────────────────────────────────────────
   //  A FILA DE DENÚNCIAS (FASE 56 · dívida E62) — tela de PLATAFORMA
   // ───────────────────────────────────────────────────────────────────────────────

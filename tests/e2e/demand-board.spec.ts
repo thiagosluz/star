@@ -256,7 +256,7 @@ async function openCreateForm(page: import('@playwright/test').Page): Promise<vo
   const details = page.getByTestId('demand-create');
   const aberto = await details.evaluate((element) => (element as HTMLDetailsElement).open);
 
-  if (!aberto) await details.locator('summary').click();
+  if (!aberto) await details.locator(':scope > summary').click();
 }
 
 /**
@@ -397,17 +397,18 @@ test.describe('quadro de demandas internas', () => {
 
     // ── A demanda, pela tela ───────────────────────────────────────────────────
     await page.goto(boardUrl());
-    await page.getByTestId('demand-create').locator('summary').click();
+    await openCreateForm(page);
 
     const titulo = 'Montar os crachás do credenciamento';
 
     const form = page.getByTestId('demand-create-form');
     await form.getByTestId('demand-title').fill(titulo);
+    await form.getByTestId('demand-assignees').getByLabel(memberName).check();
+    await form.getByTestId('demand-create-more').locator(':scope > summary').click();
     await form.getByTestId('demand-description').fill('Conferir as etiquetas e a impressora térmica.');
     await form.getByTestId('demand-priority').selectOption('URGENT');
     await form.getByTestId('demand-team').selectOption({ label: `Logística ${RUN_ID}` });
     await form.getByTestId('demand-due').fill(dayInput(2));
-    await form.getByTestId('demand-assignees').selectOption({ label: memberName });
 
     await form.getByTestId('inline-submit').click();
 
@@ -476,6 +477,9 @@ test.describe('quadro de demandas internas', () => {
 
       const target = (await boardState()).columns[1]!; // "Em andamento"
 
+      /** "Mover" fica recolhido, e abrir um `<details>` é do navegador, não do bundle. */
+      await page.getByTestId(`demand-move-${cartao.id}`).locator('summary').click();
+
       const moveForm = page.getByTestId(`demand-move-select-${cartao.id}`).locator('..');
       await moveForm.getByTestId(`demand-move-select-${cartao.id}`).selectOption(target.id);
       await moveForm.getByTestId(`demand-move-submit-${cartao.id}`).click();
@@ -536,8 +540,11 @@ test.describe('quadro de demandas internas', () => {
     expect(kinds).toEqual(['CREATED', 'MOVED', 'COMPLETED']);
 
     await page.reload();
-    await expect(page.getByTestId('demand-card-situation-' + cartao.id)).toContainText('Concluída');
-    await expect(page.getByTestId('demand-summary-done')).toContainText('1');
+    /** A coluna que conclui já diz a situação: o cartão não a repete (F197). */
+    await expect(
+      page.getByTestId(`demand-column-${done.id}`).getByTestId(`demand-card-${cartao.id}`),
+    ).toHaveAttribute('data-demand-situation', 'DONE');
+    await expect(page.getByTestId(`demand-column-count-${done.id}`)).toHaveText('1');
   });
 
   test('4. comentar com menção registra a conversa e avisa quem foi mencionado', async ({ page }) => {
@@ -552,7 +559,8 @@ test.describe('quadro de demandas internas', () => {
     await form
       .getByTestId('demand-comment-body')
       .fill('Ana, confirme a impressora térmica antes de quinta.');
-    await form.getByTestId('demand-comment-mentions').selectOption({ label: memberName });
+    await form.getByTestId('demand-comment-notify').locator('summary').click();
+    await form.getByTestId('demand-comment-mentions').getByLabel(memberName).check();
     await form.getByTestId('inline-submit').click();
 
     await expect
@@ -609,7 +617,7 @@ test.describe('quadro de demandas internas', () => {
     expect(late.id).toBe(cartao.id);
 
     await page.goto(boardUrl());
-    await expect(page.getByTestId(`demand-card-situation-${late.id}`)).toContainText('Atrasada');
+    await expect(page.getByTestId(`demand-card-due-${late.id}`)).toContainText('atrasada');
     await expect(page.getByTestId('demand-summary-overdue')).toContainText('1');
 
     /**
@@ -802,8 +810,9 @@ test.describe('quadro de demandas internas', () => {
     /** O caminho para ver o resto está na tela e é um link de verdade (sem JS). */
     await expect(page.getByTestId(`demand-column-more-${coluna.id}`)).toBeVisible();
 
-    /** E a contagem do cabeçalho mostra a JANELA, não o total escondido. */
-    await expect(page.getByTestId(`demand-column-count-${coluna.id}`)).toHaveText('1');
+    /** A contagem do cabeçalho é o TOTAL (F197): a janela já é dita pelo aviso acima. */
+    const total = await e2eDb.demand.count({ where: { columnId: coluna.id } });
+    await expect(page.getByTestId(`demand-column-count-${coluna.id}`)).toHaveText(String(total));
   });
 });
 
