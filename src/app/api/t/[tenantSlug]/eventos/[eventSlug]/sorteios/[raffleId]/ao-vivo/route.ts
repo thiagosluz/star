@@ -29,7 +29,7 @@
  *
  *  A CADÊNCIA É ADAPTATIVA (FASE 30). Enquanto há rodada pendente, amostra a cada 3 s
  *  (a contagem de elegíveis muda com o credenciamento); sem rodada pendente, cai para
- *  10 s — e nesse ritmo só relê o estado do sorteio, sem contar elegíveis.
+ *  5 s — e nesse ritmo só relê o estado do sorteio, sem contar elegíveis.
  *
  *  O fluxo NÃO para de amostrar depois da apuração: um sorteio pode ganhar outra
  *  rodada minutos depois (o operador prepara a próxima no meio do evento), e a parede
@@ -58,11 +58,12 @@ const SAMPLE_INTERVAL_MS = 3_000;
 /**
  * Passo da amostragem SEM rodada pendente.
  *
- *  Aqui a parede está exibindo o resultado e esperando o operador preparar o próximo
- *  momento: a única coisa que pode mudar é uma rodada nova. Uma consulta por chave
- *  primária a cada 10 s é barata, e é o preço de o telão perceber a rodada seguinte.
+ *  Aqui a parede está exibindo o resultado. O que pode mudar é uma rodada nova ou o
+ *  sorteado não estar na sala (FASE 196) — e, nesse caso, o público está esperando o
+ *  próximo nome: dez segundos no palco pareceriam telão travado. Uma consulta por chave
+ *  primária a cada 5 s é barata.
  */
-const IDLE_SAMPLE_INTERVAL_MS = 10_000;
+const IDLE_SAMPLE_INTERVAL_MS = 5_000;
 
 interface StageStatePayload {
   raffleId: string;
@@ -77,6 +78,8 @@ interface StageStatePayload {
    */
   pendingRound: { roundId: string; roundNumber: number; prizeTitle: string | null } | null;
   lastDrawnRound: { roundId: string; roundNumber: number; resultHash: string | null } | null;
+  /** Posições ausentes: o sinal para o telão trocar quem está com o prêmio (FASE 196). */
+  absenceKey: string;
 }
 
 function notFound(): NextResponse {
@@ -110,6 +113,7 @@ function signatureOf(payload: Record<string, unknown>): string {
     raffle.pendingRound?.prizeTitle ?? '',
     raffle.lastDrawnRound?.roundId ?? '',
     raffle.lastDrawnRound?.resultHash ?? '',
+    raffle.absenceKey,
     payload.eligibleCount ?? '',
     payload.lastCheckInAt ?? '',
   ].join('|');
@@ -137,6 +141,7 @@ function statePayloadOf(state: RaffleLiveState): StageStatePayload {
           resultHash: state.lastDrawnRound.resultHash,
         }
       : null,
+    absenceKey: state.absenceKey,
   };
 }
 
@@ -172,7 +177,7 @@ export async function GET(
    * ficou em `AGUARDANDO` para sempre, com o sorteio já apurado no banco).
    *
    * A releitura é uma consulta por chave primária, na cadência de 3 s (rodada pendente)
-   * ou 10 s (sem rodada pendente) — e o fluxo só encerra no CANCELAMENTO, porque o
+   * ou 5 s (sem rodada pendente) — e o fluxo só encerra no CANCELAMENTO, porque o
    * sorteio pode ganhar outra rodada depois da primeira apuração (FASE 30).
    */
   const loadState = async (): Promise<RaffleLiveState | null> =>

@@ -1,9 +1,17 @@
 import type { RaffleActionState } from '@/app/actions/raffle-actions';
+import type { PrizeSituation } from '@/domain/raffles/absence-rules';
 
 export type RaffleActionFn = (
   prev: RaffleActionState | null,
   formData: FormData,
 ) => Promise<RaffleActionState>;
+
+/** As ações de ausência andam juntas: marcar, desfazer e sortear outra pessoa (FASE 196). */
+export interface AbsenceActions {
+  mark: RaffleActionFn;
+  undo: RaffleActionFn;
+  replace: RaffleActionFn;
+}
 
 export interface RaffleRoundItem {
   id: string;
@@ -20,6 +28,9 @@ export interface RaffleRoundItem {
   seedCommitment: string | null;
   seedRevealed: string | null;
   drawnAtLabel: string | null;
+  /** Prêmios sem ninguém para receber (FASE 196). */
+  openPrizes: number;
+  replacesRoundNumber: number | null;
 }
 
 export interface RaffleWinnerItemData {
@@ -34,6 +45,9 @@ export interface RaffleWinnerItemData {
   deliveredAtLabel: string | null;
   deliveredByName: string | null;
   deliveryNote: string | null;
+  situation: PrizeSituation;
+  absentAtLabel: string | null;
+  absentByName: string | null;
 }
 
 export interface RaffleItem {

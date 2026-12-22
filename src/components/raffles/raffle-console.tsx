@@ -8,6 +8,7 @@ import type { RaffleActionState } from '@/app/actions/raffle-actions';
 import { celebrate } from '@/components/gamification/celebration';
 import { ConfirmDraw } from '@/components/raffles/confirm-draw';
 import {
+  DEFAULT_ALTERNATES,
   DEFAULT_ANNOUNCE_MODE,
   drawConfirmationText,
   eligibilityShortfall,
@@ -387,7 +388,7 @@ export function RaffleConsole({
     referenceDate: '',
     minAttendanceMinutes: '0',
     winnersCount: '1',
-    alternatesCount: '0',
+    alternatesCount: String(DEFAULT_ALTERNATES),
     weightByMinutes: false,
     allowPriorEventWinners: false,
     isPublic: false,
@@ -601,7 +602,7 @@ export function RaffleConsole({
               className="block w-full rounded-md border border-border bg-background px-3 py-2 text-sm font-normal"
             />
             <span className="block text-xs font-normal text-muted-foreground">
-              Recebem, em ordem, se um vencedor não retirar o prêmio.
+              Assumem, em ordem, se o sorteado não estiver presente.
             </span>
           </label>
         </div>

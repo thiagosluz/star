@@ -18,6 +18,12 @@ export type RaffleAnnounceMode = 'STAGE' | 'NOW';
  */
 export const DEFAULT_ANNOUNCE_MODE: RaffleAnnounceMode = 'STAGE';
 
+/**
+ * Dois suplentes por padrão (FASE 196): é o que resolve "o sorteado não está na sala" com
+ * um clique, sem uma segunda apuração. Com zero, a primeira ausência já parava o palco.
+ */
+export const DEFAULT_ALTERNATES = 2;
+
 function toCount(raw: string | number): number {
   const value = typeof raw === 'number' ? raw : Number.parseInt(raw, 10);
   return Number.isFinite(value) && value > 0 ? Math.trunc(value) : 0;
@@ -44,7 +50,28 @@ export function drawConfirmationText(input: {
     input.eligible === null ? 'entre os elegíveis' : concordarPt(`entre ${input.eligible} elegível(is)`);
   const prize = input.prizeTitle?.trim() ? ` · ${input.prizeTitle.trim()}` : '';
 
-  return `Sortear ${who} ${among}${prize}. O resultado é definitivo: não dá para sortear de novo.`;
+  return `Sortear ${who} ${among}${prize}. O resultado é definitivo e não pode ser refeito.`;
+}
+
+/**
+ * O que a tela diz depois de apurar. Falta de SUPLENTE não é falta de vencedor: com dois
+ * suplentes de padrão (FASE 196), "faltaram 2 para o pedido" assustaria quem acabou de
+ * entregar todos os prêmios. O aviso fica para quando algum prêmio não saiu.
+ */
+export function drawResultText(input: {
+  winners: number;
+  alternates: number;
+  eligible: number;
+  /** Quantos prêmios a apuração tinha para dar. */
+  prizes: number;
+}): string {
+  const missing = Math.max(0, input.prizes - input.winners);
+
+  return concordarPt(
+    `${input.winners} vencedor(es)${input.alternates > 0 ? ` e ${input.alternates} suplente(s)` : ''} entre ${input.eligible} elegível(is)${
+      missing > 0 ? `; ${missing} prêmio(s) sem ninguém para sortear` : ''
+    }.`,
+  );
 }
 
 /**
@@ -59,10 +86,22 @@ export function eligibilityShortfall(input: {
 }): string | null {
   if (input.eligible === null) return null;
 
-  const wanted = Math.max(1, toCount(input.winners)) + toCount(input.alternates);
+  const winners = Math.max(1, toCount(input.winners));
+  const wanted = winners + toCount(input.alternates);
   if (input.eligible >= wanted) return null;
 
   if (input.eligible === 0) return 'Ninguém concorre com estas regras agora.';
+
+  /** Os prêmios saem; só a reserva fica menor. Não é o mesmo aviso (FASE 196). */
+  if (input.eligible >= winners) {
+    const reserves = input.eligible - winners;
+
+    return concordarPt(
+      reserves === 0
+        ? `Há ${input.eligible} elegível(is): os prêmios saem, mas sem suplente para chamar.`
+        : `Há ${input.eligible} elegível(is): os prêmios saem, com ${reserves} suplente(s) na reserva.`,
+    );
+  }
 
   return concordarPt(
     `Há ${input.eligible} elegível(is) e o sorteio pede ${wanted}: nem todas as vagas serão preenchidas.`,

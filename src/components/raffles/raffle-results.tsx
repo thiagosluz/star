@@ -4,6 +4,7 @@ import { Trophy } from 'lucide-react';
 import { Section } from '@/components/events/theme-scope';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import type { PublicRaffleResult } from '@/lib/raffles/raffle-public-view-service';
+import { situationLabel, splitResult } from '@/domain/raffles/absence-rules';
 import { concordarPt } from '@/domain/shared/text-rules';
 import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
@@ -101,7 +102,7 @@ export function RaffleResults({
                     </p>
 
                     <ol className="grid gap-2 sm:grid-cols-2">
-                      {round.winners.map((winner) => (
+                      {splitResult(round).featured.map((winner) => (
                         <li
                           key={`${raffle.id}-${winner.position}`}
                           data-testid={`public-winner-${winner.position}`}
@@ -115,20 +116,23 @@ export function RaffleResults({
                             {winner.position}º
                           </span>
                           <span className="truncate text-sm font-medium">{winner.name}</span>
+                          {situationLabel(winner.situation) ? (
+                            <span className="shrink-0 text-xs opacity-80">{situationLabel(winner.situation)}</span>
+                          ) : null}
                         </li>
                       ))}
                     </ol>
 
-                    {round.alternates.length > 0 ? (
+                    {splitResult(round).reserves.length > 0 ? (
                       <details className="text-xs opacity-80">
                         <summary className="cursor-pointer">
-                          {concordarPt(`${round.alternates.length} suplente(s) — entregam em caso de ausência`)}
+                          {concordarPt(`${splitResult(round).reserves.length} suplente(s), chamados em caso de ausência`)}
                         </summary>
                         <ol
                           className="mt-2 space-y-1"
                           data-testid={`public-alternates-${raffle.id}-${round.roundNumber}`}
                         >
-                          {round.alternates.map((alternate) => (
+                          {splitResult(round).reserves.map((alternate) => (
                             <li key={`${raffle.id}-alt-${alternate.position}`}>
                               {alternate.position}º {alternate.name}
                             </li>

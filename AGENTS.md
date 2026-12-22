@@ -16,9 +16,9 @@ gamificação (XP, cartas, missões) e certificação com validação pública p
 **Estado atual:**
 
 ```text
-Fases concluídas ........ 1 a 17, 21 a 25, **29 a 195** (**F56 a F195 entregues**)
-Testes ................. **6332/6332** aprovados/total (Vitest: unit + integração, 469 arquivos) + **648/648** (Playwright E2E)
-ADRs ................... 699 (numeração GLOBAL e sequencial — a próxima é ADR-700)
+Fases concluídas ........ 1 a 17, 21 a 25, **29 a 196** (**F56 a F196 entregues**)
+Testes ................. **6361/6361** aprovados/total (Vitest: unit + integração, 472 arquivos) + **649/649** (Playwright E2E)
+ADRs ................... 703 (numeração GLOBAL e sequencial — a próxima é ADR-704)
 Permissões ............. 66 (11 papéis, 4 escopos)
 Tabelas de tenant ...... 69 sob RLS + FORCE (+ as partições mensais de audit_logs)
 Tabelas de plataforma .. job_runs, two_factor, identity_audit_logs, cookie_consents e help_feedback — sem RLS (ou sem tenant) e SEM acesso para a role de runtime (verificado no contrato)
@@ -115,7 +115,7 @@ registro completo do que foi condensado segue no `docs/fase-NN-*.md` e no `READM
 ```bash
 npm run lint          # esperado: 0 erros, 0 warnings
 npm run typecheck     # esperado: 0 erros
-npm test              # esperado: 6332/6332 (469 arquivos). A suíte INTEIRA, toda fase:
+npm test              # esperado: 6361/6361 (472 arquivos). A suíte INTEIRA, toda fase:
                       # reporte aprovados/TOTAL — recorte por arquivo não é evidência (F168)
 npm run build         # esperado: "Compiled successfully" e a rota nova listada
 npm run db:verify     # esperado: "Contrato íntegro." (inclui: nenhuma tabela de plataforma
@@ -131,7 +131,7 @@ npm run db:verify:pooling     # esperado: "Pooling íntegro: contexto por transa
 # E2E exige o container rodando o código NOVO:
 docker compose --profile app up -d --build web worker
 docker images | grep eventflow/web        # conferir que a imagem é recente
-npm run test:e2e      # esperado: **648 passando**; nenhum vermelho
+npm run test:e2e      # esperado: **649 passando**; nenhum vermelho
 ```
 
 **Armadilha crítica de verificação:** se o `--build` falhar, o `docker compose`
@@ -712,7 +712,7 @@ tests/{unit,integration,e2e}
 > As fases **1 a 25**, **29 a 30**, **31 a 35**, **36 a 42**, **43 a 49**, **50 a 59**, **60**, **61 a 62**, **63 a 65**, **66 a 67**, **68 a 69**, **70 a 71**, **72 a 74**, **75 a 76**, **77 a 78**, **79 a 80**, **81 a 82**, **83** (FASE 101), **84** (FASE 102), **85** (FASE 103), **86** (FASE 104), **87** (FASE 106), **88** (FASE 107), **89** (FASE 108), **90 a 91** (FASE 109), **92 a 93** (FASE 110), **94 a 95** (FASE 111), **96 a 97** (FASE 113), **98 a 99** (FASE 114), **100** (FASE 115), **101** (FASE 116), **102** (FASE 117), **103** (FASE 118), **104** (FASE 119), **105** (FASE 122), **106** (FASE 123), **107** (FASE 124), **108** (FASE 125), **109** (FASE 126), **110** (FASE 127), **111** (FASE 128), **112** (FASE 130), **113** (FASE 131), **114** (FASE 132), **115** (FASE 133), **116** (FASE 134), **117** (FASE 135), **118** (FASE 136), **119** (FASE 137), **120** (FASE 138), **121** (FASE 139), **122** (FASE 140), **123** (FASE 144), **124** (FASE 146), **125** (FASE 147), **126** (FASE 148), **127** (FASE 149), **128** (FASE 150), **129** (FASE 151), **130** (FASE 152), **131** (FASE 153), **132** (FASE 154), **133** (FASE 155), **134** (FASE 156), **135** (FASE 157), **136** (FASE 158), **137** (FASE 159), **138** (FASE 160), **139** (FASE 161), **140** (FASE 162), **141** (FASE 163), **142** (FASE 164), **143** (FASE 165), **144** (FASE 166), **145** (FASE 167), **146** (FASE 168), **147** (FASE 169), **148** (FASE 170), **149** (FASE 171), **150** (FASE 172), **151** (FASE 173), **152** (FASE 174), **153** (FASE 175), **154** (FASE 178), **155** (FASE 179), **156 a 157** (FASE 181), **158 a 160** (FASE 182) **161** (FASE 183), **162** (FASE 184), **163** (FASE 185), **164** (FASE 186), **165** (FASE 187), **166 a 167** (FASE 188), **168** (FASE 189), **169** (FASE 190), **170** (FASE 191), **173** (FASE 194) e **174** (FASE 195) foram movidas
 > **como estavam** para [`docs/fases-historico.md`](docs/fases-historico.md); o cabeçalho de lá
 > registra cada movimento e o byte count. O registro de cada uma segue em `docs/fase-NN-*.md`
-> e no `README.md`. A tabela abaixo é a corrente (**175 a 195**).
+> e no `README.md`. A tabela abaixo é a corrente (**175 a 196**).
 
 | Fase | Tema | Situação |
 |---|---|---|
@@ -737,6 +737,7 @@ tests/{unit,integration,e2e}
 | 193 | **API Mobile v1 (Álbum de Cartas)** — `userCardId`, arte/foil/destaque em `gamificacao` e endpoints `destacar`, `trocar` e `compartilhar`, OpenAPI 22 ops (`ADR-692`). Vitest **6148/6148** (447 arquivos); **36 dívidas abertas**. ADR-692 | ✅ |
 | 194 | **Conquistas que dizem o que fazer** — missões em grupos pela situação (resgatar, em andamento, começar, concluídas recolhidas) e uma frase por missão (`ADR-693`); missão de parecer só para quem revisa, com `audience` no catálogo de fatos (`ADR-694`); extrato sem eco e completo em `/conquistas/extrato` com saldo (`ADR-695`); prazo "Termina hoje às…", painel sem número repetido e a sua posição fora do topo. Vitest **6304** (465 arquivos); E2E **647**; **36 dívidas abertas**. ADR-693 … 695 | ✅ |
 | 195 | **Sorteios: confirmar antes de apurar** — "Sortear agora" abre o resumo e só "Confirmar e sortear" apura (`ADR-696`); "Como vai anunciar?" antes do botão, padrão no telão (`ADR-697`); o telão mora no cartão do sorteio, com os escondidos pelo filtro à parte, e o novo sorteio nasce recolhido (`ADR-698`); prova técnica recolhida e quadro da auditoria sem colunas partidas (`ADR-699`). Vitest **6332** (469 arquivos); E2E **648**; **36 dívidas abertas**. ADR-696 … 699 | ✅ |
+| 196 | **O sorteado não está presente** — um clique passa o prêmio ao próximo suplente, sem mudar o resultado assinado: só a ausência é gravada e quem recebe é calculado (`ADR-700`); sem suplente, "Sortear outra pessoa" abre a rodada ligada à original, com o mesmo prêmio (`ADR-701`); carta e missão acompanham o prêmio (`ADR-702`); o telão troca o nome sem repetir a roleta (`ADR-703`); 2 suplentes de padrão. Vitest **6361** (472 arquivos); E2E **649**; **36 dívidas abertas**. ADR-700 … 703 | ✅ |
 > **Numeração de tema, não de ordem.** O número identifica o TEMA, e o humano o escolhe
 > pelo nome: por isso a F16, a F17, a F23, a F24 e a F25 vieram antes da F15, e a F21 foi
 > entregue depois de todas. A tabela segue a ordem cronológica.
@@ -750,7 +751,7 @@ Seguem abertas: **E68** (`trustDevice` 30d), **E77, E78, E85** (assinatura `webc
 
 1. Ler `README.md`, `docs/design-system.md`, `docs/dividas-tecnicas.md`,
    `docs/armadilhas.md` (a tabela COMPLETA das 107 armadilhas) e o documento da **última
-   fase entregue** (`docs/fase-195-sorteios-ux.md`; antes, F194, F193, F192, F191, F190, F189, F188, F187, F186, F185, F184, F183, F182, F181, F180, F179, F178, F177, F176, F175, F174, F173, F172, F171, F170, F169, F168, F167, F166, F165, F164, F163, F162, F161, F160, F159, F158, F157, F156, F155, F154, F153, F152, F151, F150, F149, F148, F147, F146, F145, F144, F143, F142, F141, F140, F139, F138, F137, F136, F135, F134, F133, F132, F131, F130, F129, F128, F127, F126, F125, F124, F123, F122, F121, F120, F119, F118, F117, F116, F115, F114, F113, F112, F111, F110, F97, ..., F68; a
+   fase entregue** (`docs/fase-196-sorteado-ausente.md`; antes, F195, F194, F193, F192, F191, F190, F189, F188, F187, F186, F185, F184, F183, F182, F181, F180, F179, F178, F177, F176, F175, F174, F173, F172, F171, F170, F169, F168, F167, F166, F165, F164, F163, F162, F161, F160, F159, F158, F157, F156, F155, F154, F153, F152, F151, F150, F149, F148, F147, F146, F145, F144, F143, F142, F141, F140, F139, F138, F137, F136, F135, F134, F133, F132, F131, F130, F129, F128, F127, F126, F125, F124, F123, F122, F121, F120, F119, F118, F117, F116, F115, F114, F113, F112, F111, F110, F97, ..., F68; a
    comunicação é `docs/fase-15-comunicacao.md`).
 2. Rodar a bateria da seção 4 para confirmar que a árvore está verde **antes** de
    mexer em qualquer coisa (se algo falhar, isso é o primeiro trabalho).

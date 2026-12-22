@@ -192,6 +192,7 @@ export default async function RaffleStagePage({
     minAttendanceMinutes: stage.minAttendanceMinutes,
     eligibleCount: stage.eligibleCount,
     auditHref: tenantPath(tenantSlug, `${basePath}/auditoria`),
+    absenceKey: stage.absenceKey,
   };
 
   return (

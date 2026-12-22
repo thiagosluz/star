@@ -19,7 +19,7 @@ describe('F195 · a confirmação antes de apurar', () => {
     const text = drawConfirmationText({ winners: '1', alternates: '0', eligible: 12, prizeTitle: 'Kit de brindes' });
 
     expect(text).toBe(
-      'Sortear 1 vencedor entre 12 elegíveis · Kit de brindes. O resultado é definitivo: não dá para sortear de novo.',
+      'Sortear 1 vencedor entre 12 elegíveis · Kit de brindes. O resultado é definitivo e não pode ser refeito.',
     );
   });
 
@@ -45,10 +45,20 @@ describe('F195 · a contagem ao vivo avisa quando faltam elegíveis', () => {
     expect(eligibilityShortfall({ eligible: 3, winners: '2', alternates: '1' })).toBeNull();
   });
 
-  it('avisa quando as vagas (vencedores + suplentes) passam dos elegíveis', () => {
-    expect(eligibilityShortfall({ eligible: 2, winners: '2', alternates: '1' })).toBe(
-      'Há 2 elegíveis e o sorteio pede 3: nem todas as vagas serão preenchidas.',
+  it('avisa quando faltam elegíveis para os prêmios', () => {
+    expect(eligibilityShortfall({ eligible: 2, winners: '3', alternates: '1' })).toBe(
+      'Há 2 elegíveis e o sorteio pede 4: nem todas as vagas serão preenchidas.',
     );
+  });
+
+  it('quando só a reserva fica menor, diz que os prêmios saem (FASE 196)', () => {
+    expect(eligibilityShortfall({ eligible: 2, winners: '2', alternates: '2' })).toBe(
+      'Há 2 elegíveis: os prêmios saem, mas sem suplente para chamar.',
+    );
+    expect(eligibilityShortfall({ eligible: 2, winners: '1', alternates: '2' })).toBe(
+      'Há 2 elegíveis: os prêmios saem, com 1 suplente na reserva.',
+    );
+    expect(eligibilityShortfall({ eligible: 3, winners: '1', alternates: '2' })).toBeNull();
   });
 
   it('com zero elegíveis, diz que ninguém concorre', () => {

@@ -7,8 +7,10 @@ import { Ban, CheckCircle2, Globe, Loader2, MonitorPlay } from 'lucide-react';
 import type { BigscreenActionState } from '@/app/actions/bigscreen-actions';
 import type { RaffleActionState } from '@/app/actions/raffle-actions';
 import { ConfirmDraw } from '@/components/raffles/confirm-draw';
+import { OpenPrizeForm } from '@/components/raffles/open-prize-form';
 import {
   RAFFLE_STATUS_LABELS,
+  type AbsenceActions,
   type RaffleActionFn,
   type RaffleItem,
 } from '@/components/raffles/raffle-history-types';
@@ -48,6 +50,7 @@ export function RaffleRow({
   reverseAction,
   visibilityAction,
   updateRoundAction,
+  absenceActions,
   stage,
   bigscreenAction,
 }: {
@@ -63,6 +66,7 @@ export function RaffleRow({
   reverseAction: RaffleActionFn;
   visibilityAction: RaffleActionFn;
   updateRoundAction?: RaffleActionFn;
+  absenceActions: AbsenceActions;
   /** O telão deste sorteio, quando ele tem um (cancelado não tem) — FASE 195. */
   stage?: StageLinkRaffle;
   bigscreenAction?: (prev: BigscreenActionState | null, formData: FormData) => Promise<BigscreenActionState>;
@@ -84,11 +88,25 @@ export function RaffleRow({
     visibilityAction,
     null,
   );
+  const [absentState, absentFormAction] = useActionState<RaffleActionState | null, FormData>(
+    absenceActions.mark,
+    null,
+  );
+  const [presentState, presentFormAction] = useActionState<RaffleActionState | null, FormData>(
+    absenceActions.undo,
+    null,
+  );
+  const [replaceState, replaceFormAction] = useActionState<RaffleActionState | null, FormData>(
+    absenceActions.replace,
+    null,
+  );
   const [showCancel, setShowCancel] = useState(false);
 
   const winners = raffle.winners.filter((winner) => winner.kind === 'WINNER');
   const alternates = raffle.winners.filter((winner) => winner.kind === 'ALTERNATE');
   const delivered = raffle.winners.filter((winner) => winner.deliveredAtLabel).length;
+  const redrawnRounds = new Set(raffle.rounds.map((round) => round.replacesRoundNumber));
+  const absent = raffle.winners.filter((winner) => winner.situation === 'ABSENT').length;
 
   const multiRound = raffle.rounds.length > 1;
   const roundPrize = (roundNumber: number): string | null =>
@@ -129,7 +147,7 @@ export function RaffleRow({
         </p>
         <p className="text-xs text-muted-foreground">
           {raffle.status === 'DRAWN'
-            ? concordarPt(`${winners.length} vencedor(es)${alternates.length > 0 ? ` + ${alternates.length} suplente(s)` : ''} entre ${raffle.eligibleCount} elegível(is) · ${delivered} entrega(s) registrada(s)`)
+            ? concordarPt(`${winners.length} vencedor(es)${alternates.length > 0 ? ` + ${alternates.length} suplente(s)` : ''} entre ${raffle.eligibleCount} elegível(is) · ${delivered} entrega(s) registrada(s)${absent > 0 ? ` · ${absent} ausente(s)` : ''}`)
             : concordarPt(`Vai sortear ${raffle.winnersCount} vencedor(es)${raffle.alternatesCount > 0 ? ` + ${raffle.alternatesCount} suplente(s)` : ''}`)}
           {raffle.drawnAtLabel ? ` · apurado em ${raffle.drawnAtLabel}` : ''}
           {raffle.createdByName ? ` · por ${raffle.createdByName}` : ''}
@@ -151,6 +169,9 @@ export function RaffleRow({
                 showRoundBadge={multiRound}
                 deliverFormAction={deliverFormAction}
                 reverseFormAction={reverseFormAction}
+                absentFormAction={absentFormAction}
+                presentFormAction={presentFormAction}
+                prizeRedrawn={redrawnRounds.has(winner.roundNumber)}
               />
             ))}
           </ol>
@@ -158,7 +179,7 @@ export function RaffleRow({
           {alternates.length > 0 ? (
             <div className="space-y-1">
               <p className="text-xs font-medium text-muted-foreground">
-                Suplentes — entregam em caso de ausência do titular
+                Suplentes: assumem, em ordem, quando alguém não está presente
               </p>
               <ol className="space-y-1" data-testid={`alternates-${raffle.id}`}>
                 {alternates.map((winner) => (
@@ -173,11 +194,40 @@ export function RaffleRow({
                     showRoundBadge={multiRound}
                     deliverFormAction={deliverFormAction}
                     reverseFormAction={reverseFormAction}
+                    absentFormAction={absentFormAction}
+                    presentFormAction={presentFormAction}
+                    prizeRedrawn={redrawnRounds.has(winner.roundNumber)}
                   />
                 ))}
               </ol>
             </div>
           ) : null}
+
+          {raffle.rounds
+            .filter((round) => round.openPrizes > 0)
+            .map((round) => (
+              <OpenPrizeForm
+                key={round.id}
+                raffle={raffle}
+                round={round}
+                tenantSlug={tenantSlug}
+                eventId={eventId}
+                formAction={replaceFormAction}
+              />
+            ))}
+
+          {[absentState, presentState, replaceState].map((state, index) =>
+            state ? (
+              <p
+                key={['ausente', 'apareceu', 'outra'][index]}
+                role={state.ok ? 'status' : 'alert'}
+                data-testid={`${['absent', 'present', 'replace'][index]}-feedback-${raffle.id}`}
+                className={`text-xs ${state.ok ? 'text-success-strong' : 'text-destructive'}`}
+              >
+                {state.message}
+              </p>
+            ) : null,
+          )}
         </div>
       ) : null}
 

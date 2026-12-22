@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Medal, Trophy } from 'lucide-react';
 
+import { AbsenceForm } from '@/components/raffles/absence-form';
 import type { RaffleWinnerItemData } from '@/components/raffles/raffle-history-types';
 
 /** Linha individual de titular ou suplente no sorteio, com ações inline de entrega e reversão. */
@@ -16,6 +17,9 @@ export function RaffleWinnerItem({
   showRoundBadge,
   deliverFormAction,
   reverseFormAction,
+  absentFormAction,
+  presentFormAction,
+  prizeRedrawn = false,
 }: {
   winner: RaffleWinnerItemData;
   raffleId: string;
@@ -26,28 +30,38 @@ export function RaffleWinnerItem({
   showRoundBadge: boolean;
   deliverFormAction: (payload: FormData) => void;
   reverseFormAction: (payload: FormData) => void;
+  absentFormAction: (payload: FormData) => void;
+  presentFormAction: (payload: FormData) => void;
+  /** O prêmio desta rodada já foi sorteado de novo: a ausência não se desfaz mais. */
+  prizeRedrawn?: boolean;
 }) {
   const [delivering, setDelivering] = useState(false);
   const [reversing, setReversing] = useState(false);
+
+  const absent = winner.situation === 'ABSENT';
+  /** Com o prêmio nas mãos (ou à espera dele): titular presente ou suplente chamado. */
+  const holdsPrize = winner.situation === 'WINNER' || winner.situation === 'CALLED';
+  const absenceTarget = { tenantSlug, eventId, raffleId, positionId: winner.id };
 
   return (
     <li
       data-testid={`position-${winner.id}`}
       data-kind={winner.kind}
       data-round={winner.roundNumber}
+      data-situation={winner.situation}
       data-delivered={winner.deliveredAtLabel ? 'true' : 'false'}
       className={`flex flex-wrap items-center justify-between gap-2 rounded border px-2 py-1 text-xs ${
-        winner.kind === 'WINNER' ? 'border-warning/40 bg-warning-soft' : 'border-border bg-surface-low'
+        holdsPrize ? 'border-warning/40 bg-warning-soft' : 'border-border bg-surface-low'
       }`}
     >
       <span className="flex min-w-0 items-center gap-2">
-        {winner.kind === 'WINNER' ? (
+        {holdsPrize ? (
           <Trophy className="size-3 shrink-0 text-warning" aria-hidden />
         ) : (
           <Medal className="size-3 shrink-0 text-muted-foreground" aria-hidden />
         )}
         <span className="code-data">{winner.position}º</span>
-        <span className="truncate">{winner.userName}</span>
+        <span className={`truncate ${absent ? 'text-muted-foreground line-through' : ''}`}>{winner.userName}</span>
         {showRoundBadge ? (
           <span
             className="rounded-full border border-border px-1.5 label-caps uppercase text-muted-foreground"
@@ -59,7 +73,7 @@ export function RaffleWinnerItem({
         ) : null}
         {winner.kind === 'ALTERNATE' ? (
           <span className="rounded-full border border-border px-1.5 label-caps uppercase text-muted-foreground">
-            suplente
+            {winner.situation === 'CALLED' ? 'assumiu o prêmio' : 'suplente'}
           </span>
         ) : null}
       </span>
@@ -121,7 +135,23 @@ export function RaffleWinnerItem({
               )
             ) : null}
           </span>
-        ) : raffleStatus === 'DRAWN' ? (
+        ) : absent ? (
+          <span className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className="text-muted-foreground" data-testid={`absent-${winner.id}`}>
+              ausente desde {winner.absentAtLabel}
+              {winner.absentByName ? ` · ${winner.absentByName}` : ''}
+            </span>
+            {prizeRedrawn ? null : (
+              <AbsenceForm
+                {...absenceTarget}
+                label="Apareceu"
+                testId={`undo-absent-${winner.id}`}
+                ariaLabel={`${winner.userName} apareceu: desfazer a ausência`}
+                formAction={presentFormAction}
+              />
+            )}
+          </span>
+        ) : raffleStatus === 'DRAWN' && holdsPrize ? (
           delivering ? (
             <form action={deliverFormAction} className="flex flex-wrap items-center gap-1">
               <input type="hidden" name="tenantSlug" value={tenantSlug} />
@@ -144,14 +174,23 @@ export function RaffleWinnerItem({
               </button>
             </form>
           ) : (
-            <button
-              type="button"
-              onClick={() => setDelivering(true)}
-              data-testid={`deliver-${winner.id}`}
-              className="rounded-md border border-border px-2 py-0.5 text-xs hover:bg-muted"
-            >
-              Registrar entrega
-            </button>
+            <>
+              <AbsenceForm
+                {...absenceTarget}
+                label="Não está presente"
+                testId={`mark-absent-${winner.id}`}
+                ariaLabel={`${winner.userName} não está presente`}
+                formAction={absentFormAction}
+              />
+              <button
+                type="button"
+                onClick={() => setDelivering(true)}
+                data-testid={`deliver-${winner.id}`}
+                className="rounded-md border border-border px-2 py-0.5 text-xs hover:bg-muted"
+              >
+                Registrar entrega
+              </button>
+            </>
           )
         ) : null}
       </span>

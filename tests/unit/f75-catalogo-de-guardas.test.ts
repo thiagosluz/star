@@ -16,7 +16,7 @@
  *  que existem de fato e compara com a lista esperada. Guarda nova REPROVA; guarda
  *  que sumiu também (a lista é o contrato, e migrar exige atualizá-la DE PROPÓSITO,
  *  com o motivo escrito). Depois da migração ele também prende, arquivo por
- *  arquivo, que as 17 portas migradas continuam chamando `guardAction`.
+ *  arquivo, que as 18 portas migradas continuam chamando `guardAction`.
  *
  *  Ele não testa comportamento — quem faz isso é
  *  `tests/integration/f75-guardas-caracterizacao.test.ts`. Aqui se prende o
@@ -133,11 +133,11 @@ const ESPERADAS: readonly GuardaEsperada[] = [
 
 /**
  * ───────────────────────────────────────────────────────────────────────────────
- *  AS 17 PORTAS QUE PASSARAM A CHAMAR `guardAction`
+ *  AS 18 PORTAS QUE PASSARAM A CHAMAR `guardAction`
  * ───────────────────────────────────────────────────────────────────────────────
  *  **16 diretas** (uma por guarda migrada) + a `registration-actions.ts`, que tem
  *  contrato próprio e passou por um wrapper de TRADUÇÃO (`requireRegistrationActor`:
- *  `null` para quem precisa entrar, exceção para quem não pode). São 17 ARQUIVOS
+ *  `null` para quem precisa entrar, exceção para quem não pode). São 18 ARQUIVOS (o 18º é o do sorteado ausente, FASE 196)
  *  porque cada guarda morava no seu.
  *
  *  A tabela é o registro da migração — e vira CATRACA junto com o teste 1: se
@@ -156,6 +156,7 @@ const MIGRADAS: readonly { arquivo: string; permissoes: readonly string[] }[] = 
   { arquivo: 'gamification-actions.ts', permissoes: ['xp:read:own', 'card:read:own', 'card:grant'] },
   { arquivo: 'landing-actions.ts', permissoes: ['page:manage', 'sponsor:manage', 'speaker:manage'] },
   { arquivo: 'member-actions.ts', permissoes: ['tenant:role:assign', 'tenant:member:remove'] },
+  { arquivo: 'raffle-absence-actions.ts', permissoes: ['event:manage'] },
   { arquivo: 'raffle-actions.ts', permissoes: ['event:manage'] },
   { arquivo: 'registration-actions.ts', permissoes: ['registration:cancel:own', 'registration:create'] },
   { arquivo: 'review-actions.ts', permissoes: ['submission:create', 'submission:update:own', 'submission:assign-reviewer', 'review:submit:own', 'submission:decide'] },
@@ -329,7 +330,7 @@ describe('FASE 75 · o catálogo das guardas locais', () => {
     expect(ESPERADAS.every((guarda) => guarda.nota.length > 0)).toBe(true);
   });
 
-  it('as 17 portas migradas chamam `guardAction` e continuam pedindo a MESMA permissão', () => {
+  it('as 18 portas migradas chamam `guardAction` e continuam pedindo a MESMA permissão', () => {
     /**
      * ─── A PROVA DE QUE A MIGRAÇÃO NÃO TROCOU A PORTE ───────────────────────────
      *  Migrar não é só apagar a guarda: é a MESMA permissão, no MESMO escopo, para a
@@ -345,7 +346,7 @@ describe('FASE 75 · o catálogo das guardas locais', () => {
       Object.entries(PERMISSIONS).map(([chave, valor]) => [valor, chave]),
     );
 
-    expect(MIGRADAS).toHaveLength(17);
+    expect(MIGRADAS).toHaveLength(18);
 
     for (const { arquivo, permissoes } of MIGRADAS) {
       const fonte = readFileSync(join(DIRETORIO, arquivo), 'utf8');

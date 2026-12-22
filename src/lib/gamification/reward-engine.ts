@@ -1311,9 +1311,12 @@ export const rewardKeys = {
    *
    * Desfazer a entrega do prêmio (FASE 22) não devolve a posição, e sortear de novo a
    * mesma rodada é recusado — então a posição é um fato estável.
+   *
+   * A geração só passa de zero quando a posição perdeu o prêmio por ausência e o
+   * recebeu de volta (FASE 196): é um crédito novo, depois de um estorno.
    */
-  raffleWon: (tenantId: string, roundId: string, position: number) =>
-    `raffle:${tenantId}:${roundId}:${position}`,
+  raffleWon: (tenantId: string, roundId: string, position: number, generation = 0) =>
+    `raffle:${tenantId}:${roundId}:${position}${generation > 0 ? `:retry:${generation}` : ''}`,
   /** Ajuste manual: cada chamada é um fato novo e ganha chave própria. */
   manual: (tenantId: string, userId: string) => `manual:${tenantId}:${userId}:${randomUUID()}`,
 } as const;

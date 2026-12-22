@@ -91,7 +91,7 @@ describe('F195 · "como vai anunciar?" deixa um botão só', () => {
     expect(screen.queryByTestId('create-raffle-for-stage')).not.toBeInTheDocument();
     expect(screen.getByTestId('draw-raffle-open')).toHaveTextContent('Sortear agora');
     expect(screen.getByTestId('draw-raffle-confirm')).toHaveTextContent('Sortear 2 vencedores');
-    expect(screen.getByTestId('draw-raffle-confirm')).toHaveTextContent('não dá para sortear de novo');
+    expect(screen.getByTestId('draw-raffle-confirm')).toHaveTextContent('não pode ser refeito');
   });
 
   it('os campos de quem concorre têm nomes que se leem', () => {

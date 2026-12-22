@@ -47,7 +47,7 @@ export function ConfirmDraw({
 }: {
   /** O texto do primeiro botão ("Sortear agora", "Sortear a rodada 2"). */
   label: string;
-  /** O resumo do que a apuração vai fazer — com o "não dá para sortear de novo". */
+  /** O resumo do que a apuração vai fazer — com o "não pode ser refeito". */
   text: string;
   /** O botão que APURA leva este id; o que abre o resumo leva `<id>-open`. */
   testId: string;

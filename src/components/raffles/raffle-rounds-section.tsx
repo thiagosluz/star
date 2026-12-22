@@ -91,6 +91,9 @@ export function RaffleRoundsSection({
                 <span className="code-data text-muted-foreground">{round.roundNumber}</span>
                 <span className="truncate font-medium">{round.prizeTitle ?? 'Prêmio surpresa'}</span>
                 {round.sponsorName ? <span className="truncate text-muted-foreground">por {round.sponsorName}</span> : null}
+                {round.replacesRoundNumber ? (
+                  <span className="text-muted-foreground">no lugar da rodada {round.replacesRoundNumber}</span>
+                ) : null}
                 <span className="rounded-full border border-border px-1.5 label-caps uppercase text-muted-foreground">
                   {round.state === 'DRAWN' ? 'apurada' : 'aguardando apuração'}
                 </span>

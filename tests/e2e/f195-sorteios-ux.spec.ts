@@ -129,8 +129,8 @@ test('FASE 195 — confirmar antes de apurar, um cartão por sorteio e nada rola
   await page.getByTestId('draw-raffle-open').click();
 
   const confirmacao = page.getByTestId('draw-raffle-confirm');
-  await expect(confirmacao).toContainText('Sortear 1 vencedor entre 1 elegível');
-  await expect(confirmacao).toContainText('não dá para sortear de novo');
+  await expect(confirmacao).toContainText('Sortear 1 vencedor e 2 suplentes entre 1 elegível');
+  await expect(confirmacao).toContainText('não pode ser refeito');
 
   await confirmacao.getByRole('button', { name: 'Voltar' }).click();
   await expect(confirmacao).not.toHaveAttribute('open', '');

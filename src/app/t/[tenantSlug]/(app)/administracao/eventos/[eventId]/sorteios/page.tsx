@@ -42,6 +42,11 @@ import {
   setRaffleVisibilityAction,
   updateRoundAnnouncementAction,
 } from '@/app/actions/raffle-actions';
+import {
+  drawReplacementAction,
+  markWinnerAbsentAction,
+  undoWinnerAbsenceAction,
+} from '@/app/actions/raffle-absence-actions';
 import { setBigscreenVisibilityAction } from '@/app/actions/bigscreen-actions';
 import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
@@ -291,6 +296,11 @@ export default async function RafflesPage({
           deliverAction={markPrizeDeliveredAction}
           reverseAction={reversePrizeDeliveryAction}
           visibilityAction={setRaffleVisibilityAction}
+          absenceActions={{
+            mark: markWinnerAbsentAction,
+            undo: undoWinnerAbsenceAction,
+            replace: drawReplacementAction,
+          }}
           filter={{
             status: situacao ?? 'ALL',
             from: de ?? '',
@@ -336,6 +346,8 @@ export default async function RafflesPage({
               seedCommitment: round.seedCommitment,
               seedRevealed: round.seedRevealed,
               drawnAtLabel: round.drawnAt ? formatDateTimePtBr(round.drawnAt) : null,
+              openPrizes: round.openPrizes,
+              replacesRoundNumber: round.replacesRoundNumber,
             })),
             winners: raffle.winners.map((winner) => ({
               id: winner.id,
@@ -348,6 +360,9 @@ export default async function RafflesPage({
               deliveredAtLabel: winner.deliveredAt ? formatDateTimePtBr(winner.deliveredAt) : null,
               deliveredByName: winner.deliveredByName,
               deliveryNote: winner.deliveryNote,
+              situation: winner.situation,
+              absentAtLabel: winner.absentAt ? formatDateTimePtBr(winner.absentAt) : null,
+              absentByName: winner.absentByName,
             })),
           }))}
         />

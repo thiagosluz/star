@@ -1,7 +1,7 @@
 'use client';
 
 import type { BigscreenActionState } from '@/app/actions/bigscreen-actions';
-import type { RaffleActionFn, RaffleItem } from '@/components/raffles/raffle-history-types';
+import type { AbsenceActions, RaffleActionFn, RaffleItem } from '@/components/raffles/raffle-history-types';
 import { RaffleRow } from '@/components/raffles/raffle-row';
 import type { StageLinkRaffle } from '@/components/raffles/stage-link-panel';
 import { showHistoryFilter } from '@/domain/raffles/raffle-screen-rules';
@@ -28,6 +28,7 @@ export function RaffleHistory({
   reverseAction,
   visibilityAction,
   updateRoundAction,
+  absenceActions,
   filter,
   filterQuery,
   stageLinks = [],
@@ -48,6 +49,7 @@ export function RaffleHistory({
   reverseAction: RaffleActionFn;
   visibilityAction: RaffleActionFn;
   updateRoundAction?: RaffleActionFn;
+  absenceActions: AbsenceActions;
   filter: { status: string; from: string; to: string; active: boolean; description: string };
   filterQuery: string;
   /** O telão de cada sorteio, para morar no cartão dele (FASE 195 · ADR-698). */
@@ -153,6 +155,7 @@ export function RaffleHistory({
             reverseAction={reverseAction}
             visibilityAction={visibilityAction}
             updateRoundAction={updateRoundAction}
+            absenceActions={absenceActions}
             stage={stageById.get(raffle.id)}
             bigscreenAction={bigscreenAction}
           />

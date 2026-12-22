@@ -268,7 +268,7 @@ test.describe('sorteios de ponta a ponta', () => {
     await drawWithConfirmation(page, 'draw-raffle');
 
     const result = page.getByTestId('raffle-result');
-    await expect(result).toContainText(/titular/i, { timeout: 30_000 });
+    await expect(result).toContainText(/1 vencedor e 1 suplente/i, { timeout: 30_000 });
     await expect(result).toContainText(/suplente/i);
 
     // A prova do commit-reveal acompanha o resultado.
@@ -700,6 +700,8 @@ test.describe('palco e auditoria (FASE 29 · rodadas na FASE 30)', () => {
     const form = page.getByTestId('raffle-form');
     await form.getByLabel('Título do sorteio').fill(titulo);
     await form.getByLabel('Quantos vencedores').fill('1');
+    // Sem suplentes: a segunda pessoa precisa sobrar para a rodada 2.
+    await form.getByTestId('raffle-alternates').fill('0');
     await form.getByTestId('raffle-prize-title').fill(premio);
 
     await page.getByTestId('create-raffle-for-stage').click();

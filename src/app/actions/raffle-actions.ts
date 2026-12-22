@@ -35,7 +35,7 @@ import {
   updateRoundAnnouncement,
 } from '@/lib/raffles/raffle-service';
 import { previewEligibility } from '@/lib/raffles/raffle-read-service';
-import { concordarPt } from '@/domain/shared/text-rules';
+import { drawResultText } from '@/domain/raffles/raffle-screen-rules';
 
 export type RaffleActionState = ActionGuardState;
 
@@ -335,12 +335,12 @@ export async function createAndDrawRaffleAction(
 
   return {
     ok: true,
-    message:
-      drawn.shortfall > 0
-        ? concordarPt(`${drawn.winners.length} posição(ões) sorteada(s) entre ${drawn.eligibleCount} elegíveis (faltaram ${drawn.shortfall} para o pedido).`)
-        : drawn.alternatesDrawn > 0
-          ? concordarPt(`${drawn.winnersDrawn} titular(es) e ${drawn.alternatesDrawn} suplente(s) sorteados entre ${drawn.eligibleCount} elegíveis.`)
-          : concordarPt(`${drawn.winnersDrawn} vencedor(es) sorteado(s) entre ${drawn.eligibleCount} elegíveis.`),
+    message: drawResultText({
+      winners: drawn.winnersDrawn,
+      alternates: drawn.alternatesDrawn,
+      eligible: drawn.eligibleCount,
+      prizes: drawn.prizes,
+    }),
     data: {
       raffleId: drawn.raffleId,
       eligibleCount: drawn.eligibleCount,
@@ -552,16 +552,12 @@ export async function drawRoundAction(
 
   return {
     ok: true,
-    /**
-     * A mensagem volta a dizer "vencedor" quando NÃO há suplentes: é o caso em que
-     * "titular" só acrescentaria uma palavra nova para o mesmo fato. Com suplência, a
-     * distinção passa a importar — quem entrega o prêmio precisa saber quantos são
-     * titulares e quantos são reserva.
-     */
-    message:
-      drawn.alternatesDrawn > 0
-        ? concordarPt(`Rodada ${drawn.roundNumber}: ${drawn.winnersDrawn} titular(es) e ${drawn.alternatesDrawn} suplente(s) entre ${drawn.eligibleCount} elegíveis.`)
-        : concordarPt(`Rodada ${drawn.roundNumber}: ${drawn.winnersDrawn} vencedor(es) entre ${drawn.eligibleCount} elegíveis.`),
+    message: `Rodada ${drawn.roundNumber}: ${drawResultText({
+      winners: drawn.winnersDrawn,
+      alternates: drawn.alternatesDrawn,
+      eligible: drawn.eligibleCount,
+      prizes: drawn.prizes,
+    })}`,
     data: {
       raffleId: drawn.raffleId,
       roundId: drawn.roundId,

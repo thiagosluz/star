@@ -360,6 +360,8 @@ export async function rewardRaffleWonById(input: {
   userId: string;
   roundId: string;
   position: number;
+  /** Quantas vezes a posição já foi recompensada e estornada (FASE 196). */
+  generation?: number;
 }): Promise<HookOutcome> {
   try {
     const round = await withTenant(input.tenantId, (tx) =>
@@ -374,6 +376,7 @@ export async function rewardRaffleWonById(input: {
       userId: input.userId,
       roundId: input.roundId,
       position: input.position,
+      generation: input.generation,
       eventId: round?.raffle.eventId ?? null,
     });
   } catch (error) {
@@ -420,15 +423,16 @@ export async function rewardCertificateIssued(input: {
 /**
  * Posição premiada numa rodada.
  *
- * Só o GANHADOR entra: suplente não ganhou nada ainda — ele é a reserva, e creditar
- * o suplente daria XP por um prêmio que talvez nunca exista. A entrega do prêmio
- * (FASE 16/22) é outro fato e não muda isto: a posição é a mesma.
+ * Só quem está COM O PRÊMIO entra: o suplente só é creditado quando assume o lugar de um
+ * ausente (FASE 196) — antes disso, daria XP por um prêmio que talvez nunca exista. Quem
+ * decide é `syncRaffleRewards`. A entrega (FASE 16/22) é outro fato e não muda isto.
  */
 export async function rewardRaffleWon(input: {
   tenantId: string;
   userId: string;
   roundId: string;
   position: number;
+  generation?: number;
   eventId: string | null;
 }): Promise<HookOutcome> {
   try {
@@ -436,7 +440,7 @@ export async function rewardRaffleWon(input: {
       tenantId: input.tenantId,
       userId: input.userId,
       source: 'RAFFLE_WON',
-      idempotencyKey: rewardKeys.raffleWon(input.tenantId, input.roundId, input.position),
+      idempotencyKey: rewardKeys.raffleWon(input.tenantId, input.roundId, input.position, input.generation),
       reason: `Sorteado na ${input.position}ª posição`,
       eventId: input.eventId,
     });
