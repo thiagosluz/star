@@ -247,16 +247,13 @@ let eventPrimeiroId: string;
 let eventSegundoId: string;
 
 async function renderizar(
-  pagina: (props: {
-    params: Promise<Record<string, string>>;
-    searchParams: Promise<Record<string, string | undefined>>;
-  }) => Promise<unknown>,
+  pagina: (props: never) => Promise<unknown>,
   searchParams: Record<string, string | undefined> = {},
 ): Promise<string> {
   const elemento = (await pagina({
     params: Promise.resolve({ tenantSlug: TENANT_SLUG }),
     searchParams: Promise.resolve(searchParams),
-  })) as ReactElement;
+  } as never)) as ReactElement;
 
   return renderToStaticMarkup(elemento);
 }

@@ -101,7 +101,7 @@ export function EventOverviewKpis({
             <div className="mt-2 border-t border-border/60 pt-2">
               <Link
                 href={`${baseEventHref}/participantes`}
-                className="text-xs font-medium text-primary underline-offset-2 hover:underline"
+                className="inline-flex min-h-6 items-center text-xs font-medium text-primary underline-offset-2 hover:underline"
                 data-testid="event-overview-participants-link"
               >
                 Ver participantes →
@@ -171,7 +171,7 @@ export function EventOverviewKpis({
               </p>
               <Link
                 href={`${baseEventHref}/financeiro`}
-                className="text-xs font-medium text-primary underline-offset-2 hover:underline"
+                className="inline-flex min-h-6 items-center text-xs font-medium text-primary underline-offset-2 hover:underline"
                 data-testid="event-overview-finance-link"
               >
                 Ver financeiro →

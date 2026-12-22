@@ -416,7 +416,7 @@ describe('a inscrição PARA na capacidade da sala', () => {
     const cancelled = await cancelRegistration({
       tenantId,
       registrationId: registration!.id,
-      actorId: first,
+      userId: first,
       reason: 'Desistiu',
     });
     expect(cancelled.ok).toBe(true);
@@ -427,12 +427,12 @@ describe('a inscrição PARA na capacidade da sala', () => {
     const promoted = await withTenant(tenantId, (tx) =>
       tx.registration.findFirst({
         where: { activityId, userId: second, deletedAt: null },
-        select: { status: true },
+        select: { status: true, confirmationDueAt: true },
       }),
     );
-        /** Dívida E1: quem é promovido RETÉM a vaga, com prazo para confirmar. */
+    /** Dívida E1: quem é promovido RETÉM a vaga, com prazo para confirmar. */
     expect(promoted?.status).toBe('PENDING');
-        expect(promoted?.confirmationDueAt).not.toBeNull();
+    expect(promoted?.confirmationDueAt).toBeInstanceOf(Date);
   });
 });
 

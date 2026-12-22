@@ -485,6 +485,7 @@ describe('sincronia de patrocinador (E15)', () => {
       currency: 'BRL',
       maxSponsors: 0,
       benefits: [],
+      logoScale: 'MEDIUM',
     });
     expect(tier.ok).toBe(true);
 

@@ -68,7 +68,7 @@ export function RaffleStage({ model, liveUrl }: { model: StageModel; liveUrl: st
     : null;
 
   return (
-    <div
+    <main
       className="relative flex min-h-screen flex-col items-center justify-center gap-10 overflow-hidden px-6 py-16 text-center"
       data-testid="raffle-stage"
       data-stage-state={phase}
@@ -154,7 +154,7 @@ export function RaffleStage({ model, liveUrl }: { model: StageModel; liveUrl: st
           <div className="flex flex-wrap items-center justify-center gap-4">
             <AppLink
               href={model.auditHref}
-              className="inline-flex items-center gap-2 underline underline-offset-4"
+              className="inline-flex min-h-6 items-center gap-2 underline underline-offset-4"
               data-testid="stage-audit-link"
             >
               <ShieldCheck className="size-4" aria-hidden />
@@ -173,12 +173,12 @@ export function RaffleStage({ model, liveUrl }: { model: StageModel; liveUrl: st
           </div>
 
           {revealed && round?.resultHash ? (
-            <p className="code-data max-w-3xl break-all opacity-70">
+            <p className="code-data max-w-3xl break-all">
               resultado da rodada {round.roundNumber} (SHA-256): {round.resultHash}
             </p>
           ) : null}
         </footer>
       </div>
-    </div>
+    </main>
   );
 }

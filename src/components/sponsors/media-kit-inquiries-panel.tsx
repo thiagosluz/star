@@ -116,7 +116,7 @@ export function MediaKitInquiriesPanel({
         </div>
         <AppLink
           href={sponsorsHref}
-          className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"
+          className="inline-flex min-h-6 items-center gap-1 text-xs font-medium text-brand hover:underline"
         >
           Ver patrocinadores
           <ExternalLink className="size-3" aria-hidden />
@@ -187,7 +187,7 @@ export function MediaKitInquiriesPanel({
                 <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                   <a
                     href={`mailto:${inquiry.email}`}
-                    className="inline-flex items-center gap-1 hover:text-foreground hover:underline"
+                    className="inline-flex min-h-6 items-center gap-1 hover:text-foreground hover:underline"
                   >
                     <Mail className="size-3" aria-hidden />
                     {inquiry.email}
@@ -223,7 +223,7 @@ export function MediaKitInquiriesPanel({
                   {isConverted ? (
                     <AppLink
                       href={sponsorsHref}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-success-strong hover:underline"
+                      className="inline-flex min-h-6 items-center gap-1.5 text-xs font-medium text-success-strong hover:underline"
                     >
                       <CheckCircle2 className="size-3.5" aria-hidden />
                       Ver em Patrocinadores

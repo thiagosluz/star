@@ -156,14 +156,12 @@ let eventId: string;
 let submissionId: string;
 let protocolo: string;
 
-type PropsDaPagina = { params: Promise<Record<string, string>> };
-
 /** Chama a página como o Next faria e devolve o HTML que ela produziria. */
 async function renderizar(
-  pagina: (props: PropsDaPagina) => Promise<unknown>,
+  pagina: (props: never) => Promise<unknown>,
   params: Record<string, string>,
 ): Promise<string> {
-  const elemento = (await pagina({ params: Promise.resolve(params) })) as ReactElement;
+  const elemento = (await pagina({ params: Promise.resolve(params) } as never)) as ReactElement;
   return renderToStaticMarkup(elemento);
 }
 

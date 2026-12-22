@@ -15,7 +15,7 @@ import {
   type MediaKitLayout,
 } from '@/domain/sponsors/media-kit-rules';
 import { MediaKitPeriodNotice } from '@/components/sponsors/media-kit/media-kit-period-notice';
-import { Button, Field, Input, Select, Textarea } from '@/components/ui';
+import { Button, Field, fieldAria, Input, Select, Textarea } from '@/components/ui';
 
 export function MediaKitTabProfile({
   layout,
@@ -104,6 +104,7 @@ export function MediaKitTabProfile({
               className="size-9 cursor-pointer rounded border border-border bg-transparent"
             />
             <Input
+              aria-label="Código da cor primária"
               value={primaryColor}
               onChange={(e) => onPrimaryColorChange(e.target.value)}
               className="h-9"
@@ -115,8 +116,9 @@ export function MediaKitTabProfile({
                 key={preset.id}
                 type="button"
                 title={preset.label}
+                aria-label={`Usar ${preset.label} como cor primária`}
                 onClick={() => onPrimaryColorChange(preset.value)}
-                className="size-5 rounded-full border border-border"
+                className="size-6 rounded-full border border-border"
                 style={{ backgroundColor: preset.value }}
               />
             ))}
@@ -134,6 +136,7 @@ export function MediaKitTabProfile({
               className="size-9 cursor-pointer rounded border border-border bg-transparent"
             />
             <Input
+              aria-label="Código da cor secundária"
               value={secondaryColor}
               onChange={(e) => onSecondaryColorChange(e.target.value)}
               className="h-9"
@@ -145,8 +148,9 @@ export function MediaKitTabProfile({
                 key={preset.id}
                 type="button"
                 title={preset.label}
+                aria-label={`Usar ${preset.label} como cor secundária`}
                 onClick={() => onSecondaryColorChange(preset.value)}
-                className="size-5 rounded-full border border-border"
+                className="size-6 rounded-full border border-border"
                 style={{ backgroundColor: preset.value }}
               />
             ))}
@@ -155,7 +159,7 @@ export function MediaKitTabProfile({
       </div>
 
       <Field name="mk-brandName" label="Nome do evento / marca">
-        <Input
+        <Input {...fieldAria('mk-brandName')}
           value={profile.brandName}
           onChange={(e) => onUpdateProfile('brandName', e.target.value)}
           data-testid="mediakit-brand-name"
@@ -164,13 +168,13 @@ export function MediaKitTabProfile({
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Field name="mk-niche" label="Nicho / Área de atuação">
-          <Input
+          <Input {...fieldAria('mk-niche')}
             value={profile.niche}
             onChange={(e) => onUpdateProfile('niche', e.target.value)}
           />
         </Field>
         <Field name="mk-location" label="Localização">
-          <Input
+          <Input {...fieldAria('mk-location')}
             value={profile.location}
             onChange={(e) => onUpdateProfile('location', e.target.value)}
           />
@@ -178,7 +182,7 @@ export function MediaKitTabProfile({
       </div>
 
       <Field name="mk-period" label="Período / Datas">
-        <Input
+        <Input {...fieldAria('mk-period')}
           value={profile.eventPeriodLabel}
           onChange={(e) => onUpdateProfile('eventPeriodLabel', e.target.value)}
         />
@@ -191,7 +195,7 @@ export function MediaKitTabProfile({
 
       <div className="space-y-2">
         <Field name="mk-bio" label="Apresentação / Bio curta">
-          <Textarea
+          <Textarea {...fieldAria('mk-bio')}
             rows={4}
             value={profile.bio}
             onChange={(e) => onUpdateProfile('bio', e.target.value)}
@@ -240,14 +244,14 @@ export function MediaKitTabProfile({
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Field name="mk-cover" label="URL do banner de capa (16:9)">
-          <Input
+          <Input {...fieldAria('mk-cover')}
             value={coverImageUrl}
             onChange={(e) => onCoverImageUrlChange(e.target.value)}
             placeholder="https://… ou selecione do acervo"
           />
         </Field>
         <Field name="mk-avatar" label="URL do logotipo / avatar (1:1)">
-          <Input
+          <Input {...fieldAria('mk-avatar')}
             value={avatarImageUrl}
             onChange={(e) => onAvatarImageUrlChange(e.target.value)}
             placeholder="https://… ou selecione do acervo"

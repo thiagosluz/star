@@ -37,6 +37,7 @@ function DemographicEditorGroup({
       {items.map((item, idx) => (
         <div key={idx} className="flex items-center gap-2">
           <Input
+            aria-label={`${title}: segmento ${idx + 1}`}
             value={item.label}
             onChange={(e) => {
               const next = [...items];
@@ -46,6 +47,7 @@ function DemographicEditorGroup({
           />
           <Input
             type="number"
+            aria-label={`${title}: percentual do segmento ${idx + 1}`}
             min={0}
             max={100}
             step={1}

@@ -15,7 +15,7 @@ import {
 import type { SurveyActionState } from '@/app/actions/survey-actions';
 import type { SurveyQuestion } from '@/domain/surveys/survey-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
-import { AppLink, Badge, Button, Field, Textarea } from '@/components/ui';
+import { AppLink, Badge, Button, Field, fieldAria, Textarea } from '@/components/ui';
 import { concordarPt } from '@/domain/shared/text-rules';
 
 /**
@@ -269,6 +269,7 @@ export function SurveyResponseForm({
 
                 {question.type === 'TEXT' ? (
                   <Textarea
+                    aria-label={question.label}
                     rows={2}
                     value={typeof currentVal === 'string' ? currentVal : ''}
                     onChange={(e) =>
@@ -290,7 +291,7 @@ export function SurveyResponseForm({
           label="O que você mais gostou no evento? (Onde acertamos)"
           hint="Opcional — ajuda a equipe a manter o que funcionou bem."
         >
-          <Textarea
+          <Textarea {...fieldAria('highlightsText', { hint: true })}
             rows={3}
             value={highlightsText}
             onChange={(e) => setHighlightsText(e.target.value)}
@@ -304,7 +305,7 @@ export function SurveyResponseForm({
           label="O que podemos melhorar na próxima edição?"
           hint="Opcional — sua crítica sincera é muito bem-vinda."
         >
-          <Textarea
+          <Textarea {...fieldAria('improvementsText', { hint: true })}
             rows={3}
             value={improvementsText}
             onChange={(e) => setImprovementsText(e.target.value)}

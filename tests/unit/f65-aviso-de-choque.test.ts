@@ -60,6 +60,9 @@ const candidato = (patch: Partial<AgendaCandidate> & { activityId: string }): Ag
   ...patch,
 });
 
+/** O tipo exige horário; o banco antigo pode não ter, e a regra se defende disso. */
+const SEM_HORA = null as unknown as Date;
+
 /** Um item da minha grade, montado pelo DOMÍNIO (nada de fixture à mão). */
 function gradeCom(
   atividades: AgendaActivityFact[],
@@ -323,7 +326,7 @@ describe('a margem de deslocamento no aviso da escolha (E86)', () => {
 
   it('item SEM HORÁRIO não avisa — nem como alvo, nem como candidato', () => {
     const semHorario = gradeCom(
-      [atividade({ id: 'sem-hora', title: 'A definir', startsAt: null, endsAt: null })],
+      [atividade({ id: 'sem-hora', title: 'A definir', startsAt: SEM_HORA, endsAt: SEM_HORA })],
       ['sem-hora'],
       [],
       ROOM_TRAVEL_MARGIN_MINUTES,
@@ -334,8 +337,8 @@ describe('a margem de deslocamento no aviso da escolha (E86)', () => {
 
     const candidatoSemHora = candidato({
       activityId: 'outra',
-      startsAt: null,
-      endsAt: null,
+      startsAt: SEM_HORA,
+      endsAt: SEM_HORA,
     });
 
     expect(clashesWithAgenda(candidatoSemHora, gradeEmendada)).toEqual([]);

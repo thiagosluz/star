@@ -81,14 +81,20 @@ describe('FASE 119 — B11: Prévia da API do evento em leitura única (ADR-477)
       status: 'ACTIVE' as const,
       plan: 'FREE' as const,
       timezone: 'America/Bahia',
+      logoUrl: null,
+      primaryColor: null,
+      locale: 'pt-BR',
+      description: null,
     }));
 
     const verifyKey = vi.fn(async () => ({
       ok: true as const,
+      eventId: 'evt-1',
       config: {
         chaveSelada: 'iv.tag.cifra',
         chaveHash: 'a'.repeat(64),
         criadaEm: now.toISOString(),
+        revogadaEm: null,
         secoes: {
           palestrantes: true,
           patrocinadores: false,

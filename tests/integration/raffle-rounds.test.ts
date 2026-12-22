@@ -31,8 +31,8 @@ import { listRaffles } from '../../src/lib/raffles/raffle-read-service';
 import {
   getRaffleAudit,
   getRaffleLiveState,
-  getRaffleStageView,
 } from '../../src/lib/raffles/raffle-public-view-service';
+import { lerTelaoLigado } from './telao';
 
 const RUN = randomUUID().slice(0, 8);
 const TIME_ZONE = 'America/Bahia';
@@ -500,7 +500,7 @@ describe('o telão acompanha a RODADA', () => {
     });
     if (!prepared.ok) throw new Error(prepared.message);
 
-    const stage = await getRaffleStageView({ tenantId, eventId, raffleId: created.raffleId });
+    const stage = await lerTelaoLigado({ tenantId, eventId, raffleId: created.raffleId });
 
     expect(stage).not.toBeNull();
     /**
@@ -535,7 +535,7 @@ describe('o telão acompanha a RODADA', () => {
     const second = await drawRound({ tenantId, raffleId: created.raffleId, actorId });
     if (!second.ok) throw new Error(second.message);
 
-    const stage = await getRaffleStageView({ tenantId, eventId, raffleId: created.raffleId });
+    const stage = await lerTelaoLigado({ tenantId, eventId, raffleId: created.raffleId });
 
     expect(stage!.state).toBe('REVELADO');
     expect(stage!.currentRound?.roundNumber).toBe(2);
@@ -640,7 +640,7 @@ describe('edição de anúncios da rodada (FASE 35 · Dívida E38)', () => {
     const live = await getRaffleLiveState({ tenantId, eventId, raffleId: created.raffleId });
     expect(live?.pendingRound?.prizeTitle).toBe('Cafeteira Expresso');
 
-    const view = await getRaffleStageView({ tenantId, eventId, raffleId: created.raffleId });
+    const view = await lerTelaoLigado({ tenantId, eventId, raffleId: created.raffleId });
     expect(view).not.toBeNull();
     expect(view!.currentRound?.prizeTitle).toBe('Cafeteira Expresso');
     expect(view!.currentRound?.prizeDescription).toBe('Cafeteira de inox 110V');

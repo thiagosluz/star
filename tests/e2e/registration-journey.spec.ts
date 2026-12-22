@@ -200,6 +200,7 @@ test.describe('inscrição no evento e atividades abertas', () => {
   test('a inscrição no evento entra nas atividades abertas e deixa os minicursos para escolha própria', async ({
     page,
   }) => {
+    test.setTimeout(120_000);
     const tenant = await createTenant({ label: 'evento-geral', name: `Instituição Evento Geral ${RUN_ID}` });
 
     const event = await createEvent({
@@ -298,11 +299,12 @@ test.describe('inscrição no evento e atividades abertas', () => {
     await page.goto(`/t/${tenant.slug}/eventos/${event.slug}/atividades/${minicurso.slug}`);
     await expect(page.getByTestId('activity-open-notice')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /confirmar inscrição/i })).toBeVisible();
-  }, 120_000);
+  });
 
   test('o painel do evento mostra o tipo em português, edita e recusa excluir com inscritos', async ({
     page,
   }) => {
+    test.setTimeout(180_000);
     const tenant = await createTenant({ label: 'painel-atividade', name: `Instituição Painel ${RUN_ID}` });
 
     const event = await createEvent({
@@ -406,7 +408,7 @@ test.describe('inscrição no evento e atividades abertas', () => {
 
     // A atividade continua na programação.
     await expect(page.getByTestId(`activity-row-${palestra.id}`)).toBeVisible();
-  }, 180_000);
+  });
 });
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -820,6 +822,7 @@ test.describe('cancelamento e promoção', () => {
   test('cancelar libera a vaga, promove a espera e reflete em Minhas inscrições', async ({
     page,
   }) => {
+    test.setTimeout(90_000);
     const { tenant, event, activity } = await scenario({
       label: 'cancelar',
       activityCapacity: 1,
@@ -960,7 +963,7 @@ test.describe('cancelamento e promoção', () => {
     } finally {
       await secondContext.close();
     }
-  }, 90_000);
+  });
 });
 
 // ═══════════════════════════════════════════════════════════════════════════════

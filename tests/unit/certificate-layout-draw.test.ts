@@ -65,6 +65,8 @@ function values(overrides: Partial<CertificateVariableValues> = {}): Certificate
   return {
     ...resolveCertificateVariables({
       recipientName: 'Ana Souza',
+      cpf: '',
+      presentationTitle: '',
       title: 'Certificado de conclusão',
       bodyText: 'Certificamos que Ana Souza concluiu o minicurso.',
       eventTitle: 'Congresso 2026',

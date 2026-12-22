@@ -417,6 +417,7 @@ export function MediaKitEditor({
           </div>
 
           <MediaKitPreview
+            headingLevel={2}
             tenantSlug={tenantSlug}
             layout={layout}
             primaryColor={primaryColor}

@@ -186,7 +186,6 @@ describe('log — redação de dado sensível', () => {
   });
 
   it('escreve uma linha JSON com a senha já redigida em produção', () => {
-    const original = process.env.NODE_ENV;
     const written: string[] = [];
     const spy = vi.spyOn(process.stdout, 'write').mockImplementation((chunk: unknown) => {
       written.push(String(chunk));
@@ -194,13 +193,13 @@ describe('log — redação de dado sensível', () => {
     });
 
     try {
-      process.env.NODE_ENV = 'production';
+      vi.stubEnv('NODE_ENV', 'production');
       // `write()` decide o formato na CHAMADA, então basta trocar o ambiente antes
       // de registrar — não há import tardio a fazer.
       logger.warn('auth.tentativa_falha', { email: 'carla@example.test', password: 'x' });
     } finally {
       spy.mockRestore();
-      process.env.NODE_ENV = original;
+      vi.unstubAllEnvs();
     }
 
     expect(written).toHaveLength(1);

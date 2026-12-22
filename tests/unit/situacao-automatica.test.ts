@@ -113,7 +113,6 @@ describe('a rotina no catálogo', () => {
 describe('o que a rotina escreve continua "no ar" para as telas', () => {
   it('toda situação do relógio antes de FINISHED conta como evento no ar', () => {
     for (const status of CLOCK_DRIVEN_STATUSES) {
-      if (status === 'FINISHED') continue;
       expect(LIVE_EVENT_STATUSES as readonly string[]).toContain(status);
     }
     expect(LIVE_EVENT_STATUSES as readonly string[]).not.toContain('FINISHED');

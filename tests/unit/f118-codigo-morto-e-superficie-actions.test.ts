@@ -145,7 +145,7 @@ describe('FASE 118 — Catraca de superfície de Server Actions e componentes ó
       const consumed = importedSymbolsByTarget.get(file) ?? new Set<string>();
 
       for (const stmt of sf.statements) {
-        const isExported = stmt.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
+        const isExported = ts.canHaveModifiers(stmt) && ts.getModifiers(stmt)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
         if (!isExported) continue;
 
         if (ts.isFunctionDeclaration(stmt) && stmt.name) {

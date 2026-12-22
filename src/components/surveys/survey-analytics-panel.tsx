@@ -370,7 +370,8 @@ export function SurveyAnalyticsPanel({
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar nos comentários…"
+                aria-label="Buscar nos comentários"
+              placeholder="Buscar nos comentários…"
                 className="h-8 pl-8 text-xs"
                 data-testid="survey-feedback-search"
               />

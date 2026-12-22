@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { TenantPageBlock } from '../../src/domain/tenancy/tenant-public-page';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 
 import { RUN_ID, cleanupRun, createTenant, e2eDb, uniqueEmail } from './helpers';
@@ -154,7 +155,7 @@ async function publicarPagina(input: {
   title: string;
   description: string;
   coverImageUrl: string;
-  blocks: { type: string; content: Record<string, unknown> }[];
+  blocks: Partial<TenantPageBlock>[];
 }): Promise<void> {
   const rascunho = await saveTenantPublicPageDraft({
     tenantId: input.tenantId,

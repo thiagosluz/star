@@ -189,6 +189,7 @@ export function BadgeBackImageField({
         </summary>
         <div className="pt-2">
           <Input
+            aria-label="Endereço da imagem"
             value={value ?? ''}
             onChange={(e) => onChange(e.target.value || null)}
             placeholder="/api/media/... ou https://..."

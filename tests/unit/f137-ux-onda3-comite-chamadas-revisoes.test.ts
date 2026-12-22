@@ -73,6 +73,7 @@ describe('FASE 137 — UX Onda 3 (Comitê Científico, Chamadas e Pareceres)', (
           reviewCount: 2,
           averageScore: 84.5,
           scoreStdDev: 2.1,
+          majorityRecommendation: 'ACCEPT',
           distribution: {
             ACCEPT: 2,
             MINOR_REVISION: 0,

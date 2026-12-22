@@ -32,7 +32,7 @@ let otherTenantId: string;
 let tenantSlug: string;
 let eventOneId: string;
 let eventTwoId: string;
-const people: Record<string, string> = {};
+const people = {} as Record<'ana' | 'bruno' | 'carla' | 'diego', string>;
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════

@@ -44,6 +44,7 @@ function snapshot(overrides: Partial<PageSnapshot> = {}): PageSnapshot {
     metaDescription: null,
     isPublished: false,
     publishAt: null,
+    unpublishAt: null,
     blocks: [{ type: 'RICH_TEXT', content: { body: 'Olá' }, displayOrder: 0, isVisible: true }],
     ...overrides,
   };

@@ -9,7 +9,7 @@ import {
   type MediaKitSocialItem,
   type MediaKitSocialPlatform,
 } from '@/domain/sponsors/media-kit-rules';
-import { Button, Field, Input, Select } from '@/components/ui';
+import { Button, Field, fieldAria, Input, Select } from '@/components/ui';
 
 export function MediaKitTabMetrics({
   metrics,
@@ -29,7 +29,7 @@ export function MediaKitTabMetrics({
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2">
         <Field name="mk-audience" label="Público esperado">
-          <Input
+          <Input {...fieldAria('mk-audience')}
             type="number"
             min={0}
             value={metrics.expectedAudience}
@@ -38,7 +38,7 @@ export function MediaKitTabMetrics({
           />
         </Field>
         <Field name="mk-reach" label="Alcance médio (impressões)">
-          <Input
+          <Input {...fieldAria('mk-reach')}
             type="number"
             min={0}
             value={metrics.averageReach}
@@ -46,7 +46,7 @@ export function MediaKitTabMetrics({
           />
         </Field>
         <Field name="mk-engagement" label="Taxa de engajamento (%)">
-          <Input
+          <Input {...fieldAria('mk-engagement')}
             type="number"
             min={0}
             max={100}
@@ -56,7 +56,7 @@ export function MediaKitTabMetrics({
           />
         </Field>
         <Field name="mk-hours" label="Horas de conteúdo">
-          <Input
+          <Input {...fieldAria('mk-hours')}
             type="number"
             min={0}
             value={metrics.contentHours}
@@ -64,7 +64,7 @@ export function MediaKitTabMetrics({
           />
         </Field>
         <Field name="mk-editions" label="Edição nº">
-          <Input
+          <Input {...fieldAria('mk-editions')}
             type="number"
             min={1}
             value={metrics.pastEditions}
@@ -74,7 +74,7 @@ export function MediaKitTabMetrics({
       </div>
 
       <Field name="mk-highlight" label="Destaque adicional (opcional)">
-        <Input
+        <Input {...fieldAria('mk-highlight')}
           value={metrics.customHighlight}
           onChange={(e) => onUpdateMetrics('customHighlight', e.target.value)}
           placeholder="Ex.: 92% de satisfação nas últimas 3 edições"
@@ -105,6 +105,7 @@ export function MediaKitTabMetrics({
         {socials.map((social, idx) => (
           <div key={idx} className="grid gap-2 rounded-lg border border-border p-2.5 sm:grid-cols-2">
             <Select
+              aria-label={`Rede social ${idx + 1}`}
               value={social.platform}
               onChange={(e) => {
                 const next = [...socials];
@@ -119,6 +120,7 @@ export function MediaKitTabMetrics({
               ))}
             </Select>
             <Input
+              aria-label={`Perfil da rede ${idx + 1}`}
               placeholder="@perfil"
               value={social.handle}
               onChange={(e) => {
@@ -128,6 +130,7 @@ export function MediaKitTabMetrics({
               }}
             />
             <Input
+              aria-label={`Endereço da rede ${idx + 1}`}
               placeholder="https://…"
               value={social.url}
               onChange={(e) => {
@@ -140,7 +143,8 @@ export function MediaKitTabMetrics({
               <Input
                 type="number"
                 min={0}
-                placeholder="Seguidores"
+                aria-label={`Seguidores da rede ${idx + 1}`}
+              placeholder="Seguidores"
                 value={social.followers}
                 onChange={(e) => {
                   const next = [...socials];

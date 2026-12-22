@@ -99,7 +99,7 @@ function ComplianceChecklistSection({
           {item.count > 0 ? (
             <Link
               href={buildEventFinanceHref(baseHref, { aba: 'lancamentos', conformidade: item.key })}
-              className="shrink-0 font-medium text-primary underline-offset-2 hover:underline"
+              className="inline-flex min-h-6 shrink-0 items-center font-medium text-primary underline-offset-2 hover:underline"
               data-testid={`finance-compliance-link-${item.key}`}
             >
               Revisar →

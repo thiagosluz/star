@@ -431,6 +431,14 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+
+  /* Alvo de toque: 24 px é o mínimo do WCAG 2.2 (2.5.8). `summary` e rótulo de
+     caixa de seleção herdam a altura da linha — 16 px no texto pequeno —, e
+     corrigir um a um garantiria que o próximo nascesse errado. */
+  :where(summary, label:has(> :is(input[type='checkbox'], input[type='radio']))) {
+    min-height: 1.5rem;
+    align-content: center;
+  }
 }
 
 /* ── 5. Utilitários de componente do sistema ─────────────────────────────────

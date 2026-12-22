@@ -29,8 +29,8 @@ function feed(newCount: number, itens = 2): NotificationFeedPayload {
   return {
     newCount,
     items: [
-      { id: 'carta:1', kind: 'CARD', title: 'Você ganhou a carta Pioneira', detail: null, href: '/t/ufba/cartas/pioneira', at: AGORA, isNew: newCount > 0 },
-      { id: 'recado:1', kind: 'WAITLIST', title: 'Você saiu da lista de espera', detail: 'Simpósio', href: '/t/ufba/minhas-mensagens', at: AGORA, isNew: false },
+      { id: 'carta:1', kind: 'CARD' as const, title: 'Você ganhou a carta Pioneira', detail: null, href: '/t/ufba/cartas/pioneira', at: AGORA, isNew: newCount > 0 },
+      { id: 'recado:1', kind: 'WAITLIST' as const, title: 'Você saiu da lista de espera', detail: 'Simpósio', href: '/t/ufba/minhas-mensagens', at: AGORA, isNew: false },
     ].slice(0, itens),
   };
 }

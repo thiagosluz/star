@@ -88,6 +88,8 @@ function layoutOf(
 
 const VALUES: CertificateVariableValues = resolveCertificateVariables({
   recipientName: 'Ana Souza',
+  cpf: '',
+  presentationTitle: '',
   title: 'Certificado de conclusão de minicurso',
   bodyText: 'Certificamos que Ana Souza concluiu o minicurso.',
   eventTitle: 'Congresso 2026',
@@ -245,7 +247,7 @@ describe('modelos prontos', () => {
   });
 
   it('o layout padrão é o primeiro modelo pronto, com o mesmo desenho', () => {
-    expect(serializeLayout(defaultLayout())).toBe(serializeLayout(CERTIFICATE_TEMPLATE_PRESETS[0].layout));
+    expect(serializeLayout(defaultLayout())).toBe(serializeLayout(CERTIFICATE_TEMPLATE_PRESETS[0]!.layout));
   });
 
   it('cada modelo tem identificadores únicos dentro dele', () => {

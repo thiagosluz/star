@@ -46,7 +46,8 @@ export function MediaKitTabPortfolio({
           <div key={idx} className="space-y-2 rounded-lg border border-border p-2.5">
             <div className="flex gap-2">
               <Input
-                placeholder="Título do case"
+                aria-label={`Título do case ${idx + 1}`}
+              placeholder="Título do case"
                 value={item.title}
                 onChange={(e) => {
                   const next = [...portfolio.cases];
@@ -70,6 +71,7 @@ export function MediaKitTabPortfolio({
               </Button>
             </div>
             <Input
+              aria-label={`Resumo do case ${idx + 1}`}
               placeholder="Resumo rápido (ex.: 1.200 participantes em 2025)"
               value={item.subtitle}
               onChange={(e) => {
@@ -79,6 +81,7 @@ export function MediaKitTabPortfolio({
               }}
             />
             <Input
+              aria-label={`URL da imagem do case ${idx + 1}`}
               placeholder="URL da imagem"
               value={item.imageUrl}
               onChange={(e) => {
@@ -126,6 +129,7 @@ export function MediaKitTabPortfolio({
         {portfolio.partnerLogos.map((partner, idx) => (
           <div key={idx} className="flex items-center gap-2">
             <Input
+              aria-label={`Nome da marca parceira ${idx + 1}`}
               placeholder="Nome da marca"
               value={partner.name}
               onChange={(e) => {
@@ -135,6 +139,7 @@ export function MediaKitTabPortfolio({
               }}
             />
             <Input
+              aria-label={`URL da logo da marca ${idx + 1}`}
               placeholder="URL da logo (opcional)"
               value={partner.logoUrl}
               onChange={(e) => {

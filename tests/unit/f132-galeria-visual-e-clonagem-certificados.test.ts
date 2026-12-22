@@ -53,6 +53,7 @@ describe('FASE 132 — Galeria visual (SVG), conversão PNG/WebP→JPEG RGB e cl
           event: { id: 'ev-1', title: 'Congresso UFBA' },
           basePath: '/t/ufba-demo/administracao/eventos/ev-1/certificados/modelos',
           filterNotice: null,
+          legacyRedirect: null,
           outOfScope: false,
           own: [],
           inherited: [
@@ -60,6 +61,7 @@ describe('FASE 132 — Galeria visual (SVG), conversão PNG/WebP→JPEG RGB e cl
               id: 'tpl-inst-1',
               name: 'Padrão UFBA',
               eventId: null,
+              eventTitle: null,
               kind: 'PARTICIPATION',
               page: 'A4_LANDSCAPE',
               hasBackground: false,

@@ -60,7 +60,7 @@ export function FinanceChartsPanel({ summary, baseHref }: FinanceChartsPanelProp
                           aba: 'lancamentos',
                           fonte: source.sourceId,
                         })}
-                        className="min-w-0 truncate font-medium text-foreground underline-offset-2 hover:underline"
+                        className="min-w-0 truncate font-medium leading-6 text-foreground underline-offset-2 hover:underline"
                         data-testid={`finance-chart-filter-source-${source.sourceId}`}
                       >
                         {source.name} ({FUNDING_SOURCE_KIND_SHORT_LABELS[source.kind]})
@@ -138,7 +138,7 @@ export function FinanceChartsPanel({ summary, baseHref }: FinanceChartsPanelProp
                           aba: 'lancamentos',
                           categoria: item.category,
                         })}
-                        className="min-w-0 truncate font-medium text-foreground underline-offset-2 hover:underline"
+                        className="min-w-0 truncate font-medium leading-6 text-foreground underline-offset-2 hover:underline"
                         data-testid={`finance-chart-filter-category-${item.category}`}
                       >
                         {item.label}

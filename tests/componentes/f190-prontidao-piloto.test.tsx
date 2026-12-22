@@ -22,7 +22,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-const resetActionMock = vi.fn(async () => ({
+const resetActionMock = vi.fn(async (..._args: unknown[]) => ({
   ok: true,
   message: 'Segundo fator desativado para pessoa@ufba.br (1 sessão encerrada).',
 }));
@@ -49,9 +49,6 @@ const ENTRIES: HelpIndexEntry[] = [
     resumo: 'Escolha um template e cadastre seu evento.',
     telas: ['/t/*/administracao/eventos/novo'],
     palavras: ['evento', 'template', 'rascunho'],
-    perfis: ['organizador'],
-    trilha: 1,
-    abrir: '/t/{tenant}/administracao/eventos/novo',
   },
 ];
 

@@ -257,6 +257,7 @@ const PAYLOADS: { [K in EmailTemplateKey]: EmailPayloads[K] } = {
    * virar HTML no cliente de e-mail de outra pessoa).
    */
   CAMPAIGN_MESSAGE: {
+    unsubscribeUrl: 'http://localhost:3000/t/ufba/descadastro/token',
     recipientName: 'Ana Souza',
     tenantName: 'Universidade Federal da Bahia',
     subject: 'Sua vaga no minicurso ainda está reservada',

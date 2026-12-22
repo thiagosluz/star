@@ -77,7 +77,7 @@ export default async function PublicEventMediaKitPage({
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <Link
           href={eventHref}
-          className="inline-flex items-center gap-1.5 font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          className="inline-flex min-h-6 items-center gap-1.5 font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
         >
           <ArrowLeft className="size-3.5" aria-hidden />
           Ver página do evento
@@ -86,7 +86,7 @@ export default async function PublicEventMediaKitPage({
         <div className="flex flex-wrap items-center gap-2">
           {!data.kit.isPublished && canManage ? (
             <span
-              className="inline-flex items-center gap-1.5 rounded-full border border-warning/40 bg-warning-soft px-3 py-1 font-medium text-warning-strong"
+              className="inline-flex min-h-6 items-center gap-1.5 rounded-full border border-warning/40 bg-warning-soft px-3 py-1 font-medium text-warning-strong"
               data-testid="mediakit-draft-banner"
             >
               <EyeOff className="size-3.5" aria-hidden />
@@ -96,7 +96,7 @@ export default async function PublicEventMediaKitPage({
 
           <Link
             href={tenantPath(tenantSlug, `/eventos/${eventSlug}/midiakit/imprimir?formato=a4`)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 font-medium text-foreground transition hover:bg-muted"
+            className="inline-flex min-h-6 items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 font-medium text-foreground transition hover:bg-muted"
           >
             <Printer className="size-3.5" aria-hidden />
             Salvar em PDF

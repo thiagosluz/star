@@ -21,6 +21,7 @@ import {
   progressRatio,
   taskExpiry,
   taskPeriodKey,
+  type ProgressState,
   withExpiry,
   type TaskSchedule,
 } from '../../src/domain/gamification/task-rules';
@@ -215,7 +216,7 @@ describe('janela de validade', () => {
 // ═══════════════════════════════════════════════════════════════════════════════
 describe('advanceProgress()', () => {
   it('avança e completa ao atingir o alvo', () => {
-    let state = { progress: 0, target: 3, status: 'NOT_STARTED' as const };
+    let state: ProgressState = { progress: 0, target: 3, status: 'NOT_STARTED' };
 
     state = advanceProgress(state, 1);
     expect(state).toEqual({ progress: 1, target: 3, status: 'IN_PROGRESS' });

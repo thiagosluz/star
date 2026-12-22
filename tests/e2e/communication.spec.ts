@@ -108,7 +108,7 @@ test.describe('convite de equipe, caixa de saída e verificação de e-mail', ()
     await expect(messages).toContainText('Convite de equipe');
 
     // O endereço aparece MASCARADO: é dado pessoal, e o domínio já identifica.
-    await expect(messages).toContainText(invitedEmail.split('@')[1]);
+    await expect(messages).toContainText(invitedEmail.split('@')[1]!);
 
     // ── Aceite, com a conta do endereço convidado ────────────────────────────
     await signUpAndSignIn(page, 'Convidada', invitedEmail);

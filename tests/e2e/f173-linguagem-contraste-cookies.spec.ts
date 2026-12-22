@@ -43,7 +43,9 @@ function luminancia([r, g, b]: [number, number, number]): number {
 }
 
 function contraste(a: [number, number, number], b: [number, number, number]): number {
-  const [claro, escuro] = [luminancia(a), luminancia(b)].sort((x, y) => y - x);
+  const [la, lb] = [luminancia(a), luminancia(b)];
+  const claro = Math.max(la, lb);
+  const escuro = Math.min(la, lb);
   return (claro + 0.05) / (escuro + 0.05);
 }
 

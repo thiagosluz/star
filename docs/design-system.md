@@ -411,6 +411,21 @@ rótulo **envolvente** (`<label>texto <input/></label>`), como faz
 `src/components/admin/admin-form.tsx`. Ids duplicados fazem o `for` apontar para o
 controle de outro formulário — e o rótulo visível deixa de ser o rótulo daquele campo.
 
+Campo sem rótulo visível (busca, cor, linha de tabela) leva `aria-label`. `placeholder` não é nome:
+some quando a pessoa digita. `tests/unit/catracas-de-codigo.test.ts` reprova campo sem nome.
+
+### Alvo de toque: 24 px
+
+Todo link solto, botão, amostra de cor ou caixa tem **24 px** de altura e de largura (`min-h-6`,
+`size-6`). Link solto precisa de `inline-flex min-h-6 items-center`: em `inline`, a altura mínima não
+vale. `summary` e rótulo que envolve caixa já recebem a altura do `globals.css`. Link no meio da frase
+é isento.
+
+### Texto secundário: cor, não opacidade
+
+No painel, `text-muted-foreground`. Na página do evento, que tem tema próprio, `ef-muted` sobre o fundo
+e `ef-muted-on-card` sobre cartão. `opacity-60` em texto cai abaixo de 4,5:1 e a catraca reprova.
+
 ---
 
 ## 9. Verificação

@@ -64,7 +64,7 @@ export default async function ParticipantEventSurveyPage({
         actions={
           <Link
             href={eventHref}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            className="inline-flex min-h-6 items-center gap-1.5 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
           >
             <ArrowLeft className="size-3.5" aria-hidden />
             Voltar para o evento
@@ -90,7 +90,7 @@ export default async function ParticipantEventSurveyPage({
           <div className="pt-1">
             <Link
               href={loginHref}
-              className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+              className="inline-flex min-h-6 items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90"
             >
               <LogIn className="size-4" aria-hidden />
               Entrar para responder
@@ -114,7 +114,7 @@ export default async function ParticipantEventSurveyPage({
           <div className="pt-1">
             <Link
               href={certificatesHref}
-              className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+              className="inline-flex min-h-6 items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90"
             >
               <Award className="size-4" aria-hidden />
               Ir para meus certificados

@@ -176,9 +176,7 @@ async function saidaDe(userId: string) {
 
 /** Abre a página de descadastro SEM sessão — é assim que a pessoa chega do e-mail. */
 async function abrirSemSessao(page: Page, userId: string): Promise<Page> {
-  const anonima = await page.context().browser()?.newContext({
-    baseURL: page.context().baseURL ?? undefined,
-  });
+  const anonima = await page.context().browser()?.newContext();
 
   if (!anonima) throw new Error('Não foi possível abrir um contexto anônimo.');
 

@@ -1932,7 +1932,7 @@ describe('descadastro de ponta a ponta — o token do rodapé', () => {
       registrationId: P.inscricaoRetida!,
     });
 
-    expect(aviso.ok, aviso.ok ? '' : aviso.message).toBe(true);
+    expect(aviso.ok, aviso.ok ? '' : (aviso.message ?? 'sem mensagem')).toBe(true);
 
     const transacional = await withTenant(tenantId, (tx) =>
       tx.emailMessage.findFirst({

@@ -148,17 +148,14 @@ let assetAlvoId: string;
 let assetOutroId: string;
 
 async function renderizar(
-  pagina: (props: {
-    params: Promise<Record<string, string>>;
-    searchParams: Promise<Record<string, string | undefined>>;
-  }) => Promise<unknown>,
+  pagina: (props: never) => Promise<unknown>,
   params: Record<string, string>,
   searchParams: Record<string, string | undefined> = {},
 ): Promise<string> {
   const elemento = (await pagina({
     params: Promise.resolve(params),
     searchParams: Promise.resolve(searchParams),
-  })) as ReactElement;
+  } as never)) as ReactElement;
 
   return renderToStaticMarkup(elemento);
 }

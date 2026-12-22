@@ -77,7 +77,7 @@ export function SponsorKpiCards({
           <Link
             href={financeHref}
             data-testid="sponsor-finance-link"
-            className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+            className="inline-flex min-h-6 items-center gap-1 font-medium text-primary hover:underline"
           >
             Ver no Financeiro
             <ArrowRight className="size-3" aria-hidden />

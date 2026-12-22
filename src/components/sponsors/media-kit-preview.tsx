@@ -53,6 +53,7 @@ export function MediaKitPreview({
   content,
   inquirySlot,
   compact = false,
+  headingLevel = 1,
 }: {
   tenantSlug?: string;
   layout: MediaKitLayout;
@@ -65,7 +66,10 @@ export function MediaKitPreview({
   /** Slot opcional para o formulário real na página pública (ou indicador na prévia). */
   inquirySlot?: ReactNode;
   compact?: boolean;
+  /** 2 na prévia do editor: o `<h1>` de lá é o da tela. */
+  headingLevel?: 1 | 2;
 }) {
+  const Titulo = headingLevel === 2 ? 'h2' : 'h1';
   const isCreative = layout === 'CREATIVE';
   const isMinimal = layout === 'MINIMAL';
   const resolvedCover = resolveMediaKitImageSrc(coverImageUrl, tenantSlug);
@@ -177,9 +181,9 @@ export function MediaKitPreview({
                 ) : null}
               </div>
 
-              <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
+              <Titulo className="text-xl font-bold tracking-tight sm:text-2xl">
                 {content.profile.brandName}
-              </h1>
+              </Titulo>
 
               <div
                 className={`flex flex-wrap items-center gap-x-4 gap-y-1 text-xs ${

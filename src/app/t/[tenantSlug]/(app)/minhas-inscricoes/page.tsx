@@ -264,7 +264,7 @@ export default async function MyRegistrationsPage({
                       hour: '2-digit',
                       minute: '2-digit',
                     }).format(registration.activityStartsAt)}
-                    <span className="ml-2 opacity-70">
+                    <span className="ml-2">
                       · inscrito em{' '}
                       {dateTimeFormat('pt-BR', {
                         day: '2-digit',

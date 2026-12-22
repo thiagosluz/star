@@ -314,7 +314,7 @@ export default async function AdminCardsPage({
                       <>
                         <Link
                           href={tenantPath(tenantSlug, `/administracao/cartas/${card.id}/editar`)}
-                          className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground hover:text-primary"
+                          className="inline-flex min-h-6 items-center gap-1.5 text-xs font-medium text-foreground hover:text-primary"
                           data-testid={`card-edit-${card.id}`}
                         >
                           <Pencil className="size-3.5" aria-hidden />

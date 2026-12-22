@@ -236,7 +236,6 @@ test.describe('FASE 190 — prontidão de piloto', () => {
       status: 'REGISTRATION_OPEN',
       startsAt: new Date(Date.now() + 3600_000),
       endsAt: new Date(Date.now() + 7200_000),
-      registrationClosesAt: new Date(Date.now() + 7200_000),
     });
 
     // ── (a) Inscrição no evento sem bundle (**/_next/static/** abortado) ─────

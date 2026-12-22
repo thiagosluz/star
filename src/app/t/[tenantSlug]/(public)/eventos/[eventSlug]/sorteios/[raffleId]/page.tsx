@@ -98,7 +98,7 @@ export default async function PublicRaffleResultPage({
       <nav className="flex flex-wrap items-center gap-4 text-xs">
         <Link
           href={tenantPath(tenantSlug, `/eventos/${event.slug}`)}
-          className="inline-flex items-center gap-1 text-muted-foreground underline underline-offset-4"
+          className="inline-flex min-h-6 items-center gap-1 text-muted-foreground underline underline-offset-4"
           data-testid="raffle-result-back"
         >
           <ArrowLeft className="size-3" aria-hidden />
@@ -106,7 +106,7 @@ export default async function PublicRaffleResultPage({
         </Link>
         <Link
           href={tenantPath(tenantSlug, `${basePath}/auditoria`)}
-          className="text-muted-foreground underline underline-offset-4"
+          className="inline-flex min-h-6 items-center text-muted-foreground underline underline-offset-4"
           data-testid="raffle-result-audit-link"
         >
           Conferir a auditoria (semente e lista, rodada a rodada)

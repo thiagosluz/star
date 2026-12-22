@@ -630,7 +630,7 @@ test.describe('portal do palestrante', () => {
      */
     expect(certificate.workloadMinutes).toBe(WORKLOAD_MINUTES);
     expect(certificate.validationCode).toMatch(/^CERT-/);
-    expect(certificate.signature.length).toBeGreaterThan(20);
+    expect(certificate.signature!.length).toBeGreaterThan(20);
 
     /**
      * O detalhamento é tolerado nos DOIS formatos: o documento antigo guarda a

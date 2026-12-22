@@ -216,6 +216,7 @@ async function scenario(label: string) {
 // ═══════════════════════════════════════════════════════════════════════════════
 test.describe('submissão de trabalho', () => {
   test('autor cria rascunho, anexa o PDF e envia para avaliação', async ({ page }) => {
+    test.setTimeout(120_000);
     const { tenant, event, track } = await scenario('submissao');
 
     // A pessoa autenticada é a autora do trabalho; `createUser` já a registra.
@@ -313,9 +314,10 @@ test.describe('submissão de trabalho', () => {
     // O checksum é SHA-256 em hexadecimal — a integridade foi verificada.
     expect(stored.files[0]?.checksum).toMatch(/^[a-f0-9]{64}$/);
     expect(Number(stored.files[0]?.sizeBytes)).toBe(PDF_CONTENT.length);
-  }, 120_000);
+  });
 
   test('recusa arquivo que não é PDF (validação no navegador)', async ({ page }) => {
+    test.setTimeout(120_000);
     const { tenant, event, track } = await scenario('naopdf');
 
     const author = await createUser(page, tenant.id, 'Autora NãoPDF', 'PARTICIPANT');
@@ -363,11 +365,12 @@ test.describe('submissão de trabalho', () => {
     });
 
     expect(fileCount).toBe(0);
-  }, 120_000);
+  });
 
   test('a criação trava sem 3 palavras-chave — e o rascunho pode ser corrigido depois', async ({
     page,
   }) => {
+    test.setTimeout(120_000);
     const { tenant, event, track } = await scenario('trava');
 
     await createUser(page, tenant.id, 'Autora Trava', 'PARTICIPANT');
@@ -472,11 +475,12 @@ test.describe('submissão de trabalho', () => {
     const blockers = page.getByTestId('submit-blockers');
     await expect(blockers).toContainText(/revisão cega/i);
     await expect(blockers).not.toContainText(/palavras-chave/i);
-  }, 120_000);
+  });
 
   test('o autor exclui um RASCUNHO pela lista — e o botão não existe para o que já foi enviado', async ({
     page,
   }) => {
+    test.setTimeout(120_000);
     const { tenant, event, track } = await scenario('exclusao');
 
     const author = await createUser(page, tenant.id, 'Autora Exclusão', 'PARTICIPANT');
@@ -564,12 +568,13 @@ test.describe('submissão de trabalho', () => {
     });
 
     expect(rows.map((row) => row.id)).toEqual([sentId]);
-  }, 120_000);
+  });
 });
 
 // ═══════════════════════════════════════════════════════════════════════════════
 test.describe('conflito de interesse no comitê', () => {
   test('comitê vê o conflito BLOQUEANDO o revisor, com a razão', async ({ page }) => {
+    test.setTimeout(120_000);
     const { tenant, event, track } = await scenario('conflito');
 
     // ── Autor e revisor CONFLITADOS (mesma instituição) ────────────────────
@@ -664,7 +669,7 @@ test.describe('conflito de interesse no comitê', () => {
     await expect(blocked).toBeVisible();
     await expect(blocked).toContainText('Revisor Conflitado E2E');
     await expect(blocked).toContainText(/mesma instituição|domínio institucional/i);
-  }, 120_000);
+  });
 
   /**
    * A fila do comitê expõe títulos e resumos de trabalhos de terceiros.
@@ -674,6 +679,7 @@ test.describe('conflito de interesse no comitê', () => {
    * lista ser consultada.
    */
   test('PARTICIPANTE não acessa o painel do comitê', async ({ page }) => {
+    test.setTimeout(60_000);
     const { tenant } = await scenario('rbac-comite');
 
     await createUser(page, tenant.id, 'Participante Curioso', 'PARTICIPANT');
@@ -683,12 +689,13 @@ test.describe('conflito de interesse no comitê', () => {
     // Foi devolvido ao painel; a fila do comitê nunca renderizou.
     await expect(page).toHaveURL(new RegExp(`/t/${tenant.slug}/dashboard\\?acesso=negado$`));
     await expect(page.getByTestId('chair-summary')).toHaveCount(0);
-  }, 60_000);
+  });
 });
 
 // ═══════════════════════════════════════════════════════════════════════════════
 test.describe('revisão cega', () => {
   test('revisor em revisão cega NÃO recebe a versão identificada', async ({ page }) => {
+    test.setTimeout(120_000);
     const { tenant, event, track } = await scenario('cega');
 
     const author = await createUser(page, tenant.id, 'Autora Cega', 'PARTICIPANT');
@@ -790,5 +797,5 @@ test.describe('revisão cega', () => {
 
     // O aviso de revisão cega é explícito.
     await expect(page.getByText(/revisão cega/i).first()).toBeVisible();
-  }, 120_000);
+  });
 });

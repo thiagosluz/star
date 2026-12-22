@@ -251,13 +251,13 @@ function RoundSection({ round }: { round: RaffleAuditRound }) {
           <h3 className="text-sm font-semibold">Resultado gravado desta rodada</h3>
           <ol className="mt-2 space-y-1 text-xs" data-testid={`audit-winners-${round.roundNumber}`}>
             {round.winners.map((winner) => (
-              <li key={winner.position} className="flex items-center justify-between gap-3">
+              <li key={winner.position} className="flex flex-wrap items-center justify-between gap-x-3">
                 <span className="flex min-w-0 items-center gap-2">
                   <span className="code-data text-muted-foreground">{winner.position}º</span>
                   <span className="code-data">{winner.code ?? '—'}</span>
                   <span className="truncate">{winner.name}</span>
                 </span>
-                <span className="shrink-0 text-muted-foreground">
+                <span className="text-muted-foreground">
                   {winner.kind === 'ALTERNATE' ? 'suplente' : 'titular'} · {winner.minutes} min
                   {situationLabel(winner.situation) ? ` · ${situationLabel(winner.situation)}` : ''}
                   {winner.absentAt ? ` (${dateTime(winner.absentAt)})` : ''}
@@ -321,7 +321,7 @@ export default async function RaffleAuditPage({
       <nav className="flex flex-wrap items-center gap-4 text-xs">
         <Link
           href={tenantPath(tenantSlug, basePath)}
-          className="inline-flex items-center gap-1 text-muted-foreground underline underline-offset-4"
+          className="inline-flex min-h-6 items-center gap-1 text-muted-foreground underline underline-offset-4"
           data-testid="audit-back"
         >
           <ArrowLeft className="size-3" aria-hidden />
@@ -329,7 +329,7 @@ export default async function RaffleAuditPage({
         </Link>
         <Link
           href={tenantPath(tenantSlug, `${basePath}/palco`)}
-          className="text-muted-foreground underline underline-offset-4"
+          className="inline-flex min-h-6 items-center text-muted-foreground underline underline-offset-4"
           data-testid="audit-stage-link"
         >
           Palco (telão)

@@ -309,7 +309,7 @@ test('1. o endereço do rodapé abre a página, explica e confirma a saída', as
   expect(endereco).not.toBe(enderecoDe(fica.id));
 
   // ── A página sem login: nenhuma sessão, e ela fala da instituição ───────────
-  const anonima = await page.context().browser()?.newContext({ baseURL: page.context().baseURL ?? undefined });
+  const anonima = await page.context().browser()?.newContext();
 
   if (!anonima) throw new Error('Não foi possível abrir um contexto anônimo.');
 
@@ -497,7 +497,7 @@ test('3. o TRANSACIONAL continua chegando para quem saiu', async () => {
    */
   const aviso = await notifyConfirmationRequired({ tenantId, registrationId: inscricaoRetidaId });
 
-  expect(aviso.ok, aviso.ok ? '' : aviso.message).toBe(true);
+  expect(aviso.ok, aviso.ok ? '' : (aviso.message ?? 'sem mensagem')).toBe(true);
 
   const transacional = await e2eDb.emailMessage.findFirstOrThrow({
     where: { tenantId, toUserId: sai.id, template: 'REGISTRATION_PENDING' },
@@ -522,7 +522,7 @@ test('4. o caminho de volta devolve a pessoa à contagem e ao disparo', async ({
 
   const endereco = enderecoDe(sai.id);
 
-  const anonima = await page.context().browser()?.newContext({ baseURL: page.context().baseURL ?? undefined });
+  const anonima = await page.context().browser()?.newContext();
 
   if (!anonima) throw new Error('Não foi possível abrir um contexto anônimo.');
 

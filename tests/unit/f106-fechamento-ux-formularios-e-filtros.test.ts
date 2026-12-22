@@ -42,6 +42,7 @@ describe('FASE 106 · Preservação de Formulários Acadêmicos, Paridade de Fil
             reviewCount: 2,
             averageScore: 80,
             scoreStdDev: 5,
+            majorityRecommendation: 'ACCEPT',
             distribution: { ACCEPT: 2, MINOR_REVISION: 0, MAJOR_REVISION: 0, REJECT: 0 },
             requiresDiscussion: false,
             discussionReasons: [],

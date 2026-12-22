@@ -206,7 +206,7 @@ describe('FASE 116 — Comportamento de cache versionado O(1) e falha aberta (Re
         throw new Error('ECONNREFUSED');
       },
     };
-    const fallbackLoader = vi.fn().mockResolvedValue({ title: 'Direto do banco' });
+    const fallbackLoader = vi.fn(async () => ({ title: 'Direto do banco' }));
     const fallback = await getOrSetVersionedPublicCache({
       namespace: 'public-event',
       scopeId: 'tenant-1',

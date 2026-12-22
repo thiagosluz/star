@@ -51,6 +51,9 @@ import { saveSponsorQrCode } from '../../src/lib/sponsors/sponsor-portal-service
 import { XP_SOURCES } from '../../src/domain/gamification/xp-rules';
 import type { XpSourceKind } from '../../src/domain/gamification/types';
 
+/** Paleta mínima das cartas de fixture: a cor não participa de nenhuma regra medida aqui. */
+const PALETA = { primary: '#123456', secondary: '#234567', glow: '#345678', text: '#ffffff' };
+
 const RUN = randomUUID().slice(0, 8);
 
 let tenantId: string;
@@ -627,6 +630,8 @@ describe('sorteio ganho', () => {
       maxSupply: 0,
       isActive: true,
       isSecret: false,
+      palette: PALETA,
+      art: {},
     });
 
     expect(card.ok, card.ok ? 'ok' : card.message).toBe(true);
@@ -703,6 +708,8 @@ describe('catálogo: editar e excluir', () => {
       maxSupply: 0,
       isActive: true,
       isSecret: false,
+      palette: PALETA,
+      art: {},
     });
 
     expect(created.ok, created.ok ? 'ok' : created.message).toBe(true);
@@ -721,6 +728,8 @@ describe('catálogo: editar e excluir', () => {
       maxSupply: 10,
       isActive: true,
       isSecret: false,
+      palette: PALETA,
+      art: {},
     });
 
     expect(edited.ok, edited.ok ? 'ok' : edited.message).toBe(true);
@@ -855,6 +864,8 @@ describe('catálogo: editar e excluir', () => {
       maxSupply: 0,
       isActive: true,
       isSecret: false,
+      palette: PALETA,
+      art: {},
     });
 
     expect(carta.ok, carta.ok ? 'ok' : carta.message).toBe(true);
@@ -918,6 +929,8 @@ describe('catálogo: editar e excluir', () => {
       maxSupply: 0,
       isActive: true,
       isSecret: false,
+      palette: PALETA,
+      art: {},
     });
 
     expect(carta.ok, carta.ok ? 'ok' : carta.message).toBe(true);
@@ -1036,6 +1049,8 @@ describe('catálogo: editar e excluir', () => {
       maxSupply: 0,
       isActive: true,
       isSecret: false,
+      palette: PALETA,
+      art: {},
     });
 
     expect(carta.ok, carta.ok ? 'ok' : carta.message).toBe(true);

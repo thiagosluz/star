@@ -54,7 +54,7 @@ describe('FASE 136 — UX Onda 2 (Formulário Progressivo, Presets e Minhas Insc
       showOptions: true,
       requiresPurpose: false,
     });
-    expect(fieldControlsForType('BOOLEAN')).toEqual({
+    expect(fieldControlsForType('YES_NO')).toEqual({
       showMaxLength: false,
       showMinMax: false,
       showOptions: false,
@@ -94,12 +94,12 @@ describe('FASE 136 — UX Onda 2 (Formulário Progressivo, Presets e Minhas Insc
   });
 
   it('RegistrationFieldForm mantém fallback No-JS completo no SSR e FreeTextFieldNotice segue exportado', () => {
-    const noopAction = async () => {};
     const html = renderToStaticMarkup(
       createElement(RegistrationFieldForm, {
+        tenantSlug: 'ufba-demo',
         eventId: 'evt-1',
         field: null,
-        action: noopAction,
+        idPrefix: 'add-field',
         submitLabel: 'Acrescentar campo',
         testId: 'add-field-form',
       }),

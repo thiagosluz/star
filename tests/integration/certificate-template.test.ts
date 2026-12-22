@@ -674,7 +674,7 @@ describe('emissão com modelo visual', () => {
       }),
     );
 
-    const layout = row.layoutSnapshot as CertificateLayout;
+    const layout = row.layoutSnapshot as unknown as CertificateLayout;
     const canonical = buildCanonicalPayloadV2({
       version: 2,
       validationCode: row.validationCode,

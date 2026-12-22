@@ -233,7 +233,7 @@ export function PublicFooter({ className }: { className?: string }) {
           Organizado com <span className="font-medium text-foreground">Koveno</span> —
           plataforma de eventos acadêmicos, corporativos e comunitários.
         </p>
-        <Link href="/organizacoes" className="underline-offset-4 hover:text-foreground hover:underline">
+        <Link href="/organizacoes" className="inline-flex min-h-6 items-center underline-offset-4 hover:text-foreground hover:underline">
           Descobrir outras instituições
         </Link>
       </div>

@@ -38,7 +38,7 @@ import {
   Badge,
   Button,
   CopyButton,
-  Field,
+  Field, fieldAria,
   Input,
   Select,
   Textarea,
@@ -257,7 +257,7 @@ export function SurveyBuilder({
           <h2 className="text-sm font-semibold text-foreground">Identidade e privacidade</h2>
 
           <Field name="survey-title" label="Título da pesquisa">
-            <Input
+            <Input {...fieldAria('survey-title')}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               data-testid="survey-title-input"
@@ -265,7 +265,7 @@ export function SurveyBuilder({
           </Field>
 
           <Field name="survey-description" label="Mensagem de boas-vindas">
-            <Textarea
+            <Textarea {...fieldAria('survey-description')}
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -278,7 +278,7 @@ export function SurveyBuilder({
               label="Recompensa em XP"
               hint="0 desativa. Incentivo imediato pela gamificação."
             >
-              <Input
+              <Input {...fieldAria('survey-xp', { hint: true })}
                 type="number"
                 min={0}
                 max={500}
@@ -404,7 +404,7 @@ export function SurveyBuilder({
               <div className="grid gap-3 md:grid-cols-12">
                 <div className="md:col-span-6">
                   <Field name={`q-label-${idx}`} label={`Pergunta ${idx + 1}`}>
-                    <Input
+                    <Input {...fieldAria(`q-label-${idx}`)}
                       value={question.label}
                       onChange={(e) => updateQuestion(idx, { label: e.target.value })}
                     />
@@ -413,7 +413,7 @@ export function SurveyBuilder({
 
                 <div className="md:col-span-4">
                   <Field name={`q-type-${idx}`} label="Tipo de resposta">
-                    <Select
+                    <Select {...fieldAria(`q-type-${idx}`)}
                       value={question.type}
                       onChange={(e) =>
                         updateQuestion(idx, { type: e.target.value as SurveyQuestionType })
@@ -456,7 +456,7 @@ export function SurveyBuilder({
                   label="Opções (uma por linha)"
                   hint="Mínimo de 2 opções."
                 >
-                  <Textarea
+                  <Textarea {...fieldAria(`q-opts-${idx}`, { hint: true })}
                     rows={3}
                     value={question.options.join('\n')}
                     onChange={(e) =>

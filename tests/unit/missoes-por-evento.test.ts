@@ -65,8 +65,8 @@ describe('missão e o fim do evento', () => {
 
     expect(groups.map((group) => group.event?.id ?? null)).toEqual(['semana', 'congresso', null, 'recente', 'antigo']);
     expect(groups.map((group) => group.over)).toEqual([false, false, false, true, true]);
-    expect(groups[1].missions.map((mission) => mission.id)).toEqual(['c', 'f']);
-    expect(groups[2].missions.map((mission) => mission.id)).toEqual(['b', 'g']);
+    expect(groups[1]!.missions.map((mission) => mission.id)).toEqual(['c', 'f']);
+    expect(groups[2]!.missions.map((mission) => mission.id)).toEqual(['b', 'g']);
     expect(groupMissionsByEvent([])).toEqual([]);
   });
 

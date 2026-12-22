@@ -135,7 +135,8 @@ describe('F186 · componentes dos fluxos que escrevem', () => {
           reviewCount: 2,
           averageScore: 80,
           scoreStdDev: 5.5,
-          distribution: { ACCEPT: 2 },
+          majorityRecommendation: 'ACCEPT',
+          distribution: { ACCEPT: 2, MINOR_REVISION: 0, MAJOR_REVISION: 0, REJECT: 0 },
           requiresDiscussion: false,
           discussionReasons: [],
         }}

@@ -182,6 +182,7 @@ async function registerParticipant(input: {
 // ═══════════════════════════════════════════════════════════════════════════════
 test.describe('jornada de gamificação', () => {
   test('credenciamento gera XP e carta, e a missão é resgatada', async ({ page }) => {
+    test.setTimeout(180_000);
     const { tenant, event, activity } = await scenario('gamijornada');
 
     // A ordem importa: a ÚLTIMA conta criada é a que fica autenticada.
@@ -253,7 +254,7 @@ test.describe('jornada de gamificação', () => {
     await expect(page.getByTestId('album-summary')).toBeVisible();
     await expect(page.getByTestId('owned-cards')).toContainText('Crachá gamijornada');
     await expect(page.getByTestId('album-completion')).toContainText('%');
-  }, 180_000);
+  });
 
   /**
    * A tela de credenciamento mostra presença e distribui pontos: um participante
@@ -261,6 +262,7 @@ test.describe('jornada de gamificação', () => {
    * link, mas quem digita a URL precisa ser barrado no servidor.
    */
   test('PARTICIPANTE não acessa o credenciamento', async ({ page }) => {
+    test.setTimeout(60_000);
     const { tenant } = await scenario('gamirbac');
     await createUser(page, tenant.id, 'Participante Curioso', 'PARTICIPANT');
 
@@ -268,7 +270,7 @@ test.describe('jornada de gamificação', () => {
 
     await expect(page).toHaveURL(new RegExp(`/t/${tenant.slug}/dashboard\\?acesso=negado$`));
     await expect(page.getByTestId('checkin-queue')).toHaveCount(0);
-  }, 60_000);
+  });
 });
 
 // ───────────────────────────────────────────────────────────────────────────────

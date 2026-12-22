@@ -189,6 +189,7 @@ function evento(): PublicEventDetail {
     sponsors: [patrocinador()],
     teams: [],
     organizers: [],
+    hasPublishedProceedings: false,
   };
 }
 
@@ -205,6 +206,7 @@ function chamada(): CallView {
     closesAt: new Date('2026-10-30T23:59:00.000Z'),
     isPublished: true,
     requiresBlindReview: false,
+    effectiveRequiresBlindReview: false,
     maxSubmissionsPerAuthor: 2,
     reviewRubric: [],
     trackId: null,
@@ -215,6 +217,7 @@ function chamada(): CallView {
     /** Contadores internos: a API não os devolve. */
     proposals: 4,
     decided: 1,
+    proposalsInProgress: 3,
     /**
      * O estado do resultado publicado (FASE 73): a chamada de fixture nunca publicou
      * resultado, e a API não projeta este campo — ele é da landing.

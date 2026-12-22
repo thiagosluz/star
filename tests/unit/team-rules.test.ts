@@ -59,6 +59,7 @@ function team(input: {
     id: input.id,
     name: input.name,
     isActive: input.isActive ?? true,
+    displayOrder: 0,
     members: input.members.map((member) => ({
       userId: member.userId,
       name: member.name,

@@ -128,7 +128,9 @@ async function criarPessoa(input: {
     },
   });
 
-  if (input.role) {
+  const { role } = input;
+
+  if (role) {
     await adminPrisma.userTenantProfile.create({
       data: {
         id: randomUUID(),
@@ -146,7 +148,7 @@ async function criarPessoa(input: {
           id: randomUUID(),
           tenantId,
           userId: id,
-          role: input.role,
+          role,
           scope: 'TENANT',
         },
       }),

@@ -58,7 +58,6 @@ describe('FASE 135 — UX Onda 1 (Criação de Evento, Nova Atividade, Confirma�
         defaultStartLocal: '2026-12-14T09:00',
         defaultEndLocal: '2026-12-14T18:00',
         defaultTimeZone: 'America/Bahia',
-        statusOptions: [{ value: 'DRAFT', label: 'Rascunho' }],
       }),
     );
 
@@ -74,7 +73,6 @@ describe('FASE 135 — UX Onda 1 (Criação de Evento, Nova Atividade, Confirma�
     const html = renderToStaticMarkup(
       createElement(ActivityCreateFields, {
         activityTypes: [{ value: 'LECTURE', label: 'Palestra' }],
-        activityStatus: [{ value: 'SCHEDULED', label: 'Programada' }],
         roomOptions: [{ value: '', label: 'Sem sala definida' }],
         hasRooms: false,
         roomsHref: '/t/ufba-demo/administracao/eventos/123/salas',

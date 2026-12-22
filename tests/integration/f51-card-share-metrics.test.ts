@@ -411,7 +411,7 @@ describe('E70 · prazo escolhido por quem cria', () => {
       calls += 1;
       /** A 1ª transação é a LEITURA da carta; a 2ª é o contador. */
       if (calls === 2) return Promise.reject(new Error('contador fora do ar (simulado no teste)'));
-      return original(...args);
+      return original(...(args as Parameters<typeof original>));
     }) as unknown as typeof base.$transaction);
 
     let shared: Awaited<ReturnType<typeof readSharedCard>> | null = null;

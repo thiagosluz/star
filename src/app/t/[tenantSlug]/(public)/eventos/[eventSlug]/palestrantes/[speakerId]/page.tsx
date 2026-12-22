@@ -77,7 +77,7 @@ export default async function PublicSpeakerPage({
           <nav className="mb-6">
             <Link
               href={tenantPath(tenantSlug, `/eventos/${eventSlug}`)}
-              className="text-xs opacity-60 underline underline-offset-4"
+              className="ef-muted inline-flex min-h-6 items-center text-xs underline underline-offset-4"
             >
               ← {event.title}
             </Link>
@@ -126,7 +126,7 @@ export default async function PublicSpeakerPage({
 
                 return (
                   <li key={activity.id} className="ef-card space-y-2 p-5">
-                    <p className="flex items-center gap-2 text-xs uppercase tracking-wide opacity-60">
+                    <p className="ef-muted-on-card flex items-center gap-2 text-xs uppercase tracking-wide">
                       <Mic className="size-3.5" aria-hidden />
                       {role ?? activityTypeLabel(activity.type)}
                       {role ? ` · ${activityTypeLabel(activity.type)}` : ''}
@@ -145,7 +145,7 @@ export default async function PublicSpeakerPage({
                       </Link>
                     </p>
 
-                    <dl className="space-y-1 text-xs opacity-75">
+                    <dl className="ef-muted-on-card space-y-1 text-xs">
                       <div className="flex items-center gap-2">
                         <CalendarDays className="size-3.5 shrink-0" aria-hidden />
                         <dt className="sr-only">Data</dt>
@@ -176,7 +176,7 @@ export default async function PublicSpeakerPage({
                     </dl>
 
                     {activity.materials.length > 0 ? (
-                      <p className="text-xs opacity-70" data-testid={`speaker-materials-${activity.id}`}>
+                      <p className="ef-muted-on-card text-xs" data-testid={`speaker-materials-${activity.id}`}>
                         {concordarPt(`${activity.materials.length} material(is) de apoio disponível(is) na atividade.`)}
                       </p>
                     ) : null}

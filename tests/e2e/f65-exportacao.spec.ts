@@ -331,7 +331,7 @@ async function inscrever(input: {
  * a rota da GRADE se autentica pelo token, e não pela sessão). O `Accept` do contexto
  * não interfere: a rota devolve `text/calendar` sem negociação.
  */
-async function baixarIcs(page: Page, href: string): Promise<{ corpo: string; headers: Headers }> {
+async function baixarIcs(page: Page, href: string): Promise<{ corpo: string; headers: Record<string, string> }> {
   const resposta = await page.request.get(href);
 
   expect(resposta.status(), `GET ${href}`).toBe(200);

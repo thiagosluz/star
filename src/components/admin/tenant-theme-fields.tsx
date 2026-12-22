@@ -144,7 +144,7 @@ export function TenantThemeFields({ theme }: { theme: TenantThemeFormValues }) {
                       aria-pressed={isSelected}
                       data-testid={`tenant-theme-preset-${field.key}-${preset.id}`}
                       onClick={() => set(field.key, preset.value)}
-                      className={`size-5 rounded-full border transition hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring ${
+                      className={`size-6 rounded-full border transition hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring ${
                         isSelected ? 'border-foreground ring-2 ring-ring/50' : 'border-border'
                       }`}
                       style={{ backgroundColor: preset.value }}

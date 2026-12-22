@@ -3,7 +3,7 @@
 import { Plus, Sparkles, Trash2 } from 'lucide-react';
 
 import type { MediaKitContent } from '@/domain/sponsors/media-kit-rules';
-import { Button, Field, Input, Textarea } from '@/components/ui';
+import { Button, Field, fieldAria, Input, Textarea } from '@/components/ui';
 
 export function MediaKitTabCommercial({
   commercial,
@@ -75,6 +75,7 @@ export function MediaKitTabCommercial({
         <div key={idx} className="space-y-2 rounded-lg border border-border p-3">
           <div className="flex items-center gap-2">
             <Input
+              aria-label={`Nome da cota ${idx + 1}`}
               placeholder="Nome da cota / formato"
               value={pkg.name}
               onChange={(e) => {
@@ -100,6 +101,7 @@ export function MediaKitTabCommercial({
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
             <Input
+              aria-label={`Valor da cota ${idx + 1}`}
               placeholder="Valor (ex.: R$ 10.000)"
               value={pkg.priceLabel}
               onChange={(e) => {
@@ -109,6 +111,7 @@ export function MediaKitTabCommercial({
               }}
             />
             <Input
+              aria-label={`Vagas da cota ${idx + 1}`}
               placeholder="Vagas (ex.: 2 vagas)"
               value={pkg.slotsLabel}
               onChange={(e) => {
@@ -120,7 +123,8 @@ export function MediaKitTabCommercial({
           </div>
           <Textarea
             rows={3}
-            placeholder="Uma entrega por linha"
+            aria-label={`Entregas da cota ${idx + 1}`}
+              placeholder="Uma entrega por linha"
             value={pkg.deliverables.join('\n')}
             onChange={(e) => {
               const next = [...commercial.packages];
@@ -138,7 +142,7 @@ export function MediaKitTabCommercial({
       ))}
 
       <Field name="mk-currency-note" label="Observação comercial">
-        <Input
+        <Input {...fieldAria('mk-currency-note')}
           value={commercial.currencyNote}
           onChange={(e) => onCommercialChange({ ...commercial, currencyNote: e.target.value })}
         />

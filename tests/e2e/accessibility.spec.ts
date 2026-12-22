@@ -1592,7 +1592,7 @@ test.describe('telas públicas', () => {
      * fica FORA do escopo do tema da instituição — é ele que garante que a paleta da
      * casa não mata o claro/escuro de quem lê.
      */
-    const controle = page.locator('footer').getByTestId('theme-choice');
+    const controle = page.getByTestId('tenant-page-footer').getByTestId('theme-choice');
 
     await expect(controle).toBeVisible();
     await expect(controle.locator('[aria-pressed="true"]')).toHaveCount(1);
