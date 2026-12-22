@@ -20,7 +20,7 @@ import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
 import { RUN_ID, cleanupRun, createTenant, e2eDb, grantRole, linkUser,
-  signOut,
+  drawWithConfirmation, openNewRaffleForm, signOut,
 } from './helpers';
 
 const PASSWORD = 'senha-forte-e2e-2026';
@@ -180,11 +180,12 @@ test.describe('sorteio por presença real', () => {
     await expect(page.getByTestId('raffle-console')).toBeVisible();
 
     // ── 1. Configura o sorteio: por atividade, piso de 120 min ──────────────
+    await openNewRaffleForm(page);
     const form = page.getByTestId('raffle-form');
     await form.getByLabel('Título do sorteio').fill('Sorteio de brindes da abertura');
-    await form.getByLabel('Universo do sorteio').selectOption('ACTIVITY');
+    await form.getByLabel('Quem concorre').selectOption('ACTIVITY');
     await form.getByLabel('Atividade').selectOption({ label: 'Minicurso do Sorteio' });
-    await form.getByLabel('Piso de minutos assistidos').fill('120');
+    await form.getByLabel('Mínimo de minutos de presença').fill('120');
     await form.getByLabel('Quantos vencedores').fill('1');
 
     // ── 2. CONFERE antes de sortear ─────────────────────────────────────────
@@ -208,7 +209,8 @@ test.describe('sorteio por presença real', () => {
     await expect(rejected).toContainText(/ausente/i);
 
     // ── 3. Apura ────────────────────────────────────────────────────────────
-    await page.getByTestId('draw-raffle').click();
+    await page.getByTestId('raffle-announce-NOW').check();
+    await drawWithConfirmation(page, 'draw-raffle');
 
     const result = page.getByTestId('raffle-result');
     await expect(result).toBeVisible({ timeout: 30_000 });
@@ -278,13 +280,16 @@ test.describe('sorteio por presença real', () => {
     await signInAs(page, admin.email);
     await page.goto(`/t/${tenant.slug}/administracao/eventos/${eventId}/sorteios`);
 
+    await openNewRaffleForm(page);
+
     const form = page.getByTestId('raffle-form');
     await form.getByLabel('Título do sorteio').fill('Sorteio sem quórum');
-    await form.getByLabel('Universo do sorteio').selectOption('ACTIVITY');
+    await form.getByLabel('Quem concorre').selectOption('ACTIVITY');
     await form.getByLabel('Atividade').selectOption({ label: 'Minicurso do Sorteio' });
-    await form.getByLabel('Piso de minutos assistidos').fill('200');
+    await form.getByLabel('Mínimo de minutos de presença').fill('200');
 
-    await page.getByTestId('draw-raffle').click();
+    await page.getByTestId('raffle-announce-NOW').check();
+    await drawWithConfirmation(page, 'draw-raffle');
 
     const result = page.getByTestId('raffle-result');
     await expect(result).toBeVisible({ timeout: 30_000 });

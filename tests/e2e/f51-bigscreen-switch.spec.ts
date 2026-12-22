@@ -24,7 +24,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
 import { RUN_ID, cleanupRun, createTenant, e2eDb, grantRole, linkUser,
-  signOut,
+  openNewRaffleForm, signOut,
 } from './helpers';
 
 const PASSWORD = 'senha-forte-e2e-2026';
@@ -176,11 +176,13 @@ async function criarSorteioParaOPalco(page: Page): Promise<string> {
   await page.goto(sorteiosUrl());
   await expect(page.getByTestId('raffle-console')).toBeVisible();
 
+  await openNewRaffleForm(page);
+
   const form = page.getByTestId('raffle-form');
   await form.getByLabel('Título do sorteio').fill(RAFFLE_TITLE);
-  await form.getByLabel('Universo do sorteio').selectOption('ACTIVITY');
+  await form.getByLabel('Quem concorre').selectOption('ACTIVITY');
   await form.getByLabel('Atividade').selectOption({ label: ACTIVITY_TITLE });
-  await form.getByLabel('Piso de minutos assistidos').fill('60');
+  await form.getByLabel('Mínimo de minutos de presença').fill('60');
   await form.getByLabel('Quantos vencedores').fill('1');
   await form.getByTestId('raffle-prize-title').fill(PRIZE_TITLE);
 

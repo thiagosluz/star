@@ -48,7 +48,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { withTenant, type TxClient } from '@/lib/db/tenant-client';
 import { errorMessage, isUniqueViolation, violatedIndexName } from '@/lib/db/prisma-errors';
 import { recordAudit } from '@/lib/admin/audit';
-import { rewardRaffleWonById } from '@/lib/gamification/hooks';
+import { syncRaffleRewards } from '@/lib/gamification/raffle-reward-sync';
 import {
   MAX_ALTERNATES,
   MAX_WINNERS,
@@ -86,6 +86,7 @@ import {
 } from '@/domain/raffles/round-rules';
 import {
   loadAttendances,
+  loadOpenPrize,
   loadPriorWinnerIds,
   loadRaffleWinnerIds,
   type RaffleResult,
@@ -209,6 +210,62 @@ async function loadRaffle(tx: TxClient, tenantId: string, raffleId: string): Pro
   });
 }
 
+
+/**
+ * Quem concorre numa rodada deste sorteio.
+ *
+ * A configuração do RECORTE vem do sorteio; a QUANTIDADE vem da rodada: a segunda rodada
+ * pode dar dois brindes enquanto a primeira deu um. Uma leitura só para a apuração e para
+ * a reposição de ausente (FASE 196): "há alguém para sortear?" e "quem foi sorteado?" não
+ * podem ter respostas diferentes.
+ */
+async function loadEligibility(
+  tx: TxClient,
+  tenantId: string,
+  raffle: RaffleConfigRow,
+  counts: { winnersCount: number; alternatesCount: number },
+) {
+  const config: RaffleConfig = {
+    scope: raffle.scope,
+    referenceDate: raffle.referenceDate,
+    activityId: raffle.activityId,
+    minAttendanceMinutes: raffle.minAttendanceMinutes,
+    winnersCount: counts.winnersCount,
+    alternatesCount: counts.alternatesCount,
+    weightByMinutes: raffle.weightByMinutes,
+    allowPriorEventWinners: raffle.allowPriorEventWinners,
+  };
+
+  const tenant = await tx.tenant.findUnique({
+    where: { id: tenantId },
+    select: { timezone: true },
+  });
+
+  const timeZone = tenant?.timezone ?? 'UTC';
+
+  const [attendances, priorWinnerIds, sameRaffleWinnerIds] = await Promise.all([
+    loadAttendances(tx, {
+      tenantId,
+      eventId: raffle.eventId,
+      activityId: config.scope === 'ACTIVITY' ? config.activityId : null,
+    }),
+    config.allowPriorEventWinners
+      ? Promise.resolve<string[]>([])
+      : loadPriorWinnerIds(tx, { tenantId, eventId: raffle.eventId, exceptRaffleId: raffle.id }),
+    /**
+     * Quem já saiu NESTE sorteio, em qualquer rodada — inclusive suplentes e ausentes. A
+     * lista do telão e a apuração usam a MESMA exclusão: um nome que rola na tela e não
+     * podia concorrer é uma promessa falsa.
+     */
+    loadRaffleWinnerIds(tx, raffle.id),
+  ]);
+
+  return {
+    config,
+    timeZone,
+    ...evaluateEligibility({ attendances, config, timeZone, priorWinnerIds, sameRaffleWinnerIds }),
+  };
+}
 
 // ───────────────────────────────────────────────────────────────────────────────
 //  Criação
@@ -532,6 +589,8 @@ export interface DrawOutcome {
   drawVersion: number;
   /** Quantos vencedores foram sorteados a menos que o pedido (titulares + suplentes). */
   shortfall: number;
+  /** Quantos prêmios a rodada tinha para dar. */
+  prizes: number;
   /** Semente revelada nesta apuração (prova do commit-reveal). `null` sem cofre. */
   seedRevealed: string | null;
   /** Compromisso publicado ANTES desta rodada, para conferência imediata na tela. */
@@ -570,6 +629,11 @@ export async function prepareRound(input: {
   sponsorId?: string | null;
   winnersCount?: number;
   alternatesCount?: number;
+  /**
+   * A rodada que ficou sem ninguém para receber (FASE 196). O prêmio, o patrocinador e a
+   * quantidade vêm DELA, e os campos acima são ignorados: repor não é anunciar outra coisa.
+   */
+  replacesRoundId?: string;
 }): Promise<RaffleResult<PrepareRoundOutcome>> {
   try {
     return await withTenant(input.tenantId, async (tx) => {
@@ -603,8 +667,44 @@ export async function prepareRound(input: {
         };
       }
 
-      const winnersCount = input.winnersCount ?? raffle.winnersCount;
-      const alternatesCount = input.alternatesCount ?? raffle.alternatesCount;
+      const vacancy = input.replacesRoundId
+        ? await loadOpenPrize(tx, {
+            tenantId: input.tenantId,
+            raffleId: raffle.id,
+            roundId: input.replacesRoundId,
+          })
+        : null;
+
+      if (input.replacesRoundId) {
+        if (!vacancy || vacancy.open === 0) {
+          return {
+            ok: false as const,
+            code: 'NO_OPEN_PRIZE' as const,
+            message: 'Todos os prêmios desta rodada já têm quem receba.',
+          };
+        }
+
+        /**
+         * Conferido ANTES de preparar: sem ninguém para sortear, a rodada nasceria presa —
+         * preparada, impossível de apurar e bloqueando as próximas.
+         */
+        const eligibility = await loadEligibility(tx, input.tenantId, raffle, {
+          winnersCount: vacancy.open,
+          alternatesCount: 0,
+        });
+
+        if (eligibility.eligible.length === 0) {
+          return {
+            ok: false as const,
+            code: 'NO_ELIGIBLE' as const,
+            message:
+              'Não sobrou ninguém para sortear: todos os presentes deste recorte já saíram neste sorteio. Confira o credenciamento.',
+          };
+        }
+      }
+
+      const winnersCount = vacancy?.open ?? input.winnersCount ?? raffle.winnersCount;
+      const alternatesCount = vacancy ? 0 : (input.alternatesCount ?? raffle.alternatesCount);
 
       if (
         !Number.isInteger(winnersCount) ||
@@ -650,9 +750,12 @@ export async function prepareRound(input: {
           tenantId: input.tenantId,
           raffleId: raffle.id,
           roundNumber: decision.roundNumber,
-          prizeTitle: normalizePrizeTitle(input.prizeTitle),
-          prizeDescription: normalizePrizeDescription(input.prizeDescription),
-          sponsorId: sponsorId ?? null,
+          prizeTitle: vacancy ? vacancy.prizeTitle : normalizePrizeTitle(input.prizeTitle),
+          prizeDescription: vacancy
+            ? vacancy.prizeDescription
+            : normalizePrizeDescription(input.prizeDescription),
+          sponsorId: vacancy ? vacancy.sponsorId : (sponsorId ?? null),
+          replacesRoundId: input.replacesRoundId ?? null,
           winnersCount,
           alternatesCount,
           seedCommitment: sealed ? commitment : null,
@@ -927,59 +1030,11 @@ export async function drawRound(input: {
       // `decision.ok` garante a rodada; o narrowing do TypeScript não o sabe.
       const target = round!;
 
-      /**
-       * A configuração do RECORTE vem do sorteio; a QUANTIDADE vem da rodada: a
-       * segunda rodada pode dar dois brindes enquanto a primeira deu um.
-       */
-      const config: RaffleConfig = {
-        scope: raffle.scope,
-        referenceDate: raffle.referenceDate,
-        activityId: raffle.activityId,
-        minAttendanceMinutes: raffle.minAttendanceMinutes,
-        winnersCount: target.winnersCount,
-        alternatesCount: target.alternatesCount,
-        weightByMinutes: raffle.weightByMinutes,
-        allowPriorEventWinners: raffle.allowPriorEventWinners,
-      };
+      const { config, timeZone, ...eligibility } = await loadEligibility(tx, input.tenantId, raffle, target);
 
-      const tenant = await tx.tenant.findUnique({
-        where: { id: input.tenantId },
-        select: { timezone: true },
-      });
-
-      const timeZone = tenant?.timezone ?? 'UTC';
-
-      const [attendances, priorWinnerIds, sameRaffleWinnerIds, positionAggregate] = await Promise.all([
-        loadAttendances(tx, {
-          tenantId: input.tenantId,
-          eventId: raffle.eventId,
-          activityId: config.scope === 'ACTIVITY' ? config.activityId : null,
-        }),
-        config.allowPriorEventWinners
-          ? Promise.resolve<string[]>([])
-          : loadPriorWinnerIds(tx, {
-              tenantId: input.tenantId,
-              eventId: raffle.eventId,
-              exceptRaffleId: raffle.id,
-            }),
-        /**
-         * Quem já ganhou NESTE sorteio, em qualquer rodada — inclusive as posições de
-         * suplência. A lista do telão e a apuração usam a MESMA exclusão: um nome que
-         * rola na tela e não podia concorrer é uma promessa falsa.
-         */
-        loadRaffleWinnerIds(tx, raffle.id),
-        tx.raffleWinner.aggregate({
-          where: { raffleId: raffle.id },
-          _max: { position: true },
-        }),
-      ]);
-
-      const eligibility = evaluateEligibility({
-        attendances,
-        config,
-        timeZone,
-        priorWinnerIds,
-        sameRaffleWinnerIds,
+      const positionAggregate = await tx.raffleWinner.aggregate({
+        where: { raffleId: raffle.id },
+        _max: { position: true },
       });
 
       if (eligibility.eligible.length === 0) {
@@ -1225,6 +1280,7 @@ export async function drawRound(input: {
         drawnAt,
         drawVersion: raffle.drawVersion + 1,
         shortfall: Math.max(0, wanted - winners.length),
+        prizes: config.winnersCount,
         seedRevealed: revealedSeed,
         seedCommitment: target.seedCommitment,
         seeded: revealedSeed !== null,
@@ -1240,22 +1296,12 @@ export async function drawRound(input: {
      *  consequência, e por isso sai depois do commit e sem poder falhar (invariante 8):
      *  um erro ao conceder a carta não pode desfazer um sorteio já anunciado.
      *
-     *  Só o GANHADOR (`WINNER`): o suplente é a reserva, e creditá-lo premiaria um
-     *  prêmio que talvez nunca exista. O XP é 0 de propósito — o prêmio é a
-     *  recompensa —, e o que o fato concede é a carta e o progresso de missão.
+     *  Só quem está com o prêmio: o suplente é a reserva, e creditá-lo premiaria um
+     *  prêmio que talvez nunca exista. Se um titular estiver ausente, a mesma função
+     *  passa a recompensa a quem assumir (FASE 196). O XP é 0 de propósito — o prêmio
+     *  é a recompensa —, e o que o fato concede é a carta e o progresso de missão.
      */
-    if (drawn.ok) {
-      for (const winner of drawn.winners) {
-        if (winner.kind !== 'WINNER') continue;
-
-        await rewardRaffleWonById({
-          tenantId: input.tenantId,
-          userId: winner.userId,
-          roundId: drawn.roundId,
-          position: winner.position,
-        });
-      }
-    }
+    if (drawn.ok) await syncRaffleRewards({ tenantId: input.tenantId, roundId: drawn.roundId });
 
     return drawn;
   } catch (error) {
@@ -1349,6 +1395,14 @@ export async function markPrizeDelivered(input: {
 }): Promise<RaffleResult<PrizeDelivery>> {
   try {
     return await withTenant(input.tenantId, async (tx) => {
+      /** A mesma trava da ausência (FASE 196): "entregue" e "ausente" não se cruzam. */
+      await tx.$executeRaw`
+        SELECT id FROM "raffles"
+         WHERE id = ${input.raffleId}::uuid
+           AND "tenantId" = ${input.tenantId}::uuid
+         FOR UPDATE
+      `;
+
       const raffle = await loadRaffle(tx, input.tenantId, input.raffleId);
 
       if (!raffle) {
@@ -1378,6 +1432,7 @@ export async function markPrizeDelivered(input: {
           userId: true,
           kind: true,
           deliveredAt: true,
+          absentAt: true,
           user: { select: { name: true } },
           deliveredBy: { select: { name: true } },
         },
@@ -1396,6 +1451,14 @@ export async function markPrizeDelivered(input: {
           ok: false as const,
           code: 'ALREADY_DELIVERED' as const,
           message: `A entrega já foi registrada para ${position.user?.name ?? 'esta pessoa'} em ${position.deliveredAt.toLocaleString('pt-BR', { timeZone: PLATFORM_TIME_ZONE })}${position.deliveredBy?.name ? ` por ${position.deliveredBy.name}` : ''}.`,
+        };
+      }
+
+      if (position.absentAt) {
+        return {
+          ok: false as const,
+          code: 'ALREADY_ABSENT' as const,
+          message: `${position.user?.name ?? 'Esta pessoa'} está como ausente. Se apareceu, desfaça a ausência antes de entregar o prêmio.`,
         };
       }
 

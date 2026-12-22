@@ -11,6 +11,7 @@ interface LivePayload {
     status?: string;
     pendingRound?: { roundNumber: number } | null;
     lastDrawnRound?: { roundId: string; roundNumber: number } | null;
+    absenceKey?: string;
   } | null;
 }
 
@@ -24,6 +25,7 @@ export function useRaffleLiveStream({
   initialEligibleCount,
   initialState,
   initialRoundNumber,
+  absenceKey,
   rollingRef,
   onDrawnRound,
   onPendingRound,
@@ -33,6 +35,8 @@ export function useRaffleLiveStream({
   initialEligibleCount: number;
   initialState: StageModel['state'];
   initialRoundNumber: number | null;
+  /** As ausências que a página já está mostrando. */
+  absenceKey: string;
   rollingRef: React.RefObject<boolean>;
   onDrawnRound: () => void;
   onPendingRound: () => void;
@@ -46,6 +50,12 @@ export function useRaffleLiveStream({
   const seenRoundId = useRef<string | null>(
     initialState === 'REVELADO' && initialRoundNumber !== null ? `drawn-${initialRoundNumber}` : null,
   );
+  const shownAbsences = useRef(absenceKey);
+
+  useEffect(() => {
+    shownAbsences.current = absenceKey;
+  }, [absenceKey]);
+
   const callbacksRef = useRef({ onDrawnRound, onPendingRound, onCanceled });
 
   useEffect(() => {
@@ -79,6 +89,17 @@ export function useRaffleLiveStream({
         if (refreshTimer) clearTimeout(refreshTimer);
         refreshTimer = setTimeout(() => router.refresh(), 250);
         return;
+      }
+
+      /**
+       * Alguém foi marcado ausente, ou voltou (FASE 196): só redesenha. A roleta não roda
+       * de novo — o nome seguinte já estava sorteado.
+       */
+      if (raffle.absenceKey !== undefined && raffle.absenceKey !== shownAbsences.current && !rollingRef.current) {
+        shownAbsences.current = raffle.absenceKey;
+
+        if (refreshTimer) clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(() => router.refresh(), 250);
       }
 
       if (raffle.pendingRound && !rollingRef.current) {

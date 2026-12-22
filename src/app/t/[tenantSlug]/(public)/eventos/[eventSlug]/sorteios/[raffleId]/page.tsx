@@ -6,6 +6,7 @@ import { ArrowLeft, Trophy } from 'lucide-react';
 import { getPublicEvent, getTenantContext } from '@/lib/events/event-repository';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { getPublicRaffleResult } from '@/lib/raffles/raffle-public-view-service';
+import { situationLabel, splitResult } from '@/domain/raffles/absence-rules';
 import { concordarPt } from '@/domain/shared/text-rules';
 import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
@@ -165,7 +166,7 @@ export default async function PublicRaffleResultPage({
                 : `raffle-result-round-winners-${round.roundNumber}`
             }
           >
-            {round.winners.map((winner) => (
+            {splitResult(round).featured.map((winner) => (
               <li
                 key={winner.position}
                 data-testid={`raffle-result-winner-${winner.position}`}
@@ -176,11 +177,14 @@ export default async function PublicRaffleResultPage({
                   {winner.position}º
                 </span>
                 <span className="truncate text-sm font-medium">{winner.name}</span>
+                {situationLabel(winner.situation) ? (
+                  <span className="shrink-0 text-xs text-muted-foreground">{situationLabel(winner.situation)}</span>
+                ) : null}
               </li>
             ))}
           </ol>
 
-          {round.alternates.length > 0 ? (
+          {splitResult(round).reserves.length > 0 ? (
             <details className="text-xs text-muted-foreground">
               <summary
                 className="cursor-pointer"
@@ -190,10 +194,10 @@ export default async function PublicRaffleResultPage({
                     : `raffle-result-round-alternates-${round.roundNumber}`
                 }
               >
-                {concordarPt(`${round.alternates.length} suplente(s) — entregam em caso de ausência`)}
+                {concordarPt(`${splitResult(round).reserves.length} suplente(s), chamados em caso de ausência`)}
               </summary>
               <ol className="mt-2 space-y-1">
-                {round.alternates.map((alternate) => (
+                {splitResult(round).reserves.map((alternate) => (
                   <li key={alternate.position}>
                     {alternate.position}º {alternate.name}
                   </li>

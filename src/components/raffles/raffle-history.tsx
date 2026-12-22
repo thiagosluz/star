@@ -1,7 +1,10 @@
 'use client';
 
-import type { RaffleActionFn, RaffleItem } from '@/components/raffles/raffle-history-types';
+import type { BigscreenActionState } from '@/app/actions/bigscreen-actions';
+import type { AbsenceActions, RaffleActionFn, RaffleItem } from '@/components/raffles/raffle-history-types';
 import { RaffleRow } from '@/components/raffles/raffle-row';
+import type { StageLinkRaffle } from '@/components/raffles/stage-link-panel';
+import { showHistoryFilter } from '@/domain/raffles/raffle-screen-rules';
 import { AppLink, GetSearchForm } from '@/components/ui';
 import { concordarPt } from '@/domain/shared/text-rules';
 
@@ -25,8 +28,11 @@ export function RaffleHistory({
   reverseAction,
   visibilityAction,
   updateRoundAction,
+  absenceActions,
   filter,
   filterQuery,
+  stageLinks = [],
+  bigscreenAction,
 }: {
   raffles: readonly RaffleItem[];
   tenantSlug: string;
@@ -43,12 +49,19 @@ export function RaffleHistory({
   reverseAction: RaffleActionFn;
   visibilityAction: RaffleActionFn;
   updateRoundAction?: RaffleActionFn;
+  absenceActions: AbsenceActions;
   filter: { status: string; from: string; to: string; active: boolean; description: string };
   filterQuery: string;
+  /** O telão de cada sorteio, para morar no cartão dele (FASE 195 · ADR-698). */
+  stageLinks?: readonly StageLinkRaffle[];
+  bigscreenAction?: (prev: BigscreenActionState | null, formData: FormData) => Promise<BigscreenActionState>;
 }) {
   const basePath = `/t/${tenantSlug}/administracao/eventos/${eventId}/sorteios`;
 
-  const filterForm = (
+  const stageById = new Map(stageLinks.map((link) => [link.raffleId, link]));
+  const withFilter = showHistoryFilter({ total, filterActive: filter.active, page });
+
+  const filterForm = !withFilter ? null : (
     <GetSearchForm action={basePath} className="flex flex-wrap items-end gap-2" data-testid="raffle-filter">
       <label className="space-y-1 text-xs">
         <span className="block text-muted-foreground">Situação</span>
@@ -110,7 +123,7 @@ export function RaffleHistory({
         <p className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground" data-testid="raffles-empty">
           {filter.active
             ? `Nenhum sorteio para este filtro (${filter.description}).`
-            : 'Nenhum sorteio neste evento ainda. Configure e execute o primeiro acima.'}
+            : 'Nenhum sorteio neste evento ainda. Crie o primeiro em "Novo sorteio".'}
         </p>
       </div>
     );
@@ -142,6 +155,9 @@ export function RaffleHistory({
             reverseAction={reverseAction}
             visibilityAction={visibilityAction}
             updateRoundAction={updateRoundAction}
+            absenceActions={absenceActions}
+            stage={stageById.get(raffle.id)}
+            bigscreenAction={bigscreenAction}
           />
         ))}
       </ul>

@@ -8,6 +8,7 @@ import {
   type StageRoundModel,
   type StageTransport,
 } from '@/components/raffles/raffle-stage-types';
+import { splitResult } from '@/domain/raffles/absence-rules';
 import { concordarPt } from '@/domain/shared/text-rules';
 
 export function StageWaitingView({
@@ -132,6 +133,8 @@ export function StageRevealedSection({
   metaSlot: ReactNode;
   onReplay: () => void;
 }) {
+  const { featured, reserves } = splitResult(round);
+
   return (
     <section className="w-full space-y-8" aria-live="polite">
       <div className="space-y-2">
@@ -150,27 +153,40 @@ export function StageRevealedSection({
       </div>
 
       <ol className="space-y-4" data-testid="stage-winners">
-        {round.winners.map((winner, index) => (
+        {featured.map((winner, index) => (
           <li
             key={winner.position}
             data-testid={`stage-winner-${winner.position}`}
             data-masked={winner.masked ? 'true' : 'false'}
-            className="ef-stage-reveal flex items-center justify-center gap-4"
+            data-situation={winner.situation}
+            className="ef-stage-reveal flex flex-wrap items-center justify-center gap-4"
             style={{ animationDelay: `${index * 420}ms` }}
           >
             <span className="code-data flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/15 text-lg font-semibold text-primary">
               {winner.position}º
             </span>
-            <span className="ef-stage-winner">{winner.name}</span>
+            {winner.situation === 'ABSENT' ? (
+              <>
+                <span className="text-2xl font-semibold text-muted-foreground line-through">{winner.name}</span>
+                <span className="text-sm text-muted-foreground">não está presente</span>
+              </>
+            ) : (
+              <>
+                <span className="ef-stage-winner">{winner.name}</span>
+                {winner.situation === 'CALLED' ? (
+                  <span className="text-sm text-muted-foreground">assume o prêmio</span>
+                ) : null}
+              </>
+            )}
           </li>
         ))}
       </ol>
 
-      {round.alternates.length > 0 ? (
+      {reserves.length > 0 ? (
         <div className="space-y-2">
           <p className="ef-stage-eyebrow text-muted-foreground">Suplentes</p>
           <ol className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm">
-            {round.alternates.map((alternate) => (
+            {reserves.map((alternate) => (
               <li key={alternate.position}>
                 {alternate.position}º {alternate.name}
               </li>
@@ -207,7 +223,9 @@ export function StagePreviousRoundsSection({ rounds }: { rounds: readonly StageR
           <li key={previous.roundNumber} data-testid={`stage-previous-round-${previous.roundNumber}`}>
             <strong className="font-medium">{roundSubtitle(previous)}</strong>
             {': '}
-            {previous.winners.map((winner) => winner.name).join(', ')}
+            {splitResult(previous)
+              .featured.map((winner) => (winner.situation === 'ABSENT' ? `${winner.name} (ausente)` : winner.name))
+              .join(', ')}
             {previous.sponsorName ? ` · por ${previous.sponsorName}` : ''}
           </li>
         ))}

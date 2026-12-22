@@ -35,6 +35,7 @@ import {
   rafflePublicationState,
   type RaffleStatus,
 } from '@/domain/raffles/stage-rules';
+import { absenceKey, prizeSituations, type PrizeSituation } from '@/domain/raffles/absence-rules';
 import { lastDrawnRound, pendingRound } from '@/domain/raffles/round-rules';
 import {
   canonicalPool,
@@ -124,14 +125,16 @@ export interface PublicRaffleResult {
   resultHash: string | null;
   seedCommitment: string | null;
   seedRevealed: string | null;
-  winners: { position: number; name: string; masked: boolean }[];
-  alternates: { position: number; name: string; masked: boolean }[];
+  winners: PublicRaffleWinnerRow[];
+  alternates: PublicRaffleWinnerRow[];
 }
 
 export interface PublicRaffleWinnerRow {
   position: number;
   name: string;
   masked: boolean;
+  /** Quem ficou com o prêmio, quem estava ausente e quem é só reserva (FASE 196). */
+  situation: PrizeSituation;
 }
 
 /** Uma rodada publicada: o prêmio, quem levou e a prova daquele momento. */
@@ -163,19 +166,22 @@ function mapPublicRound(input: {
   };
   winners: readonly {
     position: number;
-    kind: string;
+    kind: RaffleWinnerKind;
     roundNumber: number;
+    absentAt: Date | null;
+    deliveredAt: Date | null;
     user: PublicWinnerPerson | null;
   }[];
   createdAt: Date;
 }): PublicRaffleRound {
-  const mapped = input.winners
-    .filter((winner) => winner.roundNumber === input.round.roundNumber)
-    .map((winner) => ({
-      position: winner.position,
-      kind: winner.kind,
-      ...publicWinnerRow(winner.user),
-    }));
+  const positions = input.winners.filter((winner) => winner.roundNumber === input.round.roundNumber);
+  const situations = prizeSituations(positions);
+  const mapped = positions.map((winner) => ({
+    position: winner.position,
+    kind: winner.kind,
+    situation: situations.get(winner.position) ?? ('RESERVE' as const),
+    ...publicWinnerRow(winner.user),
+  }));
 
   return {
     roundNumber: input.round.roundNumber,
@@ -191,10 +197,10 @@ function mapPublicRound(input: {
     seedRevealed: input.round.seedRevealed,
     winners: mapped
       .filter((winner) => winner.kind === 'WINNER')
-      .map(({ position, name, masked }) => ({ position, name, masked })),
+      .map(({ position, name, masked, situation }) => ({ position, name, masked, situation })),
     alternates: mapped
       .filter((winner) => winner.kind === 'ALTERNATE')
-      .map(({ position, name, masked }) => ({ position, name, masked })),
+      .map(({ position, name, masked, situation }) => ({ position, name, masked, situation })),
   };
 }
 
@@ -259,6 +265,8 @@ export async function listPublicRaffleResults(
                   position: true,
                   kind: true,
                   roundNumber: true,
+                  absentAt: true,
+                  deliveredAt: true,
                   user: { select: PUBLIC_WINNER_NAME_SELECT },
                 },
               },
@@ -369,6 +377,8 @@ export async function getPublicRaffleResult(
               position: true,
               kind: true,
               roundNumber: true,
+              absentAt: true,
+              deliveredAt: true,
               user: { select: PUBLIC_WINNER_NAME_SELECT },
             },
           },
@@ -447,6 +457,8 @@ export interface RaffleLiveState {
     roundNumber: number;
     resultHash: string | null;
   } | null;
+  /** Muda quando alguém é marcado ausente ou volta: o telão se redesenha (FASE 196). */
+  absenceKey: string;
 }
 
 /**
@@ -504,6 +516,7 @@ export async function getRaffleLiveState(input: {
               drawnAt: true,
             },
           },
+          winners: { select: { position: true, absentAt: true } },
         },
       });
 
@@ -555,6 +568,7 @@ export async function getRaffleLiveState(input: {
                 resultHash: last.resultHash,
               }
             : null,
+        absenceKey: visible ? absenceKey(row.winners) : '',
       };
     });
   } catch (error) {
@@ -581,6 +595,7 @@ export interface RaffleStageWinner {
   position: number;
   name: string;
   masked: boolean;
+  situation: PrizeSituation;
 }
 
 /** Uma rodada como o telão a mostra: o prêmio, quem levou e a prova do momento. */
@@ -650,6 +665,8 @@ export interface RaffleStageContent {
   currentRound: RaffleStageRound | null;
   /** O acumulado das rodadas anteriores, para a parede mostrar o que já saiu. */
   previousRounds: RaffleStageRound[];
+  /** O mesmo sinal que o ao vivo envia: a diferença entre os dois pede o redesenho. */
+  absenceKey: string;
 }
 
 /**
@@ -768,6 +785,8 @@ export async function getRaffleStageView(input: {
               position: true,
               kind: true,
               roundNumber: true,
+              absentAt: true,
+              deliveredAt: true,
               user: { select: PUBLIC_WINNER_NAME_SELECT },
             },
           },
@@ -834,10 +853,17 @@ export async function getRaffleStageView(input: {
      * são resolvidos pela relação `user` — a mesma régua de sempre, com a ocultação da
      * moderação já aplicada por `publicWinnerRow`.
      */
+    const situations = new Map(
+      row.rounds.flatMap((round) => [
+        ...prizeSituations(row.winners.filter((winner) => winner.roundNumber === round.roundNumber)),
+      ]),
+    );
+
     const mapped = row.winners.map((winner) => ({
       position: winner.position,
       roundNumber: winner.roundNumber,
       kind: winner.kind,
+      situation: situations.get(winner.position) ?? ('RESERVE' as const),
       ...publicWinnerRow(winner.user),
     }));
 
@@ -863,10 +889,10 @@ export async function getRaffleStageView(input: {
         rollNames: stored.slice(0, STAGE_ROLL_LIMIT).map((entry) => displayName(entry.userId).name),
         winners: mapped
           .filter((winner) => winner.roundNumber === round.roundNumber && winner.kind === 'WINNER')
-          .map(({ position, name, masked }) => ({ position, name, masked })),
+          .map(({ position, name, masked, situation }) => ({ position, name, masked, situation })),
         alternates: mapped
           .filter((winner) => winner.roundNumber === round.roundNumber && winner.kind === 'ALTERNATE')
-          .map(({ position, name, masked }) => ({ position, name, masked })),
+          .map(({ position, name, masked, situation }) => ({ position, name, masked, situation })),
       };
     };
 
@@ -904,10 +930,10 @@ export async function getRaffleStageView(input: {
       eligibleCount: row.eligibleCount,
       winners: mapped
         .filter((winner) => winner.kind === 'WINNER')
-        .map(({ position, name, masked }) => ({ position, name, masked })),
+        .map(({ position, name, masked, situation }) => ({ position, name, masked, situation })),
       alternates: mapped
         .filter((winner) => winner.kind === 'ALTERNATE')
-        .map(({ position, name, masked }) => ({ position, name, masked })),
+        .map(({ position, name, masked, situation }) => ({ position, name, masked, situation })),
       resultHash: current?.resultHash ?? null,
       seedRevealed: current?.seedRevealed ?? null,
       pendingRound: pendingView,
@@ -917,6 +943,7 @@ export async function getRaffleStageView(input: {
        */
       currentRound: pendingView ?? currentView,
       previousRounds: previous.map(roundView),
+      absenceKey: absenceKey(row.winners),
     };
   } catch (error) {
     logger.error(`[raffles] falha ao carregar o palco do sorteio: ${errorMessage(error)}`);
@@ -948,6 +975,9 @@ export interface RaffleAuditWinnerRow {
   name: string;
   masked: boolean;
   minutes: number;
+  /** Fora do conteúdo assinado: a ausência aconteceu DEPOIS da apuração (FASE 196). */
+  situation: PrizeSituation;
+  absentAt: Date | null;
 }
 
 /** Uma RODADA do ponto de vista de quem audita (FASE 30). */
@@ -1120,6 +1150,8 @@ export async function getRaffleAudit(input: {
               kind: true,
               roundNumber: true,
               attendanceMinutes: true,
+              absentAt: true,
+              deliveredAt: true,
               userId: true,
               user: { select: PUBLIC_WINNER_NAME_SELECT },
             },
@@ -1193,9 +1225,10 @@ export async function getRaffleAudit(input: {
         ...displayName(entry.userId),
       }));
 
-      const winners: RaffleAuditWinnerRow[] = raffle.winners
-        .filter((winner) => winner.roundNumber === round.roundNumber)
-        .map((winner) => ({
+      const positions = raffle.winners.filter((winner) => winner.roundNumber === round.roundNumber);
+      const situations = prizeSituations(positions);
+
+      const winners: RaffleAuditWinnerRow[] = positions.map((winner) => ({
           position: winner.position,
           kind: winner.kind as RaffleWinnerKind,
           /**
@@ -1205,6 +1238,8 @@ export async function getRaffleAudit(input: {
            */
           code: pool ? poolEntryCode(raffle.id, winner.userId) : null,
           minutes: winner.attendanceMinutes,
+          situation: situations.get(winner.position) ?? 'RESERVE',
+          absentAt: winner.absentAt,
           ...displayName(winner.userId),
         }));
 

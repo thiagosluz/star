@@ -12,6 +12,7 @@ import {
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { RAFFLE_SCOPE_LABELS } from '@/domain/raffles/raffle-rules';
 import { RaffleAuditPanel, type RaffleAuditModel } from '@/components/raffles/raffle-audit';
+import { situationLabel } from '@/domain/raffles/absence-rules';
 import { concordarPt } from '@/domain/shared/text-rules';
 import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
@@ -258,10 +259,18 @@ function RoundSection({ round }: { round: RaffleAuditRound }) {
                 </span>
                 <span className="shrink-0 text-muted-foreground">
                   {winner.kind === 'ALTERNATE' ? 'suplente' : 'titular'} · {winner.minutes} min
+                  {situationLabel(winner.situation) ? ` · ${situationLabel(winner.situation)}` : ''}
+                  {winner.absentAt ? ` (${dateTime(winner.absentAt)})` : ''}
                 </span>
               </li>
             ))}
           </ol>
+          {round.winners.some((winner) => winner.absentAt) ? (
+            <p className="mt-2 text-xs text-muted-foreground" data-testid={`audit-absences-${round.roundNumber}`}>
+              A ausência foi registrada depois da apuração. A ordem sorteada e o hash acima não mudam: o
+              prêmio passa ao próximo suplente ou a uma nova rodada.
+            </p>
+          ) : null}
         </div>
       </div>
 

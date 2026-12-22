@@ -41,6 +41,12 @@ import {
   type RaffleScope,
   type RaffleWinnerKind,
 } from '@/domain/raffles/raffle-rules';
+import {
+  openPrizes,
+  prizeHolders,
+  prizeSituations,
+  type PrizeSituation,
+} from '@/domain/raffles/absence-rules';
 import type { RaffleHistoryFilter } from '@/domain/raffles/stage-rules';
 import {
   lastDrawnRound,
@@ -72,6 +78,13 @@ export type RaffleErrorCode =
   | 'NOT_DELIVERED'
   /** FASE 22 (G8): desfazer entrega — o motivo é obrigatório. */
   | 'REASON_REQUIRED'
+  /** FASE 196 — ausência na hora do sorteio (ver `absence-rules`). */
+  | 'ALREADY_ABSENT'
+  | 'NOT_ABSENT'
+  | 'NOT_CALLED'
+  | 'ALREADY_REPLACED'
+  /** FASE 196: não há prêmio sem dono nesta rodada, então não há o que sortear de novo. */
+  | 'NO_OPEN_PRIZE'
   | 'INTERNAL';
 
 export type RaffleResult<T> =
@@ -166,23 +179,110 @@ export async function loadPriorWinnerIds(
   const rows = await tx.raffleWinner.findMany({
     where: {
       tenantId: input.tenantId,
-      /**
-       * Só TITULARES entram na exclusão (FASE 16). O suplente não ganhou nada: ele
-       * é a reserva de quem não aparecer. Tirá-lo do páreo dos próximos sorteios
-       * seria punir alguém por ter ficado em segundo na ordem — e o efeito prático
-       * seria esvaziar o pool justamente nos eventos com muitos sorteios.
-       */
-      kind: 'WINNER',
       raffle: {
         eventId: input.eventId,
         status: 'DRAWN',
         ...(input.exceptRaffleId ? { id: { not: input.exceptRaffleId } } : {}),
       },
     },
-    select: { userId: true },
+    select: {
+      userId: true,
+      raffleId: true,
+      roundNumber: true,
+      position: true,
+      kind: true,
+      absentAt: true,
+      deliveredAt: true,
+    },
   });
 
-  return [...new Set(rows.map((row) => row.userId))];
+  /**
+   * Só quem está COM UM PRÊMIO entra na exclusão. O suplente que não foi chamado não
+   * ganhou nada (FASE 16), e o ausente também não (FASE 196): o prêmio passou a outra
+   * pessoa, e tirá-lo dos próximos sorteios o puniria duas vezes. Quem assumiu ou já
+   * retirou o prêmio conta como ganhador, seja titular ou suplente.
+   */
+  const byRound = new Map<string, typeof rows>();
+  for (const row of rows) {
+    const key = `${row.raffleId}:${row.roundNumber}`;
+    byRound.set(key, [...(byRound.get(key) ?? []), row]);
+  }
+
+  const winners = [...byRound.values()].flatMap((positions) => [
+    ...prizeHolders(positions),
+    ...positions.filter((entry) => entry.deliveredAt !== null),
+  ]);
+
+  return [...new Set(winners.map((row) => row.userId))];
+}
+
+/**
+ * O prêmio sem dono de uma rodada (FASE 196): quantos são e o que foi anunciado.
+ *
+ * Recebe `tx` porque `prepareRound` o chama com o sorteio já travado — é o que impede
+ * dois cliques em "Sortear outra pessoa" de abrirem duas rodadas para a mesma vaga.
+ */
+export async function loadOpenPrize(
+  tx: TxClient,
+  input: { tenantId: string; raffleId: string; roundId: string },
+): Promise<{
+  open: number;
+  prizeTitle: string | null;
+  prizeDescription: string | null;
+  sponsorId: string | null;
+} | null> {
+  const [round, positions] = await Promise.all([
+    tx.raffleRound.findFirst({
+      where: { id: input.roundId, raffleId: input.raffleId, tenantId: input.tenantId },
+      select: {
+        roundNumber: true,
+        prizeTitle: true,
+        prizeDescription: true,
+        sponsorId: true,
+        replacedBy: { select: { roundNumber: true, winnersCount: true, drawnAt: true } },
+      },
+    }),
+    tx.raffleWinner.findMany({
+      where: { raffleId: input.raffleId, tenantId: input.tenantId },
+      select: { roundNumber: true, position: true, kind: true, absentAt: true, deliveredAt: true },
+    }),
+  ]);
+
+  if (!round) return null;
+
+  return {
+    open: roundOpenPrizes(round, positions),
+    prizeTitle: round.prizeTitle,
+    prizeDescription: round.prizeDescription,
+    sponsorId: round.sponsorId,
+  };
+}
+
+/** `openPrizes` a partir das linhas do sorteio inteiro. */
+function roundOpenPrizes(
+  round: {
+    roundNumber: number;
+    replacedBy: readonly { roundNumber: number; winnersCount: number; drawnAt: Date | null }[];
+  },
+  positions: readonly {
+    roundNumber: number;
+    position: number;
+    kind: RaffleWinnerKind;
+    absentAt: Date | null;
+    deliveredAt: Date | null;
+  }[],
+): number {
+  return openPrizes(
+    positions.filter((entry) => entry.roundNumber === round.roundNumber),
+    round.replacedBy.map((replacement) => ({
+      winnersCount: replacement.winnersCount,
+      winnersDrawn: replacement.drawnAt
+        ? positions.filter(
+            (entry) => entry.roundNumber === replacement.roundNumber && entry.kind === 'WINNER',
+          ).length
+        : null,
+    })),
+  );
 }
 
 // ───────────────────────────────────────────────────────────────────────────────
@@ -298,6 +398,10 @@ export interface RaffleSummaryRound {
   resultHash: string | null;
   resultVersion: number;
   drawnAt: Date | null;
+  /** Prêmios desta rodada sem ninguém para receber (FASE 196). */
+  openPrizes: number;
+  /** Número da rodada cujo prêmio esta veio repor, quando é o caso (FASE 196). */
+  replacesRoundNumber: number | null;
 }
 
 export interface RaffleSummary {
@@ -348,6 +452,10 @@ export interface RaffleSummary {
     deliveredAt: Date | null;
     deliveredByName: string | null;
     deliveryNote: string | null;
+    /** Com o prêmio, chamado no lugar de um ausente, ausente ou na reserva (FASE 196). */
+    situation: PrizeSituation;
+    absentAt: Date | null;
+    absentByName: string | null;
   }[];
 }
 
@@ -452,6 +560,8 @@ export async function listRaffles(
               resultHash: true,
               resultVersion: true,
               drawnAt: true,
+              replacesRound: { select: { roundNumber: true } },
+              replacedBy: { select: { roundNumber: true, winnersCount: true, drawnAt: true } },
               sponsor: { select: { name: true, logoUrl: true } },
             },
           },
@@ -468,6 +578,8 @@ export async function listRaffles(
               deliveryNote: true,
               user: { select: { name: true } },
               deliveredBy: { select: { name: true } },
+              absentAt: true,
+              absentBy: { select: { name: true } },
             },
           },
         },
@@ -498,7 +610,15 @@ export async function listRaffles(
           resultHash: round.resultHash,
           resultVersion: round.resultVersion,
           drawnAt: round.drawnAt,
+          openPrizes: roundOpenPrizes(round, row.winners),
+          replacesRoundNumber: round.replacesRound?.roundNumber ?? null,
         }));
+
+        const situations = new Map(
+          rounds.flatMap((round) => [
+            ...prizeSituations(row.winners.filter((winner) => winner.roundNumber === round.roundNumber)),
+          ]),
+        );
 
         /**
          * Os números do CABEÇALHO são os da rodada em destaque: a última APURADA e,
@@ -548,6 +668,9 @@ export async function listRaffles(
             deliveredAt: winner.deliveredAt,
             deliveredByName: winner.deliveredBy?.name ?? null,
             deliveryNote: winner.deliveryNote,
+            situation: situations.get(winner.position) ?? 'RESERVE',
+            absentAt: winner.absentAt,
+            absentByName: winner.absentBy?.name ?? null,
           })),
         };
       }),
@@ -618,4 +741,36 @@ export async function getLiveEligibility(input: {
     lastCheckInAt: last._max.checkedInAt ?? null,
     sampledAt: new Date(),
   };
+}
+
+// ─── Os telões do evento (FASE 29 · movido para cá na FASE 195) ──────────────────────
+/**
+ * Os sorteios do PALCO, sem o filtro do histórico e sem a paginação: o link que o
+ * organizador vai projetar não pode desaparecer porque ele acabou de filtrar o histórico
+ * por "apurado" ou está na página 2. Desde a FASE 195 o telão mora no cartão do sorteio,
+ * e os que o histórico esconde aparecem à parte (`stageLinksOutsideHistory`).
+ *
+ * As RODADAS vêm junto porque desde a FASE 30 é a rodada que carrega o compromisso do
+ * momento — as colunas de semente em `raffles` são legado congelado e ficariam vazias,
+ * mostrando "sem compromisso" para um sorteio que tem um.
+ */
+export async function listStageRaffles(tenantId: string, eventId: string) {
+  return withTenant(tenantId, (tx) =>
+    tx.raffle.findMany({
+      where: { tenantId, eventId, deletedAt: null, status: { not: 'CANCELED' } },
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        /** O interruptor do telão (E37): o estado ATUAL, para oferecer a virada. */
+        bigscreenVisible: true,
+        rounds: {
+          orderBy: { roundNumber: 'asc' },
+          select: { roundNumber: true, seedCommitment: true, prizeTitle: true, drawnAt: true },
+        },
+      },
+    }),
+  );
 }

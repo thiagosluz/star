@@ -2,10 +2,18 @@
 
 import { useActionState, useEffect, useMemo, useState } from 'react';
 import { useFormStatus } from 'react-dom';
-import { Dices, Eye, Loader2, MonitorPlay, Radio, Sparkles, Trophy, UserCheck, Users } from 'lucide-react';
+import { AlertTriangle, Eye, Loader2, MonitorPlay, Radio, Sparkles, Trophy, UserCheck, Users } from 'lucide-react';
 
 import type { RaffleActionState } from '@/app/actions/raffle-actions';
 import { celebrate } from '@/components/gamification/celebration';
+import { ConfirmDraw } from '@/components/raffles/confirm-draw';
+import {
+  DEFAULT_ALTERNATES,
+  DEFAULT_ANNOUNCE_MODE,
+  drawConfirmationText,
+  eligibilityShortfall,
+  type RaffleAnnounceMode,
+} from '@/domain/raffles/raffle-screen-rules';
 import { concordarPt } from '@/domain/shared/text-rules';
 import { PLATFORM_TIME_ZONE } from '@/domain/shared/intl-format';
 
@@ -70,10 +78,17 @@ function LiveEligibility({
   tenantSlug,
   eventId,
   query,
+  winners,
+  alternates,
+  onCount,
 }: {
   tenantSlug: string;
   eventId: string;
   query: string;
+  winners: string;
+  alternates: string;
+  /** A confirmação da apuração repete a contagem: o pai precisa dela (FASE 195). */
+  onCount?: (count: number | null) => void;
 }) {
   const [state, setState] = useState<{
     eligibleCount: number;
@@ -105,6 +120,7 @@ function LiveEligibility({
       }
 
       setFailed(false);
+      onCount?.(payload.eligibleCount ?? 0);
       setState({
         eligibleCount: payload.eligibleCount ?? 0,
         lastCheckInAt: payload.lastCheckInAt ?? null,
@@ -178,9 +194,16 @@ function LiveEligibility({
       if (pollTimer) clearInterval(pollTimer);
       controller?.abort();
     };
-  }, [tenantSlug, eventId, query]);
+  }, [tenantSlug, eventId, query, onCount]);
+
+  const shortfall = eligibilityShortfall({
+    eligible: state ? state.eligibleCount : null,
+    winners,
+    alternates,
+  });
 
   return (
+    <div className="space-y-1">
     <p
       className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-border bg-surface-low px-3 py-2 text-xs text-muted-foreground"
       data-testid="raffle-live"
@@ -208,6 +231,17 @@ function LiveEligibility({
             : '—'}
       </span>
     </p>
+    {/**
+     * Menos elegíveis do que vagas: a apuração é válida, mas não é o que a pessoa espera.
+     * O aviso vem AQUI, enquanto ela ainda ajusta as regras — não depois do sorteio.
+     */}
+    {shortfall ? (
+      <p className="flex items-center gap-1.5 text-xs text-warning-strong" data-testid="raffle-live-shortfall">
+        <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
+        {shortfall}
+      </p>
+    ) : null}
+    </div>
   );
 }
 
@@ -354,7 +388,7 @@ export function RaffleConsole({
     referenceDate: '',
     minAttendanceMinutes: '0',
     winnersCount: '1',
-    alternatesCount: '0',
+    alternatesCount: String(DEFAULT_ALTERNATES),
     weightByMinutes: false,
     allowPriorEventWinners: false,
     isPublic: false,
@@ -364,6 +398,10 @@ export function RaffleConsole({
   });
 
   const update = (patch: Partial<typeof form>) => setForm((previous) => ({ ...previous, ...patch }));
+
+  /** Como o resultado vai ser anunciado decide o ÚNICO botão de criar (ADR-697). */
+  const [announce, setAnnounce] = useState<RaffleAnnounceMode>(DEFAULT_ANNOUNCE_MODE);
+  const [liveCount, setLiveCount] = useState<number | null>(null);
 
   /**
    * Parâmetros da prévia ao vivo — exatamente os que definem ELEGIBILIDADE.
@@ -421,17 +459,7 @@ export function RaffleConsole({
   );
 
   return (
-    <section className="space-y-5 rounded-xl border border-border bg-card p-5" data-testid="raffle-console">
-      <header className="space-y-1">
-        <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-          <Dices className="size-5 text-primary" aria-hidden />
-          Novo sorteio
-        </h2>
-        <p className="text-xs text-muted-foreground">
-          Só concorre quem tem <strong>presença real registrada</strong> (credenciamento). Confira os
-          elegíveis antes de sortear — depois de apurado, o resultado não muda.
-        </p>
-      </header>
+    <section className="space-y-5" data-testid="raffle-console">
 
       {/* ── Configuração ──────────────────────────────────────────────────── */}
       <form className="space-y-4" data-testid="raffle-form">
@@ -453,10 +481,10 @@ export function RaffleConsole({
           </label>
 
           <label className="block space-y-1 text-xs font-medium">
-            Universo do sorteio
+            Quem concorre
             <select
               name="scope"
-              aria-label="Universo do sorteio"
+              aria-label="Quem concorre"
               value={form.scope}
               onChange={(event) => update({ scope: event.target.value as typeof form.scope })}
               className="block w-full rounded-md border border-border bg-background px-3 py-2 text-sm font-normal"
@@ -503,7 +531,7 @@ export function RaffleConsole({
           ) : null}
 
           <label className="block space-y-1 text-xs font-medium">
-            Piso de minutos assistidos
+            Mínimo de minutos de presença
             <input
               type="number"
               name="minAttendanceMinutes"
@@ -511,14 +539,41 @@ export function RaffleConsole({
               max={1440}
               value={form.minAttendanceMinutes}
               onChange={(event) => update({ minAttendanceMinutes: event.target.value })}
-              aria-label="Piso de minutos assistidos"
+              aria-label="Mínimo de minutos de presença"
               className="block w-full rounded-md border border-border bg-background px-3 py-2 text-sm font-normal"
             />
             <span className="block text-xs font-normal text-muted-foreground">
-              0 = basta ter presença registrada (quem compareceu sem check-out conta)
+              0 = basta ter comparecido
             </span>
           </label>
+        </div>
 
+        <label className="flex items-start gap-2 text-xs">
+          <input
+            type="checkbox"
+            name="allowPriorEventWinners"
+            checked={form.allowPriorEventWinners}
+            onChange={(event) => update({ allowPriorEventWinners: event.target.checked })}
+            className="mt-0.5 size-3.5"
+          />
+          <span>
+            <span className="font-medium">Permitir quem já ganhou neste evento</span>
+            <span className="block text-xs text-muted-foreground">
+              Desmarcado, quem já venceu um sorteio deste evento não concorre (suplente não conta).
+            </span>
+          </span>
+        </label>
+
+        <LiveEligibility
+          tenantSlug={tenantSlug}
+          eventId={eventId}
+          query={liveQuery}
+          winners={form.winnersCount}
+          alternates={form.alternatesCount}
+          onCount={setLiveCount}
+        />
+
+        <div className="grid gap-3 sm:grid-cols-2">
           <label className="block space-y-1 text-xs font-medium">
             Quantos vencedores
             <input
@@ -547,7 +602,7 @@ export function RaffleConsole({
               className="block w-full rounded-md border border-border bg-background px-3 py-2 text-sm font-normal"
             />
             <span className="block text-xs font-normal text-muted-foreground">
-              Sorteados na mesma apuração, em ordem de reserva. Não consomem vaga de titular.
+              Assumem, em ordem, se o sorteado não estiver presente.
             </span>
           </label>
         </div>
@@ -560,7 +615,7 @@ export function RaffleConsole({
           não invalida o resultado já publicado.
         */}
         <fieldset className="space-y-3 rounded-lg border border-border p-3">
-          <legend className="px-1 text-xs font-medium">Prêmio desta rodada (opcional)</legend>
+          <legend className="px-1 text-xs font-medium">Prêmio (opcional)</legend>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block space-y-1 text-xs font-medium">
@@ -630,8 +685,7 @@ export function RaffleConsole({
           <span>
             <span className="font-medium">Chance proporcional ao tempo de presença</span>
             <span className="block text-xs text-muted-foreground">
-              Desmarcado, todo elegível tem a mesma chance. Marcado, quem ficou 120 min concorre com o
-              dobro da chance de quem ficou 60 min.
+              Quem ficou 120 min tem o dobro da chance de quem ficou 60 min.
             </span>
           </span>
         </label>
@@ -648,32 +702,50 @@ export function RaffleConsole({
           <span>
             <span className="font-medium">Publicar o resultado na página do evento</span>
             <span className="block text-xs text-muted-foreground">
-              O nome sai mascarado (Ana S.), exceto para quem tem perfil público. A prova da apuração
-              (hash e semente) vai junto.
+              O nome sai abreviado (Ana S.), exceto para quem tem perfil público.
             </span>
           </span>
         </label>
 
-        <label className="flex items-start gap-2 text-xs">
-          <input
-            type="checkbox"
-            name="allowPriorEventWinners"
-            checked={form.allowPriorEventWinners}
-            onChange={(event) => update({ allowPriorEventWinners: event.target.checked })}
-            className="mt-0.5 size-3.5"
-          />
-          <span>
-            <span className="font-medium">Permitir quem já ganhou neste evento</span>
-            <span className="block text-xs text-muted-foreground">
-              Desmarcado, quem já venceu qualquer sorteio deste evento sai do páreo automaticamente.
-              Suplente não conta como vencedor.
-            </span>
-          </span>
-        </label>
 
-        <LiveEligibility tenantSlug={tenantSlug} eventId={eventId} query={liveQuery} />
 
-        <div className="flex flex-wrap gap-3">
+        {/**
+         * ── COMO ANUNCIAR (FASE 195 · ADR-697) ──────────────────────────────────────
+         * "Sortear agora" e "Criar para o palco" lado a lado obrigavam a ler um parágrafo
+         * para entender a diferença. A pergunta vem antes, e sobra UM botão de criar.
+         */}
+        <fieldset className="space-y-2" data-testid="raffle-announce">
+          <legend className="text-xs font-medium">Como vai anunciar o resultado?</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {(
+              [
+                ['STAGE', 'No telão, ao vivo', 'Cria o sorteio; você apura na frente do público.'],
+                ['NOW', 'Aqui, agora', 'Sorteia na hora e mostra o resultado nesta tela.'],
+              ] as const
+            ).map(([value, title, hint]) => (
+              <label
+                key={value}
+                className="flex cursor-pointer items-start gap-2 rounded-lg border border-border p-3 text-xs has-[:checked]:border-primary has-[:checked]:bg-primary/5"
+              >
+                <input
+                  type="radio"
+                  name="announce"
+                  value={value}
+                  checked={announce === value}
+                  onChange={() => setAnnounce(value)}
+                  data-testid={`raffle-announce-${value}`}
+                  className="mt-0.5 size-3.5"
+                />
+                <span>
+                  <span className="block font-medium">{title}</span>
+                  <span className="block text-muted-foreground">{hint}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <div className="flex flex-wrap items-start gap-3">
           <button
             type="submit"
             formAction={previewFormAction}
@@ -685,31 +757,24 @@ export function RaffleConsole({
             Conferir elegíveis
           </button>
 
-          <span className="inline-flex">
-            <span className="contents">
-              <DrawButton formAction={drawFormAction} />
-            </span>
-          </span>
-
-          {/*
-            ── CRIAR PARA O PALCO (FASE 30) ──────────────────────────────────────
-            O mesmo formulário, sem apurar. Era o caminho que faltava: o telão nascia
-            já com resultado porque a única porta criava E apurava. Aqui o sorteio
-            nasce em rascunho, com a rodada 1 preparada, e o telão tem o que mostrar
-            antes do anúncio.
-          */}
-          <span className="inline-flex">
-            <span className="contents">
-              <StageButton formAction={stageFormAction} />
-            </span>
-          </span>
+          {announce === 'STAGE' ? (
+            <StageButton formAction={stageFormAction} />
+          ) : (
+            <div className="min-w-0 flex-1">
+              <ConfirmDraw
+                label="Sortear agora"
+                testId="draw-raffle"
+                formAction={drawFormAction}
+                text={drawConfirmationText({
+                  winners: form.winnersCount,
+                  alternates: form.alternatesCount,
+                  eligible: liveCount,
+                  prizeTitle: form.prizeTitle,
+                })}
+              />
+            </div>
+          )}
         </div>
-
-        <p className="text-xs text-muted-foreground">
-          <strong>Sortear agora</strong> cria e apura na mesma hora.{' '}
-          <strong>Criar para o palco</strong> cria o sorteio e deixa a rodada aguardando: o telão mostra
-          o compromisso e a contagem ao vivo até você apurar (ou até preparar a próxima rodada).
-        </p>
       </form>
 
       {/* ── Sorteio criado aguardando a apuração ────────────────────────────── */}
@@ -847,43 +912,11 @@ export function RaffleConsole({
 }
 
 /**
- * Botão de sorteio.
- *
- * Fica em um componente próprio porque precisa de `useFormStatus` para o estado
- * "sorteando…" — e o `formAction` é passado para ele, e não para o formulário,
- * permitindo que o MESMO formulário tenha duas ações (conferir e sortear).
- */
-function DrawButton({
-  formAction,
-}: {
-  formAction: (formData: FormData) => void;
-}) {
-  const { pending } = useFormStatus();
-
-  return (
-    <button
-      type="submit"
-      formAction={formAction}
-      data-testid="draw-raffle"
-      disabled={pending}
-      className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
-    >
-      {pending ? (
-        <Loader2 className="size-4 animate-spin" aria-hidden />
-      ) : (
-        <Dices className="size-4" aria-hidden />
-      )}
-      {pending ? 'Sorteando…' : 'Sortear agora'}
-    </button>
-  );
-}
-
-/**
  * Botão "Criar para o palco" (FASE 30).
  *
  * Cria o sorteio com a rodada 1 preparada e NÃO apura — é o caminho de quem vai
  * projetar o telão antes do anúncio. Precisa de `useFormStatus` pelo mesmo motivo do
- * `DrawButton`: o estado "criando…" é do formulário, não da página.
+ * o `ConfirmDraw`: o estado "criando…" é do formulário, não da página.
  */
 function StageButton({ formAction }: { formAction: (formData: FormData) => void }) {
   const { pending } = useFormStatus();

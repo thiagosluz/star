@@ -48,6 +48,7 @@ export function RaffleStage({ model, liveUrl }: { model: StageModel; liveUrl: st
     initialEligibleCount: model.eligibleCount,
     initialState: model.state,
     initialRoundNumber: model.currentRound?.roundNumber ?? null,
+    absenceKey: model.absenceKey,
     rollingRef,
     onDrawnRound: startRoll,
     onPendingRound: markPending,

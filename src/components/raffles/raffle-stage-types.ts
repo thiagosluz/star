@@ -1,7 +1,10 @@
+import type { PrizeSituation } from '@/domain/raffles/absence-rules';
+
 export interface StageWinner {
   position: number;
   name: string;
   masked: boolean;
+  situation: PrizeSituation;
 }
 
 /** Uma rodada como o telão a exibe (FASE 30). */
@@ -31,6 +34,7 @@ export interface StageModel {
   minAttendanceMinutes: number;
   eligibleCount: number;
   auditHref: string;
+  absenceKey: string;
 }
 
 export type StageTransport = 'sse' | 'polling';

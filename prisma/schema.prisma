@@ -931,6 +931,18 @@ model RaffleWinner {
   deliveredById String?   @db.Uuid
   deliveryNote  String?   @db.VarChar(300)
 
+  /// ─── Ausência na hora do sorteio (FASE 196) ─────────────────────────────────
+  /// O nome saiu e a pessoa não estava na sala. É um fato À PARTE do resultado: não
+  /// entra no conteúdo assinado, e quem está com o prêmio é CALCULADO a partir daqui
+  /// (`prizeHolders`), nunca gravado. Um CHECK impede ausente com prêmio entregue.
+  absentAt   DateTime? @db.Timestamptz(6)
+  absentById String?   @db.Uuid
+
+  /// O que a gamificação concedeu por esta posição (cartas e missões), para o estorno
+  /// tirar exatamente isso quando o prêmio passa a outra pessoa. Nulo em apuração
+  /// anterior à FASE 196: sem o registro, nada é retirado.
+  rewardGrant Json?
+
   createdAt DateTime @default(now()) @db.Timestamptz(6)
 
   tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -938,6 +950,7 @@ model RaffleWinner {
   user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   attendance  Attendance? @relation(fields: [attendanceId], references: [id], onDelete: SetNull)
   deliveredBy User?       @relation("RafflePrizeDeliveredBy", fields: [deliveredById], references: [id], onDelete: SetNull)
+  absentBy    User?       @relation("RafflePrizeAbsentBy", fields: [absentById], references: [id], onDelete: SetNull)
 
   /// A ANTIDUPLICAÇÃO É GARANTIDA PELO BANCO: o mesmo participante não pode
   /// aparecer duas vezes no mesmo sorteio, mesmo que a aplicação falhe.
@@ -1005,9 +1018,16 @@ model RaffleRound {
 
   drawnAt DateTime? @db.Timestamptz(6)
 
+  /// A rodada cujo prêmio ficou sem ninguém e que esta veio repor (FASE 196). É o que
+  /// impede a mesma vaga de ser sorteada duas vezes.
+  replacesRoundId String? @db.Uuid
+
   createdById String   @db.Uuid
   createdAt   DateTime @default(now()) @db.Timestamptz(6)
   updatedAt   DateTime @updatedAt @db.Timestamptz(6)
+
+  replacesRound RaffleRound?  @relation("RaffleRoundReplacement", fields: [replacesRoundId], references: [id], onDelete: SetNull)
+  replacedBy    RaffleRound[] @relation("RaffleRoundReplacement")
 
   tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   raffle    Raffle   @relation(fields: [raffleId], references: [id], onDelete: Cascade)
@@ -1017,6 +1037,7 @@ model RaffleRound {
   @@unique([raffleId, roundNumber])
   @@index([tenantId, raffleId, drawnAt])
   @@index([sponsorId])
+  @@index([replacesRoundId])
   @@map("raffle_rounds")
 }
 
@@ -1430,6 +1451,7 @@ model User {
   profileReportsDecided   ProfileReport[]      @relation("ProfileReportDecidedBy")
   /// Prêmios de sorteio que esta pessoa ENTREGOU — FASE 16.
   rafflePrizesDelivered   RaffleWinner[]       @relation("RafflePrizeDeliveredBy")
+  rafflePrizesAbsent      RaffleWinner[]       @relation("RafflePrizeAbsentBy")
   /// Versões de página pública que esta pessoa gravou — FASE 23.
   eventPageVersions       EventPageVersion[]   @relation("EventPageVersionCreatedBy") /// Imagens que esta pessoa enviou — FASE 24.
   mediaAssetsUploaded     MediaAsset[]         @relation("MediaAssetUploadedBy")
