@@ -61,7 +61,7 @@ export default async function CardPage({
 
   if (!result.ok) {
     return (
-      <main className="max-w-4xl space-y-6">
+      <main className="page-tabela space-y-6">
         <Breadcrumbs
           items={[
             { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
@@ -105,7 +105,7 @@ export default async function CardPage({
   });
 
   return (
-    <main className="max-w-5xl space-y-8">
+    <main className="page-tabela space-y-8">
       <PageHeader
         title={card.name}
         titleTestId="card-title"

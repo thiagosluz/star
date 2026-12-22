@@ -7,6 +7,7 @@ import { PLATFORM_NAV_GROUP } from '@/components/shell/tenant-nav';
 import { ThemeChoice } from '@/components/theme/theme-choice';
 import { Badge, Card, CardContent, CardHeader, CardTitle, PageHeader } from '@/components/ui';
 import { KovenoMark } from '@/components/ui/brand-mark';
+import { ACCOUNT_DELETION_PATH } from '@/domain/platform/account-nav-rules';
 import { TERMS_VERSION } from '@/domain/privacy/privacy-consent-rules';
 
 export const metadata: Metadata = {
@@ -116,7 +117,7 @@ export default function TermosPage() {
           <CardContent className="space-y-2 text-sm leading-relaxed text-muted-foreground">
             <p>
               O titular pode encerrar a própria conta a qualquer momento em{' '}
-              <Link href="/conta#encerrar-conta" className="underline underline-offset-4 hover:text-foreground">
+              <Link href={ACCOUNT_DELETION_PATH} className="underline underline-offset-4 hover:text-foreground">
                 Minha conta
               </Link>
               , observada a transferência prévia de titularidade caso seja o único proprietário

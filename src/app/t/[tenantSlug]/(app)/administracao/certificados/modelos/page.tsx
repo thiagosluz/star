@@ -71,7 +71,7 @@ export default async function CertificateTemplatesPage({
    * tela do evento usa, porque o editor é o MESMO componente.
    */
   return (
-    <main className="max-w-7xl space-y-8">
+    <main className="page-tabela space-y-8">
       <PageHeader
         title="Modelos padrão da instituição"
         eyebrow={TENANT_NAV_GROUPS.operacao}

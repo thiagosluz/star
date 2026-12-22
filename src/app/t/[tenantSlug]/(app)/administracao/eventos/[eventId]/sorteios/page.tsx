@@ -182,7 +182,7 @@ export default async function RafflesPage({
     .join('');
 
   return (
-    <main className="mx-auto max-w-5xl space-y-8">
+    <main className="page-tabela space-y-8">
       <PageHeader
         title="Sorteios"
         eyebrow={TENANT_NAV_GROUPS.operacao}

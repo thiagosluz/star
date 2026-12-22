@@ -151,7 +151,7 @@ export default async function EventMediaLibraryPage({
     filters.inUse === true ? MEDIA_USAGE_EM_USO : filters.inUse === false ? MEDIA_USAGE_LIVRE : '';
 
   return (
-    <main className="max-w-4xl space-y-8">
+    <main className="page-tabela space-y-8">
       <PageHeader
         title="Biblioteca de mídia"
         eyebrow={TENANT_NAV_GROUPS.operacao}

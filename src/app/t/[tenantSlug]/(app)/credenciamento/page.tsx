@@ -306,7 +306,7 @@ export default async function CheckinPage({
   const queueFilterKey = `${selectedEventId ?? 'none'}:${q ?? ''}:${statusFilter}`;
 
   return (
-    <main className="max-w-6xl space-y-6">
+    <main className="page-tabela space-y-6">
       <PageHeader
         title="Credenciamento"
         eyebrow={TENANT_NAV_GROUPS.operacao}

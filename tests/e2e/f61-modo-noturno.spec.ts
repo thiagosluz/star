@@ -302,7 +302,7 @@ test('1. a escolha do tema atravessa telas, o recarregamento e o casco', async (
    * a leitura do cookie morasse no casco, esta navegação devolveria a página clara —
    * e é exatamente o defeito que a fase existe para não ter.
    */
-  await page.goto('/conta');
+  await page.goto('/conta/avisos');
 
   await expect(page.locator('html')).toHaveAttribute('data-tema', 'escuro');
   await expect.poll(() => classeEscura(page)).toBe(true);

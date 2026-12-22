@@ -36,7 +36,7 @@ export default async function ExploreEventsPage({
   const events = page.events.filter((event) => isPubliclyVisible(event.status));
 
   return (
-    <main className="max-w-5xl space-y-8" data-testid="explore-events">
+    <main className="page-tabela space-y-8" data-testid="explore-events">
       <PublicEventList
         tenantSlug={tenantSlug}
         tenantName={tenant.name}

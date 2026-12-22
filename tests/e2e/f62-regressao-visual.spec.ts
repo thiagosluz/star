@@ -1910,6 +1910,15 @@ async function abrirRaizPublica(page: Page, tema: 'claro' | 'escuro'): Promise<v
   await expect(page.getByTestId('theme-choice')).toBeVisible();
   await expect(page.getByTestId(`theme-option-${tema}`)).toHaveAttribute('aria-pressed', 'true');
 
+  /**
+   * Desde a FASE 201 a seção de destaques tem a altura do que mostra (a reserva para seis
+   * cartões deixava um evento boiando no vazio). A máscara esconde pixel, e não altura: aqui
+   * ela é fixada, para o rodapé não descer com o número de eventos do banco.
+   */
+  await page.addStyleTag({
+    content: '[data-testid="featured-events-section"]{height:640px!important;overflow:hidden!important}',
+  });
+
   await estabilizar(page);
 }
 

@@ -46,7 +46,7 @@ export default async function AlbumPage({
 
   if (!albumResult.ok) {
     return (
-      <main className="max-w-4xl">
+      <main className="page-tabela">
         <p className="rounded-lg border border-destructive/40 bg-card p-5 text-sm text-destructive">
           {albumResult.message}
         </p>
@@ -96,7 +96,7 @@ export default async function AlbumPage({
   })).filter((group) => group.cards.length > 0);
 
   return (
-    <main className="max-w-5xl space-y-8">
+    <main className="page-tabela space-y-8">
       {toReveal.length > 0 ? <AlbumCardReveal tenantSlug={tenantSlug} cards={toReveal} /> : null}
       <PageHeader
         title="Meu álbum de cartas"
@@ -307,7 +307,7 @@ export default async function AlbumPage({
           href={tenantPath(tenantSlug, '/conquistas')}
           className="font-medium underline underline-offset-4"
         >
-          ← Voltar para minhas conquistas
+          Ver minhas conquistas
         </Link>
       </nav>
     </main>

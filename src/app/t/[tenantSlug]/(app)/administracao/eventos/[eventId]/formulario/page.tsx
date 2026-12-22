@@ -85,7 +85,7 @@ export default async function EventRegistrationFormPage({
   const atCeiling = fields.length >= FORM_FIELDS_MAX;
 
   return (
-    <main className="max-w-3xl space-y-8" data-testid="registration-form-page">
+    <main className="page-formulario space-y-8" data-testid="registration-form-page">
       <PageHeader
         title="Formulário de inscrição"
         eyebrow={TENANT_NAV_GROUPS.operacao}

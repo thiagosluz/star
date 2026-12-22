@@ -112,7 +112,7 @@ export default async function EventDataPage({
   });
 
   return (
-    <main className="max-w-4xl space-y-8" data-testid="event-data-page">
+    <main className="page-formulario space-y-8" data-testid="event-data-page">
       <PageHeader
         title="Dados do evento"
         eyebrow={TENANT_NAV_GROUPS.operacao}

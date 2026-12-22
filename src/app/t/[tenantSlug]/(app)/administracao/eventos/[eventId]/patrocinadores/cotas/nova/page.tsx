@@ -48,7 +48,7 @@ export default async function NewSponsorTierPage({
   const cotasUrl = buildEventSponsorsHref(sponsorsBaseUrl, { aba: 'cotas' });
 
   return (
-    <main className="max-w-4xl space-y-8" data-testid="new-sponsor-tier-page">
+    <main className="page-formulario space-y-8" data-testid="new-sponsor-tier-page">
       <PageHeader
         title="Nova cota de patrocínio"
         eyebrow={TENANT_NAV_GROUPS.operacao}

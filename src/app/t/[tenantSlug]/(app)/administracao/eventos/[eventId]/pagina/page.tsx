@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
+  ChevronRight,
   ExternalLink,
   Eye,
   EyeOff,
@@ -42,6 +43,7 @@ import { LandingThemeFields } from '@/components/admin/landing-theme-fields';
 import { BlockContentFields } from '@/components/admin/block-content-fields';
 import { blockContentToValues } from '@/components/admin/block-content-values';
 import { listEventTeamOptions } from '@/lib/events/team-directory';
+import { CoverFocusField } from '@/components/admin/cover-focus-field';
 import { AssetUploader } from '@/components/admin/asset-uploader';
 import {
   addBlockAction,
@@ -51,11 +53,13 @@ import {
   moveBlockAction,
   requestAssetUploadAction,
   restorePageVersionAction,
+  saveCoverFocusAction,
   savePageSettingsAction,
   seedRecommendedBlocksAction,
   updateBlockAction,
 } from '@/app/actions/landing-actions';
 import { Badge, PageHeader, type BadgeTone } from '@/components/ui';
+import { Disclosure } from '@/components/ui/disclosure';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 
 export const metadata = { title: 'Página pública do evento' };
@@ -151,7 +155,7 @@ export default async function EventLandingPageEditor({
         : 'neutral';
 
   return (
-    <main id="topo" className="mx-auto max-w-5xl space-y-8">
+    <main id="topo" className="page-formulario space-y-8">
       <PageHeader
         title="Página pública"
         eyebrow={TENANT_NAV_GROUPS.operacao}
@@ -182,7 +186,7 @@ export default async function EventLandingPageEditor({
             */}
             <Link
               href={tenantPath(tenantSlug, `/administracao/eventos/${eventId}/pagina/previa`)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground shadow-sm transition-colors hover:bg-muted"
               data-testid="preview-page"
             >
               <Eye className="size-3.5" aria-hidden />
@@ -302,48 +306,13 @@ export default async function EventLandingPageEditor({
                 */}
                 <input type="hidden" name="eventTimezone" value={landing.eventTimezone} />
 
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <Field label="Título da página" name="title" required defaultValue={page.title} />
-                  <Field
-                    label="Título para busca (SEO)"
-                    name="metaTitle"
-                    defaultValue={page.metaTitle}
-                    hint="Vazio usa o título do evento."
-                  />
-                  <Field
-                    label="Descrição para busca"
-                    name="metaDescription"
-                    defaultValue={page.metaDescription}
-                    hint="Até 320 caracteres. Vazio usa o resumo do evento."
-                  />
-                </div>
+                <Field label="Título da página" name="title" required defaultValue={page.title} />
 
                 <CheckboxField
                   label="Publicar a página agora"
                   name="isPublished"
                   defaultChecked={page.isPublished}
                   hint="Desmarcada, a página volta a ser rascunho e o agendamento é CANCELADO (senão ela voltaria ao ar sozinha na data marcada)."
-                />
-
-                <Field
-                  label="Agendar para entrar no ar"
-                  name="publishAt"
-                  type="datetime-local"
-                  defaultValue={toLocalInput(page.publishAt, landing.eventTimezone)}
-                  hint={`No fuso do evento (${landing.eventTimezone}). Preencha esta data OU marque “publicar agora” — as duas juntas são recusadas.`}
-                />
-
-                {/*
-                  Janela de exibição (FASE 24, item E16): a página SAI do ar sozinha.
-                  Sem isso, uma campanha com prazo exigia alguém despublicando no dia
-                  — e promoção vencida publicada é pior do que promoção atrasada.
-                */}
-                <Field
-                  label="Sair do ar em"
-                  name="unpublishAt"
-                  type="datetime-local"
-                  defaultValue={toLocalInput(page.unpublishAt, landing.eventTimezone)}
-                  hint="Opcional. A página sai do ar sozinha nesta data, sem perder a configuração — você pode publicar de novo depois."
                 />
 
                 {page.publishAt || page.unpublishAt ? (
@@ -360,21 +329,105 @@ export default async function EventLandingPageEditor({
                   </p>
                 ) : null}
 
-                <LandingThemeFields
-                  theme={{
-                    primaryColor: String(landing.theme.primaryColor ?? ''),
-                    secondaryColor: String(landing.theme.secondaryColor ?? ''),
-                    accentColor: String(landing.theme.accentColor ?? ''),
-                    backgroundColor: String(landing.theme.backgroundColor ?? ''),
-                    textColor: String(landing.theme.textColor ?? ''),
-                    colorMode: String(landing.theme.colorMode ?? 'light'),
-                    radius: Number(landing.theme.radius ?? 12),
-                    fontFamily: String(landing.theme.fontFamily ?? 'inter'),
-                    spacing: String(landing.theme.spacing ?? 'normal'),
-                    heroStyle: String(landing.theme.heroStyle ?? 'gradient'),
-                    animation: String(landing.theme.animation ?? 'fade'),
-                  }}
-                />
+                <Disclosure
+                  testId="page-schedule"
+                  initialOpen={Boolean(page.publishAt || page.unpublishAt)}
+                  className="group rounded-lg border border-border"
+                  summaryClassName="flex items-center gap-2 p-3 text-sm font-medium"
+                  summary={
+                    <>
+                      <ChevronRight className="size-4 shrink-0 transition-transform group-open:rotate-90" aria-hidden />
+                      Datas de entrada e saída
+                      <span className="text-xs font-normal text-muted-foreground">quando a página vai ao ar sozinha</span>
+                    </>
+                  }
+                >
+                  <div className="space-y-4 border-t border-border p-3">
+                    <Field
+                      label="Agendar para entrar no ar"
+                      name="publishAt"
+                      type="datetime-local"
+                      defaultValue={toLocalInput(page.publishAt, landing.eventTimezone)}
+                      hint={`No fuso do evento (${landing.eventTimezone}). Preencha esta data OU marque “publicar agora” — as duas juntas são recusadas.`}
+                    />
+
+                    {/*
+                      Janela de exibição (FASE 24, item E16): a página SAI do ar sozinha.
+                      Sem isso, uma campanha com prazo exigia alguém despublicando no dia
+                      — e promoção vencida publicada é pior do que promoção atrasada.
+                    */}
+                    <Field
+                      label="Sair do ar em"
+                      name="unpublishAt"
+                      type="datetime-local"
+                      defaultValue={toLocalInput(page.unpublishAt, landing.eventTimezone)}
+                      hint="Opcional. A página sai do ar sozinha nesta data, sem perder a configuração — você pode publicar de novo depois."
+                    />
+                  </div>
+                </Disclosure>
+
+                <Disclosure
+                  testId="page-seo"
+                  initialOpen={false}
+                  className="group rounded-lg border border-border"
+                  summaryClassName="flex items-center gap-2 p-3 text-sm font-medium"
+                  summary={
+                    <>
+                      <ChevronRight className="size-4 shrink-0 transition-transform group-open:rotate-90" aria-hidden />
+                      Busca
+                      <span className="text-xs font-normal text-muted-foreground">título e descrição no Google e nos links</span>
+                    </>
+                  }
+                >
+                  <div className="space-y-4 border-t border-border p-3">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Field
+                        label="Título para busca (SEO)"
+                        name="metaTitle"
+                        defaultValue={page.metaTitle}
+                        hint="Vazio usa o título do evento."
+                      />
+                      <Field
+                        label="Descrição para busca"
+                        name="metaDescription"
+                        defaultValue={page.metaDescription}
+                        hint="Até 320 caracteres. Vazio usa o resumo do evento."
+                      />
+                    </div>
+                  </div>
+                </Disclosure>
+
+                <Disclosure
+                  testId="page-appearance"
+                  initialOpen={false}
+                  className="group rounded-lg border border-border"
+                  summaryClassName="flex items-center gap-2 p-3 text-sm font-medium"
+                  summary={
+                    <>
+                      <ChevronRight className="size-4 shrink-0 transition-transform group-open:rotate-90" aria-hidden />
+                      Aparência
+                      <span className="text-xs font-normal text-muted-foreground">cores, tipografia e cabeçalho</span>
+                    </>
+                  }
+                >
+                  <div className="space-y-4 border-t border-border p-3">
+                    <LandingThemeFields
+                      theme={{
+                        primaryColor: String(landing.theme.primaryColor ?? ''),
+                        secondaryColor: String(landing.theme.secondaryColor ?? ''),
+                        accentColor: String(landing.theme.accentColor ?? ''),
+                        backgroundColor: String(landing.theme.backgroundColor ?? ''),
+                        textColor: String(landing.theme.textColor ?? ''),
+                        colorMode: String(landing.theme.colorMode ?? 'light'),
+                        radius: Number(landing.theme.radius ?? 12),
+                        fontFamily: String(landing.theme.fontFamily ?? 'inter'),
+                        spacing: String(landing.theme.spacing ?? 'normal'),
+                        heroStyle: String(landing.theme.heroStyle ?? 'gradient'),
+                        animation: String(landing.theme.animation ?? 'fade'),
+                      }}
+                    />
+                  </div>
+                </Disclosure>
               </AdminForm>
 
               {!landing.themeIsValid ? (
@@ -418,6 +471,20 @@ export default async function EventLandingPageEditor({
                 />
               </div>
             </div>
+            {landing.coverImageUrl ? (
+              <div className="pt-4">
+                <CoverFocusField
+                  // Arte nova recomeça no centro: a chave troca o estado junto com a imagem.
+                  key={landing.coverImageUrl}
+                  tenantSlug={tenantSlug}
+                  eventId={eventId}
+                  coverUrl={landing.coverImageUrl}
+                  initialX={landing.coverFocalX}
+                  initialY={landing.coverFocalY}
+                  action={saveCoverFocusAction}
+                />
+              </div>
+            ) : null}
           </details>
 
           {/* ── Blocos ───────────────────────────────────────────────────── */}
@@ -462,6 +529,7 @@ export default async function EventLandingPageEditor({
               <ol className="space-y-3" data-testid="block-list">
                 {page.blocks.map((block, index) => {
                   const values = blockContentToValues(block.type, block.content);
+                  const ordem = `${index + 1}, ${BLOCK_LABELS[block.type]}`;
                   const empty = block.summary.includes('vazio') || block.summary.includes('nenhum');
 
                   return (
@@ -505,6 +573,7 @@ export default async function EventLandingPageEditor({
                           <InlineActionForm
                             action={moveBlockAction}
                             submitLabel="Subir"
+                            submitContext={`o bloco ${ordem}`}
                             testId={`move-up-${block.id}`}
                             quietSuccess
                           >
@@ -517,6 +586,7 @@ export default async function EventLandingPageEditor({
                           <InlineActionForm
                             action={moveBlockAction}
                             submitLabel="Descer"
+                            submitContext={`o bloco ${ordem}`}
                             testId={`move-down-${block.id}`}
                             quietSuccess
                           >
@@ -525,34 +595,23 @@ export default async function EventLandingPageEditor({
                             <input type="hidden" name="blockId" value={block.id} />
                             <input type="hidden" name="direction" value="down" />
                           </InlineActionForm>
-
-                          <InlineActionForm
-                            action={deleteBlockAction}
-                            submitLabel="Remover"
-                            variant="destructive"
-                            testId={`delete-block-${block.id}`}
-                            confirm={{
-                              title: `Remover o bloco “${BLOCK_LABELS[block.type]}”?`,
-                              description:
-                                'O bloco sai da página na hora. O conteúdo atual continua no histórico de versões, e você pode restaurá-lo por lá.',
-                              confirmLabel: 'Remover bloco',
-                            }}
-                          >
-                            <input type="hidden" name="tenantSlug" value={tenantSlug} />
-                            <input type="hidden" name="eventId" value={eventId} />
-                            <input type="hidden" name="blockId" value={block.id} />
-                          </InlineActionForm>
                         </div>
                       </div>
 
-                      <details className="rounded-md border border-border p-3">
+                      {/* `name` igual: abrir um bloco fecha o outro, sem JavaScript (F201 · ADR-724). */}
+                      <details
+                        name="bloco-da-pagina"
+                        className="rounded-md border border-border p-3"
+                        data-testid={`block-details-${block.id}`}
+                      >
                         <summary className="cursor-pointer text-xs font-medium">
-                          Editar conteúdo
+                          Editar conteúdo<span className="sr-only"> do bloco {ordem}</span>
                         </summary>
                         <div className="pt-3">
                           <AdminForm
                             action={updateBlockAction}
                             submitLabel="Salvar bloco"
+                            submitVariant="outline"
                             testId={`block-form-${block.id}`}
                             compact
                           >
@@ -590,6 +649,26 @@ export default async function EventLandingPageEditor({
                               Visível na página
                             </label>
                           </AdminForm>
+
+                          <div className="mt-4 border-t border-border pt-3">
+                            <InlineActionForm
+                              action={deleteBlockAction}
+                              submitLabel="Remover bloco"
+                              submitContext={ordem}
+                              variant="destructive"
+                              testId={`delete-block-${block.id}`}
+                              confirm={{
+                                title: `Remover o bloco “${BLOCK_LABELS[block.type]}”?`,
+                                description:
+                                  'O bloco sai da página na hora. O conteúdo atual continua no histórico de versões, e você pode restaurá-lo por lá.',
+                                confirmLabel: 'Remover bloco',
+                              }}
+                            >
+                              <input type="hidden" name="tenantSlug" value={tenantSlug} />
+                              <input type="hidden" name="eventId" value={eventId} />
+                              <input type="hidden" name="blockId" value={block.id} />
+                            </InlineActionForm>
+                          </div>
                         </div>
                       </details>
                     </li>
@@ -601,7 +680,7 @@ export default async function EventLandingPageEditor({
             {/* ── Adicionar bloco ───────────────────────────────────────── */}
             <div className="space-y-2 border-t border-border pt-4">
               <h3 className="text-sm font-medium">Adicionar bloco</h3>
-              <AdminForm action={addBlockAction} submitLabel="Adicionar" testId="add-block" compact>
+              <AdminForm action={addBlockAction} submitLabel="Adicionar" submitVariant="outline" testId="add-block" compact>
                 <input type="hidden" name="tenantSlug" value={tenantSlug} />
                 <input type="hidden" name="eventId" value={eventId} />
                 <SelectField

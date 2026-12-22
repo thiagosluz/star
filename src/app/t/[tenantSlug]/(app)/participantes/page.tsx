@@ -92,7 +92,7 @@ export default async function ParticipantsPage({
   const filterKey = `${busca ?? ''}-${selectedEventId ?? ''}-${certificado ?? ''}-${presente ?? ''}-${pagina ?? ''}-${exportacao ?? ''}-${erro ?? ''}`;
 
   return (
-    <main className="max-w-6xl space-y-6">
+    <main className="page-tabela space-y-6">
       <PageHeader
         title="Participantes"
         eyebrow={TENANT_NAV_GROUPS.operacao}

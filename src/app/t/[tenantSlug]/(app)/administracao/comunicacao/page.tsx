@@ -55,7 +55,7 @@ export default async function CommunicationPage({
   ];
 
   return (
-    <main className="max-w-6xl space-y-6" data-testid="communication-page">
+    <main className="page-tabela space-y-6" data-testid="communication-page">
       <PageHeader
         title="Comunicação"
         eyebrow={TENANT_NAV_GROUPS.operacao}

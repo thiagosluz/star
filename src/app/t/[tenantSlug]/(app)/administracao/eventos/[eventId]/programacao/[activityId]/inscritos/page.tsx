@@ -160,7 +160,7 @@ export default async function ActivityRosterPage({
   )} · ${roster.roomName ?? 'Sem sala definida'}`;
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6" data-testid="activity-roster-page">
+    <main className="page-tabela space-y-6" data-testid="activity-roster-page">
       <PageHeader
         title={`Inscritos — ${roster.activityTitle}`}
         eyebrow={TENANT_NAV_GROUPS.operacao}

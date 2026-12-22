@@ -36,7 +36,7 @@ export default async function EngagementPage({ params }: { params: Promise<{ ten
   const missoesUrl = tenantPath(tenantSlug, '/administracao/missoes');
 
   return (
-    <main className="max-w-5xl space-y-8">
+    <main className="page-tabela space-y-8">
       <PageHeader
         title="Engajamento"
         eyebrow={TENANT_NAV_GROUPS.operacao}

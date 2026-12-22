@@ -162,7 +162,7 @@ export default async function ReviewSubmissionPage({
     `/api/t/${tenantSlug}/revisoes/${submissionId}/arquivos/${fileId}`;
 
   return (
-    <main className="max-w-4xl space-y-8">
+    <main className="page-leitura space-y-8">
       <PageHeader
         title={submission.title}
         eyebrow={TENANT_NAV_GROUPS.comite}

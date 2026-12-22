@@ -79,7 +79,7 @@ export default async function AdminCertificatesPage({
   ];
 
   return (
-    <main className="max-w-5xl space-y-8">
+    <main className="page-tabela space-y-8">
       <PageHeader
         title="Certificados"
         eyebrow={TENANT_NAV_GROUPS.operacao}
@@ -250,6 +250,7 @@ export default async function AdminCertificatesPage({
                     <AdminForm
                       action={retryCertificateAction}
                       submitLabel="Reprocessar"
+                      submitVariant="outline"
                       testId={`retry-${certificate.validationCode}`}
                       compact
                     >
@@ -279,6 +280,7 @@ export default async function AdminCertificatesPage({
                     <AdminForm
                       action={revokeCertificateAdminAction}
                       submitLabel="Confirmar revogação"
+                      submitVariant="destructive"
                       testId={`revoke-${certificate.validationCode}`}
                       compact
                     >

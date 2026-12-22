@@ -150,7 +150,7 @@ export default async function BadgesPage({
   const missingCount = roster?.ok === true ? roster.withoutCredential : 0;
 
   return (
-    <main className="max-w-5xl space-y-6">
+    <main className="page-tabela space-y-6">
       <PageHeader
         title="Crachás"
         eyebrow={TENANT_NAV_GROUPS.operacao}

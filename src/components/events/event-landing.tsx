@@ -29,6 +29,7 @@ import {
   resolveEventHeroCta,
   type ViewerEventRegistrationStatus,
 } from '@/domain/events/journey-cta-rules';
+import { coverObjectPosition } from '@/domain/media/cover-focus-rules';
 import { MediaImage } from '@/components/ui/media-image';
 import { timeZoneShortLabel } from '@/domain/shared/time-zone-options';
 
@@ -310,6 +311,7 @@ export function EventLanding({
               alt=""
               priority
               className="absolute inset-0 -z-10 size-full"
+              style={{ objectPosition: coverObjectPosition(event.coverFocalX, event.coverFocalY) }}
               data-testid="event-hero-cover"
             />
           ) : null}

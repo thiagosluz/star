@@ -205,7 +205,7 @@ export default async function MyAgendaPage({
   const eventSlug = myAgenda?.eventSlug ?? selectedEvent?.slug ?? '';
 
   return (
-    <main className="max-w-4xl space-y-8">
+    <main className="page-leitura space-y-8">
       <PageHeader
         title="Minha agenda"
         eyebrow={TENANT_NAV_GROUPS.participacao}

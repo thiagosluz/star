@@ -9,10 +9,10 @@ import {
 } from '@/components/platform/platform-forms';
 import { requirePlatformPermission } from '@/lib/platform/guard';
 import { listSuperAdmins } from '@/lib/platform/tenant-service';
-import { listPlatformAudit } from '@/lib/platform/global-repository';
+import { listPermissionChanges } from '@/lib/platform/global-repository';
 import { concordarPt } from '@/domain/shared/text-rules';
 import { formatDateTimePtBr, formatShortDatePtBr } from '@/domain/shared/date-format';
-import { auditActionLabel, auditEntityLabel } from '@/domain/admin/audit-presentation-rules';
+import { groupPermissionChanges } from '@/domain/platform/permission-change-rules';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -35,9 +35,8 @@ import { auditActionLabel, auditEntityLabel } from '@/domain/admin/audit-present
 export default async function PlatformGovernancePage() {
   const operator = await requirePlatformPermission();
 
-  const [superAdmins, audit] = await Promise.all([listSuperAdmins(), listPlatformAudit({ limit: 20 })]);
-
-  const permissionAudit = audit.filter((entry) => entry.action === 'PERMISSION_CHANGE');
+  const [superAdmins, changes] = await Promise.all([listSuperAdmins(), listPermissionChanges()]);
+  const permissionLines = groupPermissionChanges(changes);
 
   return (
     <main className="space-y-8" data-testid="platform-governance">
@@ -103,21 +102,25 @@ export default async function PlatformGovernancePage() {
       <section className="rounded-xl border border-border bg-card p-5">
         <h2 className="text-base font-semibold text-foreground">Mudanças de permissão</h2>
 
-        {permissionAudit.length === 0 ? (
+        {permissionLines.length === 0 ? (
           <p className="mt-3 text-sm text-muted-foreground" data-testid="governance-audit-empty">
             Nenhuma concessão ou revogação registrada ainda.
           </p>
         ) : (
           <ul className="mt-3 divide-y divide-border" data-testid="governance-audit">
-            {permissionAudit.map((entry) => (
-              <li key={entry.id} className="flex flex-wrap items-baseline gap-x-3 py-3 text-sm">
-                <span className="label-caps text-muted-foreground">
-                  {auditActionLabel(entry.action)}
+            {permissionLines.map((line) => (
+              <li key={line.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-3 text-sm">
+                <span className="min-w-0 text-foreground">
+                  <span className="font-medium">{line.person}</span> {line.sentence}
                 </span>
-                <span className="text-foreground">{auditEntityLabel(entry.entityType)}</span>
-                <span className="text-xs text-muted-foreground">{entry.actorName ?? 'Sistema'}</span>
-                <span className="ml-auto text-xs text-muted-foreground">
-                  {formatDateTimePtBr(entry.createdAt)}
+                {line.count > 1 ? (
+                  <Badge tone="neutral" size="sm">
+                    {line.count} vezes
+                  </Badge>
+                ) : null}
+                <span className="text-xs text-muted-foreground sm:ml-auto">
+                  por {line.actor} · {formatDateTimePtBr(line.lastAt)}
+                  {line.count > 1 ? ` · desde ${formatShortDatePtBr(line.firstAt)}` : ''}
                 </span>
               </li>
             ))}

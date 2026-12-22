@@ -58,7 +58,7 @@
   { "id": "missoes", "conta": "owner", "rota": "/t/{tenant}/administracao/missoes", "destaques": [] },
   { "id": "missao-nova", "conta": "owner", "rota": "/t/{tenant}/administracao/missoes/nova", "destaques": [] },
   { "id": "engajamento", "conta": "owner", "rota": "/t/{tenant}/administracao/missoes/engajamento", "destaques": [] },
-  { "id": "conta-seguranca", "conta": "participante", "rota": "/conta", "rolar": "[data-testid=two-factor-start-form]", "destaques": ["[data-testid=two-factor-start]"] },
+  { "id": "conta-seguranca", "conta": "participante", "rota": "/conta/seguranca", "rolar": "[data-testid=two-factor-start-form]", "destaques": ["[data-testid=two-factor-start]"] },
   { "id": "autocredenciamento", "conta": "owner", "rota": "/t/{tenant}/credenciamento?evento={evento}&aba=autocredenciamento", "destaques": ["[data-testid=checkin-tab-autocredenciamento]"] },
   { "id": "panorama", "conta": "owner", "rota": "/t/{tenant}/panorama", "destaques": ["[data-testid=panorama-filters]"] },
   { "id": "meus-compartilhamentos", "conta": "participante", "rota": "/t/{tenant}/meus-compartilhamentos", "destaques": [] }

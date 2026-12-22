@@ -1843,6 +1843,9 @@ model Event {
   waitlistCount  Int @default(0)
 
   coverImageUrl  String? @db.VarChar(1024)
+  /// Ponto da capa que nenhum corte pode perder, em % da largura e da altura (F201).
+  coverFocalX    Int     @default(50) @db.SmallInt
+  coverFocalY    Int     @default(50) @db.SmallInt
   logoUrl        String? @db.VarChar(1024)
   primaryColor   String? @db.VarChar(9)
   secondaryColor String? @db.VarChar(9)

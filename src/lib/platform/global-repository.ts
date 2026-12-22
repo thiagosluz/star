@@ -42,6 +42,8 @@ import type { EventCategoryKey } from '@/domain/events/event-category-rules';
 import type { EventModalityValue } from '@/domain/events/event-modality-rules';
 import type { LeadStatusKey, ValidatedLeadInput } from '@/domain/platform/lead-rules';
 import type { PlatformMetricsSummary } from '@/domain/platform/platform-metrics-rules';
+import type { PermissionChangeEntry } from '@/domain/platform/permission-change-rules';
+import { asRecord } from '@/domain/shared/json-record';
 import { logger } from '@/lib/observability/logger';
 
 // ───────────────────────────────────────────────────────────────────────────────
@@ -651,6 +653,72 @@ export async function listPlatformAudit(
   }
 }
 
+/**
+ * As mudanças de papel da plataforma, com o NOME da pessoa e da instituição (FASE 201).
+ *
+ * Filtra pela ação na consulta: antes a tela lia 20 registros de qualquer tipo e escolhia
+ * as permissões entre eles, e bastavam 20 edições para a lista aparecer vazia.
+ */
+export async function listPermissionChanges(limit = 50): Promise<PermissionChangeEntry[]> {
+  try {
+    const rows = await adminPrisma.auditLog.findMany({
+      where: {
+        tenantId: null,
+        action: 'PERMISSION_CHANGE',
+        entityType: { in: [...PLATFORM_AUDIT_ENTITY_TYPES] },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: Math.min(Math.max(1, limit), 200),
+      select: {
+        id: true,
+        entityId: true,
+        changes: true,
+        createdAt: true,
+        user: { select: { name: true } },
+      },
+    });
+
+    const parsed = rows.map((row) => {
+      const changes = asRecord(row.changes);
+      const slug = asRecord(changes.tenant).to;
+      return { ...row, changes, slug: typeof slug === 'string' ? slug : null };
+    });
+
+    const personIds = [...new Set(parsed.flatMap((row) => (row.entityId ? [row.entityId] : [])))];
+    const slugs = [...new Set(parsed.flatMap((row) => (row.slug ? [row.slug] : [])))];
+
+    const [people, tenants] = await Promise.all([
+      personIds.length === 0
+        ? []
+        : adminPrisma.user.findMany({
+            where: { id: { in: personIds }, deletedAt: null },
+            select: { id: true, name: true },
+          }),
+      slugs.length === 0
+        ? []
+        : adminPrisma.tenant.findMany({
+            where: { slug: { in: slugs } },
+            select: { slug: true, name: true },
+          }),
+    ]);
+
+    const personName = new Map(people.map((person) => [person.id, person.name]));
+    const tenantName = new Map(tenants.map((tenant) => [tenant.slug, tenant.name]));
+
+    return parsed.map((row) => ({
+      id: row.id,
+      personName: row.entityId ? (personName.get(row.entityId) ?? null) : null,
+      tenantName: row.slug ? (tenantName.get(row.slug) ?? row.slug) : null,
+      actorName: row.user?.name ?? null,
+      changes: row.changes,
+      createdAt: row.createdAt,
+    }));
+  } catch (error) {
+    logger.error(`[platform] falha ao listar mudanças de permissão: ${errorMessage(error)}`);
+    return [];
+  }
+}
+
 // ───────────────────────────────────────────────────────────────────────────────
 //  Busca Pública Global de Eventos (FASE 71 · ADR-350 / ADR-352 / R1)
 // ───────────────────────────────────────────────────────────────────────────────
@@ -661,6 +729,8 @@ export interface PublicEventCardRow {
   title: string;
   summary: string | null;
   coverImageUrl: string | null;
+  coverFocalX: number;
+  coverFocalY: number;
   modality: EventModalityValue;
   category: EventCategoryKey | null;
   city: string | null;
@@ -800,6 +870,8 @@ export async function searchPublicEvents(
         title: true,
         summary: true,
         coverImageUrl: true,
+        coverFocalX: true,
+        coverFocalY: true,
         modality: true,
         category: true,
         city: true,
@@ -826,6 +898,8 @@ export async function searchPublicEvents(
     title: ev.title,
     summary: ev.summary,
     coverImageUrl: ev.coverImageUrl,
+    coverFocalX: ev.coverFocalX,
+    coverFocalY: ev.coverFocalY,
     modality: ev.modality as EventModalityValue,
     category: (ev.category as EventCategoryKey) ?? null,
     city: ev.city,

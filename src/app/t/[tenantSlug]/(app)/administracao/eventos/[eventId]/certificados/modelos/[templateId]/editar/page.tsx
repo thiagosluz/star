@@ -56,7 +56,7 @@ export default async function EditEventCertificateTemplatePage({
   const modelsHref = tenantPath(tenantSlug, `/administracao/eventos/${eventId}/certificados/modelos`);
 
   return (
-    <main className="max-w-7xl space-y-6">
+    <main className="page-bancada space-y-6">
       <PageHeader
         title={`Editando: ${loaded.name}`}
         eyebrow={TENANT_NAV_GROUPS.operacao}

@@ -27,6 +27,9 @@ const ICONS: Record<MobileBottomNavIconKey, typeof Home> = {
  * Barra inferior fixa exclusiva para mobile/tablet (`lg:hidden`) no shell da
  * instituição (FASE 146 · ADR-545).
  *
+ * Sai da frente enquanto a pessoa edita (FASE 201 · ADR-725): a regra é CSS, em
+ * `globals.css`, e vale para todo formulário sem que ele precise saber que a barra existe.
+ *
  * Mantém alvos de toque confortáveis (56 px de altura) e respeita `safe-area-inset-bottom`.
  */
 export function MobileBottomNav({
@@ -51,6 +54,7 @@ export function MobileBottomNav({
     <nav
       aria-label="Navegação rápida"
       data-testid="mobile-bottom-nav"
+      data-mobile-bottom-nav
       className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
     >
       <ul className="mx-auto grid max-w-lg auto-cols-fr grid-flow-col">

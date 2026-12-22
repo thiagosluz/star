@@ -51,7 +51,7 @@ export default async function EditSponsorTierPage({
   const cotasUrl = buildEventSponsorsHref(sponsorsBaseUrl, { aba: 'cotas' });
 
   return (
-    <main className="max-w-4xl space-y-8" data-testid="edit-sponsor-tier-page">
+    <main className="page-formulario space-y-8" data-testid="edit-sponsor-tier-page">
       <PageHeader
         title={`Editar cota: ${tier.name}`}
         eyebrow={TENANT_NAV_GROUPS.operacao}

@@ -447,7 +447,11 @@ export async function confirmAssetUpload(
 
       await tx.event.update({
         where: { id: before.id },
-        data: input.target === 'COVER' ? { coverImageUrl: boundUrl } : { logoUrl: boundUrl },
+        // Arte nova, foco no centro: o ponto escolhido era da imagem anterior.
+        data:
+          input.target === 'COVER'
+            ? { coverImageUrl: boundUrl, coverFocalX: 50, coverFocalY: 50 }
+            : { logoUrl: boundUrl },
       });
 
       await recordAudit(

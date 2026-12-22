@@ -31,6 +31,7 @@ import { formNullableText as nullable, formText as text } from '@/lib/http/form-
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { timeZoneShortLabel } from '@/domain/shared/time-zone-options';
+import { normalizeFocusAxis } from '@/domain/media/cover-focus-rules';
 import { ASSET_TARGETS, type AssetTarget } from '@/domain/events/image-rules';
 import { PAGE_BLOCK_TYPES, type PageBlockType } from '@/domain/events/landing-page';
 import {
@@ -38,6 +39,7 @@ import {
   deletePageBlock,
   ensureHomePage,
   movePageBlock,
+  saveCoverFocus,
   savePageSettings,
   seedRecommendedBlocks,
   updatePageBlock,
@@ -861,4 +863,37 @@ export async function confirmAssetUploadAction(
       sourceMime: result.sourceMime,
     },
   };
+}
+
+/** O ponto da capa que os cartões e o topo da página preservam ao cortar (FASE 201). */
+export async function saveCoverFocusAction(
+  _prev: LandingActionState | null,
+  formData: FormData,
+): Promise<LandingActionState> {
+  const parsed = tenantEventSchema.safeParse({
+    tenantSlug: formData.get('tenantSlug'),
+    eventId: formData.get('eventId'),
+  });
+  if (!parsed.success) return { ok: false, code: 'INVALID_INPUT', message: 'Dados inválidos.' };
+
+  const context = await guardEventAction<LandingActionState>({
+    tenantSlug: parsed.data.tenantSlug,
+    permission: PERMISSIONS.PAGE_MANAGE,
+    eventId: parsed.data.eventId,
+  });
+  if (!context.ok) return context.state;
+
+  const result = await saveCoverFocus({
+    tenantId: context.tenantId,
+    eventId: parsed.data.eventId,
+    actorId: context.userId,
+    focus: {
+      x: normalizeFocusAxis(formData.get('focalX')),
+      y: normalizeFocusAxis(formData.get('focalY')),
+    },
+  });
+  if (!result.ok) return result;
+
+  await revalidateLanding(parsed.data.tenantSlug, parsed.data.eventId);
+  return { ok: true, message: 'Ponto de foco salvo.' };
 }

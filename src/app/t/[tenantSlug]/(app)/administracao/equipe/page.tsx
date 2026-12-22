@@ -138,7 +138,7 @@ export default async function TeamPage({ params }: { params: Promise<{ tenantSlu
   }));
 
   return (
-    <main className="max-w-6xl space-y-6" data-testid="team-page">
+    <main className="page-tabela space-y-6" data-testid="team-page">
       <PageHeader
         title="Equipe e participantes"
         eyebrow={TENANT_NAV_GROUPS.operacao}

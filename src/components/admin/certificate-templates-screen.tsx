@@ -403,7 +403,7 @@ export function CertificateTemplatesScreen({
 
                     <Link
                       href={buildTemplateCreateHref(basePath, item.id)}
-                      className="inline-flex w-fit items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
+                      className="inline-flex w-fit items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-surface-low"
                       data-testid={`preset-use-${item.id}`}
                     >
                       <Plus className="size-3.5" aria-hidden /> Criar a partir deste modelo

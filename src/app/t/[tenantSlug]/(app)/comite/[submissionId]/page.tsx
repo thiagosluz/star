@@ -83,7 +83,7 @@ export default async function ChairSubmissionPage({
 
   if (!board || !panel) {
     return (
-      <main className="max-w-4xl">
+      <main className="page-tabela">
         <p className="rounded-lg border border-destructive/40 bg-card p-5 text-sm text-destructive">
           {boardResult.ok ? panelResult.ok === false && panelResult.message : boardResult.message}
         </p>
@@ -128,7 +128,7 @@ export default async function ChairSubmissionPage({
   ];
 
   return (
-    <main className="max-w-5xl space-y-8">
+    <main className="page-tabela space-y-8">
       <PageHeader
         title={board.title}
         eyebrow={TENANT_NAV_GROUPS.comite}

@@ -98,7 +98,7 @@ export default async function DemandDetailPage({
   });
 
   return (
-    <main className="mx-auto max-w-7xl space-y-6">
+    <main className="page-tabela space-y-6">
       <PageHeader
         title={detail.card.title}
         titleTestId="demand-detail-title"

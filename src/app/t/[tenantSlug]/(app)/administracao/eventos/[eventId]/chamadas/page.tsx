@@ -242,7 +242,7 @@ export default async function EventCallsPage({
   const callsPath = `/administracao/eventos/${eventId}/chamadas`;
 
   return (
-    <main className="max-w-5xl space-y-8" data-testid="calls-panel">
+    <main className="page-tabela space-y-8" data-testid="calls-panel">
       <PageHeader
         title="Chamadas de propostas"
         eyebrow={TENANT_NAV_GROUPS.operacao}

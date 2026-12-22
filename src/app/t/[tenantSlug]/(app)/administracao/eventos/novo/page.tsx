@@ -54,7 +54,7 @@ export default async function NewAdminEventPage({
   const { startsAt: defaultStart, endsAt: defaultEnd } = defaultEventPeriod(new Date(), timeZone);
 
   return (
-    <main className="max-w-4xl space-y-8">
+    <main className="page-formulario space-y-8">
       <PageHeader
         title="Cadastrar novo evento"
         eyebrow={TENANT_NAV_GROUPS.operacao}

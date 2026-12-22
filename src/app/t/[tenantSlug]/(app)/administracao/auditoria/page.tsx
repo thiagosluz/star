@@ -94,7 +94,7 @@ export default async function TenantAuditPage({
   };
 
   return (
-    <main className="max-w-6xl space-y-6" data-testid="audit-page">
+    <main className="page-tabela space-y-6" data-testid="audit-page">
       <PageHeader
         title="Trilha de auditoria"
         eyebrow={TENANT_NAV_GROUPS.operacao}

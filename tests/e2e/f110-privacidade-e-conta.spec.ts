@@ -207,7 +207,7 @@ test.describe('FASE 110 — Privacidade, cookies reais, consentimento versionado
     ]);
     await entrarComo(page, victimEmail);
 
-    await page.goto('/conta');
+    await page.goto('/conta/privacidade');
     await expect(page.getByTestId('account-deletion-form')).toBeVisible();
 
     await page.getByTestId('account-delete-password').fill('SenhaErrada!');

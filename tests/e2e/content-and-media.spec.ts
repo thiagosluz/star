@@ -24,6 +24,7 @@ import { randomUUID } from 'node:crypto';
 
 import { RUN_ID, cleanupRun, createTenant, e2eDb, grantRole, linkUser,
   signOut,
+  openDetails,
 } from './helpers';
 
 const PASSWORD = 'senha-forte-e2e-2026';
@@ -206,7 +207,7 @@ async function createPageWithTextBlock(page: import('@playwright/test').Page): P
   await expect(blocks).toHaveCount(before + 1, { timeout: 20_000 });
 
   const block = await openBlockEditor(page, 'RICH_TEXT');
-  await block.getByLabel('Texto').fill(TEXT_ORIGINAL);
+  await block.getByRole('textbox', { name: 'Texto' }).fill(TEXT_ORIGINAL);
   await block.locator('[data-testid^="block-form-"]').getByTestId('admin-submit').click();
   await expect(block.getByTestId('block-form-feedback').or(block.locator('[role="status"]')).first()).toBeVisible({
     timeout: 20_000,
@@ -244,6 +245,7 @@ test.describe('conteúdo e mídia', () => {
       .toISOString()
       .slice(0, 16);
 
+    await openDetails(page, 'page-schedule');
     await settings.getByLabel('Agendar para entrar no ar').fill(localValue);
     await settings.getByTestId('admin-submit').click();
 
@@ -265,6 +267,7 @@ test.describe('conteúdo e mídia', () => {
      * com o valor que foi salvo. É o comportamento certo — o sistema não escolhe pelo
      * organizador — e a tela diz isso na dica do campo.
      */
+    await openDetails(page, 'page-schedule');
     await published.getByLabel('Agendar para entrar no ar').fill('');
     await published.getByLabel('Publicar a página agora').check();
     await published.getByTestId('admin-submit').click();
@@ -290,7 +293,7 @@ test.describe('conteúdo e mídia', () => {
 
     // ── Segunda redação ───────────────────────────────────────────────────────
     const block = await openBlockEditor(page, 'RICH_TEXT');
-    await block.getByLabel('Texto').fill(TEXT_ALTERADO);
+    await block.getByRole('textbox', { name: 'Texto' }).fill(TEXT_ALTERADO);
     await block.locator('[data-testid^="block-form-"]').getByTestId('admin-submit').click();
     await expect(page.getByTestId('block-list')).toContainText(/caractere/, { timeout: 20_000 });
 

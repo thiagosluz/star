@@ -35,7 +35,7 @@ export default async function NewInstitutionalCertificateTemplatePage({
   const modelsHref = tenantPath(tenantSlug, '/administracao/certificados/modelos');
 
   return (
-    <main className="max-w-5xl space-y-8">
+    <main className="page-tabela space-y-8">
       <PageHeader
         title="Novo modelo padrão de certificado"
         eyebrow={TENANT_NAV_GROUPS.operacao}

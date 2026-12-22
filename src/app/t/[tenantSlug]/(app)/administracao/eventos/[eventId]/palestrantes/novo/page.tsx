@@ -1,6 +1,5 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, Mic } from 'lucide-react';
+import { Mic } from 'lucide-react';
 
 import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
@@ -69,7 +68,7 @@ export default async function NewEventSpeakerPage({
   );
 
   return (
-    <main className="max-w-4xl space-y-6" data-testid="new-speaker-page">
+    <main className="page-formulario space-y-6" data-testid="new-speaker-page">
       <PageHeader
         title="Novo palestrante"
         eyebrow={TENANT_NAV_GROUPS.operacao}
@@ -86,18 +85,8 @@ export default async function NewEventSpeakerPage({
           { label: 'Palestrantes', href: speakersUrl },
           { label: 'Novo palestrante' },
         ]}
+        backTestId="link-voltar-palestrantes"
       />
-
-      <div>
-        <Link
-          href={speakersUrl}
-          className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-          data-testid="link-voltar-palestrantes"
-        >
-          <ArrowLeft className="size-4" aria-hidden />
-          Voltar para Palestrantes
-        </Link>
-      </div>
 
       <section
         className="space-y-4 rounded-xl border border-border bg-card p-6 shadow-sm"

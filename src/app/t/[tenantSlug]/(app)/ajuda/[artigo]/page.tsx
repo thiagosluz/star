@@ -36,7 +36,7 @@ export default async function TenantHelpArticlePage({
 
   const basePath = tenantPath(tenantSlug, '/ajuda');
   return (
-    <main className="space-y-6">
+    <main className="page-tabela space-y-6">
       <PageHeader
         eyebrow={TENANT_NAV_GROUPS.geral}
         titleTestId="help-article-title"

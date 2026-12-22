@@ -144,7 +144,7 @@ test.describe('a porta de entrada', () => {
      * Com o segundo fator ligado, a mesma conta chega às métricas: o percurso inteiro,
      * com código, é o do `f199-acesso-por-evento.spec.ts`.
      */
-    await expect(page).toHaveURL(/\/conta\?exige=segundo-fator/, { timeout: 30_000 });
+    await expect(page).toHaveURL(/\/conta\/seguranca\?exige=segundo-fator/, { timeout: 30_000 });
     await expect(page.getByTestId('platform-two-factor-required')).toBeVisible();
 
     await e2eDb.user.update({ where: { id: user.id }, data: { twoFactorEnabled: true } });

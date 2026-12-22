@@ -286,6 +286,35 @@
   --gutter-lg: 2rem;
 }
 
+/* ── 2b. As larguras de tela, com nome (FASE 201 · ADR-723) ────────────────────
+ *
+ *  A área logada tinha seis larguras e 21 telas centralizadas: a cada clique o título
+ *  mudava de lugar. São três, sempre alinhadas à esquerda, escolhidas pelo que a tela É:
+ *
+ *    page-leitura ..... o que se lê de cima a baixo (mensagens, extrato, agenda)
+ *    page-formulario .. o que se preenche
+ *    page-tabela ...... listas, tabelas, painéis e grades
+ *
+ *  `page-bancada` é a exceção: quadro e editores visuais, onde a largura é a ferramenta.
+ *  A catraca em `f201-navegacao-e-telas.test.ts` lista quem pode usá-la.
+ */
+@utility page-leitura {
+  width: 100%;
+  max-width: 48rem;
+}
+@utility page-formulario {
+  width: 100%;
+  max-width: 56rem;
+}
+@utility page-tabela {
+  width: 100%;
+  max-width: 72rem;
+}
+@utility page-bancada {
+  width: 100%;
+  max-width: 80rem;
+}
+
 /* ── 3. Utilidades do Tailwind ──────────────────────────────────────────────── */
 @theme inline {
   /* Cores semânticas */
@@ -1789,4 +1818,33 @@
 
 .mission-form:has(select[name='kind'] option:is([value='DAILY'], [value='WEEKLY']):checked) [data-mission-field='repeat'] {
   display: none;
+}
+
+/* ── A navegação inferior sai da frente ao editar (FASE 201 · ADR-725) ─────────
+ *
+ *  No celular, ela e a barra de salvar somavam 130 px sobre o formulário. Some com o
+ *  cursor num campo de texto ou com alteração por salvar, e volta depois de salvar.
+ *
+ *  A volta tem ATRASO de propósito: tocar em "Salvar" tira o foco do campo, e a barra
+ *  reapareceria debaixo do dedo antes de o toque terminar. Busca e filtro (`method="get"`)
+ *  não contam: ali a pessoa está navegando.
+ */
+@media (max-width: 1023.98px) {
+  [data-mobile-bottom-nav] {
+    transition: transform 150ms ease 300ms, visibility 0s linear 300ms;
+  }
+  [data-sticky-submit] {
+    transition: bottom 150ms ease 300ms;
+  }
+  :is(body[data-unsaved], body:has([data-dirty='true'])) [data-mobile-bottom-nav],
+  body:has(main form:not([method='get']) :is(textarea, select, input:not([type='checkbox'], [type='radio'], [type='file'], [type='color'], [type='button'], [type='submit'])):focus) [data-mobile-bottom-nav] {
+    transform: translateY(100%);
+    visibility: hidden;
+    transition-delay: 0s;
+  }
+  :is(body[data-unsaved], body:has([data-dirty='true'])) [data-sticky-submit],
+  body:has(main form:not([method='get']) :is(textarea, select, input:not([type='checkbox'], [type='radio'], [type='file'], [type='color'], [type='button'], [type='submit'])):focus) [data-sticky-submit] {
+    bottom: env(safe-area-inset-bottom);
+    transition-delay: 0s;
+  }
 }

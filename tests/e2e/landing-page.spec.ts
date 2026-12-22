@@ -254,7 +254,7 @@ test.describe('página pública, patrocínio e autoria', () => {
 
     const textBlock = page.locator('[data-type="RICH_TEXT"]').last();
     await textBlock.locator('summary', { hasText: 'Editar conteúdo' }).click();
-    await textBlock.getByLabel('Texto').fill(`Conteúdo publicado pela FASE 17 — ${RUN_ID}`);
+    await textBlock.getByRole('textbox', { name: 'Texto' }).fill(`Conteúdo publicado pela FASE 17 — ${RUN_ID}`);
 
     const blockId = await textBlock.getAttribute('data-testid');
     await textBlock.locator('[data-testid^="block-form-"]').getByTestId('admin-submit').click();

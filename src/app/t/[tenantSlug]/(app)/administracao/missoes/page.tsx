@@ -81,7 +81,7 @@ export default async function AdminMissionsPage({
   const novaMissaoUrl = tenantPath(tenantSlug, '/administracao/missoes/nova');
 
   return (
-    <main className="max-w-5xl space-y-8">
+    <main className="page-tabela space-y-8">
       <PageHeader
         title="Missões"
         eyebrow={TENANT_NAV_GROUPS.operacao}

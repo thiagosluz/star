@@ -127,7 +127,7 @@ export default async function AdminCardsPage({
   );
 
   return (
-    <main className="max-w-5xl space-y-8">
+    <main className="page-tabela space-y-8">
       <PageHeader
         title="Cartas colecionáveis"
         eyebrow={TENANT_NAV_GROUPS.operacao}

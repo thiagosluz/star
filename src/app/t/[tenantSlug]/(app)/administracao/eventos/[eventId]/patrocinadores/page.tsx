@@ -48,6 +48,12 @@ import {
 import { PageHeader } from '@/components/ui';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 
+/** Uma ação principal por aba: a que cria o que a aba lista (FASE 201 · ADR-728). */
+const PRIMARY_ACTION =
+  'inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+const SECONDARY_ACTION =
+  'inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-sm font-medium text-foreground hover:bg-accent';
+
 export const metadata = { title: 'Patrocinadores do evento' };
 export const dynamic = 'force-dynamic';
 
@@ -178,7 +184,7 @@ export default async function EventSponsorsPage({
   };
 
   return (
-    <main className="max-w-5xl space-y-6">
+    <main className="page-tabela space-y-6">
       <PageHeader
         title="Patrocinadores"
         eyebrow={TENANT_NAV_GROUPS.operacao}
@@ -203,14 +209,14 @@ export default async function EventSponsorsPage({
             <Link
               href={`${baseUrl}/cotas/nova`}
               data-testid="btn-nova-cota"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-sm font-medium text-foreground hover:bg-accent"
+              className={activeTab === 'cotas' ? PRIMARY_ACTION : SECONDARY_ACTION}
             >
               <Plus className="size-4" aria-hidden />
               Nova cota
             </Link>
             <Link
               href={`${baseUrl}/novo`}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className={activeTab === 'cotas' ? SECONDARY_ACTION : PRIMARY_ACTION}
               data-testid="btn-novo-patrocinador"
             >
               <Plus className="size-4" aria-hidden />
@@ -226,15 +232,6 @@ export default async function EventSponsorsPage({
           { label: 'Patrocinadores' },
         ]}
       />
-
-      <p className="text-xs">
-        <Link
-          href={tenantPath(tenantSlug, `/administracao/eventos/${eventId}/pagina`)}
-          className="underline underline-offset-4"
-        >
-          ← Voltar ao editor da página
-        </Link>
-      </p>
 
       <SponsorKpiCards summary={summary} tenantSlug={tenantSlug} eventId={eventId} />
 
@@ -253,14 +250,14 @@ export default async function EventSponsorsPage({
               aria-current={isCurrent ? 'page' : undefined}
               className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition ${
                 isCurrent
-                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  ? 'border border-primary bg-primary-soft text-brand'
                   : 'border border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground'
               }`}
             >
               <span>{SPONSOR_TAB_LABELS[tab]}</span>
               <span
                 className={`rounded-full px-2 py-0.5 text-xs ${
-                  isCurrent ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-surface-low'
+                  isCurrent ? 'bg-card text-brand' : 'bg-surface-low'
                 }`}
               >
                 {tabCounts[tab]}
@@ -467,7 +464,7 @@ export default async function EventSponsorsPage({
               <div className="mt-4">
                 <Link
                   href={`${baseUrl}/novo`}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-medium text-primary-foreground shadow-sm hover:bg-primary/90"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent"
                 >
                   <Plus className="size-3.5" aria-hidden />
                   Cadastrar primeiro patrocinador
@@ -497,7 +494,7 @@ export default async function EventSponsorsPage({
             <Link
               href={`${baseUrl}/cotas/nova`}
               data-testid="btn-nova-cota-aba"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-medium text-primary-foreground shadow-sm hover:bg-primary/90"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium text-foreground hover:bg-accent"
             >
               <Plus className="size-3.5" aria-hidden />
               Nova cota
@@ -602,7 +599,7 @@ export default async function EventSponsorsPage({
               <div className="mt-4">
                 <Link
                   href={`${baseUrl}/cotas/nova`}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-medium text-primary-foreground shadow-sm hover:bg-primary/90"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3.5 py-2 text-xs font-medium text-foreground hover:bg-accent"
                 >
                   <Plus className="size-3.5" aria-hidden />
                   Criar primeira cota

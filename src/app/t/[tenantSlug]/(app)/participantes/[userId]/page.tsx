@@ -105,7 +105,7 @@ export default async function ParticipantProfilePage({
 
   if (!result.ok) {
     return (
-      <main className="max-w-4xl space-y-4">
+      <main className="page-tabela space-y-4">
         <Breadcrumbs
           items={[
             { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
@@ -209,7 +209,7 @@ export default async function ParticipantProfilePage({
   ];
 
   return (
-    <main className="max-w-5xl space-y-6" data-testid="participant-profile">
+    <main className="page-tabela space-y-6" data-testid="participant-profile">
       <PageHeader
         title={profile.name}
         eyebrow={TENANT_NAV_GROUPS.operacao}

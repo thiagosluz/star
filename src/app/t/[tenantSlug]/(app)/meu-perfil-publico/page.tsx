@@ -95,7 +95,7 @@ export default async function MyPublicProfilePage({
 
   if (!result.ok) {
     return (
-      <main className="max-w-3xl space-y-6">
+      <main className="page-leitura space-y-6">
         <PageHeader
           title="Meu perfil público"
           eyebrow={TENANT_NAV_GROUPS.participacao}
@@ -109,7 +109,7 @@ export default async function MyPublicProfilePage({
   const { settings } = result;
 
   return (
-    <main className="max-w-4xl space-y-8" data-testid="my-public-profile">
+    <main className="page-leitura space-y-8" data-testid="my-public-profile">
       <PageHeader
         title="Meu perfil público"
         eyebrow={TENANT_NAV_GROUPS.participacao}

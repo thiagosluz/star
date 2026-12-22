@@ -64,6 +64,9 @@ export function allowNextPopstate() {
   bypassNextPopstate = true;
 }
 
+/** Quantos formulários têm alteração pendente: o `<body>` só perde a marca no último. */
+let unsavedForms = 0;
+
 export function requestUnsavedLeave(detail: UnsavedLeaveRequestDetail) {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new CustomEvent('koveno:navigation-cancel'));
@@ -145,10 +148,15 @@ export function useUnsavedChanges(
       requestUnsavedLeave({ href: anchor.href, mode: 'navigate', message });
     };
 
+    unsavedForms += 1;
+    document.body.dataset.unsaved = 'true';
+
     window.addEventListener('beforeunload', handleBeforeUnload);
     document.addEventListener('click', handleClick, true);
 
     return () => {
+      unsavedForms -= 1;
+      if (unsavedForms === 0) delete document.body.dataset.unsaved;
       if (activePopstateGuard === guardEntry) {
         activePopstateGuard = null;
       }

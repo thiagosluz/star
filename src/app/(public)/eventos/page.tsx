@@ -5,12 +5,10 @@ import {
   CalendarDays,
   Building2,
   Search,
-  MapPin,
   ArrowRight,
   SlidersHorizontal,
   X,
   Globe,
-  Radio,
   UserRound,
 } from 'lucide-react';
 import { getRequestContext } from '@/lib/auth/session';
@@ -20,14 +18,12 @@ import { PublicLegalLinks } from '@/components/privacy/public-legal-links';
 import { ThemeChoice } from '@/components/theme/theme-choice';
 import { GetSearchForm } from '@/components/ui';
 import { KovenoMark } from '@/components/ui/brand-mark';
-import { EventCoverDate } from '@/components/platform/event-cover-date';
+import { PublicEventCard } from '@/components/platform/public-event-card';
 import {
   EVENT_CATEGORIES,
-  getEventCategoryLabel,
   parseEventCategory,
 } from '@/domain/events/event-category-rules';
 import {
-  eventModalityLabel,
   EVENT_MODALITY_OPTIONS,
 } from '@/domain/events/event-modality-rules';
 import { DEFAULT_DIRECTORY_PAGE_SIZE } from '@/domain/platform/platform-rules';
@@ -38,7 +34,6 @@ import {
 import { getOrSetVersionedPublicCache } from '@/lib/cache/public-read-cache';
 import { listPublicDirectory } from '@/lib/platform/directory-service';
 import { searchPublicEvents } from '@/lib/platform/global-repository';
-import { dateTimeFormat } from '@/domain/shared/intl-format';
 import { MediaImage } from '@/components/ui/media-image';
 import { concordarPt } from '@/domain/shared/text-rules';
 import { BRAZIL_STATES, parseBrazilState } from '@/domain/shared/brazil-states';
@@ -66,29 +61,6 @@ interface EventosPageProps {
 
 /** FASE 182 (ADR-645): o domínio de desenvolvimento não aparece na vitrine. */
 const SHOWCASE_DOMAIN = publicShowcaseDomain(process.env.ROOT_DOMAIN);
-
-function formatEventDate(startsAt: Date, endsAt: Date): string {
-  const dateFormatter = dateTimeFormat('pt-BR', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
-  const timeFormatter = dateTimeFormat('pt-BR', {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-
-  const sameDay =
-    startsAt.getFullYear() === endsAt.getFullYear() &&
-    startsAt.getMonth() === endsAt.getMonth() &&
-    startsAt.getDate() === endsAt.getDate();
-
-  if (sameDay) {
-    return `${dateFormatter.format(startsAt)} · ${timeFormatter.format(startsAt)} às ${timeFormatter.format(endsAt)}`;
-  }
-
-  return `${dateFormatter.format(startsAt)} até ${dateFormatter.format(endsAt)}`;
-}
 
 export default async function PublicEventsDirectoryPage({ searchParams }: EventosPageProps) {
   const params = await searchParams;
@@ -444,106 +416,13 @@ export default async function PublicEventsDirectoryPage({ searchParams }: Evento
             {/* Grid de Eventos */}
             {eventsResult && eventsResult.items.length > 0 ? (
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" data-testid="events-grid">
-                {eventsResult.items.map((event) => {
-                  const eventUrl = `/t/${event.tenantSlug}/eventos/${event.slug}`;
-                  const isOnline = event.modality === 'ONLINE';
-
-                  return (
-                    <article
-                      key={event.id}
-                      className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xs transition duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-md"
-                      data-testid={`event-card-${event.id}`}
-                    >
-                      {/* Capa do Evento */}
-                      <Link href={eventUrl} className="relative aspect-video w-full overflow-hidden bg-muted">
-                        {event.coverImageUrl ? (
-                          <MediaImage
-                            src={event.coverImageUrl}
-                            alt=""
-                            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                            className="size-full object-cover transition duration-300 group-hover:scale-105"
-                          />
-                        ) : (
-                          <EventCoverDate startsAt={new Date(event.startsAt)} />
-                        )}
-
-                        {/* Badges sobre a capa */}
-                        <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                          <span className="inline-flex items-center rounded-md bg-background/90 px-2 py-0.5 text-xs font-medium backdrop-blur-xs text-foreground shadow-xs">
-                            {eventModalityLabel(event.modality)}
-                          </span>
-                          {event.category && (
-                            <span className="inline-flex items-center rounded-md bg-primary/90 px-2 py-0.5 text-xs font-medium text-primary-foreground backdrop-blur-xs shadow-xs">
-                              {getEventCategoryLabel(event.category)}
-                            </span>
-                          )}
-                        </div>
-                      </Link>
-
-                      {/* Corpo do Card */}
-                      <div className="flex flex-1 flex-col p-5">
-                        {/* Data e Horário */}
-                        <div className="flex items-center gap-1.5 text-xs font-medium text-primary">
-                          <CalendarDays className="size-3.5 shrink-0" />
-                          <time>{formatEventDate(new Date(event.startsAt), new Date(event.endsAt))}</time>
-                        </div>
-
-                        {/* Título do Evento */}
-                        <h2 className="mt-2 text-lg font-bold leading-snug tracking-tight text-foreground line-clamp-2">
-                          <Link href={eventUrl} className="hover:underline">
-                            {event.title}
-                          </Link>
-                        </h2>
-
-                        {/* Resumo */}
-                        {event.summary && (
-                          <p className="mt-2 text-xs leading-relaxed text-muted-foreground line-clamp-2">
-                            {event.summary}
-                          </p>
-                        )}
-
-                        <div className="mt-auto pt-4">
-                          {/* Instituição Organizadora */}
-                          <div className="flex items-center justify-between border-t border-border/60 pt-3 text-xs text-muted-foreground">
-                            <Link
-                              href={`/t/${event.tenantSlug}`}
-                              className="flex items-center gap-2 hover:text-foreground truncate max-w-[65%]"
-                            >
-                              {event.tenantLogoUrl ? (
-                                /* eslint-disable-next-line @next/next/no-img-element */
-                                <img
-                                  src={event.tenantLogoUrl}
-                                  alt=""
-                                  className="size-5 rounded-full object-cover shrink-0"
-                                />
-                              ) : (
-                                <div className="flex size-5 shrink-0 items-center justify-center rounded-full bg-muted font-bold text-xs">
-                                  {event.tenantName.slice(0, 1).toUpperCase()}
-                                </div>
-                              )}
-                              <span className="truncate font-medium">{event.tenantName}</span>
-                            </Link>
-
-                            {/* Local ou Online */}
-                            <div className="flex items-center gap-1 text-xs shrink-0">
-                              {isOnline ? (
-                                <span className="inline-flex items-center gap-1 text-success font-medium">
-                                  <Radio className="size-3 animate-pulse" />
-                                  Online
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 truncate max-w-[120px]">
-                                  <MapPin className="size-3 shrink-0" />
-                                  <span className="truncate">{event.city ?? 'Local'}{event.state ? `/${event.state}` : ''}</span>
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
+                {eventsResult.items.map((event) => (
+                  <PublicEventCard
+                    key={event.id}
+                    event={event}
+                    href={`/t/${event.tenantSlug}/eventos/${event.slug}`}
+                  />
+                ))}
               </div>
             ) : (
               <div className="rounded-2xl border border-dashed border-border p-12 text-center" data-testid="events-empty-state">

@@ -1,5 +1,4 @@
-import Link from 'next/link';
-import { ArrowLeft, ListChecks } from 'lucide-react';
+import { ListChecks } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -62,7 +61,7 @@ export default async function NovaMissaoPage({
   const missionsUrl = tenantPath(tenantSlug, '/administracao/missoes');
 
   return (
-    <main className="max-w-4xl space-y-6" data-testid="new-mission-page">
+    <main className="page-formulario space-y-6" data-testid="new-mission-page">
       <PageHeader
         title="Nova missão"
         eyebrow={TENANT_NAV_GROUPS.operacao}
@@ -74,18 +73,8 @@ export default async function NovaMissaoPage({
           { label: 'Missões', href: missionsUrl },
           { label: 'Nova missão' },
         ]}
+        backTestId="link-voltar-missoes"
       />
-
-      <div>
-        <Link
-          href={missionsUrl}
-          className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-          data-testid="link-voltar-missoes"
-        >
-          <ArrowLeft className="size-4" aria-hidden />
-          Voltar para Missões
-        </Link>
-      </div>
 
       <section
         className="space-y-6 rounded-xl border border-border bg-card p-6 shadow-sm"

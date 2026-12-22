@@ -35,7 +35,7 @@ export default async function NewFundingSourcePage({
   const sourcesHref = `${financePath}?aba=fontes`;
 
   return (
-    <main className="max-w-4xl space-y-6">
+    <main className="page-formulario space-y-6">
       <PageHeader
         title="Nova fonte de financiamento ou edital"
         eyebrow={TENANT_NAV_GROUPS.operacao}

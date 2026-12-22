@@ -205,7 +205,7 @@ export async function updateAccountProfileAction(
     };
   }
 
-  revalidatePath('/conta');
+  revalidatePath('/conta', 'layout');
   return { ok: true, message: 'Nome atualizado.' };
 }
 
@@ -375,7 +375,7 @@ export async function changeAccountPasswordAction(
     details: { outrasSessoesEncerradas: true },
   });
 
-  revalidatePath('/conta');
+  revalidatePath('/conta', 'layout');
   return {
     ok: true,
     message: 'Senha alterada. As outras sessões foram encerradas.',
@@ -434,7 +434,7 @@ export async function setAccountPasswordAction(
 
   await recordIdentityEvent({ userId: user.id, event: 'PASSWORD_SET' });
 
-  revalidatePath('/conta');
+  revalidatePath('/conta', 'layout');
   return { ok: true, message: 'Senha criada. Agora você pode entrar com e-mail e senha.' };
 }
 
@@ -547,7 +547,7 @@ export async function confirmTwoFactorAction(
 
   await recordIdentityEvent({ userId: user.id, event: 'TWO_FACTOR_ENABLED' });
 
-  revalidatePath('/conta');
+  revalidatePath('/conta', 'layout');
   return {
     ok: true,
     message: 'Segundo fator ativo. Guarde os códigos de recuperação em lugar seguro.',
@@ -586,7 +586,7 @@ export async function disableTwoFactorAction(
 
   await recordIdentityEvent({ userId: user.id, event: 'TWO_FACTOR_DISABLED' });
 
-  revalidatePath('/conta');
+  revalidatePath('/conta', 'layout');
   return { ok: true, message: 'Segundo fator desligado. Sua conta volta a entrar só com a senha.' };
 }
 
@@ -675,7 +675,7 @@ export async function revokeSessionAction(
 
   await recordIdentityEvent({ userId: user.id, event: 'SESSION_REVOKED' });
 
-  revalidatePath('/conta');
+  revalidatePath('/conta', 'layout');
   return { ok: true, message: 'Sessão encerrada.' };
 }
 
@@ -692,7 +692,7 @@ export async function revokeOtherSessionsAction(): Promise<AccountActionState> {
 
   await recordIdentityEvent({ userId: user.id, event: 'OTHER_SESSIONS_REVOKED' });
 
-  revalidatePath('/conta');
+  revalidatePath('/conta', 'layout');
   return { ok: true, message: 'As outras sessões foram encerradas. Esta continua ativa.' };
 }
 
@@ -795,7 +795,7 @@ export async function confirmAccountAvatarUploadAction(
 
   await recordIdentityEvent({ userId: user.id, event: 'PROFILE_PHOTO_CHANGED' });
 
-  revalidatePath('/conta');
+  revalidatePath('/conta', 'layout');
   return {
     ok: true,
     message: 'Foto atualizada.',
@@ -813,7 +813,7 @@ export async function removeAccountAvatarAction(): Promise<AccountActionState> {
 
   await recordIdentityEvent({ userId: user.id, event: 'PROFILE_PHOTO_REMOVED' });
 
-  revalidatePath('/conta');
+  revalidatePath('/conta', 'layout');
   return { ok: true, message: 'Foto removida da sua conta.' };
 }
 

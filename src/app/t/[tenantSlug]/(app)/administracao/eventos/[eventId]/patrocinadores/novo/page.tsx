@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Copy, Handshake } from 'lucide-react';
 
@@ -88,7 +87,7 @@ export default async function NewSponsorPage({
   );
 
   return (
-    <main className="max-w-4xl space-y-8" data-testid="new-sponsor-page">
+    <main className="page-formulario space-y-8" data-testid="new-sponsor-page">
       <PageHeader
         title="Novo patrocinador"
         eyebrow={TENANT_NAV_GROUPS.operacao}
@@ -102,12 +101,6 @@ export default async function NewSponsorPage({
           { label: 'Novo patrocinador' },
         ]}
       />
-
-      <p className="text-xs">
-        <Link href={sponsorsUrl} className="underline underline-offset-4">
-          ← Voltar para Patrocinadores
-        </Link>
-      </p>
 
       {/* Formulário Principal: Cadastrar Patrocinador */}
       <section
@@ -193,6 +186,7 @@ export default async function NewSponsorPage({
         <AdminForm
           action={copySponsorAction}
           submitLabel="Copiar para este evento"
+          submitVariant="outline"
           testId="copy-sponsor"
           backHref={sponsorsUrl}
           backLabel="Ver patrocinadores"

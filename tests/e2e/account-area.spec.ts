@@ -186,9 +186,10 @@ test.describe('área de conta', () => {
 
       await signInAs(page, email);
       await page.goto('/conta');
-
-      await expect(page.getByTestId('two-factor-start-form')).toBeVisible();
       await expect(page.getByTestId('account-current-email')).toContainText(email);
+
+      await page.goto('/conta/seguranca');
+      await expect(page.getByTestId('two-factor-start-form')).toBeVisible();
 
       // ── Passo 1: a senha gera o segredo e os códigos ────────────────────────
       await page.getByTestId('two-factor-password').fill(PASSWORD);
@@ -270,7 +271,7 @@ test.describe('área de conta', () => {
 
       // ── Passo 5: desligar exige a senha (e entrar, agora, exige o código) ──
       await signInWithTwoFactor(page, email, manualKey);
-      await page.goto('/conta');
+      await page.goto('/conta/seguranca');
 
       await page.getByTestId('two-factor-disable-password').fill(PASSWORD);
       await page.getByTestId('two-factor-disable').click();
@@ -324,6 +325,7 @@ test.describe('área de conta', () => {
       expect(renamed.name).toBe(`Nome Editado ${RUN_ID}`);
 
       // ── Senha: sem a atual, recusa; com ela, troca ─────────────────────────
+      await page.goto('/conta/seguranca');
       await page.getByTestId('account-current-password').fill('senha-errada-0000');
       await page.getByTestId('account-new-password').fill(NEW_PASSWORD);
       await page.getByTestId('account-confirm-password').fill(NEW_PASSWORD);
@@ -425,6 +427,7 @@ test.describe('área de conta', () => {
        * `autoSignIn` (uma sessão) e a entrada do teste cria outra — fixar "2" fazia o
        * teste medir o próprio caminho de setup em vez da tela.
        */
+      await page.goto('/conta/seguranca');
       const sessionsInDb = await e2eDb.session.count({ where: { userId: user.id } });
       const sessions = page.getByTestId('account-session');
 
@@ -444,6 +447,7 @@ test.describe('área de conta', () => {
       expect(remaining.map((row) => row.token)).not.toContain(staleToken);
 
       // ── Remover a foto apaga o arquivo da conta ───────────────────────────
+      await page.goto('/conta');
       await page.getByTestId('account-avatar-remove').click();
       await page.getByTestId('account-avatar-remove-dialog-confirm').click();
 

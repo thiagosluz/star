@@ -64,7 +64,7 @@ export default async function EditarCartaPage({
   ];
 
   return (
-    <main className="max-w-5xl space-y-6">
+    <main className="page-tabela space-y-6">
       <PageHeader
         title={`Editar carta: ${card.name}`}
         eyebrow={TENANT_NAV_GROUPS.operacao}

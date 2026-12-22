@@ -137,7 +137,7 @@ export default async function MyMessagesPage({
   const narrowed = eventFilter !== null || query !== '' || filter !== 'todas';
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6">
+    <main className="page-leitura space-y-6">
       <PageHeader
         title="Minhas mensagens"
         eyebrow={TENANT_NAV_GROUPS.participacao}

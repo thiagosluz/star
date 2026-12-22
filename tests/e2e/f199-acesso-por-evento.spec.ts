@@ -189,7 +189,7 @@ test('a plataforma exige o segundo fator, ligado e usado de verdade', async ({ p
   await entrar(page, conta.email);
 
   await page.goto('/superadmin/metricas');
-  await expect(page).toHaveURL(/\/conta\?exige=segundo-fator/);
+  await expect(page).toHaveURL(/\/conta\/seguranca\?exige=segundo-fator/);
   await expect(page.getByTestId('platform-two-factor-required')).toBeVisible();
 
   await page.getByTestId('two-factor-password').fill(SENHA);
@@ -217,7 +217,7 @@ test('a plataforma exige o segundo fator, ligado e usado de verdade', async ({ p
   // Desligar fecha o painel no acesso seguinte.
   await e2eDb.user.update({ where: { id: conta.id }, data: { twoFactorEnabled: false } });
   await page.goto('/superadmin/tenants');
-  await expect(page).toHaveURL(/\/conta\?exige=segundo-fator/);
+  await expect(page).toHaveURL(/\/conta\/seguranca\?exige=segundo-fator/);
 });
 
 test('quem não é da plataforma continua vendo 404', async ({ page, request }) => {

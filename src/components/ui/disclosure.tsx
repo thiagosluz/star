@@ -34,6 +34,8 @@ export function Disclosure({
       className={className}
       open={open}
       onToggle={(event) => setOpen(event.currentTarget.open)}
+      // Campo inválido dentro de um bloco fechado travaria o envio sem dizer onde: abre.
+      onInvalidCapture={() => setOpen(true)}
       data-testid={testId}
       {...dataAttributes}
     >

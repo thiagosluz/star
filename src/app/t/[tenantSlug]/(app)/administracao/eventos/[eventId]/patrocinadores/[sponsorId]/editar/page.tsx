@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Handshake, ImageIcon } from 'lucide-react';
 
@@ -60,7 +59,7 @@ export default async function EditSponsorPage({
   ];
 
   return (
-    <main className="max-w-4xl space-y-8" data-testid="edit-sponsor-page">
+    <main className="page-formulario space-y-8" data-testid="edit-sponsor-page">
       <PageHeader
         title={`Editar patrocinador: ${sponsor.name}`}
         eyebrow={TENANT_NAV_GROUPS.operacao}
@@ -74,12 +73,6 @@ export default async function EditSponsorPage({
           { label: sponsor.name },
         ]}
       />
-
-      <p className="text-xs">
-        <Link href={sponsorsUrl} className="underline underline-offset-4">
-          ← Voltar para Patrocinadores
-        </Link>
-      </p>
 
       {/* Logotipo */}
       <section

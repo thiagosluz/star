@@ -109,7 +109,7 @@ export default async function CertificatesPage({
   const hasReady = certificates.some((certificate) => certificate.hasFile && !certificate.revokedAt);
 
   return (
-    <main className="max-w-5xl space-y-8">
+    <main className="page-tabela space-y-8">
       <PageHeader
         title="Meus certificados"
         eyebrow={TENANT_NAV_GROUPS.participacao}
@@ -323,7 +323,7 @@ export default async function CertificatesPage({
           href={tenantPath(tenantSlug, '/conquistas')}
           className="font-medium underline underline-offset-4"
         >
-          ← Ver minhas conquistas
+          Ver minhas conquistas
         </Link>
       </nav>
     </main>

@@ -67,7 +67,7 @@ export default async function MyRegistrationsPage({
   const summary = summarizeMyRegistrations(registrations);
 
   return (
-    <main className="mx-auto max-w-4xl space-y-8">
+    <main className="page-leitura space-y-8">
       <PageHeader
         title="Minhas inscrições"
         eyebrow={TENANT_NAV_GROUPS.participacao}

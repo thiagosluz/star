@@ -36,7 +36,7 @@ export default async function DemandColumnsPage({
   const eventPath = `/administracao/eventos/${eventId}`;
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6">
+    <main className="page-formulario space-y-6">
       <PageHeader
         title="Colunas do quadro"
         eyebrow={TENANT_NAV_GROUPS.operacao}

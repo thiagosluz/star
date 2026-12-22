@@ -23,7 +23,7 @@ export default async function TenantHelpPage({
   const perfil = firstParam(raw.perfil);
 
   return (
-    <main className="space-y-8">
+    <main className="page-tabela space-y-8">
       <PageHeader eyebrow={TENANT_NAV_GROUPS.geral} icon={<HelpHomeIcon />} {...HELP_HOME_HEADER} />
       <HelpHome
       basePath={tenantPath(tenantSlug, '/ajuda')}
