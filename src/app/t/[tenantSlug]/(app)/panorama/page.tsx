@@ -101,7 +101,7 @@ export default async function PanoramaPage({
   const basePath = tenantPath(tenantSlug, '/panorama');
 
   return (
-    <main className="max-w-6xl space-y-6" data-testid="panorama">
+    <main className="page-tabela space-y-6" data-testid="panorama">
       <PageHeader
         title="Panorama"
         eyebrow={TENANT_NAV_GROUPS.operacao}

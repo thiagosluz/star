@@ -58,7 +58,7 @@ export default async function EventBadgeBackPage({
   if (!event) notFound();
 
   return (
-    <main className="max-w-4xl space-y-8" data-testid="event-badge-back-page">
+    <main className="page-formulario space-y-8" data-testid="event-badge-back-page">
       <PageHeader
         title="Verso do crachá virtual"
         eyebrow={TENANT_NAV_GROUPS.operacao}

@@ -150,7 +150,7 @@ export function EventModulesPanel({
       ) : null}
 
       <div className="flex justify-end">
-        <Button type="submit" size="sm" disabled={isPending} data-testid="event-modules-save">
+        <Button type="submit" size="sm" variant="outline" disabled={isPending} data-testid="event-modules-save">
           {isPending ? (
             <Loader2 className="size-3.5 animate-spin" aria-hidden />
           ) : (

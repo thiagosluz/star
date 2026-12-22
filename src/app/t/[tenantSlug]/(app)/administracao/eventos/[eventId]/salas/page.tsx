@@ -54,7 +54,7 @@ export default async function EventRoomsPage({
   if (!event) notFound();
 
   return (
-    <main className="mx-auto max-w-4xl space-y-8" data-testid="event-rooms-page">
+    <main className="page-formulario space-y-8" data-testid="event-rooms-page">
       <PageHeader
         title="Salas"
         eyebrow={TENANT_NAV_GROUPS.operacao}

@@ -49,7 +49,7 @@ export default async function EditInstitutionalCertificateTemplatePage({
   const modelsHref = tenantPath(tenantSlug, '/administracao/certificados/modelos');
 
   return (
-    <main className="max-w-7xl space-y-6">
+    <main className="page-bancada space-y-6">
       <PageHeader
         title={`Editando: ${loaded.name}`}
         eyebrow={TENANT_NAV_GROUPS.operacao}

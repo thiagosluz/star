@@ -212,7 +212,7 @@ export function AssetUploader({
                 className="h-auto py-2 text-xs file:mr-2 file:rounded file:border-0 file:bg-surface-high file:px-2 file:py-1 file:text-xs"
               />
               <div className="flex flex-wrap items-center gap-2">
-                <Button type="submit" size="sm" disabled={busy}>
+                <Button type="submit" size="sm" variant="outline" disabled={busy}>
                   {busy ? (
                     <Loader2 className="size-3.5 animate-spin" aria-hidden />
                   ) : (

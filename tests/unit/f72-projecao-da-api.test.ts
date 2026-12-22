@@ -168,6 +168,8 @@ function evento(): PublicEventDetail {
     /** A origem TEM o endereço: a projeção da API é quem não pode tê-lo. */
     onlineUrl: EVENTO_ONLINE_URL,
     coverImageUrl: 'https://cdn.exemplo.test/capa.webp',
+    coverFocalX: 50,
+    coverFocalY: 50,
     logoUrl: null,
     primaryColor: '#1d4ed8',
     registrationOpensAt: new Date('2026-10-18T00:00:00.000Z'),

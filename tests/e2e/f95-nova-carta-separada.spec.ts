@@ -138,7 +138,11 @@ test.describe('FASE 95 — Separação do cadastro de cartas colecionáveis (/ca
     await expect(page).toHaveURL(new RegExp(novaCartaUrl));
 
     // 6. Validações da página dedicada
-    await expect(page.getByTestId('link-voltar-cartas')).toBeVisible();
+    await expect(
+      page
+        .getByRole('navigation', { name: 'Trilha de navegação' })
+        .getByRole('link', { name: 'Cartas colecionáveis' }),
+    ).toBeVisible();
     await expect(page.getByTestId('create-card-section')).toBeVisible();
 
     const form = page.getByTestId('create-card');

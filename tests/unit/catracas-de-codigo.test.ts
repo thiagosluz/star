@@ -592,3 +592,76 @@ describe('F200 · acessibilidade e tipos dos testes', () => {
     expect(calados).toEqual([]);
   });
 });
+
+// ─── FASE 201 · telas longas, larguras e caminho de volta ────────────────────────
+function fonteDe(rel: string): string {
+  const achada = FONTES.find((fonte) => fonte.rel === rel);
+  if (!achada) throw new Error(`fonte não encontrada: ${rel}`);
+  return achada.texto;
+}
+
+const TELAS_APP = 'src/app/t/[tenantSlug]/(app)';
+
+const TELAS_DO_PAINEL = FONTES.filter(({ rel }) => rel.startsWith(`${TELAS_APP}/`) && rel.endsWith('/page.tsx'));
+
+/** Cada `<main …>` escrito nas páginas do painel. */
+const MAINS = TELAS_DO_PAINEL.flatMap(({ rel, texto }) =>
+  [...texto.matchAll(/<main\b[^>]*>/g)].map((m) => ({ arquivo: rel, tag: m[0] })),
+);
+
+/** Telas de BANCADA: o conteúdo é um plano de trabalho, e não texto, formulário ou tabela. */
+const BANCADA = [
+  'administracao/certificados/modelos/[templateId]/editar',
+  'administracao/eventos/[eventId]/certificados/modelos/[templateId]/editar',
+  'administracao/eventos/[eventId]/demandas',
+  'administracao/eventos/[eventId]/midiakit',
+].map((rota) => `${TELAS_APP}/${rota}/page.tsx`);
+
+/** O telão é projetado numa parede: centrado de propósito, fora da régua do painel. */
+const FORA_DA_REGUA = [`${TELAS_APP}/credenciamento/telao/[pointId]/page.tsx`];
+
+describe('F201 · três larguras com nome (ADR-723)', () => {
+  const medidas = MAINS.filter(({ arquivo }) => !FORA_DA_REGUA.includes(arquivo));
+
+  it('encontra as telas do painel', () => {
+    expect(medidas.length).toBeGreaterThan(80);
+  });
+
+  it('toda tela usa uma largura com nome, e nenhuma volta a escolher a sua', () => {
+    const semNome = medidas.filter(
+      ({ tag }) => !/\bpage-(leitura|formulario|tabela|bancada)\b/.test(tag) || /max-w-|mx-auto/.test(tag),
+    );
+    expect(semNome.map(({ arquivo }) => arquivo)).toEqual([]);
+  });
+
+  it('a bancada é exceção declarada', () => {
+    const usam = medidas.filter(({ tag }) => tag.includes('page-bancada')).map(({ arquivo }) => arquivo);
+    expect([...new Set(usam)].sort()).toEqual([...BANCADA].sort());
+  });
+});
+
+describe('F201 · um caminho de volta por vez (ADR-722)', () => {
+  it('a trilha é do computador, e o link de volta é do celular', () => {
+    const fonte = fonteDe('src/components/ui/page-header.tsx');
+    expect(fonte).toContain("parent ? 'hidden sm:block' : undefined");
+    expect(fonte).toMatch(/sm:hidden/);
+  });
+
+  it('nenhuma tela do painel escreve uma terceira volta à mão', () => {
+    const infratores = TELAS_DO_PAINEL.filter(({ texto }) =>
+      /<ArrowLeft\b[^>]*\/>\s*Voltar para/.test(texto),
+    );
+    expect(infratores.map(({ rel }) => rel)).toEqual([]);
+  });
+});
+
+describe('F201 · uma ação principal por tela (ADR-728)', () => {
+  it('modelo pronto e envio de imagem são ações secundárias', () => {
+    const modelos = fonteDe('src/components/admin/certificate-templates-screen.tsx');
+    const criar = modelos.slice(modelos.indexOf('buildTemplateCreateHref(basePath, item.id)'));
+    expect(criar.slice(0, 260)).not.toContain('bg-primary');
+    expect(fonteDe('src/components/admin/asset-uploader.tsx')).toMatch(
+      /<Button type="submit" size="sm" variant="outline"/,
+    );
+  });
+});

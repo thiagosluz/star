@@ -21,8 +21,9 @@ export function MediaKitStickyBar({
   return (
     <div
       data-testid="mediakit-sticky-save-bar"
+      data-sticky-submit
       data-dirty={saveState.isDirty ? 'true' : 'false'}
-      className={`sticky bottom-3 z-20 mt-4 rounded-xl border p-3 shadow-md backdrop-blur-sm transition ${
+      className={`sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 lg:bottom-3 mt-4 rounded-xl border p-3 shadow-md backdrop-blur-sm transition ${
         saveState.isDirty
           ? 'border-warning/60 bg-card/95 ring-1 ring-warning/20'
           : 'border-border bg-card/95'

@@ -37,9 +37,10 @@ export function DemandsColumnsConfig({
       <ol className="divide-y divide-border rounded-lg border border-border bg-card">
         {columns.map((column, index) => (
           <li key={column.id} className="space-y-3 p-4" data-testid={`demand-column-row-${column.id}`}>
-            <div className="flex flex-wrap items-center gap-3">
+            {/* No celular os botões ficam ABAIXO do nome: ao lado, eles o cobriam (F201). */}
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <div className="min-w-0 flex-1">
-                <h2 className="text-sm font-medium">{column.name}</h2>
+                <h2 className="break-words text-sm font-medium">{column.name}</h2>
                 <p className="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
                   {column.totalCards === 0 ? 'Vazia' : concordarPt(`${column.totalCards} demanda(s)`)}
                   {column.isDone ? (
@@ -51,10 +52,12 @@ export function DemandsColumnsConfig({
                 </p>
               </div>
 
+              <div className="flex flex-wrap gap-2">
               {index > 0 ? (
                 <InlineActionForm
                   action={reorderColumnsAction}
                   submitLabel="Mover para antes"
+                  submitContext={`a coluna ${column.name}`}
                   testId={`demand-column-up-${column.id}`}
                   quietSuccess
                 >
@@ -66,6 +69,7 @@ export function DemandsColumnsConfig({
                 <InlineActionForm
                   action={reorderColumnsAction}
                   submitLabel="Mover para depois"
+                  submitContext={`a coluna ${column.name}`}
                   testId={`demand-column-down-${column.id}`}
                   quietSuccess
                 >
@@ -73,6 +77,7 @@ export function DemandsColumnsConfig({
                   <input type="hidden" name="direction" value="down" />
                 </InlineActionForm>
               ) : null}
+              </div>
             </div>
 
             <details data-testid={`demand-column-edit-${column.id}`}>

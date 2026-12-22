@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test';
 
 import { RUN_ID, cleanupRun, createActivity, createEvent, createTenant, e2eDb, grantRole, linkUser,
   signOut,
+  backByTrail,
 } from './helpers';
 
 const PASSWORD = 'senha-forte-e2e-2026';
@@ -149,7 +150,7 @@ test.describe('catálogo de gamificação', () => {
     await expect(page.getByTestId(`card-form-${carta.id}-feedback`)).toContainText(/atualizada/i, {
       timeout: 30_000,
     });
-    await page.getByTestId('link-voltar-cartas').click();
+    await backByTrail(page, 'Cartas colecionáveis');
     await expect(page.getByTestId(`admin-card-${carta.id}`)).toContainText('Carta Editada');
 
     /** E o banco confirma: é o MESMO id, com o nome novo (editar não recria). */
@@ -201,7 +202,7 @@ test.describe('catálogo de gamificação', () => {
       /atualizada/i,
       { timeout: 30_000 },
     );
-    await page.getByTestId('link-voltar-missoes').click();
+    await backByTrail(page, 'Missões');
     await expect(page.getByTestId(`admin-mission-${missao.id}`)).toContainText('Missão Editada');
 
     // ── Excluir a missão (com o diálogo de confirmação) ─────────────────────

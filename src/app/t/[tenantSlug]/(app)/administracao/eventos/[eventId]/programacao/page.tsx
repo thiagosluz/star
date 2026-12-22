@@ -129,7 +129,7 @@ export default async function EventSchedulePage({
     `${n} ${n === 1 ? singular : pluralForm}`;
 
   return (
-    <main className="max-w-5xl space-y-6" data-testid="event-schedule-page">
+    <main className="page-tabela space-y-6" data-testid="event-schedule-page">
       <PageHeader
         title="Programação"
         eyebrow={TENANT_NAV_GROUPS.operacao}

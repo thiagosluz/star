@@ -10,7 +10,7 @@ telas: []
 palavras: [instituição, trocar, conta, perfil, foto, tema escuro, papéis, permissões, sair]
 relacionados: [navegar-no-sistema, criar-conta-e-entrar, seguranca-da-conta]
 publico: sim
-atualizado: 2026-12-15
+atualizado: 2026-12-22
 ---
 
 ## O que você vai conseguir
@@ -23,8 +23,8 @@ Entrar na instituição certa quando você participa de mais de uma, e manter os
    ![A escolha de instituição](captura:selecionar-instituicao)
 2. Clique em **Ir ao painel da instituição** na que você quer usar. Você pode trocar a qualquer momento sem sair da conta.
 3. Para cuidar dos seus dados, abra **Minha conta** pelo bloco da conta, no rodapé do menu.
-   ![Minha conta: aparência, seus acessos e foto](captura:minha-conta)
-4. Em **Seus acessos** você vê o papel que tem em cada instituição. Em **Foto e dados**, troque a foto e o nome. Em **Aparência**, escolha tema claro, escuro ou o do sistema.
+   ![Minha conta: foto, dados e seus acessos, com as abas no topo](captura:minha-conta)
+4. Em **Perfil**, a parte **Foto e dados** troca a foto e o nome, e **Seus acessos** mostra o papel que você tem em cada instituição. Em **Avisos**, a parte **Aparência** escolhe tema claro, escuro ou o do sistema.
 
 ## O que acontece depois
 
@@ -35,4 +35,4 @@ O papel vale por instituição, nunca somado entre elas: ser organizador numa n�
 - **A instituição não aparece na lista**: você ainda não tem vínculo nela. Inscreva-se num evento dela ou aceite o convite que recebeu por e-mail.
 - **Aparece "suspenso"**: a instituição suspendeu o seu acesso. Fale com quem administra a instituição.
 - **O tema voltou ao claro em outro computador**: o tema vale para o navegador, não para a conta.
-- **Senha, e-mail, segundo fator e sessões**: ficam na mesma tela; o passo a passo está em [Proteger a sua conta](artigo:seguranca-da-conta).
+- **Senha, e-mail, segundo fator e sessões**: o e-mail fica em **Perfil** e o resto em **Segurança**; o passo a passo está em [Proteger a sua conta](artigo:seguranca-da-conta).

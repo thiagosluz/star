@@ -158,6 +158,8 @@ describe('FASE 71 — Defesa contra Vazamento de onlineUrl (R1 / ADR-352)', () =
       title: 'Congresso de Tecnologia',
       summary: 'Grande evento',
       coverImageUrl: null,
+      coverFocalX: 50,
+      coverFocalY: 50,
       modality: 'ONLINE',
       category: 'TECNOLOGIA',
       city: 'Salvador',

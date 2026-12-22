@@ -153,7 +153,7 @@ export default async function EventCertificatesPage({
     can(principal, PERMISSIONS.EVENT_MANAGE, { scope: 'TENANT' });
 
   return (
-    <main className="max-w-5xl space-y-8">
+    <main className="page-tabela space-y-8">
       <PageHeader
         title="Certificados do evento"
         /**

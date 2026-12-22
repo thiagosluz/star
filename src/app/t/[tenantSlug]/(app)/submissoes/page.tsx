@@ -104,7 +104,7 @@ export default async function MySubmissionsPage({
       : `${tenantPath(tenantSlug, '/submissoes')}?pagina=${target}`;
 
   return (
-    <main className="max-w-5xl space-y-8">
+    <main className="page-tabela space-y-8">
       <PageHeader
         title="Minhas submissões"
         eyebrow={TENANT_NAV_GROUPS.participacao}

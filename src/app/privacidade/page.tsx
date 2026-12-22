@@ -7,6 +7,7 @@ import { PublicLegalLinks } from '@/components/privacy/public-legal-links';
 import { PLATFORM_NAV_GROUP } from '@/components/shell/tenant-nav';
 import { ThemeChoice } from '@/components/theme/theme-choice';
 import { Badge, Card, CardContent, CardHeader, CardTitle, FormStatusButton, PageHeader, buttonClasses } from '@/components/ui';
+import { ACCOUNT_DELETION_PATH } from '@/domain/platform/account-nav-rules';
 import { KovenoMark } from '@/components/ui/brand-mark';
 import {
   COOKIE_INVENTORY,
@@ -273,7 +274,7 @@ export default async function PrivacidadePage() {
               </p>
               <div className="flex flex-wrap gap-2">
                 <Link
-                  href="/conta#encerrar-conta"
+                  href={ACCOUNT_DELETION_PATH}
                   className={buttonClasses({ variant: 'outline', size: 'sm' })}
                 >
                   Ir para encerramento da conta (/conta)

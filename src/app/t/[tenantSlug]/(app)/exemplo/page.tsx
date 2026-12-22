@@ -97,7 +97,7 @@ export default async function DemoEventPage({
   const { tenantName } = await requirePageMembership({ tenantSlug });
 
   return (
-    <main className="max-w-5xl space-y-8">
+    <main className="page-tabela space-y-8">
       <PageHeader
         breadcrumbs={[
           { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },

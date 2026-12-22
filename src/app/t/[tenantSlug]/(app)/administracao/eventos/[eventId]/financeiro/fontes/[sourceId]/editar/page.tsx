@@ -36,7 +36,7 @@ export default async function EditFundingSourcePage({
   const sourcesHref = `${financePath}?aba=fontes`;
 
   return (
-    <main className="max-w-4xl space-y-6">
+    <main className="page-formulario space-y-6">
       <PageHeader
         title="Editar fonte de financiamento"
         eyebrow={TENANT_NAV_GROUPS.operacao}

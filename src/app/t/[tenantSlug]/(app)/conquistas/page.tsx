@@ -84,7 +84,7 @@ export default async function AchievementsPage({
 
   if (!profileResult.ok) {
     return (
-      <main className="max-w-4xl">
+      <main className="page-tabela">
         <p className="rounded-lg border border-destructive/40 bg-card p-5 text-sm text-destructive">
           {profileResult.message}
         </p>
@@ -165,7 +165,7 @@ export default async function AchievementsPage({
   const pastHasClaimable = past.some((group) => group.missions.some((mission) => mission.claimable));
 
   return (
-    <main className="max-w-5xl space-y-8">
+    <main className="page-tabela space-y-8">
       <PageHeader
         title="Minhas conquistas"
         eyebrow={TENANT_NAV_GROUPS.participacao}

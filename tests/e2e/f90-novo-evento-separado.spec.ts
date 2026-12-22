@@ -116,7 +116,9 @@ test.describe('FASE 90 · Separação do cadastro de evento (/eventos/novo) e li
     await expect(page).toHaveURL(new RegExp(`/t/${tenantSlug}/administracao/eventos/novo$`));
 
     // 3. A página de criação tem PageHeader com volta para Eventos
-    const linkVoltar = page.getByRole('link', { name: /voltar para eventos/i });
+    const linkVoltar = page
+      .getByRole('navigation', { name: 'Trilha de navegação' })
+      .getByRole('link', { name: 'Eventos', exact: true });
     await expect(linkVoltar).toBeVisible();
 
     // 4. O formulário está presente e funcional

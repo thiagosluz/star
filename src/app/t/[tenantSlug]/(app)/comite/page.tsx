@@ -87,7 +87,7 @@ export default async function ChairConsolePage({ params, searchParams }: ComiteP
   const filterKey = `${evento ?? ''}-${statusParam ?? ''}-${busca ?? ''}`;
 
   return (
-    <main className="max-w-5xl space-y-8">
+    <main className="page-tabela space-y-8">
       <PageHeader
         title="Comitê científico"
         eyebrow={TENANT_NAV_GROUPS.comite}

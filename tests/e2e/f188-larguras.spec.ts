@@ -168,6 +168,9 @@ test.describe('FASE 188 — nenhuma tela rola para o lado', () => {
       `${t}/ajuda?perfil=organizador&busca=certificado`,
       `${t}/ajuda/emitir-certificados`,
       '/conta',
+      '/conta/seguranca',
+      '/conta/avisos',
+      '/conta/privacidade',
     ]);
     expect(estouros, estouros.join('\n')).toEqual([]);
   });

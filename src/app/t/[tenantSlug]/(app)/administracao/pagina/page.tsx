@@ -197,7 +197,7 @@ export default async function TenantPageEditor({
         : 'neutral';
 
   return (
-    <main className="max-w-5xl space-y-6">
+    <main className="page-formulario space-y-6">
       <PageHeader
         title="Página pública da instituição"
         eyebrow={TENANT_NAV_GROUPS.operacao}

@@ -371,6 +371,8 @@ export interface PublicSpeakerDetail extends PublicSpeakerRef {
 }
 
 export interface PublicEventDetail extends PublicEventSummary {
+  coverFocalX: number;
+  coverFocalY: number;
   description: string | null;
   venueAddress: string | null;
   country: string | null;
@@ -609,6 +611,8 @@ async function loadEventDetail(
         country: true,
         onlineUrl: true,
         coverImageUrl: true,
+        coverFocalX: true,
+        coverFocalY: true,
         logoUrl: true,
         primaryColor: true,
         registrationOpensAt: true,
@@ -1092,6 +1096,8 @@ async function loadEventDetail(
     country: event.country,
     onlineUrl: event.onlineUrl,
     coverImageUrl: event.coverImageUrl,
+    coverFocalX: event.coverFocalX,
+    coverFocalY: event.coverFocalY,
     logoUrl: event.logoUrl,
     primaryColor: event.primaryColor,
     registrationOpensAt: event.registrationOpensAt,

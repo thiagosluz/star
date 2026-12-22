@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useState, useTransition } from 'reac
 import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Plus, Save } from 'lucide-react';
 
 import type { AdminActionState } from '@/app/actions/admin-actions';
-import { AppLink, Checkbox, Input, Select, Textarea, SubmitButton as UiSubmitButton } from '@/components/ui';
+import { AppLink, Checkbox, Input, Select, Textarea, SubmitButton as UiSubmitButton, type SubmitButtonProps } from '@/components/ui';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 
 /**
@@ -62,11 +62,13 @@ function SubmitButton({
   name,
   value,
   pendingOverride = false,
+  variant = 'primary',
 }: {
   label: string;
   name?: string;
   value?: string;
   pendingOverride?: boolean;
+  variant?: SubmitButtonProps['variant'];
 }) {
   return (
     <UiSubmitButton
@@ -77,6 +79,7 @@ function SubmitButton({
       pendingOverride={pendingOverride}
       icon={<Save className="size-4" aria-hidden />}
       data-testid="admin-submit"
+      variant={variant}
       className="h-auto rounded-md px-4 py-2 transition hover:opacity-90 disabled:opacity-60"
     />
   );
@@ -85,6 +88,7 @@ function SubmitButton({
 export function AdminForm({
   action,
   submitLabel,
+  submitVariant,
   submitName,
   submitValue,
   secondarySubmit,
@@ -100,6 +104,8 @@ export function AdminForm({
 }: {
   action: (prev: AdminActionState | null, formData: FormData) => Promise<AdminActionState>;
   submitLabel: string;
+  /** `outline` quando a tela já tem a ação principal dela (FASE 201 · ADR-728). */
+  submitVariant?: SubmitButtonProps['variant'];
   /** Nome e valor enviados quando o botão primário é acionado (`submitter` no `FormData`). */
   submitName?: string;
   submitValue?: string;
@@ -131,7 +137,7 @@ export function AdminForm({
   /**
    * Salvar (e a resposta) presos ao rodapé da janela, para formulário longo. Supõe o
    * formulário dentro de um cartão com `p-6` — a barra encosta nas bordas dele. No celular
-   * ela para acima da navegação inferior (56 px), que cobriria o botão.
+   * ela para acima da navegação inferior (56 px) e desce quando ela some, ao editar (F201).
    */
   stickySubmit?: boolean;
 }) {
@@ -190,6 +196,7 @@ export function AdminForm({
             name={submitName}
             value={submitValue}
             pendingOverride={actionPending || isTransitionPending}
+            variant={submitVariant}
           />
           <UiSubmitButton
             label={secondarySubmit.label}
@@ -209,6 +216,7 @@ export function AdminForm({
           name={submitName}
           value={submitValue}
           pendingOverride={actionPending || isTransitionPending}
+          variant={submitVariant}
         />
       )}
 
@@ -278,11 +286,15 @@ export function AdminForm({
       onChange={() => setDirty(true)}
       className={compact ? 'space-y-3' : 'space-y-4'}
       data-testid={testId}
+      data-dirty={dirty ? 'true' : undefined}
     >
       {children}
 
       {stickySubmit ? (
-        <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 lg:bottom-0 -mx-6 -mb-6 space-y-3 rounded-b-xl border-t border-border bg-card px-6 py-4">
+        <div
+          data-sticky-submit
+          className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 lg:bottom-0 -mx-6 -mb-6 space-y-3 rounded-b-xl border-t border-border bg-card px-6 py-4"
+        >
           {footer}
         </div>
       ) : (

@@ -180,7 +180,7 @@ export default async function AdminHomePage({
   ].filter((area) => can(principal, area.permission, { scope: 'TENANT' }));
 
   return (
-    <main className="mx-auto max-w-6xl space-y-8">
+    <main className="page-tabela space-y-8">
       <PageHeader
         title="Administração"
         eyebrow={TENANT_NAV_GROUPS.operacao}

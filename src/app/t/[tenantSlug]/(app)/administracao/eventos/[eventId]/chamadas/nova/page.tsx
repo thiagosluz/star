@@ -68,7 +68,7 @@ export default async function EventNewCallPage({
     'aqui — sem trilha, volta o padrão do tipo.';
 
   return (
-    <main className="max-w-4xl space-y-8" data-testid="new-call-page">
+    <main className="page-formulario space-y-8" data-testid="new-call-page">
       <PageHeader
         title="Nova chamada de propostas"
         eyebrow={TENANT_NAV_GROUPS.operacao}

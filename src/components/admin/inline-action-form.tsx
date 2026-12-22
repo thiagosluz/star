@@ -34,17 +34,19 @@ export interface InlineActionState {
 
 function InlineSubmit({
   label,
+  context,
   size = 'sm',
   variant = 'outline',
 }: {
   label: string;
+  context?: string;
   size?: 'sm' | 'md';
   variant?: 'outline' | 'destructive' | 'primary';
 }) {
   const { pending } = useFormStatus();
 
   return (
-    <Button type="submit" disabled={pending} size={size} variant={variant} data-testid="inline-submit">
+    <Button type="submit" disabled={pending} size={size} variant={variant} data-testid="inline-submit" aria-label={context ? `${label} ${context}` : undefined}>
       {pending ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
       {label}
     </Button>
@@ -54,6 +56,7 @@ function InlineSubmit({
 export function InlineActionForm<S extends InlineActionState>({
   action,
   submitLabel,
+  submitContext,
   testId,
   children,
   confirm,
@@ -64,6 +67,8 @@ export function InlineActionForm<S extends InlineActionState>({
 }: {
   action: (prev: S | null, formData: FormData) => Promise<S>;
   submitLabel: string;
+  /** Em qual item a ação mexe, só para o leitor de tela: "Subir" repetido não diz o quê. */
+  submitContext?: string;
   testId: string;
   children?: React.ReactNode;
   /**
@@ -115,7 +120,7 @@ export function InlineActionForm<S extends InlineActionState>({
             {submitLabel}
           </Button>
         ) : (
-          <InlineSubmit label={submitLabel} variant={variant} />
+          <InlineSubmit label={submitLabel} context={submitContext} variant={variant} />
         )}
 
         {state && !state.ok ? (

@@ -106,7 +106,7 @@ export default async function EventApiPage({
     if (lido.code === 'NOT_FOUND') notFound();
 
     return (
-      <main className="max-w-3xl space-y-4" data-testid="event-api-page">
+      <main className="page-formulario space-y-4" data-testid="event-api-page">
         <nav className="text-xs">
           <Link
             href={tenantPath(tenantSlug, `/administracao/eventos/${eventId}`)}
@@ -162,7 +162,7 @@ export default async function EventApiPage({
   }
 
   return (
-    <main className="max-w-4xl space-y-8" data-testid="event-api-page">
+    <main className="page-formulario space-y-8" data-testid="event-api-page">
       <PageHeader
         title="API do evento"
         eyebrow={TENANT_NAV_GROUPS.operacao}

@@ -211,7 +211,7 @@ export default async function EventParticipantsPage({
       : pluralPt(data.activeCount, 'participante ativo', 'participantes ativos');
 
   return (
-    <main className="max-w-6xl space-y-8">
+    <main className="page-tabela space-y-8">
       <PageHeader
         title="Participantes do evento"
         eyebrow={TENANT_NAV_GROUPS.operacao}

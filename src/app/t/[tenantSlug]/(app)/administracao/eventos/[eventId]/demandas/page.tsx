@@ -74,7 +74,7 @@ export default async function EventDemandsPage({
   };
 
   return (
-    <main className="mx-auto max-w-7xl space-y-5">
+    <main className="page-bancada space-y-5">
       <PageHeader
         title="Demandas do evento"
         eyebrow={TENANT_NAV_GROUPS.operacao}

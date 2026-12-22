@@ -168,6 +168,7 @@ export function auditEntityLabel(entityType: string): string {
 }
 
 const FIELD_LABELS: Record<string, string> = {
+  coverfocus: 'Ponto de foco da capa',
   attendancesheetpdf: 'Lista de presença (PDF)',
   eventroles: 'Papéis no evento',
   roles: 'Papéis',

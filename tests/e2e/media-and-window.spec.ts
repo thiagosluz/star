@@ -25,6 +25,7 @@ import { randomUUID } from 'node:crypto';
 
 import { RUN_ID, cleanupRun, createTenant, e2eDb, grantRole, linkUser,
   signOut,
+  openDetails,
 } from './helpers';
 
 const PASSWORD = 'senha-forte-e2e-2026';
@@ -328,6 +329,7 @@ test.describe('mídia e agendamento', () => {
       new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
     const settings = page.getByTestId('page-settings');
+    await openDetails(page, 'page-schedule');
     await settings.getByLabel('Sair do ar em').fill(wallValue(inFiveDays));
     await settings.getByTestId('admin-submit').click();
 
@@ -375,6 +377,7 @@ test.describe('mídia e agendamento', () => {
      * depois, que é o deslocamento de Salvador.
      */
     const settings = page.getByTestId('page-settings');
+    await openDetails(page, 'page-schedule');
     await settings.getByLabel('Sair do ar em').fill('');
     await settings.getByLabel('Publicar a página agora').uncheck();
     await settings.getByLabel('Agendar para entrar no ar').fill('2027-03-10T18:00');

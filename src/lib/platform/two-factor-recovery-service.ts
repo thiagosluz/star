@@ -10,6 +10,7 @@
 import { adminPrisma } from '@/lib/db/admin-client';
 import { errorMessage } from '@/lib/db/prisma-errors';
 import { logger } from '@/lib/observability/logger';
+import { ACCOUNT_SECURITY_PATH } from '@/domain/platform/account-nav-rules';
 import { formatDateTimePtBr } from '@/domain/shared/date-format';
 import { resolveMetadataBase } from '@/domain/shared/site-url-rules';
 import {
@@ -136,7 +137,7 @@ export async function resetUserTwoFactorBySupport(input: {
     await sendTwoFactorResetNoticeEmail({
       user: { id: target.id, email: target.email, name: target.name },
       resetAtLabel: formatDateTimePtBr(new Date()),
-      accountUrl: new URL('/conta', baseUrl).toString(),
+      accountUrl: new URL(ACCOUNT_SECURITY_PATH, baseUrl).toString(),
     });
 
     return {

@@ -56,7 +56,7 @@ export default async function NewSubmissionPage({
     }));
 
   return (
-    <main className="max-w-3xl space-y-8">
+    <main className="page-formulario space-y-8">
       <PageHeader
         title="Nova submissão"
         eyebrow={TENANT_NAV_GROUPS.participacao}

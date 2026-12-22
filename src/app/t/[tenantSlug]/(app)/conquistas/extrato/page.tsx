@@ -46,7 +46,7 @@ export default async function XpHistoryPage({
   const pageHref = (target: number) => (target <= 1 ? base : `${base}?pagina=${target}`);
 
   return (
-    <main className="max-w-3xl space-y-6">
+    <main className="page-leitura space-y-6">
       <Breadcrumbs
         items={[
           { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },

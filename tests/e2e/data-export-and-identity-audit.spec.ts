@@ -207,7 +207,7 @@ test.describe('trilha de identidade', () => {
     page,
   }) => {
     await signInAs(page, adminEmail);
-    await page.goto('/conta');
+    await page.goto('/conta/seguranca');
 
     /**
      * A lista só existe DEPOIS do primeiro fato de segurança — quem nunca mexeu na
@@ -273,7 +273,7 @@ test.describe('trilha de identidade', () => {
 
   test('a área de conta mostra o histórico SÓ da própria pessoa', async ({ page }) => {
     await signInAs(page, participantEmail);
-    await page.goto('/conta');
+    await page.goto('/conta/seguranca');
 
     const list = page.getByTestId('account-security-list');
 

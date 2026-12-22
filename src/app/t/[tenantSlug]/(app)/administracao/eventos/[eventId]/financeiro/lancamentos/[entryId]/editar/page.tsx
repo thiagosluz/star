@@ -37,7 +37,7 @@ export default async function EditFinancialEntryPage({
   const defaultDate = new Date().toISOString().slice(0, 10);
 
   return (
-    <main className="max-w-4xl space-y-6">
+    <main className="page-formulario space-y-6">
       <PageHeader
         title="Editar lançamento financeiro"
         eyebrow={TENANT_NAV_GROUPS.operacao}

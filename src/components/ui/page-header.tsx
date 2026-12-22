@@ -171,8 +171,14 @@ export function PageHeader({
   return (
     <header className={cn('space-y-4', className)} {...props}>
       {breadcrumbs && breadcrumbs.length > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Breadcrumbs items={breadcrumbs} />
+        /**
+         * FASE 201 · ADR-722 — um caminho de volta por vez. A trilha já tem o link do pai,
+         * então o "Voltar para" ao lado dela repetia o mesmo destino; no celular, as duas
+         * somavam de três a quatro linhas antes do título. Sem pai navegável, a trilha é o
+         * único caminho e fica também no celular.
+         */
+        <div>
+          <Breadcrumbs items={breadcrumbs} className={parent ? 'hidden sm:block' : undefined} />
 
           {parent ? (
             /**
@@ -182,7 +188,7 @@ export function PageHeader({
              */
             <AppLink
               href={parent.href}
-              className="inline-flex min-h-6 items-center text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+              className="inline-flex min-h-6 items-center text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground sm:hidden"
               data-testid={backTestId}
             >
               <span>

@@ -119,7 +119,7 @@ export default async function EventTeamsPage({
   }));
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6">
+    <main className="page-tabela space-y-6">
       <PageHeader
         title="Equipes e acessos do evento"
         eyebrow={TENANT_NAV_GROUPS.operacao}

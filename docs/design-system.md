@@ -241,7 +241,7 @@ rota é o menu (`navigation.tsx`, que continua `'use client'`). **Não adicione
 |---|---|---|
 | `title` | **Sim** | é o `<h1>` da tela, no token `text-title-lg` (28px) |
 | `titleTestId` | Não | leva ao `<h1>` o `data-testid` que o E2E já lia |
-| `breadcrumbs` | Em tela de detalhe | a **volta é derivada** do penúltimo item com `href`: o nome acessível é "Voltar para X". Não existe prop `back` |
+| `breadcrumbs` | Em tela de detalhe | a **volta é derivada** do penúltimo item com `href`: o nome acessível é "Voltar para X". Não existe prop `back`. A trilha aparece no computador e o link de volta, no celular: nunca os dois, nem um terceiro escrito à mão (F201) |
 | `eyebrow` | Não | é o **grupo de navegação** — `TENANT_NAV_GROUPS` ou `PLATFORM_NAV_GROUP` —, **não** o nome da instituição (a casca já o mostra). É `<p>`, **fora** do `<h1>` |
 | `icon` | Não | decorativo, `aria-hidden`, irmão do `<h1>` |
 | `description` | Não | a linha de estado/contexto; `descriptionTestId` quando a tela publica um testid que o E2E lê |
@@ -413,6 +413,20 @@ controle de outro formulário — e o rótulo visível deixa de ser o rótulo da
 
 Campo sem rótulo visível (busca, cor, linha de tabela) leva `aria-label`. `placeholder` não é nome:
 some quando a pessoa digita. `tests/unit/catracas-de-codigo.test.ts` reprova campo sem nome.
+
+### Largura da tela: três nomes (FASE 201)
+
+O `<main>` do painel usa **um** destes, alinhado à esquerda, e nunca `max-w-*` ou `mx-auto`:
+
+| Classe | Largura | Quando |
+|---|---|---|
+| `page-leitura` | 768 px | texto corrido, recibo, uma ficha |
+| `page-formulario` | 896 px | cadastro e edição |
+| `page-tabela` | 1152 px | lista, tabela, painel de cartões |
+| `page-bancada` | 1280 px | só as quatro telas listadas na catraca |
+
+Quem edita no celular não vê o menu inferior: o CSS lê `data-dirty` (posto pelo `AdminForm`), `data-unsaved`
+(posto pelo `useUnsavedChanges`) e o foco. Barra de salvar presa ao rodapé leva `data-sticky-submit`.
 
 ### Alvo de toque: 24 px
 

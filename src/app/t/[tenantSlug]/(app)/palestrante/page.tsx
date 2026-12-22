@@ -121,7 +121,7 @@ export default async function SpeakerPortalPage({
   };
 
   return (
-    <main className="max-w-5xl space-y-8">
+    <main className="page-formulario space-y-8">
       <PageHeader
         title="Portal do palestrante"
         eyebrow={TENANT_NAV_GROUPS.participacao}

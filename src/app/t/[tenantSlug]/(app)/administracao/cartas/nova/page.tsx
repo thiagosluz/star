@@ -39,7 +39,7 @@ export default async function NovaCartaPage({
   ];
 
   return (
-    <main className="max-w-5xl space-y-6">
+    <main className="page-tabela space-y-6">
       <PageHeader
         title="Nova carta colecionável"
         eyebrow={TENANT_NAV_GROUPS.operacao}

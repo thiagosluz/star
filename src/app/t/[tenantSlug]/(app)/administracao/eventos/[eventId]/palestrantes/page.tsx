@@ -83,7 +83,7 @@ export default async function EventSpeakersPage({
   );
 
   return (
-    <main className="mx-auto max-w-5xl space-y-8">
+    <main className="page-tabela space-y-8">
       <PageHeader
         title="Palestrantes"
         eyebrow={TENANT_NAV_GROUPS.operacao}

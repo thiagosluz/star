@@ -92,7 +92,7 @@ export default async function OwnBadgePage({
     : null;
 
   return (
-    <main className="mx-auto max-w-2xl space-y-6">
+    <main className="page-leitura space-y-6">
       <PageHeader
         title="Meu crachá"
         eyebrow={TENANT_NAV_GROUPS.participacao}

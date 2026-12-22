@@ -56,7 +56,7 @@ export default async function ReviewerTasksPage({
   const overdueCount = pending.filter((task) => task.isOverdue).length;
 
   return (
-    <main className="max-w-5xl space-y-8">
+    <main className="page-tabela space-y-8">
       <PageHeader
         title="Revisões"
         eyebrow={TENANT_NAV_GROUPS.comite}

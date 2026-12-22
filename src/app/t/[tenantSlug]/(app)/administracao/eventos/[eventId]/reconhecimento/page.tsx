@@ -59,7 +59,7 @@ export default async function ReviewerRecognitionPage({
   ]);
 
   return (
-    <main className="max-w-5xl space-y-8" data-testid="reviewer-recognition-page">
+    <main className="page-tabela space-y-8" data-testid="reviewer-recognition-page">
       <PageHeader
         title="Reconhecimento do comitê científico"
         eyebrow={TENANT_NAV_GROUPS.operacao}

@@ -222,7 +222,7 @@ describe('FASE 94 · Separação do cadastro de patrocinador (/patrocinadores/no
 
       expect(html).toContain('data-testid="new-sponsor-page"');
       expect(html).toContain('Novo patrocinador');
-      expect(html).toContain('← Voltar para Patrocinadores');
+      expect(html).toMatch(/←<\/span>\s*Voltar para Patrocinadores/);
       expect(html).toContain('/t/ufba-demo/administracao/eventos/' + EVENT_ID + '/patrocinadores');
     });
 

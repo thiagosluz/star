@@ -64,7 +64,7 @@ export default async function NewActivityPage({
   const defaultEnd = new Date(event.startsAt.getTime() + 3_600_000);
 
   return (
-    <main className="max-w-4xl space-y-8" data-testid="new-activity-page">
+    <main className="page-formulario space-y-8" data-testid="new-activity-page">
       <PageHeader
         title="Cadastrar nova atividade"
         eyebrow={TENANT_NAV_GROUPS.operacao}

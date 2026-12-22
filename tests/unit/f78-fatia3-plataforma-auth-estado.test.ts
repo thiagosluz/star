@@ -74,7 +74,7 @@ const TELAS_DA_FATIA = [
   'src/app/esqueci-senha/page.tsx',
   'src/app/redefinir-senha/page.tsx',
   'src/app/login/dois-fatores/page.tsx',
-  'src/app/conta/page.tsx',
+  'src/app/conta/layout.tsx',
   // Estado/institucional (6)
   'src/app/instituicao-bloqueada/page.tsx',
   'src/app/selecionar-instituicao/page.tsx',
@@ -117,7 +117,7 @@ describe('o token de título de página substituiu a classe inexistente (FASE 78
 
   it('as 4 telas do `text-headline` declaram título e descrição no componente', () => {
     const titulos: [string, string][] = [
-      ['src/app/conta/page.tsx', 'Minha conta'],
+      ['src/app/conta/layout.tsx', 'Minha conta'],
       ['src/app/esqueci-senha/page.tsx', 'Esqueci minha senha'],
       ['src/app/redefinir-senha/page.tsx', 'Definir nova senha'],
       ['src/app/login/dois-fatores/page.tsx', 'Verificação em duas etapas'],
@@ -255,7 +255,7 @@ describe('os testids do título e o `<main>` das telas da fatia (FASE 78 · fati
      * mesmo (o testid continua no `<h1>`), e o que muda é a forma de chegar lá —
      * pela prop `titleTestId`, como nos outros 11 testids de título do produto.
      */
-    expect(ler('src/app/conta/page.tsx')).not.toContain('profile-name');
+    expect(ler('src/app/conta/layout.tsx')).not.toContain('profile-name');
     expect(ler('src/app/t/[tenantSlug]/(public)/u/[username]/page.tsx')).toContain(
       'titleTestId="profile-name"',
     );
@@ -283,7 +283,7 @@ describe('os testids do título e o `<main>` das telas da fatia (FASE 78 · fati
       'src/app/esqueci-senha/page.tsx',
       'src/app/redefinir-senha/page.tsx',
       'src/app/login/dois-fatores/page.tsx',
-      'src/app/conta/page.tsx',
+      'src/app/conta/layout.tsx',
       'src/app/selecionar-instituicao/page.tsx',
     ]) {
       const fonte = semComentarios(ler(arquivo));

@@ -579,6 +579,17 @@ export async function signInWithPassword(
  * `summary` de um bloco que JÁ nasceu aberto o FECHARIA — e a aba Estandes abre
  * sozinha o próximo passo do patrocinador.
  */
+/**
+ * A volta pela trilha, que é a do computador desde a FASE 201 (ADR-722). O link
+ * "← Voltar para…" só aparece no celular, onde a trilha não cabe.
+ */
+export async function backByTrail(page: import('@playwright/test').Page, label: string): Promise<void> {
+  await page
+    .getByRole('navigation', { name: 'Trilha de navegação' })
+    .getByRole('link', { name: label, exact: true })
+    .click();
+}
+
 export async function openDetails(page: import('@playwright/test').Page, testId: string): Promise<void> {
   const details = page.getByTestId(testId);
   if ((await details.getAttribute('open')) === null) {

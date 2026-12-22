@@ -144,7 +144,15 @@ const ALLOWLIST: Readonly<Record<string, string>> = {
  *  da allowlist — ele exige que o módulo declarado USE o componente único.
  * ─────────────────────────────────────────────────────────────────────────────
  */
+const MOTIVO_CONTA =
+  'F201: a conta virou quatro páginas com o MESMO título e as mesmas abas; o topo mora no layout, ' +
+  'que o Next monta em volta de cada uma.';
+
 const TOPO_COMPARTILHADO: Readonly<Record<string, { modulo: string; motivo: string }>> = {
+  'src/app/conta/page.tsx': { modulo: 'src/app/conta/layout.tsx', motivo: MOTIVO_CONTA },
+  'src/app/conta/seguranca/page.tsx': { modulo: 'src/app/conta/layout.tsx', motivo: MOTIVO_CONTA },
+  'src/app/conta/avisos/page.tsx': { modulo: 'src/app/conta/layout.tsx', motivo: MOTIVO_CONTA },
+  'src/app/conta/privacidade/page.tsx': { modulo: 'src/app/conta/layout.tsx', motivo: MOTIVO_CONTA },
   'src/app/t/[tenantSlug]/(public)/eventos/page.tsx': {
     modulo: 'src/components/tenancy/public-event-list.tsx',
     motivo:
@@ -213,7 +221,7 @@ const AUTENTICACAO = [
   'src/app/esqueci-senha/page.tsx',
   'src/app/redefinir-senha/page.tsx',
   'src/app/login/dois-fatores/page.tsx',
-  'src/app/conta/page.tsx',
+  'src/app/conta/layout.tsx',
 ] as const;
 
 /** Telas de estado que servem a PLATAFORMA (o serviço é da casa, não da instituição). */
@@ -272,11 +280,12 @@ describe('catraca — todo `page.tsx` do produto usa o topo único (FASE 78)', (
      * `eyebrow={TENANT_NAV_GROUPS.participacao}`.
      * a FASE 197 acrescentou /administracao/eventos/[eventId]/demandas/colunas (as colunas saíram
      * do pé do quadro), com `PageHeader` e `eyebrow={TENANT_NAV_GROUPS.operacao}`.
+     * a FASE 201 dividiu /conta em quatro páginas: três endereços novos, com o topo no layout.
      */
-    expect(PAGINAS.length).toBe(145);
-    expect(MIGRADAS.length).toBe(128);
+    expect(PAGINAS.length).toBe(148);
+    expect(MIGRADAS.length).toBe(131);
     expect(Object.keys(ALLOWLIST)).toHaveLength(17);
-    expect(Object.keys(TOPO_COMPARTILHADO)).toHaveLength(2);
+    expect(Object.keys(TOPO_COMPARTILHADO)).toHaveLength(6);
   });
 
   it('nenhuma tela migrada desenha o próprio `<h1>`', () => {
@@ -321,9 +330,12 @@ describe('catraca — todo `page.tsx` do produto usa o topo único (FASE 78)', (
       const fonte = semComentarios(ler(arquivo));
       const componente = semComentarios(ler(modulo));
 
-      expect(fonte, `${arquivo} não monta o componente do topo (${modulo})`).toMatch(
-        /<PublicEventList[\s/>]/,
-      );
+      // O layout é montado pelo próprio Next, em volta da página: não há `<Componente>` a procurar.
+      if (!modulo.endsWith('/layout.tsx')) {
+        expect(fonte, `${arquivo} não monta o componente do topo (${modulo})`).toMatch(
+          /<PublicEventList[\s/>]/,
+        );
+      }
       expect(fonte, `${arquivo} passou a desenhar o próprio topo`).not.toContain('<h1');
 
       expect(componente, `${modulo} não usa o PageHeader`).toContain('<PageHeader');

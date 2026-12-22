@@ -51,6 +51,7 @@ import {
   permissionsForRole,
   type Permission,
 } from '@/domain/rbac/permissions';
+import { ACCOUNT_ACCESSES_PATH } from '@/domain/platform/account-nav-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
 
 /**
@@ -130,7 +131,7 @@ export const DASHBOARD_BLOCK_LIMIT = 5;
  * O âncora leva direto à seção nova: o bloco promete "há um convite esperando", e
  * a resposta tem de estar a um clique, não no fim de uma página de seis cartões.
  */
-export const ACCOUNT_ACCESSES_PATH = '/conta#seus-acessos';
+export { ACCOUNT_ACCESSES_PATH };
 
 /** Título, descrição e caminho de cada bloco — a página só renderiza. */
 export interface DashboardBlockMeta {

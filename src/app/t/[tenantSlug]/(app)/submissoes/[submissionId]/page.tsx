@@ -246,7 +246,7 @@ export default async function SubmissionDetailPage({
   const blockers = readiness.blockers;
 
   return (
-    <main className="max-w-4xl space-y-8">
+    <main className="page-leitura space-y-8">
       <PageHeader
         title={submission.title}
         eyebrow={TENANT_NAV_GROUPS.participacao}

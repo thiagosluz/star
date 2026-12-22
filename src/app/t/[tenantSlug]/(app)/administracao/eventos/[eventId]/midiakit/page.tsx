@@ -44,7 +44,7 @@ export default async function EventMediaKitAdminPage({
   const publicUrl = `${publicBaseUrl()}${publicPath}`;
 
   return (
-    <main className="mx-auto max-w-7xl space-y-6">
+    <main className="page-bancada space-y-6">
       <PageHeader
         title="Mídia Kit de Patrocínio"
         eyebrow={TENANT_NAV_GROUPS.operacao}

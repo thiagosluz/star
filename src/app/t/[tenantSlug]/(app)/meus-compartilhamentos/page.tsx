@@ -46,7 +46,7 @@ export default async function MySponsorSharesPage({
   const shares = await listMySponsorShares(tenantId, userId);
 
   return (
-    <main className="max-w-4xl space-y-6" data-testid="my-shares">
+    <main className="page-leitura space-y-6" data-testid="my-shares">
       <PageHeader
         title="Meus compartilhamentos"
         eyebrow={TENANT_NAV_GROUPS.participacao}

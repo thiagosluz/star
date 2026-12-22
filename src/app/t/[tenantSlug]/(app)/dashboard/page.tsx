@@ -16,6 +16,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
+import { ACCOUNT_ACCESSES_PATH } from '@/domain/platform/account-nav-rules';
 import { getRequestContext } from '@/lib/auth/session';
 import { activeRoles, can, holdsPermission } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -361,7 +362,7 @@ export default async function DashboardPage({
   }
 
   return (
-    <main className="max-w-6xl space-y-8">
+    <main className="page-tabela space-y-8">
       {/**
        * ───────────────────────────────────────────────────────────────────────────
        *  O TOPO NÃO MUDOU DE TEXTO — e isso é contrato (FASE 78/81)
@@ -552,7 +553,7 @@ export default async function DashboardPage({
             <>
               O seu papel nesta instituição não tem atalhos no painel. Os papéis e as
               permissões que valem aqui estão em{' '}
-              <Link href="/conta#seus-acessos" className="underline underline-offset-4">
+              <Link href={ACCOUNT_ACCESSES_PATH} className="underline underline-offset-4">
                 Minha conta
               </Link>
               . Se isso não estiver certo, fale com a organização.

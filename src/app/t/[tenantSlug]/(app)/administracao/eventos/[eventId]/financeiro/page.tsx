@@ -104,7 +104,7 @@ export default async function EventFinancePage({
   };
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6">
+    <main className="page-tabela space-y-6">
       <PageHeader
         title="Finanças e fomento"
         eyebrow={TENANT_NAV_GROUPS.operacao}

@@ -79,7 +79,7 @@ export default async function SponsorAreaPage({
 
   if (convitePendente) {
     return (
-      <main className="max-w-3xl space-y-6">
+      <main className="page-tabela space-y-6">
         <PageHeader
           title="Área do patrocinador"
           eyebrow={TENANT_NAV_GROUPS.participacao}
@@ -104,7 +104,7 @@ export default async function SponsorAreaPage({
 
   if (!portal.ok) {
     return (
-      <main className="max-w-3xl space-y-6">
+      <main className="page-tabela space-y-6">
         <PageHeader
           title="Área do patrocinador"
           eyebrow={TENANT_NAV_GROUPS.participacao}
@@ -141,7 +141,7 @@ export default async function SponsorAreaPage({
   );
 
   return (
-    <main className="max-w-5xl space-y-8" data-testid="sponsor-area">
+    <main className="page-tabela space-y-8" data-testid="sponsor-area">
       <PageHeader
         title="Área do patrocinador"
         eyebrow={TENANT_NAV_GROUPS.participacao}

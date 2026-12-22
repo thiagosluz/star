@@ -45,6 +45,7 @@ import {
   type PublicationState,
 } from '@/domain/events/landing-page';
 import { PAGE_VERSION_REASONS } from '@/domain/events/page-version-rules';
+import { normalizeFocusAxis, type CoverFocus } from '@/domain/media/cover-focus-rules';
 import { asRecord } from '@/domain/shared/json-record';
 import { appendVersion } from '@/lib/admin/page-version-service';
 import { logger } from '@/lib/observability/logger';
@@ -101,6 +102,8 @@ export interface EditableLanding {
    * precisa mostrar o que já está publicado ao lado do botão de envio.
    */
   coverImageUrl: string | null;
+  coverFocalX: number;
+  coverFocalY: number;
   logoUrl: string | null;
   /** Página que o editor manipula (a primeira, `isHome`). `null` = ainda não existe. */
   page: EditableEventPage | null;
@@ -140,6 +143,8 @@ export async function getLandingForEdit(
         theme: true,
         timezone: true,
         coverImageUrl: true,
+        coverFocalX: true,
+        coverFocalY: true,
         logoUrl: true,
         pages: {
           where: { deletedAt: null },
@@ -196,6 +201,8 @@ export async function getLandingForEdit(
       eventSlug: event.slug,
       eventTimezone: event.timezone,
       coverImageUrl: event.coverImageUrl,
+      coverFocalX: event.coverFocalX,
+      coverFocalY: event.coverFocalY,
       logoUrl: event.logoUrl,
       theme: theme as unknown as Record<string, unknown>,
       themeIsValid: isValid,
@@ -942,3 +949,55 @@ function toFailure<T>(
   return { ok: false as const, code: 'INTERNAL' as const, message: fallbackMessage };
 }
 
+/** Grava o ponto da capa que os cortes preservam (FASE 201). */
+export async function saveCoverFocus(input: {
+  tenantId: string;
+  eventId: string;
+  actorId: string;
+  focus: CoverFocus;
+}): Promise<
+  { ok: true; focus: CoverFocus } | { ok: false; code: 'NOT_FOUND' | 'NO_COVER'; message: string }
+> {
+  const focus = { x: normalizeFocusAxis(input.focus.x), y: normalizeFocusAxis(input.focus.y) };
+
+  return withTenant(input.tenantId, async (tx) => {
+    const event = await tx.event.findFirst({
+      where: { id: input.eventId, tenantId: input.tenantId, deletedAt: null },
+      select: { id: true, coverImageUrl: true, coverFocalX: true, coverFocalY: true },
+    });
+
+    if (!event) return { ok: false, code: 'NOT_FOUND', message: 'Evento não encontrado.' } as const;
+    if (!event.coverImageUrl) {
+      return {
+        ok: false,
+        code: 'NO_COVER',
+        message: 'Envie a imagem de capa antes de escolher o ponto de foco.',
+      } as const;
+    }
+    if (event.coverFocalX === focus.x && event.coverFocalY === focus.y) return { ok: true, focus } as const;
+
+    await tx.event.update({
+      where: { id: event.id },
+      data: { coverFocalX: focus.x, coverFocalY: focus.y },
+    });
+
+    await recordAudit(
+      {
+        tenantId: input.tenantId,
+        userId: input.actorId,
+        action: 'UPDATE',
+        entityType: 'event',
+        entityId: event.id,
+        changes: {
+          coverFocus: {
+            from: `${event.coverFocalX}% × ${event.coverFocalY}%`,
+            to: `${focus.x}% × ${focus.y}%`,
+          },
+        },
+      },
+      tx,
+    );
+
+    return { ok: true, focus } as const;
+  });
+}

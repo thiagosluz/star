@@ -123,20 +123,25 @@ export function NavLink({
 /** Abas de navegação por rota (mesma URL, seções irmãs). */
 export function TabNav({
   items,
+  label = 'Seções',
   className,
 }: {
-  items: readonly { href: string; label: string; badge?: ReactNode }[];
+  /** `exact`: a aba cujo endereço é prefixo das irmãs (`/conta` e `/conta/avisos`). */
+  items: readonly { href: string; label: string; badge?: ReactNode; exact?: boolean }[];
+  /** Nome da região para o leitor de tela. */
+  label?: string;
   className?: string;
 }) {
   const pathname = usePathname();
 
   return (
     <nav
-      aria-label="Seções"
+      aria-label={label}
       className={cn('flex flex-wrap gap-1 border-b border-border', className)}
     >
       {items.map((item) => {
-        const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+        const active =
+          pathname === item.href || (!item.exact && pathname.startsWith(`${item.href}/`));
 
         return (
           <AppLink

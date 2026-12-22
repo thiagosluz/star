@@ -27,6 +27,7 @@ import {
   RUN_ID,
   signOut,
   uniqueEmail,
+  backByTrail,
 } from './helpers';
 
 const PASSWORD = 'Koveno#2026';
@@ -175,7 +176,7 @@ test.describe('FASE 96 — Edição dedicada (/cartas/[cardId]/editar) e busca d
     );
 
     // 4. Retorna pelo breadcrumb ao cockpit e verifica os dados atualizados
-    await page.getByTestId('link-voltar-cartas').click();
+    await backByTrail(page, 'Cartas colecionáveis');
     await expect(page).toHaveURL(new RegExp(`${cardsUrl}$`));
 
     const updatedItem = page

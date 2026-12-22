@@ -65,7 +65,7 @@ export default async function AdminEventSurveyPage({
   const publicUrl = `${publicBaseUrl()}${publicPath}`;
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6">
+    <main className="page-tabela space-y-6">
       <PageHeader
         title="Pesquisa de satisfação"
         eyebrow={TENANT_NAV_GROUPS.operacao}
