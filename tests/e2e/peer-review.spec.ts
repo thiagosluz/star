@@ -681,7 +681,7 @@ test.describe('conflito de interesse no comitê', () => {
     await page.goto(`/t/${tenant.slug}/comite`);
 
     // Foi devolvido ao painel; a fila do comitê nunca renderizou.
-    await expect(page).toHaveURL(new RegExp(`/t/${tenant.slug}/dashboard$`));
+    await expect(page).toHaveURL(new RegExp(`/t/${tenant.slug}/dashboard\\?acesso=negado$`));
     await expect(page.getByTestId('chair-summary')).toHaveCount(0);
   }, 60_000);
 });

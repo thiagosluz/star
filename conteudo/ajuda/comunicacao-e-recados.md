@@ -10,7 +10,7 @@ telas: [/t/*/participantes, /t/*/participantes/*, /t/*/administracao/comunicacao
 palavras: [participantes, recado, mensagem, e-mail, campanha, caixa de saída, exportar, csv, ficha, panorama, período, indicadores, comparecimento]
 relacionados: [minhas-mensagens, auditoria-e-armazenamento, participantes-do-evento]
 publico: nao
-atualizado: 2026-12-15
+atualizado: 2026-12-22
 ---
 
 ## O que você vai conseguir
@@ -38,6 +38,7 @@ Se o e-mail falhar, o recado continua na caixa de entrada da pessoa. As resposta
 ## Problemas comuns
 
 - **"Os e-mails não estão saindo"**: a entrega da plataforma está parada. O recado fica guardado; avise o suporte.
+- **"Registrado, não enviado"**: a mensagem ficou guardada, mas não chegou a ninguém, porque a entrega está desligada.
 - **E-mail aparece mascarado na lista**: é de propósito. O endereço completo aparece só na ficha.
 - **Não vejo Panorama no menu**: ele pede o acesso aos números da instituição (`tenant:analytics:read`), que nem todo papel da equipe tem.
 - **Preciso da lista em planilha**: use **Exportar CSV**. O arquivo leva marca d'água e o download fica registrado.

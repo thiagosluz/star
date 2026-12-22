@@ -61,6 +61,8 @@ import {
   newInviteToken,
   normalizeInviteToken,
 } from '@/domain/tenancy/invite-token-rules';
+import { inviteIssuedAtFrom } from '@/domain/tenancy/invite-membership-rules';
+import { applyInviteMembership } from '@/lib/tenancy/invite-membership';
 import { awardForEvent, grantCardForTrigger } from '@/lib/gamification/reward-engine';
 import { instantToZonedWallTime } from '@/domain/events/scheduling-rules';
 import type { SponsorExperienceCounts } from '@/domain/events/sponsor-rules';
@@ -992,6 +994,14 @@ export async function linkSponsorUserByEmail(input: {
         };
       }
 
+      if (account.memberships.some((membership) => membership.status === 'SUSPENDED')) {
+        return {
+          ok: false as const,
+          code: 'NO_ACCOUNT' as const,
+          message: 'O acesso desta pessoa está suspenso na instituição. Reative-o antes de vincular.',
+        };
+      }
+
       const existing = await tx.sponsorUser.findFirst({
         where: { tenantId: input.tenantId, sponsorId: sponsor.id, userId: account.id },
         select: { id: true, status: true },
@@ -1124,20 +1134,17 @@ export async function acceptSponsorInvite(input: {
        *  quota de membros do plano (mesma régua da inscrição pública e do convite de
        *  palestrante).
        */
-      await tx.userTenantProfile.upsert({
-        where: { tenantId_userId: { tenantId: input.tenantId, userId: input.userId } },
-        create: {
-          tenantId: input.tenantId,
-          userId: input.userId,
-          status: 'ACTIVE',
-          kind: 'PARTICIPANT',
-          joinedAt: now,
-          invitedAt: now,
-          invitedById: invite.invitedById,
-        },
-        update: { status: 'ACTIVE', deletedAt: null, joinedAt: now },
-        select: { id: true },
+      const membership = await applyInviteMembership(tx, {
+        tenantId: input.tenantId,
+        userId: input.userId,
+        inviteIssuedAt: inviteIssuedAtFrom(invite.inviteExpiresAt),
+        invitedById: invite.invitedById,
+        now,
       });
+
+      if (membership.action === 'REFUSE') {
+        return { ok: false as const, code: 'INVITE_INVALID' as const, message: membership.message };
+      }
 
       await tx.sponsorUser.update({
         where: { id: invite.id },

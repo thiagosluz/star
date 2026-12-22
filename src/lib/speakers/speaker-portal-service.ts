@@ -36,6 +36,7 @@ import {
   type SpeakerWorkloadResult,
 } from '@/domain/speakers/speaker-rules';
 import { attachSpeakerAccount } from '@/lib/speakers/speaker-service';
+import { applyInviteMembership } from '@/lib/tenancy/invite-membership';
 import { logger } from '@/lib/observability/logger';
 
 // ───────────────────────────────────────────────────────────────────────────────
@@ -887,6 +888,7 @@ export async function claimSpeakerProfile(
           userId: true,
           inviteTokenHash: true,
           inviteExpiresAt: true,
+          inviteSentAt: true,
         },
       });
 
@@ -931,6 +933,22 @@ export async function claimSpeakerProfile(
           code: claimErrorCode(verdict.code),
           message: verdict.message,
         };
+      }
+
+      /**
+       * O vínculo nasce aqui, quando ainda não existe — `PARTICIPANT`, e não `MEMBER`: o
+       * convidado de um minicurso não é equipe, e um evento com 20 palestrantes esgotaria
+       * a quota do plano gratuito. O acesso ao portal vem do PAPEL (`SPEAKER`).
+       */
+      const membership = await applyInviteMembership(tx, {
+        tenantId: input.tenantId,
+        userId: input.userId,
+        inviteIssuedAt: profile.inviteSentAt,
+        now,
+      });
+
+      if (membership.action === 'REFUSE') {
+        return { ok: false as const, code: 'FORBIDDEN' as const, message: membership.message };
       }
 
       const activities = await tx.activitySpeaker.count({

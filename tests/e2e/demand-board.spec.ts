@@ -629,7 +629,7 @@ test.describe('quadro de demandas internas', () => {
     await signInAs(page, participantEmail);
     await page.goto(boardUrl());
 
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page).toHaveURL(/\/dashboard\?acesso=negado$/);
     await expect(page.getByTestId('demand-board')).toHaveCount(0);
   });
 

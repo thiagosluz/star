@@ -374,3 +374,67 @@ function capturasDoBloco(bloco: HelpBlock): string[] {
   return [];
 }
 
+/** Nomes das funções do projeto que DEVOLVEM um endereço de API (`exportDownloadPath`…). */
+function funcoesDeApi(fontes: readonly string[]): string[] {
+  return fontes.flatMap((fonte) =>
+    fonte
+      .split(/(?=\bfunction \w+)/)
+      .filter((trecho) => /return\s+[`'"]\/api\//.test(trecho))
+      .map((trecho) => /^function (\w+)/.exec(trecho)?.[1] ?? '')
+      .filter(Boolean),
+  );
+}
+
+/**
+ * Os `<Link>`/`<AppLink>` que apontam para `/api/`: direto, por variável, por função ou por
+ * variável que GUARDA o resultado da função (`const path = exportDownloadPath(…)`).
+ */
+function linksParaApi(fonte: string, funcoes: readonly string[] = []): string[] {
+  const guardam = funcoes.flatMap((nome) =>
+    [...fonte.matchAll(new RegExp(`(\\w+)\\s*=\\s*${nome}\\(`, 'g'))].map((m) => m[1]!),
+  );
+  const variaveis = [
+    ...funcoes,
+    ...guardam,
+    ...[...fonte.matchAll(/(\w+)\s*[:=]\s*(?:[^;`'"]{0,120})[`'"]\/api\//g)].map((m) => m[1]!),
+  ];
+  return [...fonte.matchAll(/<(?:Link|AppLink)\b(?:[^>]|=>)*>/g)]
+    .map((m) => /href=(\{(?:[^{}]|\{[^{}]*\})*\}|"[^"]*")/.exec(m[0])?.[1] ?? '')
+    .filter(
+      (href) =>
+        href.includes('/api/') || variaveis.some((nome) => new RegExp(`\\b${nome}\\b`).test(href)),
+    );
+}
+
+describe('F198 · arquivo gerado e corpo das ações', () => {
+  it('a catraca de links reconhece o defeito, direto, por variável e por função', () => {
+    expect(linksParaApi('const p = baixar(id); <Link href={p}>x</Link>', ['baixar'])).toHaveLength(1);
+    expect(linksParaApi('<Link href={baixar(id)}>x</Link>', ['baixar'])).toHaveLength(1);
+    expect(linksParaApi('<Link href={`/api/t/${s}/folha`}>x</Link>')).toHaveLength(1);
+    expect(linksParaApi('const folha = `/api/t/${s}/folha`; <AppLink href={folha}>x</AppLink>')).toHaveLength(1);
+    expect(linksParaApi('const folha = `/api/t/${s}/folha`; <a href={folha}>x</a>')).toHaveLength(0);
+  });
+
+  // ADR-708 — o Next busca o destino do <Link> ANTES do clique, e a rota de arquivo grava
+  // impressão de crachá e exportação na auditoria: destino em /api/ é <a>.
+  it('nenhuma tela pré-carrega uma rota de API', () => {
+    const fontes = FONTES.filter(({ rel }) => !rel.startsWith('src/generated/'));
+    const funcoes = funcoesDeApi(fontes.map(({ texto }) => texto));
+    expect(funcoes).toContain('exportDownloadPath');
+
+    const achados = fontes
+      .filter(({ rel }) => rel.endsWith('.tsx'))
+      .flatMap(({ rel, texto }) => linksParaApi(texto, funcoes).map((href) => `${rel}: ${href}`));
+    expect(achados).toEqual([]);
+  });
+
+  // ADR-712 — o corpo da ação é lido antes de o código conferir quem pediu. Arquivo tem
+  // rota própria, com limite próprio.
+  it('o teto global das ações é pequeno e nenhuma ação lê File', () => {
+    expect(readFileSync(join(RAIZ, 'next.config.ts'), 'utf8')).toContain("bodySizeLimit: '2mb'");
+    const comArquivo = FONTES.filter(
+      ({ rel, texto }) => rel.startsWith('src/app/actions/') && texto.includes('instanceof File'),
+    ).map(({ rel }) => rel);
+    expect(comArquivo).toEqual([]);
+  });
+});

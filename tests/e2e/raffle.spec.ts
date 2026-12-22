@@ -320,7 +320,7 @@ test.describe('sorteio por presença real', () => {
 
     await page.goto(`/t/${tenant.slug}/administracao/eventos/${eventId}/sorteios`);
 
-    await expect(page).toHaveURL(new RegExp(`/t/${tenant.slug}/dashboard$`), { timeout: 15_000 });
+    await expect(page).toHaveURL(new RegExp(`/t/${tenant.slug}/dashboard\\?acesso=negado$`), { timeout: 15_000 });
     await expect(page.getByTestId('raffle-console')).toHaveCount(0);
   });
 });

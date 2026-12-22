@@ -266,7 +266,7 @@ test.describe('jornada de gamificação', () => {
 
     await page.goto(`/t/${tenant.slug}/credenciamento`);
 
-    await expect(page).toHaveURL(new RegExp(`/t/${tenant.slug}/dashboard$`));
+    await expect(page).toHaveURL(new RegExp(`/t/${tenant.slug}/dashboard\\?acesso=negado$`));
     await expect(page.getByTestId('checkin-queue')).toHaveCount(0);
   }, 60_000);
 });

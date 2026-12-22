@@ -8,6 +8,7 @@ import '@/app/t/[tenantSlug]/(public)/eventos/event-theme.css';
 import { getPublicEvent, getTenantContext } from '@/lib/events/event-repository';
 import { evaluateRegistrationWindow, formatDuration } from '@/domain/events/event-rules';
 import { activityTypeLabel } from '@/domain/events/activity-rules';
+import { publicActivityAction } from '@/domain/events/public-registration-display';
 import {
   publicRegistrationNotice,
   restrictedEventNotice,
@@ -57,8 +58,9 @@ export default async function EventRegistrationPage({
   const event = await getPublicEvent(tenant.tenantId, eventSlug);
   if (!event) notFound();
 
+  const now = new Date();
   const window = evaluateRegistrationWindow({
-    now: new Date(),
+    now,
     eventStartsAt: event.startsAt,
     eventEndsAt: event.endsAt,
     eventStatus: event.status,
@@ -110,8 +112,15 @@ export default async function EventRegistrationPage({
   const openActivities = event.activities.filter(
     (activity) => !activity.requiresRegistration && activity.status !== 'CANCELED',
   );
-  const individualActivities = event.activities.filter(
-    (activity) => activity.requiresRegistration && activity.status !== 'CANCELED',
+  /**
+   * A situação de cada uma vem da MESMA regra da vitrine (F182): sem ela, a tela convidava
+   * a pessoa a se inscrever num minicurso que já tinha acabado (F198).
+   */
+  const individualActivities = event.activities
+    .filter((activity) => activity.requiresRegistration && activity.status !== 'CANCELED')
+    .map((activity) => ({ ...activity, action: publicActivityAction({ event, activity, now }) }));
+  const joinableActivities = individualActivities.filter(
+    (activity) => activity.action.kind === 'register',
   );
 
   const eventPageHref = tenantPath(tenantSlug, `/eventos/${eventSlug}`);
@@ -235,8 +244,9 @@ export default async function EventRegistrationPage({
                     Com inscrição própria ({individualActivities.length})
                   </h2>
                   <p className="ef-muted text-sm">
-                    Estas têm turma e vagas: depois de se inscrever no evento, escolha as que
-                    quiser na programação.
+                    {joinableActivities.length > 0
+                      ? 'Estas têm turma e vagas: depois de se inscrever no evento, escolha as que quiser na programação.'
+                      : 'Nenhuma delas está com inscrição aberta agora.'}
                   </p>
                   <ul className="space-y-1.5 text-sm">
                     {individualActivities.map((activity) => (
@@ -252,7 +262,9 @@ export default async function EventRegistrationPage({
                           {activity.title}
                         </Link>
                         <span className="ef-muted text-xs">
-                          {activity.remainingSeats === null
+                          {activity.action.kind === 'closed'
+                            ? activity.action.label
+                            : activity.remainingSeats === null
                             ? 'vagas ilimitadas'
                             : concordarPt(`${activity.remainingSeats} vaga(s)`)}
                         </span>
@@ -303,9 +315,11 @@ export default async function EventRegistrationPage({
                       <p className="font-medium">Sua inscrição no evento está ativa</p>
                       <p className="text-sm opacity-70">
                         Você já pode participar das atividades abertas.
-                        {individualActivities.length > 0
+                        {joinableActivities.length > 0
                           ? ' Os minicursos continuam exigindo inscrição própria:'
-                          : ''}
+                          : individualActivities.length > 0
+                            ? ' Nenhum minicurso está com inscrição aberta agora.'
+                            : ''}
                       </p>
 
                       {/**
@@ -313,9 +327,9 @@ export default async function EventRegistrationPage({
                         * dizer onde ficava — e no celular a lista da coluna principal
                         * está ACIMA, longe deste cartão. O próximo passo vem com o link.
                         */}
-                      {individualActivities.length > 0 ? (
+                      {joinableActivities.length > 0 ? (
                         <ul className="space-y-1 text-sm" data-testid="enrolled-next-individual">
-                          {individualActivities.map((activity) => (
+                          {joinableActivities.map((activity) => (
                             <li key={activity.id}>
                               <Link
                                 href={tenantPath(tenantSlug, `/eventos/${eventSlug}/atividades/${activity.slug}`)}
@@ -455,7 +469,7 @@ export default async function EventRegistrationPage({
                     tenantSlug={tenantSlug}
                     eventSlug={eventSlug}
                     openActivities={openActivities.map((activity) => activity.title)}
-                    individualActivities={individualActivities.map((activity) => activity.title)}
+                    individualActivities={joinableActivities.map((activity) => activity.title)}
                     /**
                      * ─────────────────────────────────────────────────────────────────────
                      *  AS PERGUNTAS QUE O ORGANIZADOR DECLAROU (FASE 70 · fatia 4)

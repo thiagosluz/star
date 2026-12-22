@@ -5,7 +5,6 @@ import {
   clearTemplateBackgroundAction,
   previewCertificateTemplateAction,
   saveCertificateTemplateAction,
-  uploadTemplateBackgroundAction,
 } from '@/app/actions/certificate-actions';
 import { CertificateTemplateEditor } from '@/components/admin/certificate-template-editor';
 import {
@@ -14,6 +13,7 @@ import {
 } from '@/components/admin/certificate-templates-screen';
 import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
 import { PageHeader } from '@/components/ui';
+import { backgroundUploadNotice } from '@/domain/certificates/background-upload-rules';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { requirePagePermission } from '@/lib/auth/guard-page';
@@ -27,7 +27,7 @@ export default async function EditInstitutionalCertificateTemplatePage({
   searchParams,
 }: {
   params: Promise<{ tenantSlug: string; templateId: string }>;
-  searchParams: Promise<{ salvo?: string }>;
+  searchParams: Promise<{ salvo?: string; arte?: string | string[] }>;
 }) {
   const resolvedParams = await params;
   const templateId = requireUuidParam(resolvedParams, 'templateId');
@@ -81,7 +81,7 @@ export default async function EditInstitutionalCertificateTemplatePage({
         kinds={CERTIFICATE_TEMPLATE_KIND_OPTIONS}
         saveAction={saveCertificateTemplateAction}
         previewAction={previewCertificateTemplateAction}
-        uploadAction={uploadTemplateBackgroundAction}
+        uploadNotice={backgroundUploadNotice(query.arte)}
         clearBackgroundAction={clearTemplateBackgroundAction}
       />
     </main>

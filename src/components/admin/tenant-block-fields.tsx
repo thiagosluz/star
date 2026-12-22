@@ -1,8 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-
 import { Button, Input, Label, Textarea } from '@/components/ui';
+import { useKeyedRows } from '@/hooks/use-keyed-rows';
 import { blockContentToValues, type BlockContentValues } from '@/components/admin/block-content-values';
 import type { PageBlockType } from '@/domain/events/landing-page';
 import { TENANT_BLOCK_DESCRIPTIONS, type TenantPageBlockType } from '@/domain/tenancy/tenant-public-page';
@@ -119,7 +118,7 @@ export function TenantBlockFields({
   content: unknown;
 }) {
   const values = valoresDoConteudo(type, content);
-  const [faq, setFaq] = useState(
+  const { rows, add, remove } = useKeyedRows(
     values.faq.length > 0 ? values.faq : [{ question: '', answer: '' }],
   );
 
@@ -241,17 +240,17 @@ export function TenantBlockFields({
           </Shell>
 
           <Label>Perguntas frequentes</Label>
-          {faq.map((item, index) => (
-            <div key={index} className="space-y-2 rounded-md border border-border p-3">
+          {rows.map(({ key, value: item }, index) => (
+            <div key={key} className="space-y-2 rounded-md border border-border p-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs text-muted-foreground">Pergunta {index + 1}</span>
-                {faq.length > 1 ? (
+                {rows.length > 1 ? (
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
                     aria-label={`Remover pergunta ${index + 1}`}
-                    onClick={() => setFaq((current) => current.filter((_, i) => i !== index))}
+                    onClick={() => remove(key)}
                   >
                     Remover
                   </Button>
@@ -283,7 +282,7 @@ export function TenantBlockFields({
             variant="outline"
             size="sm"
             data-testid="tenant-add-faq-row"
-            onClick={() => setFaq((current) => [...current, { question: '', answer: '' }])}
+            onClick={() => add({ question: '', answer: '' })}
           >
             Adicionar pergunta
           </Button>

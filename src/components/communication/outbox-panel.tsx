@@ -18,7 +18,8 @@ import {
   TableWrapper,
   buttonClasses,
 } from '@/components/ui';
-import { emailStatusLabel, maskEmailAddress } from '@/domain/communication/email-rules';
+import { emailDeliveryLabel,
+  isLoggedOnly, maskEmailAddress } from '@/domain/communication/email-rules';
 import { EMAIL_TEMPLATE_LABELS, type EmailTemplateKey } from '@/domain/communication/email-templates';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { listEmailMessages } from '@/lib/communication/email-service';
@@ -90,8 +91,12 @@ export async function OutboxPanel({
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="communication-stats">
         <StatCard
           label="Enviadas"
-          value={summary.sent}
-          hint="Entregues ao provedor"
+          value={summary.sent - summary.logged}
+          hint={
+            summary.logged > 0
+              ? `Mais ${summary.logged} só ${summary.logged === 1 ? 'registrada' : 'registradas'}, sem envio`
+              : 'Entregues ao provedor'
+          }
           icon={<MailCheck className="size-4" aria-hidden />}
           data-testid="communication-sent-count"
         />
@@ -136,7 +141,9 @@ export async function OutboxPanel({
                     data-testid={`communication-filter-${filter.value ?? 'all'}`}
                     className={buttonClasses({ variant: active ? 'primary' : 'outline', size: 'sm' })}
                   >
-                    <span>{filter.label}</span>
+                    <span>
+                      {filter.value === 'SENT' && summary.logged > 0 ? 'Enviados e registrados' : filter.label}
+                    </span>
                     <span className="ml-1 opacity-80">({count})</span>
                   </Link>
                 );
@@ -180,8 +187,8 @@ export async function OutboxPanel({
                       </TD>
                       <TD className="text-xs text-muted-foreground">{maskEmailAddress(row.to)}</TD>
                       <TD>
-                        <Badge tone={STATUS_TONES[row.status] ?? 'neutral'} size="sm">
-                          {emailStatusLabel(row.status)}
+                        <Badge tone={isLoggedOnly(row.status, row.driver) ? 'neutral' : (STATUS_TONES[row.status] ?? 'neutral')} size="sm">
+                          {emailDeliveryLabel(row.status, row.driver)}
                         </Badge>
                       </TD>
                       <TD className="text-xs text-muted-foreground">

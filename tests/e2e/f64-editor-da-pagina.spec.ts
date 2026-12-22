@@ -370,7 +370,7 @@ test.describe('(b) quem não tem a permissão', () => {
      * A guarda da PÁGINA redireciona ao painel — negar com redirecionamento é a
      * régua da casa (não revela a existência de dados que a pessoa não pode ver).
      */
-    await expect(page).toHaveURL(new RegExp(`/t/${semPermissao.slug}/dashboard$`));
+    await expect(page).toHaveURL(new RegExp(`/t/${semPermissao.slug}/dashboard\\?acesso=negado$`));
 
     /** O que importa: NADA foi criado pela tentativa. */
     expect(await paginaNoBanco(semPermissao.id)).toBeNull();

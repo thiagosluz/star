@@ -33,10 +33,11 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ['pg', '@prisma/adapter-pg', 'sharp'],
 
   experimental: {
-    // Server Actions recebem PDFs de submissão (FASE 4) — o limite padrão de
-    // 1MB é insuficiente. O controle real de tamanho é feito na aplicação.
+    // Nenhuma Server Action recebe arquivo: PDF e imagem sobem por URL assinada e a arte
+    // do certificado tem rota própria (F198 · ADR-712). O teto cobre o texto longo dos
+    // editores; acima dele, o corpo é recusado antes de qualquer autenticação.
     serverActions: {
-      bodySizeLimit: '25mb',
+      bodySizeLimit: '2mb',
     },
   },
 

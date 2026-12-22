@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 
+import { safeDecodeURIComponent } from '@/domain/shared/safe-decode';
 import { PUBLIC_FORM_LIMIT_MESSAGE } from '@/domain/platform/public-form-limit-rules';
 import { getPublicCertificateDownloadUrl } from '@/lib/certificates/certificate-service';
 import { consumePublicFormLimit } from '@/lib/http/public-form-limit';
@@ -51,7 +52,7 @@ export async function GET(
 
   const { code } = await context.params;
 
-  const result = await getPublicCertificateDownloadUrl(decodeURIComponent(code));
+  const result = await getPublicCertificateDownloadUrl(safeDecodeURIComponent(code) ?? '');
 
   if (!result.ok) {
     const status = result.code === 'NOT_FOUND' ? 404 : result.code === 'INVALID_CODE' ? 400 : 409;

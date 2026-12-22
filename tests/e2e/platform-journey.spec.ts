@@ -352,7 +352,7 @@ test.describe('jornada completa da plataforma', () => {
 
     for (const path of ['/administracao', '/administracao/eventos', '/administracao/cartas', '/administracao/certificados']) {
       await page.goto(`/t/${tenant.slug}${path}`);
-      await expect(page).toHaveURL(new RegExp(`/t/${tenant.slug}/dashboard$`), { timeout: 15_000 });
+      await expect(page).toHaveURL(new RegExp(`/t/${tenant.slug}/dashboard\\?acesso=negado$`), { timeout: 15_000 });
     }
 
     await expect(page.getByTestId('admin-stats')).toHaveCount(0);

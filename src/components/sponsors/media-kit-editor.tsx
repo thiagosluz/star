@@ -317,6 +317,7 @@ export function MediaKitEditor({
               coverImageUrl={coverImageUrl}
               avatarImageUrl={avatarImageUrl}
               profile={content.profile}
+              eventPeriodLabel={data.event.periodLabel}
               libraryImages={data.libraryImages}
               bioTone={bioTone}
               bioAssistFeedback={bioAssistFeedback}

@@ -139,8 +139,8 @@ export function TenantPlanForm({
             Usar as quotas padrão do plano escolhido
             <span className="block text-xs text-muted-foreground">
               Ignora os números acima e aplica o que o plano promete. Desmarque para um acordo
-              específico. O armazenamento não é aplicado pela plataforma hoje — a quota é
-              registrada, mas nada bloqueia upload por ela (dívida declarada).
+              específico. Quando o armazenamento acaba, a instituição não consegue enviar arquivos
+              novos; os que já existem e a emissão de certificados não são afetados.
             </span>
           </span>
         </label>

@@ -507,7 +507,7 @@ export function EventParticipantsTable({
             ) : null}
 
             {permissions.canManageCredentials && selectedWithBadgeIds.length > 0 ? (
-              <AppLink
+              <a
                 href={`/api/t/${tenantSlug}/credenciamento/crachas/folha?eventId=${eventId}&userIds=${selectedWithBadgeIds.join(',')}`}
                 target="_blank"
                 rel="noreferrer"
@@ -516,7 +516,7 @@ export function EventParticipantsTable({
               >
                 <Printer className="size-3.5" aria-hidden />
                 Imprimir etiquetas ({selectedWithBadgeIds.length})
-              </AppLink>
+              </a>
             ) : null}
 
             {permissions.canManageRegistrations && selectedPendingActivityIds.length > 0 ? (
@@ -939,7 +939,7 @@ export function EventParticipantsTable({
                 <p className="font-mono text-base font-semibold tracking-wider text-foreground">
                   {qrModalState.code}
                 </p>
-                <AppLink
+                <a
                   href={`/api/t/${tenantSlug}/credenciamento/crachas/folha?eventId=${eventId}&userIds=${qrModalState.row.userId}`}
                   target="_blank"
                   rel="noreferrer"
@@ -947,7 +947,7 @@ export function EventParticipantsTable({
                 >
                   <Printer className="size-3.5" aria-hidden />
                   Imprimir etiqueta em PDF
-                </AppLink>
+                </a>
               </div>
             ) : (
               <div className="mt-5 space-y-4">

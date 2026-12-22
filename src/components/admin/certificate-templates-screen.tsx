@@ -44,7 +44,6 @@ import {
   deleteCertificateTemplateFormAction,
   previewCertificateTemplateAction,
   saveCertificateTemplateAction,
-  uploadTemplateBackgroundAction,
 } from '@/app/actions/certificate-actions';
 
 export const CERTIFICATE_TEMPLATE_KIND_OPTIONS = CERTIFICATE_KINDS.map((kind: CertificateKind) => ({
@@ -504,7 +503,6 @@ export function CertificateTemplatesScreen({ data }: { data: CertificateTemplate
             kinds={KIND_OPTIONS}
             saveAction={saveCertificateTemplateAction}
             previewAction={previewCertificateTemplateAction}
-            uploadAction={uploadTemplateBackgroundAction}
             clearBackgroundAction={clearTemplateBackgroundAction}
           />
         </section>

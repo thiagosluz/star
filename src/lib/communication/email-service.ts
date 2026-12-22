@@ -33,6 +33,7 @@ import {
   updatePlatformEmail,
 } from '@/lib/platform/platform-mail';
 import {
+  isLoggedOnly,
   isPlausibleEmailAddress,
   normalizeEmailAddress,
 } from '@/domain/communication/email-rules';
@@ -432,6 +433,8 @@ export interface EmailOutboxRow {
 export interface EmailOutboxSummary {
   queued: number;
   sent: number;
+  /** Parte de `sent` que só foi registrada (`driver = 'log'`): não chegou a ninguém. */
+  logged: number;
   failed: number;
 }
 
@@ -476,17 +479,18 @@ export async function listEmailMessages(input: {
           createdAt: true,
         },
       }),
-      tx.emailMessage.groupBy({ by: ['status'], _count: { _all: true } }),
+      tx.emailMessage.groupBy({ by: ['status', 'driver'], _count: { _all: true } }),
       tx.emailMessage.count({ where }),
     ]);
 
-    const summary: EmailOutboxSummary = { queued: 0, sent: 0, failed: 0 };
+    const summary: EmailOutboxSummary = { queued: 0, sent: 0, logged: 0, failed: 0 };
 
     for (const entry of grouped) {
       const count = entry._count._all;
-      if (entry.status === 'QUEUED') summary.queued = count;
-      if (entry.status === 'SENT') summary.sent = count;
-      if (entry.status === 'FAILED') summary.failed = count;
+      if (entry.status === 'QUEUED') summary.queued += count;
+      if (entry.status === 'SENT') summary.sent += count;
+      if (entry.status === 'FAILED') summary.failed += count;
+      if (isLoggedOnly(entry.status, entry.driver)) summary.logged += count;
     }
 
     return { rows, summary, total };

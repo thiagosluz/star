@@ -103,6 +103,23 @@ export function welcomeAfterAcceptance(role: string | null | undefined): EntryMe
   }
 }
 
+/** Marca que a guarda de página põe no endereço do painel ao recusar (FASE 198 · ADR-713). */
+export const ACCESS_DENIED_DASHBOARD_PATH = '/dashboard?acesso=negado';
+
+/**
+ * A recusa explicada. A guarda devolvia a pessoa ao painel em SILÊNCIO, e o clique
+ * parecia não ter funcionado. O texto não diz o que havia na página: a recusa não
+ * confirma a existência de dado nenhum.
+ */
+export function accessDeniedMessage(value: string | string[] | undefined): EntryMessage | null {
+  if (value !== 'negado') return null;
+  return {
+    title: 'Você não tem acesso a essa página',
+    description:
+      'O seu papel nesta instituição não dá acesso a ela. Se precisar, peça a quem administra a instituição.',
+  };
+}
+
 /**
  * O título do painel. "Painel de Fundação Oswaldo Cruz" errava a concordância, e
  * "da"/"do" exigiria saber o gênero de cada nome — o separador não depende dele.

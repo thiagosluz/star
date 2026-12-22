@@ -1,29 +1,29 @@
 'use client';
 
-import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 
 import { Button, Input, Label, Textarea } from '@/components/ui';
+import { useKeyedRows } from '@/hooks/use-keyed-rows';
 import type { BlockContentValues } from '@/components/admin/block-content-values';
 
 /** Editor de perguntas frequentes com estado local de linhas repetíveis. */
 export function FaqBlockFields({ initialFaq }: { initialFaq: BlockContentValues['faq'] }) {
-  const [faq, setFaq] = useState(initialFaq);
+  const { rows, add, remove } = useKeyedRows(initialFaq);
 
   return (
     <div className="space-y-3">
       <Label>Perguntas frequentes</Label>
-      {faq.map((item, index) => (
-        <div key={index} className="space-y-2 rounded-md border border-border p-3">
+      {rows.map(({ key, value: item }, index) => (
+        <div key={key} className="space-y-2 rounded-md border border-border p-3">
           <div className="flex items-center justify-between">
             <span className="text-xs text-muted-foreground">Pergunta {index + 1}</span>
-            {faq.length > 1 ? (
+            {rows.length > 1 ? (
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 aria-label={`Remover pergunta ${index + 1}`}
-                onClick={() => setFaq((current) => current.filter((_, i) => i !== index))}
+                onClick={() => remove(key)}
               >
                 <Trash2 className="size-3.5" aria-hidden />
                 Remover
@@ -50,7 +50,7 @@ export function FaqBlockFields({ initialFaq }: { initialFaq: BlockContentValues[
         variant="outline"
         size="sm"
         data-testid="add-faq-row"
-        onClick={() => setFaq((current) => [...current, { question: '', answer: '' }])}
+        onClick={() => add({ question: '', answer: '' })}
       >
         <Plus className="size-3.5" aria-hidden />
         Adicionar pergunta

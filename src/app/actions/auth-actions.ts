@@ -20,6 +20,7 @@ import { recordIdentityEvent } from '@/lib/auth/identity-audit';
 import { maskEmail } from '@/domain/participants/participant-rules';
 import { ACTIVE_TENANT_COOKIE, serializeActiveTenant } from '@/lib/auth/session';
 import { resolveEntryDestinationForUser } from '@/lib/auth/entry-destination';
+import { VERIFICATION_CALLBACK_PATH } from '@/domain/platform/email-verification-rules';
 import { isSafeEntryRedirect } from '@/domain/platform/entry-destination-rules';
 import { SELECT_INSTITUTION_PATH } from '@/domain/platform/vitrine-account-rules';
 import { cookies } from 'next/headers';
@@ -163,6 +164,8 @@ export async function signUpAction(
         name: parsed.data.name,
         email: parsed.data.email,
         password: parsed.data.password,
+        // Sem isto o link do cadastro caía na página inicial, sem dizer se deu certo (F198).
+        callbackURL: VERIFICATION_CALLBACK_PATH,
       },
       headers: requestHeaders,
     });

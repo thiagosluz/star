@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { ImageUp, Loader2, Plus, Trash2 } from 'lucide-react';
 
 import { uploadAssetFile, type AssetUploadAction } from '@/components/admin/asset-upload';
+import { useKeyedRows } from '@/hooks/use-keyed-rows';
 import type { BlockContentValues } from '@/components/admin/block-content-values';
 import { Button, Input, Label } from '@/components/ui';
 import {
@@ -31,23 +32,24 @@ export function GalleryBlockFields({
   libraryOptions: { value: string; label: string }[];
   uploadContext?: BlockUploadContext;
 }) {
-  const [gallery, setGallery] = useState(initialGallery);
-  const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
+  const { rows, add, remove, update } = useKeyedRows(initialGallery);
+  /** O envio é da LINHA: removê-la ou remover outra no meio do envio não troca o destino. */
+  const [uploadingKey, setUploadingKey] = useState<string | null>(null);
   const [uploadMessage, setUploadMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const pendingIndexRef = useRef<number | null>(null);
+  const pendingKeyRef = useRef<string | null>(null);
 
   async function handleFile(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-    const index = pendingIndexRef.current;
+    const key = pendingKeyRef.current;
 
     event.target.value = '';
-    pendingIndexRef.current = null;
+    pendingKeyRef.current = null;
 
-    if (!file || index === null || !uploadContext) return;
+    if (!file || key === null || !uploadContext) return;
 
     setUploadMessage(null);
-    setUploadingIndex(index);
+    setUploadingKey(key);
 
     const result = await uploadAssetFile({
       file,
@@ -58,18 +60,14 @@ export function GalleryBlockFields({
       confirmUploadAction: uploadContext.confirmUploadAction,
     });
 
-    setUploadingIndex(null);
+    setUploadingKey(null);
 
     if (!result.ok) {
       setUploadMessage(result.message);
       return;
     }
 
-    setGallery((current) =>
-      current.map((image, i) =>
-        i === index ? { ...image, url: result.url, caption: image.caption || file.name } : image,
-      ),
-    );
+    update(key, (image) => ({ ...image, url: result.url, caption: image.caption || file.name }));
     setUploadMessage('Imagem enviada. Salve o bloco para publicá-la na página.');
   }
 
@@ -95,8 +93,8 @@ export function GalleryBlockFields({
         </>
       ) : null}
 
-      {gallery.map((image, index) => (
-        <div key={index} className="space-y-2 rounded-md border border-border p-3">
+      {rows.map(({ key, value: image }, index) => (
+        <div key={key} className="space-y-2 rounded-md border border-border p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs text-muted-foreground">Imagem {index + 1}</span>
 
@@ -107,28 +105,28 @@ export function GalleryBlockFields({
                   variant="outline"
                   size="sm"
                   data-testid={`gallery-upload-${index}`}
-                  disabled={uploadingIndex !== null}
+                  disabled={uploadingKey !== null}
                   onClick={() => {
-                    pendingIndexRef.current = index;
+                    pendingKeyRef.current = key;
                     fileInputRef.current?.click();
                   }}
                 >
-                  {uploadingIndex === index ? (
+                  {uploadingKey === key ? (
                     <Loader2 className="size-3.5 animate-spin" aria-hidden />
                   ) : (
                     <ImageUp className="size-3.5" aria-hidden />
                   )}
-                  {uploadingIndex === index ? 'Enviando…' : 'Enviar imagem'}
+                  {uploadingKey === key ? 'Enviando…' : 'Enviar imagem'}
                 </Button>
               ) : null}
 
-              {gallery.length > 1 ? (
+              {rows.length > 1 ? (
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
                   aria-label={`Remover imagem ${index + 1}`}
-                  onClick={() => setGallery((current) => current.filter((_, i) => i !== index))}
+                  onClick={() => remove(key)}
                 >
                   <Trash2 className="size-3.5" aria-hidden />
                   Remover
@@ -152,7 +150,7 @@ export function GalleryBlockFields({
                   onChange={(event) => {
                     const url = event.target.value;
                     if (!url) return;
-                    setGallery((current) => current.map((row, i) => (i === index ? { ...row, url } : row)));
+                    update(key, (row) => ({ ...row, url }));
                   }}
                   className="h-9 w-full rounded-sm border border-border bg-card px-3 text-sm text-foreground"
                 >
@@ -169,9 +167,7 @@ export function GalleryBlockFields({
                 name="galleryUrl"
                 value={image.url}
                 onChange={(event) =>
-                  setGallery((current) =>
-                    current.map((row, i) => (i === index ? { ...row, url: event.target.value } : row)),
-                  )
+                  update(key, (row) => ({ ...row, url: event.target.value }))
                 }
                 placeholder="https://cdn.exemplo.br/foto.jpg"
                 aria-label={`URL da imagem ${index + 1}`}
@@ -180,9 +176,7 @@ export function GalleryBlockFields({
                 name="galleryCaption"
                 value={image.caption}
                 onChange={(event) =>
-                  setGallery((current) =>
-                    current.map((row, i) => (i === index ? { ...row, caption: event.target.value } : row)),
-                  )
+                  update(key, (row) => ({ ...row, caption: event.target.value }))
                 }
                 placeholder="Legenda (opcional)"
                 aria-label={`Legenda da imagem ${index + 1}`}
@@ -197,7 +191,7 @@ export function GalleryBlockFields({
         variant="outline"
         size="sm"
         data-testid="add-gallery-row"
-        onClick={() => setGallery((current) => [...current, { url: '', caption: '' }])}
+        onClick={() => add({ url: '', caption: '' })}
       >
         <Plus className="size-3.5" aria-hidden />
         Adicionar imagem
