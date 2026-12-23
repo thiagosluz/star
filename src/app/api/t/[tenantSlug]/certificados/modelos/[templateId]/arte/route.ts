@@ -11,7 +11,12 @@ import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { isUuid } from '@/domain/validation/id-rules';
 import { tenantApiError } from '@/lib/api/tenant-api-error';
 import { guardEventAction } from '@/lib/auth/guard-action';
-import { setTemplateBackground } from '@/lib/certificates/certificate-template-service';
+import {
+  getCertificateTemplate,
+  readTemplateBackground,
+  setTemplateBackground,
+  templateBackgroundVersion,
+} from '@/lib/certificates/certificate-template-service';
 import { assertSameOriginPost, redirectSeeOther } from '@/lib/http/native-form-post';
 
 export const dynamic = 'force-dynamic';
@@ -116,4 +121,47 @@ export async function POST(
   revalidatePath(editHref);
 
   return respond(200, { ok: true, message: 'Arte de fundo aplicada ao modelo.' });
+}
+
+/**
+ * ─── A ARTE PARA O EDITOR (FASE 202 · ADR-735) ───────────────────────────────
+ *  `GET /api/t/<slug>/certificados/modelos/<templateId>/arte?v=<versão>`
+ *
+ *  O editor a embutia três vezes no HTML. Servida aqui, ela passa pela mesma permissão de
+ *  quem edita e fica no navegador da pessoa: `private`, nunca em cache compartilhado.
+ */
+export async function GET(
+  request: Request,
+  context: { params: Promise<{ tenantSlug: string; templateId: string }> },
+): Promise<Response> {
+  const { tenantSlug, templateId } = await context.params;
+  if (!isUuid(templateId)) return tenantApiError(404, 'NOT_FOUND', 'Modelo não encontrado.');
+
+  const auth = await guardEventAction({
+    tenantSlug,
+    permission: PERMISSIONS.EVENT_MANAGE,
+    refs: { certificateTemplate: templateId },
+  });
+  if (!auth.ok) {
+    return NextResponse.json(
+      { ok: false, code: auth.state.code, message: auth.state.message },
+      { status: auth.state.code === 'NOT_AUTHENTICATED' ? 401 : 403 },
+    );
+  }
+
+  const template = await getCertificateTemplate(auth.tenantId, templateId);
+  const bytes = template ? await readTemplateBackground(template.layout).catch(() => null) : null;
+  if (!template || !bytes) return tenantApiError(404, 'NOT_FOUND', 'Este modelo não tem arte de fundo.');
+
+  /** Só o endereço com a versão CERTA pode ser guardado para sempre. */
+  const current = new URL(request.url).searchParams.get('v') === templateBackgroundVersion(template.layout);
+
+  return new Response(new Uint8Array(bytes), {
+    headers: {
+      'Content-Type': 'image/jpeg',
+      'Content-Length': String(bytes.byteLength),
+      'Cache-Control': current ? 'private, max-age=31536000, immutable' : 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
 }

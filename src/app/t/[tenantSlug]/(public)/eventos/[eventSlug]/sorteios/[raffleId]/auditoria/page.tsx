@@ -180,7 +180,7 @@ function RoundSection({ round }: { round: RaffleAuditRound }) {
             {concordarPt(`Lista publicada (${round.poolCount} participante(s) na ordem do sorteio)`)}
           </dt>
           <dd className="break-all code-data text-muted-foreground" data-testid={`audit-pool-hash-${round.roundNumber}`}>
-            {round.poolHash ?? 'não gravada (apuração anterior à FASE 29)'}
+            {round.poolHash ?? 'não gravada: esta apuração é de antes de o sistema publicar a lista'}
           </dd>
         </div>
       </dl>

@@ -28,7 +28,7 @@ import { resolveUuidQueryFilter } from '@/domain/validation/query-filter-rules';
 import {
   getCertificateTemplate,
   listCertificateTemplates,
-  readTemplateBackground,
+  templateBackgroundHref,
   type CertificateTemplateSummary,
 } from '@/lib/certificates/certificate-template-service';
 import { renderCertificateLayoutSvg } from '@/lib/certificates/layout-renderer';
@@ -62,7 +62,7 @@ export function buildPresetOptionsForCreateStep(): PresetOptionView[] {
     defaultPage: item.layout.page,
     thumbSvg: renderPreview({
       layout: item.layout,
-      backgroundBytes: null,
+      backgroundHref: null,
       variant: 'FULL',
     }),
   }));
@@ -71,6 +71,7 @@ export function buildPresetOptionsForCreateStep(): PresetOptionView[] {
 /** Carrega um modelo salvo no escopo para a Etapa 2 (`/[templateId]/editar`). */
 export async function loadCertificateTemplateEditorModel(input: {
   tenantId: string;
+  tenantSlug: string;
   templateId: string;
   eventId: string | null;
 }): Promise<{ name: string; editorModel: EditorModel } | null> {
@@ -79,30 +80,34 @@ export async function loadCertificateTemplateEditorModel(input: {
   });
   if (!editing) return null;
 
-  const backgroundBytes = editing.layout.background
-    ? await readTemplateBackground(editing.layout).catch(() => null)
-    : null;
-  const backgroundHref = backgroundBytes
-    ? `data:image/jpeg;base64,${backgroundBytes.toString('base64')}`
-    : null;
-
   return {
     name: editing.name,
-    editorModel: {
-      templateId: editing.id,
-      name: editing.name,
-      eventId: input.eventId ?? '',
-      kind: editing.kind ?? '',
-      page: editing.layout.page,
-      backgroundHref,
-      backgroundNotice: editing.layout.background
-        ? backgroundFitNotice(editing.layout.background, editing.layout.page)
-        : null,
-      backgroundBytes: editing.backgroundBytes,
-      previewSvg: renderPreview({ layout: editing.layout, backgroundBytes, variant: 'FULL' }),
-      previewWorstSvg: renderPreview({ layout: editing.layout, backgroundBytes, variant: 'WORST_CASE' }),
-      elements: toEditorElements(editing.layout),
-    },
+    editorModel: editorModelFrom(input.tenantSlug, editing, input.eventId),
+  };
+}
+
+/** O editor de um modelo salvo. A arte vai por ENDEREÇO, e não embutida (ADR-735). */
+function editorModelFrom(
+  tenantSlug: string,
+  editing: NonNullable<Awaited<ReturnType<typeof getCertificateTemplate>>>,
+  eventId: string | null,
+): EditorModel {
+  const backgroundHref = templateBackgroundHref(tenantSlug, editing);
+
+  return {
+    templateId: editing.id,
+    name: editing.name,
+    eventId: eventId ?? '',
+    kind: editing.kind ?? '',
+    page: editing.layout.page,
+    backgroundHref,
+    backgroundNotice: editing.layout.background
+      ? backgroundFitNotice(editing.layout.background, editing.layout.page)
+      : null,
+    backgroundBytes: editing.backgroundBytes,
+    previewSvg: renderPreview({ layout: editing.layout, backgroundHref, variant: 'FULL' }),
+    previewWorstSvg: renderPreview({ layout: editing.layout, backgroundHref, variant: 'WORST_CASE' }),
+    elements: toEditorElements(editing.layout),
   };
 }
 
@@ -235,31 +240,7 @@ export async function loadCertificateTemplatesScreen(input: {
   let editorModel: EditorModel | null = null;
 
   if (editing) {
-    const backgroundHref = await backgroundDataUri(editing.layout);
-    /**
-     * Os BYTES da arte são lidos UMA vez para as duas prévias: a leitura vai ao
-     * storage, e repeti-la só porque a variante mudou pagaria duas vezes o mesmo
-     * objeto (o mesmo cuidado da dívida I10 com o `listSponsorAccess`).
-     */
-    const backgroundBytes = editing.layout.background
-      ? await readTemplateBackground(editing.layout)
-      : null;
-
-    editorModel = {
-      templateId: editing.id,
-      name: editing.name,
-      eventId: event?.id ?? '',
-      kind: editing.kind ?? '',
-      page: editing.layout.page,
-      backgroundHref,
-      backgroundNotice: editing.layout.background
-        ? backgroundFitNotice(editing.layout.background, editing.layout.page)
-        : null,
-      backgroundBytes: editing.backgroundBytes,
-      previewSvg: renderPreview({ layout: editing.layout, backgroundBytes, variant: 'FULL' }),
-      previewWorstSvg: renderPreview({ layout: editing.layout, backgroundBytes, variant: 'WORST_CASE' }),
-      elements: toEditorElements(editing.layout),
-    };
+    editorModel = editorModelFrom(tenantSlug, editing, event?.id ?? null);
   } else if (preset) {
     editorModel = {
       templateId: null,
@@ -270,8 +251,8 @@ export async function loadCertificateTemplatesScreen(input: {
       backgroundHref: null,
       backgroundNotice: null,
       backgroundBytes: 0,
-      previewSvg: renderPreview({ layout: preset.layout, backgroundBytes: null, variant: 'FULL' }),
-      previewWorstSvg: renderPreview({ layout: preset.layout, backgroundBytes: null, variant: 'WORST_CASE' }),
+      previewSvg: renderPreview({ layout: preset.layout, backgroundHref: null, variant: 'FULL' }),
+      previewWorstSvg: renderPreview({ layout: preset.layout, backgroundHref: null, variant: 'WORST_CASE' }),
       elements: toEditorElements(preset.layout),
     };
   }
@@ -375,7 +356,7 @@ export function CertificateTemplatesScreen({
           {CERTIFICATE_TEMPLATE_PRESETS.map((item) => {
             const thumbSvg = renderPreview({
               layout: item.layout,
-              backgroundBytes: null,
+              backgroundHref: null,
               variant: 'FULL',
             });
             const aspect = item.layout.page === 'A4_PORTRAIT' ? '210 / 297' : '297 / 210';
@@ -660,23 +641,14 @@ function toEditorElements(layout: CertificateLayout): EditorElement[] {
  */
 function renderPreview(input: {
   layout: CertificateLayout;
-  backgroundBytes: Buffer | null;
+  backgroundHref: string | null;
   variant: CertificatePreviewVariant;
 }): string {
   return renderCertificateLayoutSvg({
     values: certificatePreviewSample(input.layout, input.variant).values,
     layout: input.layout,
-    backgroundBytes: input.backgroundBytes,
+    backgroundBytes: null,
+    backgroundHref: input.backgroundHref,
     issuedAt: new Date('2026-01-01T12:00:00.000Z'),
   });
-}
-
-/** A arte vira `data:` URI para o palco: o bucket é privado e não tem URL pública. */
-async function backgroundDataUri(layout: CertificateLayout): Promise<string | null> {
-  if (!layout.background) return null;
-
-  const bytes = await readTemplateBackground(layout).catch(() => null);
-  if (!bytes) return null;
-
-  return `data:image/jpeg;base64,${bytes.toString('base64')}`;
 }

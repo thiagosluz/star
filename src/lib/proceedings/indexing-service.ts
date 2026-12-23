@@ -7,6 +7,9 @@
  *  preservando a RLS em 100% das consultas aos eventos e anais.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
+import { SITEMAP_MAX_URLS, SITEMAP_STATIC_PAGES } from '@/domain/platform/crawl-rules';
+import { PUBLIC_INDEXING_CACHE_TTL_SECONDS } from '@/domain/cache/public-cache-rules';
+import { getOrSetVersionedPublicCache } from '@/lib/cache/public-read-cache';
 import { systemClient } from '@/lib/db/tenant-client';
 import { publicBaseUrl } from '@/lib/public-url';
 import { tenantPath } from '@/domain/tenancy/resolution';
@@ -15,7 +18,7 @@ import type { OaiRecordDescriptor, OaiSetDescriptor } from '@/domain/proceedings
 
 export interface PublicSitemapEntry {
   url: string;
-  lastModified: Date;
+  lastModified?: Date;
   changeFrequency: 'daily' | 'weekly' | 'monthly';
   priority: number;
 }
@@ -37,14 +40,34 @@ async function listActivePublicTenants() {
   });
 }
 
-export async function listPublicSitemapEntries(): Promise<PublicSitemapEntry[]> {
+/**
+ * As duas leituras abaixo percorrem TODAS as instituições, e quem as chama é visitante
+ * anônimo. Ficam guardadas por cinco minutos; publicar ou despublicar evento e anais
+ * derruba a cópia na hora, porque o que saiu do ar não pode continuar anunciado
+ * (FASE 202 · ADR-733).
+ */
+function cachedIndex<T>(suffix: string, loader: () => Promise<T>): Promise<T> {
+  return getOrSetVersionedPublicCache({
+    namespace: 'public-directory',
+    scopeId: 'global',
+    suffix,
+    ttlSeconds: PUBLIC_INDEXING_CACHE_TTL_SECONDS,
+    loader,
+  }).then(({ value }) => value);
+}
+
+export function listPublicSitemapEntries(): Promise<PublicSitemapEntry[]> {
+  return cachedIndex('sitemap', loadPublicSitemapEntries);
+}
+
+async function loadPublicSitemapEntries(): Promise<PublicSitemapEntry[]> {
   const baseUrl = publicBaseUrl();
-  const entries: PublicSitemapEntry[] = [
-    { url: baseUrl, lastModified: new Date(), changeFrequency: 'weekly', priority: 1.0 },
-    { url: `${baseUrl}/privacidade`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.3 },
-    { url: `${baseUrl}/termos`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.3 },
-    { url: `${baseUrl}/acessibilidade`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.3 },
-  ];
+  // Sem `lastModified`: dizer "mudou agora" a cada visita ensina o buscador a ignorar a data.
+  const entries: PublicSitemapEntry[] = SITEMAP_STATIC_PAGES.map(({ path, changeFrequency, priority }) => ({
+    url: `${baseUrl}${path}`,
+    changeFrequency,
+    priority,
+  }));
 
   const tenants = await listActivePublicTenants();
 
@@ -53,6 +76,12 @@ export async function listPublicSitemapEntries(): Promise<PublicSitemapEntry[]> 
       url: `${baseUrl}${tenantPath(tenant.slug, '')}`,
       lastModified: tenant.updatedAt,
       changeFrequency: 'weekly',
+      priority: 0.7,
+    });
+    entries.push({
+      url: `${baseUrl}${tenantPath(tenant.slug, '/eventos')}`,
+      lastModified: tenant.updatedAt,
+      changeFrequency: 'daily',
       priority: 0.7,
     });
 
@@ -69,6 +98,14 @@ export async function listPublicSitemapEntries(): Promise<PublicSitemapEntry[]> 
         changeFrequency: 'daily',
         priority: 0.8,
       });
+      for (const activitySlug of ev.activitySlugs) {
+        entries.push({
+          url: `${baseUrl}${tenantPath(tenant.slug, `/eventos/${ev.slug}/atividades/${activitySlug}`)}`,
+          lastModified: ev.updatedAt,
+          changeFrequency: 'weekly',
+          priority: 0.6,
+        });
+      }
     }
 
     for (const vol of indexed.publishedVolumes) {
@@ -92,16 +129,22 @@ export async function listPublicSitemapEntries(): Promise<PublicSitemapEntry[]> 
     }
   }
 
-  return entries;
+  return entries.slice(0, SITEMAP_MAX_URLS);
 }
 
-export async function loadGlobalOaiRepositoryData(): Promise<{
+export interface GlobalOaiRepositoryData {
   repositoryName: string;
   adminEmail: string;
   earliestDatestamp: string;
   sets: OaiSetDescriptor[];
   records: OaiRecordDescriptor[];
-}> {
+}
+
+export function loadGlobalOaiRepositoryData(): Promise<GlobalOaiRepositoryData> {
+  return cachedIndex('oai', buildGlobalOaiRepositoryData);
+}
+
+async function buildGlobalOaiRepositoryData(): Promise<GlobalOaiRepositoryData> {
   const baseHost = new URL(publicBaseUrl()).hostname;
   const tenants = await listActivePublicTenants();
 

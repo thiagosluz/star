@@ -26,6 +26,7 @@ import {
   deleteDirectJsonCache,
   getDirectJsonCache,
   getVersionedJsonCache,
+  readCacheVersion,
   setDirectJsonCache,
   setVersionedJsonCache,
   type RedisCacheClientLike,
@@ -156,6 +157,7 @@ export async function getOrSetVersionedPublicCache<T>(input: {
   force?: boolean;
 }): Promise<{ value: T; hit: boolean }> {
   const opts = { client: input.client, force: input.force };
+  const version = await readCacheVersion(input.namespace, input.scopeId, opts);
   const cached = await getVersionedJsonCache<T>(input.namespace, input.scopeId, input.suffix, opts);
   if (cached !== null) {
     return { value: cached, hit: true };
@@ -170,6 +172,7 @@ export async function getOrSetVersionedPublicCache<T>(input: {
       input.suffix,
       fresh,
       input.ttlSeconds,
+      version,
       opts,
     );
   }

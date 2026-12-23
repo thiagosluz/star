@@ -163,6 +163,8 @@ test('dono: a tela decide o modo, e o alternador leva ao outro lado', async ({ p
 
   // A busca enxerga os dois lados.
   await page.keyboard.press('Control+k');
+  // Espera a busca receber o foco: digitar antes disso perdia as letras.
+  await expect(page.getByRole('dialog').locator('input').first()).toBeFocused();
   await page.keyboard.type('crachá');
   await expect(page.getByRole('dialog').getByText('Meu crachá').first()).toBeVisible();
 });

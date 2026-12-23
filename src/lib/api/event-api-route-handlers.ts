@@ -63,6 +63,7 @@ import {
 } from '@/domain/cache/public-cache-rules';
 import {
   getVersionedJsonCache,
+  readCacheVersion,
   setVersionedJsonCache,
   type RedisCacheClientLike,
 } from '@/lib/cache/redis-json-cache';
@@ -236,6 +237,10 @@ export function createEventApiRouteHandlers(
       const useProjectionCache = Boolean(deps.forceCache) || isWallClockNow(generatedAt);
       const cacheSuffix = `${eventSlug}:${resource}`;
 
+      const cacheVersion = useProjectionCache
+        ? await readCacheVersion('api-v1', tenant.tenantId, cacheOpts)
+        : null;
+
       if (useProjectionCache) {
         const cached = await getVersionedJsonCache<CachedEventApiEntry>(
           'api-v1',
@@ -289,6 +294,7 @@ export function createEventApiRouteHandlers(
           cacheSuffix,
           entry,
           EVENT_API_CACHE_TTL_SECONDS,
+          cacheVersion,
           cacheOpts,
         );
       }

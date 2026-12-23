@@ -171,6 +171,30 @@ async function readVersion(
   return raw && /^\d+$/.test(raw) ? raw : '0';
 }
 
+/**
+ * A versão do escopo ANTES de buscar os dados (FASE 202 · ADR-733).
+ *
+ * Gravar com a versão lida DEPOIS da busca abria uma corrida: a publicação que terminava no
+ * meio da leitura virava a versão, e o conteúdo antigo era guardado como se fosse o novo. A
+ * página recém-publicada aparecia velha por até um minuto. `null`: não gravar.
+ */
+export async function readCacheVersion(
+  namespace: PublicCacheNamespace,
+  scopeId: string,
+  options?: { client?: RedisCacheClientLike; force?: boolean },
+): Promise<string | null> {
+  if (!isPublicReadCacheEnabled(options)) return null;
+
+  const client = options?.client ?? defaultClient();
+  try {
+    if (!(await ensureConnected(client))) return null;
+    return await readVersion(client, namespace, scopeId);
+  } catch (error) {
+    warnUnavailableOnce(error);
+    return null;
+  }
+}
+
 export async function getVersionedJsonCache<T>(
   namespace: PublicCacheNamespace,
   scopeId: string,
@@ -198,14 +222,15 @@ export async function setVersionedJsonCache<T>(
   suffix: string,
   value: T,
   ttlSeconds: number,
+  /** O que `readCacheVersion` devolveu antes da busca. */
+  version: string | null,
   options?: { client?: RedisCacheClientLike; force?: boolean },
 ): Promise<void> {
-  if (!isPublicReadCacheEnabled(options)) return;
+  if (version === null || !isPublicReadCacheEnabled(options)) return;
 
   const client = options?.client ?? defaultClient();
   try {
     if (!(await ensureConnected(client))) return;
-    const version = await readVersion(client, namespace, scopeId);
     const key = versionedCacheKey(namespace, scopeId, version, suffix);
     await client.set(key, serializeCachePayload(value), 'EX', Math.max(1, Math.round(ttlSeconds)));
   } catch (error) {

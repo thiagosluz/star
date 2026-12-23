@@ -14,6 +14,7 @@ import {
   labelClass,
   type TenantMemberRole,
 } from './platform-form-primitives';
+import { roleLabel } from '@/domain/rbac/permissions';
 import { concordarPt } from '@/domain/shared/text-rules';
 
 export function TenantPlanForm({
@@ -229,7 +230,7 @@ export function TenantMemberForm({
           >
             {MEMBER_ROLE_OPTIONS.map((role) => (
               <option key={role} value={role}>
-                {role}
+                {roleLabel(role)}
               </option>
             ))}
           </select>

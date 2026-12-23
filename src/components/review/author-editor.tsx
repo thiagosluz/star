@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useRef, useState } from 'react';
 import { AlertCircle, ArrowDown, ArrowUp, CheckCircle2, Loader2, Plus, Trash2 } from 'lucide-react';
 
 import type { ActionState } from '@/app/actions/review-actions';
@@ -41,6 +41,13 @@ export interface AuthorRow {
   isCorresponding: boolean;
 }
 
+/** A linha com identidade: subir e descer leva junto o foco de quem usa o teclado (F202). */
+type AuthorDraft = AuthorRow & { rowKey: string };
+
+function withRowKeys(rows: readonly AuthorRow[]): AuthorDraft[] {
+  return rows.map((row, index) => ({ ...row, rowKey: `inicial-${index}` }));
+}
+
 function serializeAuthors(rows: readonly AuthorRow[]): string {
   return JSON.stringify(
     rows.map((row) => ({
@@ -72,7 +79,8 @@ export function AuthorEditor({
     initialAuthors.length > 0
       ? initialAuthors
       : [{ userId: null, name: '', email: null, institution: null, orcidId: null, isCorresponding: true }];
-  const [authors, setAuthors] = useState<AuthorRow[]>(initialList);
+  const [authors, setAuthors] = useState<AuthorDraft[]>(() => withRowKeys(initialList));
+  const nextRow = useRef(0);
   const [savedSnapshot, setSavedSnapshot] = useState(() => serializeAuthors(initialList));
   const [prevInitialSerialized, setPrevInitialSerialized] = useState(() =>
     serializeAuthors(initialList),
@@ -83,7 +91,7 @@ export function AuthorEditor({
   const nextInitialSerialized = serializeAuthors(initialList);
   if (nextInitialSerialized !== prevInitialSerialized) {
     setPrevInitialSerialized(nextInitialSerialized);
-    setAuthors(initialList);
+    setAuthors(withRowKeys(initialList));
     setSavedSnapshot(nextInitialSerialized);
   }
 
@@ -153,7 +161,7 @@ export function AuthorEditor({
         <ol className="space-y-3">
           {authors.map((author, index) => (
             <li
-              key={index}
+              key={author.rowKey}
               data-testid={`author-row-${index}`}
               className="space-y-2 rounded-md border border-border p-3"
             >
@@ -274,10 +282,13 @@ export function AuthorEditor({
               variant="outline"
               size="sm"
               data-testid="add-author-row"
-              onClick={() =>
+              onClick={() => {
+                nextRow.current += 1;
+                const rowKey = `nova-${nextRow.current}`;
                 setAuthors((current) => [
                   ...current,
                   {
+                    rowKey,
                     userId: null,
                     name: '',
                     email: null,
@@ -285,8 +296,8 @@ export function AuthorEditor({
                     orcidId: null,
                     isCorresponding: false,
                   },
-                ])
-              }
+                ]);
+              }}
             >
               <Plus className="size-3.5" aria-hidden />
               Adicionar coautor

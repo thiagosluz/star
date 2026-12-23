@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { publicPageMetadata } from '@/domain/platform/public-metadata-rules';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
@@ -36,10 +37,11 @@ export async function generateMetadata({
   const result = await getPublicActivity(tenant.tenantId, eventSlug, activitySlug);
   if (!result) return { title: 'Atividade não encontrada' };
 
-  return {
+  return publicPageMetadata({
     title: `${result.activity.title} · ${result.event.title}`,
-    description: result.activity.description?.slice(0, 200) ?? undefined,
-  };
+    description: result.activity.description ?? `Atividade de ${result.event.title}, em ${tenant.name}.`,
+    path: tenantPath(tenant.slug, `/eventos/${result.event.slug}/atividades/${result.activity.slug}`),
+  });
 }
 
 /**

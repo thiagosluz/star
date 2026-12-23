@@ -24,6 +24,8 @@ export const PUBLIC_EVENT_CACHE_TTL_SECONDS = 60;
 export const PUBLIC_DIRECTORY_CACHE_TTL_SECONDS = 60;
 export const PUBLIC_CERTIFICATE_CACHE_TTL_SECONDS = 60;
 export const EVENT_API_CACHE_TTL_SECONDS = 60;
+/** Mapa do site e OAI global (FASE 202): o mesmo prazo do `max-age` que o OAI já anunciava. */
+export const PUBLIC_INDEXING_CACHE_TTL_SECONDS = 300;
 
 /** Janela máxima (±5s) para considerar um `now` como relógio real (não sintético). */
 export const WALL_CLOCK_TOLERANCE_MS = 5_000;

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useKeyedRows } from '@/hooks/use-keyed-rows';
 import { useIsInteractive } from '@/hooks/use-is-interactive';
 import { Lock, Plus, Trash2 } from 'lucide-react';
 
@@ -94,8 +95,12 @@ export function RubricEditor({
 }) {
   const labelPrefix = scopeLabel ?? (scope === 'CALL' ? 'Chamada' : 'Trilha');
   const isFrozen = Boolean(frozen && frozen.reviews > 0);
-  const [rows, setRows] = useState(() =>
-    clampRows(Math.max(MIN_ROWS, criteria.length + 1)),
+  /** A linha tem identidade (F202): remover o 1º critério apagava o ÚLTIMO da tela. */
+  const { rows, add, remove } = useKeyedRows<RubricCriterion | null>(
+    Array.from(
+      { length: clampRows(Math.max(MIN_ROWS, criteria.length + 1)) },
+      (_, index) => criteria[index] ?? null,
+    ),
   );
   const interactive = useIsInteractive();
   const [weightSum, setWeightSum] = useState<number | null>(null);
@@ -114,6 +119,8 @@ export function RubricEditor({
 
     const handler = (): void => setWeightSum(readWeightSum(container));
     container.addEventListener('input', handler);
+    // Remover uma linha não dispara `input`: a soma já mostrada é refeita aqui.
+    setWeightSum((current) => (current === null ? null : readWeightSum(container)));
 
     return () => container.removeEventListener('input', handler);
   }, [rows, isFrozen]);
@@ -179,12 +186,10 @@ export function RubricEditor({
         Rubrica (opcional — vazio usa a rubrica padrão; até {MAX_RUBRIC_CRITERIA} critérios)
       </legend>
 
-      {Array.from({ length: rows }, (_, index) => {
-        const criterion = criteria[index];
-
+      {rows.map(({ key, value: criterion }, index) => {
         return (
           <div
-            key={`row-${index}`}
+            key={key}
             className="grid gap-2 sm:grid-cols-[1fr_6rem_7rem_auto]"
             data-testid={`${testId}-row-${index}`}
           >
@@ -231,12 +236,12 @@ export function RubricEditor({
             </label>
 
             <div className="flex items-end pb-1">
-              {interactive && rows > 1 ? (
+              {interactive && rows.length > 1 ? (
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => setRows((current) => clampRows(current - 1))}
+                  onClick={() => remove(key)}
                   data-testid={`${testId}-remove-${index}`}
                   aria-label={`${labelPrefix}: remover o critério ${index + 1}`}
                 >
@@ -255,8 +260,8 @@ export function RubricEditor({
        * DOM (vazias) e são descartadas pelo domínio — linha sem rótulo não é critério.
        */}
       <noscript>
-        {Array.from({ length: Math.max(0, MAX_RUBRIC_CRITERIA - rows) }, (_, offset) => {
-          const index = rows + offset;
+        {Array.from({ length: Math.max(0, MAX_RUBRIC_CRITERIA - rows.length) }, (_, offset) => {
+          const index = rows.length + offset;
 
           return (
             <div key={`ns-${index}`} className="grid gap-2 sm:grid-cols-[1fr_6rem_7rem_auto]">
@@ -290,8 +295,8 @@ export function RubricEditor({
             type="button"
             variant="outline"
             size="sm"
-            disabled={rows >= MAX_RUBRIC_CRITERIA}
-            onClick={() => setRows((current) => clampRows(current + 1))}
+            disabled={rows.length >= MAX_RUBRIC_CRITERIA}
+            onClick={() => add(null)}
             data-testid={`${testId}-add`}
           >
             <Plus className="size-3.5" aria-hidden />

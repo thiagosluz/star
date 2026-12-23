@@ -32,6 +32,8 @@ export const PUBLIC_FORM_LIMIT_RULES = {
   HELP_FEEDBACK: { ip: { window: 600, max: 30 }, target: null },
   SELF_CHECKIN: { ip: { window: 60, max: 30 }, target: { window: 60, max: 15 } },
   AGENDA_ICS: { ip: { window: 60, max: 60 }, target: { window: 60, max: 120 } },
+  /** A colheita de um repositório é uma chamada por vez; 60 por minuto cobre com folga. */
+  OAI_HARVEST: { ip: { window: 60, max: 60 }, target: null },
   CERTIFICATE_DOWNLOAD: { ip: { window: 60, max: 60 }, target: null },
 } as const satisfies Record<string, { ip: Rule; target: Rule | null }>;
 

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { publicPageMetadata } from '@/domain/platform/public-metadata-rules';
 import { notFound } from 'next/navigation';
 
 import { getTenantContext, getViewerEventRegistrationStatus } from '@/lib/events/event-repository';
@@ -94,12 +95,12 @@ export async function generateMetadata({
   const title = event.page?.metaTitle ?? meta.title;
   const description = event.page?.metaDescription ?? meta.description;
 
-  return {
+  return publicPageMetadata({
     title,
     description,
-    openGraph: { ...meta.openGraph, title, description },
-    alternates: { canonical: tenantPath(tenantSlug, `/eventos/${event.slug}`) },
-  };
+    path: tenantPath(tenant.slug, `/eventos/${event.slug}`),
+    imageUrl: event.coverImageUrl,
+  });
 }
 
 /**

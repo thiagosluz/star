@@ -41,7 +41,7 @@ import { scanSponsorQrAction } from '@/app/actions/sponsor-portal-actions';
  *  Assim o topo tem UMA linha de contexto, e não duas empilhadas.
  * ═══════════════════════════════════════════════════════════════════════════════
  */
-export const metadata = { title: 'Visita ao patrocinador' };
+export const metadata = { title: 'Visita ao patrocinador', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
 
 export default async function SponsorQrPage({

@@ -41,6 +41,7 @@ export default async function EditInstitutionalCertificateTemplatePage({
 
   const loaded = await loadCertificateTemplateEditorModel({
     tenantId,
+    tenantSlug,
     templateId,
     eventId: null,
   });

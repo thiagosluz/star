@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 
+import { robotsDisallowList } from '@/domain/platform/crawl-rules';
 import { publicBaseUrl } from '@/lib/public-url';
 
 export const dynamic = 'force-dynamic';
@@ -12,27 +13,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: ['/'],
-        disallow: [
-          '/superadmin',
-          '/entrar',
-          '/cadastro',
-          '/esqueci-senha',
-          '/redefinir-senha',
-          '/convite',
-          '/api/auth',
-          '/t/*/administracao',
-          '/t/*/submissoes',
-          '/t/*/comite',
-          '/t/*/minhas-inscricoes',
-          '/t/*/meu-cracha',
-          '/t/*/minhas-mensagens',
-          '/t/*/meus-certificados',
-          '/t/*/perfil',
-          '/t/*/credenciamento',
-          '/t/*/demandas',
-          '/t/*/participantes',
-          '/t/*/panorama',
-        ],
+        disallow: robotsDisallowList(),
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,

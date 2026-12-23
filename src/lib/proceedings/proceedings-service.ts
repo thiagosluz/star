@@ -12,6 +12,7 @@
  */
 import { withTenant } from '@/lib/db/tenant-client';
 import { errorMessage } from '@/lib/db/prisma-errors';
+import { PUBLIC_PROGRAM_ACTIVITY_WHERE } from '@/lib/events/event-repository';
 import { recordAudit } from '@/lib/admin/audit';
 import { logger } from '@/lib/observability/logger';
 import { publicBaseUrl } from '@/lib/public-url';
@@ -1271,7 +1272,7 @@ export async function loadTenantPublishedProceedingsForIndexing(input: {
   tenantName: string;
   eventSlug?: string;
 }): Promise<{
-  publicEvents: { slug: string; updatedAt: Date }[];
+  publicEvents: { slug: string; updatedAt: Date; activitySlugs: string[] }[];
   publishedVolumes: { eventSlug: string; updatedAt: Date }[];
   sets: OaiSetDescriptor[];
   records: OaiRecordDescriptor[];
@@ -1289,6 +1290,7 @@ export async function loadTenantPublishedProceedingsForIndexing(input: {
         slug: true,
         title: true,
         updatedAt: true,
+        activities: { where: PUBLIC_PROGRAM_ACTIVITY_WHERE, select: { slug: true } },
         proceedingsVolume: {
           where: { status: 'PUBLISHED' },
           include: {
@@ -1327,13 +1329,17 @@ export async function loadTenantPublishedProceedingsForIndexing(input: {
     }),
   );
 
-  const publicEvents: { slug: string; updatedAt: Date }[] = [];
+  const publicEvents: { slug: string; updatedAt: Date; activitySlugs: string[] }[] = [];
   const publishedVolumes: { eventSlug: string; updatedAt: Date }[] = [];
   const sets: OaiSetDescriptor[] = [];
   const records: OaiRecordDescriptor[] = [];
 
   for (const event of events) {
-    publicEvents.push({ slug: event.slug, updatedAt: event.updatedAt });
+    publicEvents.push({
+      slug: event.slug,
+      updatedAt: event.updatedAt,
+      activitySlugs: event.activities.map((activity) => activity.slug),
+    });
     const volume = event.proceedingsVolume;
     if (!volume) continue;
 

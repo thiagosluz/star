@@ -70,10 +70,10 @@ function needsRoleLabel(access: HelpAccess): string {
 function Highlighted({ snippet }: { snippet: HelpSnippet }) {
   const parts: ReactNode[] = [];
   let cursor = 0;
-  snippet.highlights.forEach((range, index) => {
+  snippet.highlights.forEach((range) => {
     if (range.start > cursor) parts.push(snippet.text.slice(cursor, range.start));
     parts.push(
-      <mark key={index} className="rounded-xs bg-primary-soft px-0.5 text-foreground">
+      <mark key={range.start} className="rounded-xs bg-primary-soft px-0.5 text-foreground">
         {snippet.text.slice(range.start, range.end)}
       </mark>,
     );

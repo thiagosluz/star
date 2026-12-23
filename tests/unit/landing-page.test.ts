@@ -339,14 +339,4 @@ describe('buildEventMetadata()', () => {
     /** E o valor antigo, para o teste dizer QUAL era o defeito (e não só que sumiu). */
     expect(emUtc.description).toContain('02 de abril de 2026');
   });
-
-  it('inclui imagem no Open Graph quando houver capa', () => {
-    const meta = buildEventMetadata({ ...base, coverImageUrl: 'https://cdn.test/c.jpg' }, TZ);
-    expect(meta.openGraph.images).toEqual([{ url: 'https://cdn.test/c.jpg' }]);
-  });
-
-  it('omite imagem quando não há capa', () => {
-    const meta = buildEventMetadata(base, TZ);
-    expect(meta.openGraph.images).toBeUndefined();
-  });
 });

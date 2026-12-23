@@ -35,7 +35,8 @@ function revalidateProceedingsPaths(tenantSlug: string, eventId: string) {
 // expirar: o E2E da F111 falhava ou passava conforme o que estava no Redis (F184).
 async function invalidatePublicProceedingsLink(tenantId: string): Promise<void> {
   try {
-    await invalidatePublicEventCache({ tenantId });
+    // `includeDirectory`: o mapa do site e o OAI global também listam os anais (F202).
+    await invalidatePublicEventCache({ tenantId, includeDirectory: true });
   } catch {
     // A publicação já aconteceu; o cache expira sozinho.
   }

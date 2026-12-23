@@ -58,7 +58,7 @@ import {
   cloneInstitutionalTemplateToEvent,
   deleteCertificateTemplate,
   getCertificateTemplate,
-  readTemplateBackground,
+  templateBackgroundHref,
   saveCertificateTemplate,
   type SavedLayoutInput,
 } from '@/lib/certificates/certificate-template-service';
@@ -801,7 +801,7 @@ export async function previewCertificateTemplateAction(
     };
   }
 
-  const backgroundBytes = await readTemplateBackground(layout);
+  const backgroundHref = current ? templateBackgroundHref(parsed.data.tenantSlug, current) : null;
 
   const full = certificatePreviewSample(layout, 'FULL');
   const worst = certificatePreviewSample(layout, 'WORST_CASE');
@@ -816,7 +816,8 @@ export async function previewCertificateTemplateAction(
        */
       values,
       layout,
-      backgroundBytes,
+      backgroundBytes: null,
+      backgroundHref,
       issuedAt: new Date('2026-01-01T12:00:00.000Z'),
     });
 

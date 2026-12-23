@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { publicPageMetadata } from '@/domain/platform/public-metadata-rules';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, EyeOff, Printer } from 'lucide-react';
@@ -33,10 +34,11 @@ export async function generateMetadata({
 
   if (!data) return { title: 'Mídia Kit' };
 
-  return {
+  return publicPageMetadata({
     title: `Mídia Kit — ${data.kit.content.profile.brandName}`,
-    description: data.kit.content.profile.bio.slice(0, 160),
-  };
+    description: data.kit.content.profile.bio,
+    path: tenantPath(tenant.slug, `/eventos/${eventSlug}/midiakit`),
+  });
 }
 
 export default async function PublicEventMediaKitPage({

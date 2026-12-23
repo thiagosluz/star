@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { publicShowcaseDomain } from "@/domain/platform/public-domain-rules";
+import { publicPageMetadata } from "@/domain/platform/public-metadata-rules";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -50,11 +51,13 @@ const HOME_JOURNEY_ICONS: Record<HomeJourneyIconKey, typeof CalendarDays> = {
   award: Award,
 };
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
+  path: "/",
+  absoluteTitle: true,
   title: "Koveno · A Vitrine Viva de Eventos Acadêmicos e Corporativos",
   description:
     "Descubra eventos, inscreva-se com segurança, receba crachás digitais, conquiste certificados autenticados por QR Code e participe de comunidades.",
-};
+});
 
 /** FASE 182 (ADR-645): o domínio de desenvolvimento não aparece na vitrine. */
 const SHOWCASE_DOMAIN = publicShowcaseDomain(process.env.ROOT_DOMAIN);

@@ -14,6 +14,16 @@ export function backgroundUploadPath(tenantSlug: string, templateId: string): st
   return `/api/t/${tenantSlug}/certificados/modelos/${templateId}/arte`;
 }
 
+/**
+ * O endereço da arte para a tela (FASE 202 · ADR-735).
+ *
+ * `v` é a impressão do CONTEÚDO: a chave do objeto não muda quando a arte é trocada, e sem
+ * a versão o navegador continuaria mostrando a antiga.
+ */
+export function backgroundViewPath(tenantSlug: string, templateId: string, version: string): string {
+  return `${backgroundUploadPath(tenantSlug, templateId)}?v=${encodeURIComponent(version)}`;
+}
+
 export function certificateTemplatesPath(tenantSlug: string, eventId: string | null): string {
   return eventId
     ? tenantPath(tenantSlug, `/administracao/eventos/${eventId}/certificados/modelos`)

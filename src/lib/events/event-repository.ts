@@ -122,7 +122,7 @@ export async function getTenantContext(slug: string): Promise<TenantContext | nu
 const PUBLIC_EVENT_STATUSES = PUBLICLY_VISIBLE_EVENT_STATUSES;
 
 /** O que a programação pública mostra — e, por isso, o que o cartão do evento conta (F188). */
-const PUBLIC_PROGRAM_ACTIVITY_WHERE = { deletedAt: null, status: { not: 'DRAFT' as const } };
+export const PUBLIC_PROGRAM_ACTIVITY_WHERE = { deletedAt: null, status: { not: 'DRAFT' as const } };
 
 export interface PublicEventSummary {
   id: string;

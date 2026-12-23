@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { publicShowcaseDomain } from '@/domain/platform/public-domain-rules';
+import { listCanonicalPath, publicPageMetadata } from '@/domain/platform/public-metadata-rules';
 import Link from 'next/link';
 import {
   CalendarDays,
@@ -39,12 +40,19 @@ import { concordarPt } from '@/domain/shared/text-rules';
 import { BRAZIL_STATES, parseBrazilState } from '@/domain/shared/brazil-states';
 import { municipalitiesOf } from '@/domain/shared/brazil-locations';
 
-export const metadata: Metadata = {
-  // Sem "· Koveno": o modelo do layout raiz já acrescenta a marca (F185 · ADR-661).
-  title: 'Explorar Eventos e Instituições',
-  description:
-    'Descubra eventos acadêmicos, corporativos e comunitários com inscrições abertas, submissão de trabalhos e certificação digital.',
-};
+// Sem "· Koveno" no título: o modelo do layout raiz já acrescenta a marca (F185 · ADR-661).
+export async function generateMetadata({ searchParams }: EventosPageProps): Promise<Metadata> {
+  const { aba, pagina } = await searchParams;
+  const institutions = aba === 'instituicoes';
+
+  return publicPageMetadata({
+    title: institutions ? 'Instituições' : 'Explorar Eventos e Instituições',
+    description: institutions
+      ? 'Conheça as instituições que publicam eventos, chamadas de trabalhos e certificados na Koveno.'
+      : 'Descubra eventos acadêmicos, corporativos e comunitários com inscrições abertas, submissão de trabalhos e certificação digital.',
+    path: listCanonicalPath('/eventos', { tab: institutions ? 'instituicoes' : null, page: pagina }),
+  });
+}
 
 interface EventosPageProps {
   searchParams: Promise<{

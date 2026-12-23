@@ -23,6 +23,7 @@ import {
 } from '@/app/actions/gamification-actions';
 import { createCardShareAction } from '@/app/actions/card-share-actions';
 
+export const metadata = { title: 'Carta' };
 export const dynamic = 'force-dynamic';
 
 /**

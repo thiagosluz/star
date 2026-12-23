@@ -73,8 +73,8 @@ export function InstitutionLeadForm() {
             <p className="font-semibold">{state.message}</p>
             {state.details && state.details.length > 0 ? (
               <ul className="list-disc pl-4 space-y-0.5">
-                {state.details.map((detail, index) => (
-                  <li key={index}>{detail}</li>
+                {state.details.map((detail) => (
+                  <li key={detail}>{detail}</li>
                 ))}
               </ul>
             ) : null}

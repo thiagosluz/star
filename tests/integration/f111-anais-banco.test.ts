@@ -346,6 +346,10 @@ describe('fluxo real de anais no PostgreSQL sob RLS (FASE 111)', () => {
     const sitemap = await listPublicSitemapEntries();
     expect(sitemap.some((item) => item.url.includes(`/eventos/evento-anais-${RUN}/anais`))).toBe(true);
     expect(sitemap.some((item) => item.url.includes(`/eventos/privado-${RUN}`))).toBe(false);
+    // F202: as páginas fixas entram, e a que só redireciona não.
+    const caminhos = sitemap.map((item) => new URL(item.url).pathname);
+    expect(caminhos).toEqual(expect.arrayContaining(['/', '/eventos', '/para-instituicoes', '/ajuda']));
+    expect(caminhos).not.toContain('/organizacoes');
 
     const oai = await loadGlobalOaiRepositoryData();
     expect(oai.records.some((r) => r.identifier.endsWith(entry.protocol))).toBe(true);

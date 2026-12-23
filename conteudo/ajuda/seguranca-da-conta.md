@@ -39,6 +39,7 @@ Trocar a senha encerra as outras sessões abertas e mantém a sua. Cada mudança
 
 ## Problemas comuns
 
+- **"Esta senha já apareceu em vazamentos"**: alguém já usou essa senha em um site que foi invadido, e ela está nas listas de quem tenta entrar em contas alheias. Escolha outra, de preferência uma frase só sua. Não quer dizer que a sua conta foi invadida.
 - **Vi em "Segurança e acessos" algo que não fiz**: troque a senha agora (isso encerra as outras sessões), confira **Dispositivos conectados** e só depois mexa no segundo fator.
 - **Perdi o celular, mas tenho os códigos**: na verificação em duas etapas, digite um dos códigos de recuperação. Já dentro da conta, use **Gerar códigos de recuperação novos** e configure o aplicativo no celular novo.
 - **Perdi o celular e os códigos**: procure o suporte da plataforma. Ele desliga o segundo fator de forma registrada, depois de confirmar a sua identidade.

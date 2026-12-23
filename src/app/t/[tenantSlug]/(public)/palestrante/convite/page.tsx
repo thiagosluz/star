@@ -46,7 +46,7 @@ import { claimSpeakerInviteAction } from '@/app/actions/speaker-actions';
  */
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = { title: 'Convite de palestrante' };
+export const metadata: Metadata = { title: 'Convite de palestrante', robots: { index: false, follow: false } };
 
 export default async function SpeakerInvitePage({
   params,

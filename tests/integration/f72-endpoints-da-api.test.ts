@@ -703,7 +703,7 @@ describe('a lista fechada no corpo HTTP', () => {
 //  A trilha
 // ─────────────────────────────────────────────────────────────────────────────
 describe('a trilha registra os atos e as recusas', () => {
-  it('criação, revogação e cada recusa ficam em audit_logs — sem a chave', async () => {
+  it('criação, revogação e as recusas que dizem algo ficam em audit_logs — sem a chave', async () => {
     const rows = await adminPrisma.auditLog.findMany({
       where: {
         tenantId: tenant.tenantId,
@@ -722,9 +722,10 @@ describe('a trilha registra os atos e as recusas', () => {
       .map((row) => (row.changes as Record<string, { to?: unknown }>).motivo?.to)
       .filter((motivo): motivo is string => typeof motivo === 'string');
 
-    expect(motivos).toContain('AUSENTE');
     expect(motivos).toContain('DIVERGENTE');
-    expect(motivos).toContain('EVENTO_INEXISTENTE');
+    /** F202 (ADR-732): ruído da internet vira contagem — a trilha não tem expurgo. */
+    expect(motivos).not.toContain('AUSENTE');
+    expect(motivos).not.toContain('EVENTO_INEXISTENTE');
     expect(motivos).toContain('REVOGADA');
 
     /** A chave em claro NUNCA está na trilha; o índice SHA-256 está. */

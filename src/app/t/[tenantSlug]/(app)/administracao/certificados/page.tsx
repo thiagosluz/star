@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Download, FileBadge, Palette, RefreshCw, ShieldAlert } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
+import { CERTIFICATE_KIND_LABELS, type CertificateKind } from '@/domain/certificates/certificate-rules';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { pluralPt } from '@/domain/shared/text-rules';
@@ -216,7 +217,7 @@ export default async function AdminCertificatesPage({
                 <div className="min-w-0 space-y-0.5 text-sm">
                   <p className="font-medium">{certificate.recipientName}</p>
                   <p className="text-xs text-muted-foreground">
-                    {certificate.eventTitle} · {certificate.kind} ·{' '}
+                    {certificate.eventTitle} · {CERTIFICATE_KIND_LABELS[certificate.kind as CertificateKind]} ·{' '}
                     {certificate.workloadMinutes > 0 ? `${certificate.workloadMinutes} min` : 'sem carga horária'}
                   </p>
                   <p className="code-data text-muted-foreground">
