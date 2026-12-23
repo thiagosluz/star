@@ -135,6 +135,14 @@ export const DATA_PROCESSING_INVENTORY: readonly DataInventoryEntry[] = [
   },
   {
     scope: 'Plataforma',
+    category: 'Conferência de senha vazada',
+    dataPoints: 'Os 5 primeiros caracteres do resumo criptográfico (SHA-1) da senha nova, comuns a centenas de senhas. A senha, o resumo inteiro, o e-mail e o nome não são enviados.',
+    purpose: 'Recusar senha que já apareceu em vazamentos de outros sites. A consulta é feita pelo servidor da plataforma ao serviço Have I Been Pwned, fora do Brasil.',
+    legalBasis: 'Legítimo interesse em proteger a conta (LGPD art. 7º, IX).',
+    retention: 'Nada é guardado pela plataforma.',
+  },
+  {
+    scope: 'Plataforma',
     category: 'Notificações no celular (opcional)',
     dataPoints: 'Identificador da instalação do aplicativo e sistema (Android ou iOS). A mensagem leva só o tipo do aviso e o código interno da instituição, sem nome nem conteúdo.',
     purpose: 'Avisar no aplicativo sobre recados, cartas, certificados, missões e decisões. O envio é feito pelo Firebase Cloud Messaging, do Google, que pode tratar esses dados fora do Brasil.',

@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 
 import { getTenantContext, listPublicEvents } from '@/lib/events/event-repository';
 import { getPublicTenantPage } from '@/lib/tenancy/tenant-public-page-view';
+import { publicPageMetadata } from '@/domain/platform/public-metadata-rules';
+import { tenantPath } from '@/domain/tenancy/resolution';
 import { isPubliclyVisible } from '@/domain/events/event-rules';
 import { PublicEventList } from '@/components/tenancy/public-event-list';
 import { TenantHome } from '@/components/tenancy/tenant-page';
@@ -104,9 +106,12 @@ export async function generateMetadata({
    * Sem página publicada, o título é o da casa: o endereço continua sendo a vitrine
    * dela (a listagem de eventos), e não uma página sem nome.
    */
-  return page
-    ? { title: page.title, description: page.description ?? undefined }
-    : { title: tenant.name, description: tenant.description ?? undefined };
+  return publicPageMetadata({
+    title: page?.title ?? tenant.name,
+    description: page?.description ?? tenant.description ?? `Eventos e inscrições de ${tenant.name}.`,
+    path: tenantPath(tenant.slug, ''),
+    imageUrl: page?.coverImageUrl,
+  });
 }
 
 export default async function TenantPublicHomePage({

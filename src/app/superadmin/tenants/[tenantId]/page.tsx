@@ -11,9 +11,13 @@ import { requireUuidParam } from '@/lib/validation/id';
 import { getTenantDetail } from '@/lib/platform/tenant-service';
 import { listPlatformAudit } from '@/lib/platform/global-repository';
 import { TENANT_PLAN_LABELS, TENANT_STATUS_LABELS } from '@/domain/platform/platform-rules';
+import { MEMBERSHIP_STATUS_LABELS } from '@/domain/participants/participant-rules';
+import { roleLabel } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { formatDateTimePtBr, formatShortDatePtBr } from '@/domain/shared/date-format';
 import { auditActionLabel, auditEntityLabel } from '@/domain/admin/audit-presentation-rules';
+
+export const metadata = { title: 'Instituição' };
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -196,16 +200,16 @@ export default async function PlatformTenantDetailPage({
                     member.roles.map((role) => (
                       <span
                         key={`${role.role}-${role.scope}`}
-                        className="rounded-full border border-border bg-muted px-2 py-0.5 code-data text-foreground"
+                        className="rounded-full border border-border bg-muted px-2 py-0.5 text-xs text-foreground"
                       >
-                        {role.role}
+                        {roleLabel(role.role)}
                       </span>
                     ))
                   )}
                 </span>
 
-                <span className="text-xs uppercase text-muted-foreground">
-                  {member.membershipStatus}
+                <span className="text-xs text-muted-foreground">
+                  {MEMBERSHIP_STATUS_LABELS[member.membershipStatus] ?? member.membershipStatus}
                 </span>
               </li>
             ))}

@@ -47,6 +47,7 @@ export {
   fieldAria,
   fieldControlClasses,
 } from './form';
+export { OnePerLineTextarea } from './one-per-line-textarea';
 export { PasswordInput } from './password-input';
 /**
  * O topo (`PageHeader`/`Breadcrumbs`) vem de um módulo SERVER desde a FASE 78; o

@@ -1089,28 +1089,13 @@ export function buildEventMetadata(
 ): {
   title: string;
   description: string;
-  openGraph: Record<string, unknown>;
 } {
   const description =
     input.summary?.trim() ||
     input.subtitle?.trim() ||
     fallbackDescription(input, timeZone);
 
-  const location = [input.venueName, input.city, input.country]
-    .filter(Boolean)
-    .join(', ');
-
-  return {
-    title: input.title,
-    description,
-    openGraph: {
-      title: input.title,
-      description,
-      type: 'website',
-      ...(input.coverImageUrl ? { images: [{ url: input.coverImageUrl }] } : {}),
-      ...(location ? { location } : {}),
-    },
-  };
+  return { title: input.title, description };
 }
 
 /**

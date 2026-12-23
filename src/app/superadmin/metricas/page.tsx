@@ -25,6 +25,8 @@ import { PLATFORM_CRUMB, PLATFORM_NAV_GROUP } from '@/components/shell/tenant-na
 import { concordarPt } from '@/domain/shared/text-rules';
 import { auditActionLabel, auditEntityLabel } from '@/domain/admin/audit-presentation-rules';
 
+export const metadata = { title: 'Métricas da plataforma' };
+
 export const dynamic = 'force-dynamic';
 
 const PLATFORM_DISPLAY_TIMEZONE = 'America/Bahia';

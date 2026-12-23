@@ -414,6 +414,11 @@ controle de outro formulário — e o rótulo visível deixa de ser o rótulo da
 Campo sem rótulo visível (busca, cor, linha de tabela) leva `aria-label`. `placeholder` não é nome:
 some quando a pessoa digita. `tests/unit/catracas-de-codigo.test.ts` reprova campo sem nome.
 
+### Caixa "um item por linha" (FASE 202)
+
+`OnePerLineTextarea` recebe e devolve a lista. Não monte a caixa a partir da lista limpa: o Enter some ao digitar.
+Lista que a pessoa edita usa `useKeyedRows`, nunca a posição como chave.
+
 ### Largura da tela: três nomes (FASE 201)
 
 O `<main>` do painel usa **um** destes, alinhado à esquerda, e nunca `max-w-*` ou `mx-auto`:

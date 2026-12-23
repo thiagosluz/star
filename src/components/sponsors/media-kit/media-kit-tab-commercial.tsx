@@ -3,7 +3,7 @@
 import { Plus, Sparkles, Trash2 } from 'lucide-react';
 
 import type { MediaKitContent } from '@/domain/sponsors/media-kit-rules';
-import { Button, Field, fieldAria, Input, Textarea } from '@/components/ui';
+import { Button, Field, fieldAria, Input, OnePerLineTextarea } from '@/components/ui';
 
 export function MediaKitTabCommercial({
   commercial,
@@ -121,20 +121,14 @@ export function MediaKitTabCommercial({
               }}
             />
           </div>
-          <Textarea
+          <OnePerLineTextarea
             rows={3}
             aria-label={`Entregas da cota ${idx + 1}`}
-              placeholder="Uma entrega por linha"
-            value={pkg.deliverables.join('\n')}
-            onChange={(e) => {
+            placeholder="Uma entrega por linha"
+            value={pkg.deliverables}
+            onValueChange={(deliverables) => {
               const next = [...commercial.packages];
-              next[idx] = {
-                ...pkg,
-                deliverables: e.target.value
-                  .split('\n')
-                  .map((l) => l.trim())
-                  .filter(Boolean),
-              };
+              next[idx] = { ...pkg, deliverables };
               onCommercialChange({ ...commercial, packages: next });
             }}
           />

@@ -14,6 +14,8 @@ import {
 } from '@/domain/platform/platform-rules';
 import { formatShortDatePtBr } from '@/domain/shared/date-format';
 
+export const metadata = { title: 'Instituições' };
+
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
  *  INSTITUIÇÕES — listagem e provisionamento

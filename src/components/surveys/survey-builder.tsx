@@ -40,6 +40,7 @@ import {
   CopyButton,
   Field, fieldAria,
   Input,
+  OnePerLineTextarea,
   Select,
   Textarea,
 } from '@/components/ui';
@@ -106,7 +107,9 @@ export function SurveyBuilder({
     setQuestions((prev) => [
       ...prev,
       {
-        id: `pergunta-${prev.length + 1}`,
+        // Nunca reaproveitado: com o número da posição, a pergunta nova herdava as respostas
+        // de uma pergunta já removida (FASE 202).
+        id: `pergunta-${crypto.randomUUID().slice(0, 8)}`,
         label: 'Nova pergunta de avaliação',
         type: 'RATING_5',
         required: false,
@@ -398,7 +401,7 @@ export function SurveyBuilder({
         <div className="space-y-3">
           {questions.map((question, idx) => (
             <div
-              key={`${question.id}-${idx}`}
+              key={question.id}
               className="space-y-3 rounded-lg border border-border bg-background p-3.5"
             >
               <div className="grid gap-3 md:grid-cols-12">
@@ -456,17 +459,10 @@ export function SurveyBuilder({
                   label="Opções (uma por linha)"
                   hint="Mínimo de 2 opções."
                 >
-                  <Textarea {...fieldAria(`q-opts-${idx}`, { hint: true })}
+                  <OnePerLineTextarea {...fieldAria(`q-opts-${idx}`, { hint: true })}
                     rows={3}
-                    value={question.options.join('\n')}
-                    onChange={(e) =>
-                      updateQuestion(idx, {
-                        options: e.target.value
-                          .split('\n')
-                          .map((line) => line.trim())
-                          .filter(Boolean),
-                      })
-                    }
+                    value={question.options}
+                    onValueChange={(options) => updateQuestion(idx, { options })}
                   />
                 </Field>
               ) : null}

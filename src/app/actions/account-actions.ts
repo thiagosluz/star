@@ -38,6 +38,8 @@ import QRCode from 'qrcode';
 
 import { AUTH_LIMIT_MESSAGE } from '@/domain/identity/auth-limit-rules';
 import { consumeAuthLimit } from '@/lib/auth/auth-limit';
+import { BREACHED_PASSWORD_CODE, BREACHED_PASSWORD_MESSAGE } from '@/domain/identity/password-breach-rules';
+import { isPasswordBreached } from '@/lib/auth/password-breach';
 import { auth } from '@/lib/auth/auth';
 import { recordIdentityEvent } from '@/lib/auth/identity-audit';
 import { maskEmail } from '@/domain/participants/participant-rules';
@@ -114,6 +116,9 @@ function authMessage(error: unknown): { message: string; code?: string } {
   }
   if (normalized.includes('temporarily locked') || normalized.includes('locked')) {
     return { message: 'A conta ficou bloqueada por tentativas erradas. Aguarde alguns minutos.', code: 'LOCKED' };
+  }
+  if (raw === BREACHED_PASSWORD_MESSAGE) {
+    return { message: raw, code: BREACHED_PASSWORD_CODE };
   }
   if (normalized.includes('password') && normalized.includes('least')) {
     return { message: `A senha precisa ter ao menos ${PASSWORD_MIN_LENGTH} caracteres.`, code: 'WEAK_PASSWORD' };
@@ -420,6 +425,11 @@ export async function setAccountPasswordAction(
       code: 'INVALID_INPUT',
       message: parsed.error.issues[0]?.message ?? 'Dados inválidos.',
     };
+  }
+
+  // `setPassword` não passa pelo gancho da biblioteca: ele não tem rota (ADR-731).
+  if (await isPasswordBreached(parsed.data.newPassword)) {
+    return { ok: false, code: BREACHED_PASSWORD_CODE, message: BREACHED_PASSWORD_MESSAGE };
   }
 
   try {

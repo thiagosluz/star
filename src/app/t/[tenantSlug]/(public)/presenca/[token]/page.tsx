@@ -11,7 +11,7 @@ import { submitSelfCheckinAction } from '@/app/actions/self-checkin-actions';
 import { SelfCheckinForm } from '@/components/credentials/self-checkin-form';
 import { Alert, PageHeader } from '@/components/ui';
 
-export const metadata = { title: 'Autocredenciamento por QR Code' };
+export const metadata = { title: 'Autocredenciamento por QR Code', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
 
 /**

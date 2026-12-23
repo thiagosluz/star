@@ -31,6 +31,7 @@
  */
 import sharp from 'sharp';
 import { randomUUID } from 'node:crypto';
+import { backgroundViewPath } from '@/domain/certificates/background-upload-rules';
 import {
   buildLayoutFromRows,
   backgroundFitNotice,
@@ -831,6 +832,20 @@ export async function resolveEventTemplateKinds(input: {
       };
     });
   });
+}
+
+/** O começo do SHA-256 do CONTEÚDO: a chave do objeto é a mesma a cada troca de arte. */
+export function templateBackgroundVersion(layout: CertificateLayout): string | null {
+  return layout.background?.checksum.slice(0, 16) ?? null;
+}
+
+/** O endereço da arte do modelo, ou `null` quando ele não tem arte. */
+export function templateBackgroundHref(
+  tenantSlug: string,
+  template: { id: string; layout: CertificateLayout },
+): string | null {
+  const version = templateBackgroundVersion(template.layout);
+  return version ? backgroundViewPath(tenantSlug, template.id, version) : null;
 }
 
 /** Lê os bytes da arte do bucket. `null` quando o modelo não tem arte. */

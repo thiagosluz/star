@@ -38,7 +38,7 @@ export function celebrate(options: { intensity?: CelebrationIntensity } = {}): v
       const confetti = module.default;
       const count = PARTICLE_COUNT[intensity];
 
-      confetti({
+      void confetti({
         particleCount: count,
         spread: intensity === 'high' ? 100 : 70,
         origin: { y: 0.7 },
@@ -49,14 +49,14 @@ export function celebrate(options: { intensity?: CelebrationIntensity } = {}): v
       // Nível novo merece uma segunda explosão: é o evento mais raro dos três.
       if (intensity === 'high') {
         setTimeout(() => {
-          confetti({
+          void confetti({
             particleCount: Math.round(count / 2),
             angle: 60,
             spread: 70,
             origin: { x: 0 },
             disableForReducedMotion: true,
           });
-          confetti({
+          void confetti({
             particleCount: Math.round(count / 2),
             angle: 120,
             spread: 70,

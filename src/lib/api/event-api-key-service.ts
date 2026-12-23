@@ -16,10 +16,11 @@
  *  ─────────────────────────────────────────────────────────────────────────────
  *  O QUE A TRILHA GUARDA, E O QUE ELA NUNCA GUARDA
  *  ─────────────────────────────────────────────────────────────────────────────
- *  Criar, revogar e CADA recusa viram linha em `audit_logs`. A chave em claro
- *  nunca entra: na criação vai o ÍNDICE (SHA-256) e o ato; nas recusas, o motivo
- *  e — quando houve chave apresentada — o índice dela. A taxa de recusa é o sinal
- *  de abuso que o humano pediu para enxergar.
+ *  Criar e revogar viram linha em `audit_logs`; a recusa, só quando diz algo à
+ *  instituição, e uma por evento e motivo a cada dez minutos (FASE 202 · ADR-732). A
+ *  chave em claro nunca entra: na criação vai o ÍNDICE (SHA-256) e o ato; nas recusas,
+ *  o motivo e — quando houve chave apresentada — o índice dela. A TAXA de recusa, o
+ *  sinal de abuso que o humano pediu para enxergar, está em `event_api_refusals_total`.
  *
  *  O `entityId` da trilha é o ID DO EVENTO: a chave não tem linha própria, e "qual
  *  evento foi sondado" é a pergunta que se faz ao investigar. O `entityType`
@@ -63,7 +64,9 @@ import {
   openEventApiKey,
   sealEventApiKey,
 } from '@/lib/api/event-api-key-vault';
+import { createRedisRateLimitStorage } from '@/lib/auth/rate-limit-storage';
 import { logger } from '@/lib/observability/logger';
+import { incCounter } from '@/lib/observability/metrics';
 import { invalidatePublicEventCache } from '@/lib/cache/public-read-cache';
 import { asRecord as settingsObject } from '@/domain/shared/json-record';
 
@@ -98,6 +101,14 @@ function internalFailure(scope: string, error: unknown): { ok: false; code: 'INT
   return { ok: false, code: 'INTERNAL', message: 'Não foi possível concluir a operação com a chave da API.' };
 }
 
+const AUDITED_REFUSALS: ReadonlySet<EventApiRefusalReason> = new Set([
+  'DIVERGENTE',
+  'REVOGADA',
+  'CONFIGURACAO_INVALIDA',
+]);
+
+const refusalAuditLimit = createRedisRateLimitStorage({ prefix: 'ef:rl:api-recusa:' });
+
 /**
  * Grava uma recusa. Nunca lança (`recordAudit` já engole a falha), e NUNCA
  * inclui a chave: só o motivo e, quando houve chave, o índice SHA-256.
@@ -110,6 +121,18 @@ async function auditRefusal(input: {
   ipAddress?: string | null;
   userAgent?: string | null;
 }): Promise<void> {
+  /**
+   * A trilha não tem expurgo, e qualquer visitante gravava uma linha por chamada. Só vai
+   * para ela a recusa que diz algo à instituição — chave trocada, revogada ou configuração
+   * quebrada — e uma por evento e motivo a cada dez minutos. O resto é contagem
+   * (FASE 202 · ADR-732).
+   */
+  incCounter('event_api_refusals_total', { motivo: input.reason });
+  if (!input.eventId || !AUDITED_REFUSALS.has(input.reason)) return;
+
+  const slot = await refusalAuditLimit.consume(`${input.eventId}:${input.reason}`, { window: 600, max: 1 });
+  if (!slot.allowed) return;
+
   await recordAudit({
     tenantId: input.tenantId,
     userId: null,

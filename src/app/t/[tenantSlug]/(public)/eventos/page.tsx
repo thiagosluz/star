@@ -1,10 +1,32 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
 import { getTenantContext, listPublicEvents } from '@/lib/events/event-repository';
+import { listCanonicalPath, publicPageMetadata } from '@/domain/platform/public-metadata-rules';
+import { tenantPath } from '@/domain/tenancy/resolution';
 import { isPubliclyVisible } from '@/domain/events/event-rules';
 import { PublicEventList } from '@/components/tenancy/public-event-list';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ tenantSlug: string }>;
+  searchParams: Promise<{ pagina?: string }>;
+}): Promise<Metadata> {
+  const { tenantSlug } = await params;
+  const { pagina } = await searchParams;
+  const tenant = await getTenantContext(tenantSlug);
+  if (!tenant) return { title: 'Instituição não encontrada' };
+
+  return publicPageMetadata({
+    title: `Eventos · ${tenant.name}`,
+    description: `Todos os eventos publicados por ${tenant.name}, com inscrição e programação.`,
+    path: listCanonicalPath(tenantPath(tenant.slug, '/eventos'), { page: pagina }),
+  });
+}
 
 /**
  * Lista pública de eventos da instituição — `/t/<slug>/eventos`.

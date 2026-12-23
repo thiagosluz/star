@@ -36,5 +36,6 @@ Se você já tem vínculo com alguma instituição, o sistema leva você para es
 
 - **Esqueci a senha**: na página Entrar, clique em **Esqueci minha senha** e siga o link que chega por e-mail.
 - **O e-mail de confirmação não chegou**: confira a caixa de spam. O aviso no topo das telas tem a opção de reenviar.
+- **"Esta senha já apareceu em vazamentos"**: ela está em listas de senhas roubadas de outros sites. Escolha uma diferente.
 - **"Senha muito curta"**: a senha precisa de pelo menos 10 caracteres.
 - **Entrei e vi "sem vínculo"**: a conta existe, mas ainda não participa de nenhuma instituição. Inscreva-se num evento ou peça o convite a quem organiza.

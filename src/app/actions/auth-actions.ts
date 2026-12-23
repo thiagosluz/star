@@ -23,6 +23,7 @@ import { resolveEntryDestinationForUser } from '@/lib/auth/entry-destination';
 import { VERIFICATION_CALLBACK_PATH } from '@/domain/platform/email-verification-rules';
 import { isSafeEntryRedirect } from '@/domain/platform/entry-destination-rules';
 import { SELECT_INSTITUTION_PATH } from '@/domain/platform/vitrine-account-rules';
+import { BREACHED_PASSWORD_MESSAGE } from '@/domain/identity/password-breach-rules';
 import { cookies } from 'next/headers';
 import {
   PASSWORD_MAX_LENGTH,
@@ -77,6 +78,7 @@ function translateAuthError(message: string | undefined): string {
   if (normalized.includes('user already exists') || normalized.includes('already exists')) {
     return 'Já existe uma conta com este e-mail.';
   }
+  if (message === BREACHED_PASSWORD_MESSAGE) return message;
   if (normalized.includes('password') && normalized.includes('least')) {
     return 'A senha não atende ao tamanho mínimo exigido.';
   }
@@ -434,7 +436,9 @@ export async function verifyTwoFactorLoginAction(
       });
     }
   } catch (error) {
-    const normalized = (authErrorMessage(error) ?? '').toLowerCase();
+    const original = authErrorMessage(error);
+    if (original === BREACHED_PASSWORD_MESSAGE) return { ok: false, message: original };
+    const normalized = (original ?? '').toLowerCase();
 
     /**
      * ─────────────────────────────────────────────────────────────────────────────

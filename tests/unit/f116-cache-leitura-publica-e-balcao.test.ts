@@ -136,6 +136,21 @@ describe('FASE 116 — Regras puras de cache público e teto de payload do balc�
 });
 
 describe('FASE 116 — Comportamento de cache versionado O(1) e falha aberta (Redis indisponível)', () => {
+  it('F202: publicar no meio da leitura não guarda o conteúdo antigo como se fosse novo', async () => {
+    const client = createMemoryRedis();
+    const ler = (loader: () => Promise<string>) =>
+      getOrSetVersionedPublicCache({
+        namespace: 'public-event', scopeId: 'tenant-corrida', suffix: 'detail:x', ttlSeconds: 60, client, force: true, loader,
+      });
+
+    await ler(async () => {
+      await invalidatePublicEventCache({ tenantId: 'tenant-corrida', client, force: true });
+      return 'antes de publicar';
+    });
+
+    expect(await ler(async () => 'publicado')).toEqual({ value: 'publicado', hit: false });
+  });
+
   it('reaproveita valor em HIT, invalida instantaneamente por versão O(1) e faz fallback sem lançar se Redis falhar', async () => {
     const redis = createMemoryRedis();
     const loader = vi

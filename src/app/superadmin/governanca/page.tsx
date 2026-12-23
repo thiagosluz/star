@@ -14,6 +14,8 @@ import { concordarPt } from '@/domain/shared/text-rules';
 import { formatDateTimePtBr, formatShortDatePtBr } from '@/domain/shared/date-format';
 import { groupPermissionChanges } from '@/domain/platform/permission-change-rules';
 
+export const metadata = { title: 'Governança' };
+
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
  *  GOVERNANÇA — quem pode governar a plataforma

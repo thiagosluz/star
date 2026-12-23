@@ -204,8 +204,8 @@ export function FinanceKpiCards({
             Pontos de atenção na execução orçamentária ({summary.alerts.length})
           </p>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-foreground">
-            {summary.alerts.map((alert, idx) => (
-              <li key={idx}>{alert}</li>
+            {summary.alerts.map((alert) => (
+              <li key={alert}>{alert}</li>
             ))}
           </ul>
         </section>

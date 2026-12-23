@@ -15,6 +15,8 @@ import {
 } from '@/domain/profile/profile-moderation-rules';
 import { formatDateTimePtBr } from '@/domain/shared/date-format';
 
+export const metadata = { title: 'Denúncias de perfil' };
+
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
  *  FILA DE DENÚNCIAS DE PERFIL — `/superadmin/denuncias` (FASE 56 · dívida E62)

@@ -14,7 +14,7 @@ Plataforma SaaS multi-tenant para gestão de **eventos acadêmicos, corporativos
 comunitários** — da inscrição ao certificado, passando por submissão de trabalhos,
 avaliação por pares e gamificação.
 
-> **Estado:** FASES 1 a 17, 21 a 25, 29 a 201 concluídas · **F201 entregue** (**Navegação e telas longas** — conta em quatro páginas, uma volta e três larguras, `ADR-721` … `728`); **37 dívidas abertas** · **6484 testes** unitários/integração (483 arquivos) · **678 testes E2E** aprovados
+> **Estado:** FASES 1 a 17, 21 a 25, 29 a 202 concluídas · **F202 entregue** (**Desempenho, SEO e manutenção** — link com imagem, senha vazada recusada, `ADR-729` … `736`); **38 dívidas abertas** · **6513 testes** unitários/integração (486 arquivos) · **682 testes E2E** aprovados
 > · ESLint e `tsc` sem erros · isolamento multi-tenant provado contra o banco real
 > (inclusive sob PgBouncer em modo transação) · métricas em `/api/metrics`, `audit_logs`
 > particionada por mês · **quotas de plano aplicadas** (eventos, membros da equipe e
@@ -282,7 +282,7 @@ Instituição suspensa /instituicao-bloqueada?slug=<slug>
 > ### ✅ Quer entrar e testar agora? Use as **contas de teste**
 >
 > ```bash
-> npm run db:seed:dev     # uma conta por perfil, todas com senha Koveno@2026
+> npm run db:seed:dev     # uma conta por perfil, com a senha de SEED_TEST_PASSWORD
 > ```
 >
 > Tabela completa (perfil → o que testar → onde clicar) em
@@ -441,8 +441,8 @@ sem `FORCE ROW LEVEL SECURITY`, e o runtime **nunca** pode ter esse privilégio.
 ## 10. Testes
 
 ```bash
-npm test                  # 6484 testes (483 arquivos) — unit + integração com banco real
-npm run test:e2e          # 678 testes E2E contra o container de produção
+npm test                  # 6513 testes (486 arquivos) — unit + integração com banco real
+npm run test:e2e          # 682 testes E2E contra o container de produção
 npm run typecheck         # 0 erros
 npm run lint              # 0 erros / 0 warnings
 npm run db:verify         # contrato de RLS íntegro (tabelas, partições e tabelas de plataforma
@@ -496,7 +496,7 @@ reais encontrados por testes), **evidências de verificação** e **comandos**.
 | [`docs/indice.md`](docs/indice.md) | Índice de todos os documentos de fase |
 | [`docs/capacidades.md`](docs/capacidades.md) | O que a plataforma faz, domínio por domínio |
 | [`docs/limitacoes.md`](docs/limitacoes.md) | Limitações conhecidas, cada uma ligada à sua dívida |
-| [`docs/dividas-tecnicas.md`](docs/dividas-tecnicas.md) | **Levantamento consolidado:** 37 dívidas abertas, com o histórico das quitadas em [`docs/dividas-quitadas.md`](docs/dividas-quitadas.md) |
+| [`docs/dividas-tecnicas.md`](docs/dividas-tecnicas.md) | **Levantamento consolidado:** 38 dívidas abertas, com o histórico das quitadas em [`docs/dividas-quitadas.md`](docs/dividas-quitadas.md) |
 | [`docs/armadilhas.md`](docs/armadilhas.md) | **Armadilhas conhecidas do projeto:** as 107 que custaram depuração real, com sintoma, causa raiz e correção |
 | [`docs/design-system.md`](docs/design-system.md) | Sistema de design: tokens, primitivos e o que a trava reprova |
 | [`docs/contas-de-teste.md`](docs/contas-de-teste.md) | Uma conta por perfil, com o que testar em cada uma |
@@ -560,7 +560,7 @@ prisma/
 tests/
 ├── unit/              regras puras e de formato (sem banco)
 ├── integration/       com banco, Redis e storage reais
-└── e2e/               678 testes Playwright contra o container
+└── e2e/               682 testes Playwright contra o container
 ```
 
 **Cinco decisões que explicam o resto:**

@@ -7,7 +7,7 @@
  * testar comportamento. Aqui ficam só as de varredura, cada uma com a regra que protege
  * e a fase que a criou. Comportamento se prova usando a tela (tests/componentes, E2E).
  */
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
@@ -15,6 +15,11 @@ import { describe, expect, it } from 'vitest';
 import { hasAuditEntityLabel } from '@/domain/admin/audit-presentation-rules';
 import type { HelpBlock, HelpInline } from '@/domain/help/help-markdown-rules';
 import { HELP_PROFILES, parseHelpArticle } from '@/domain/help/help-rules';
+import {
+  ROBOTS_DISALLOWED_ROOT,
+  ROBOTS_DISALLOWED_TENANT,
+  SITEMAP_STATIC_PAGES,
+} from '@/domain/platform/crawl-rules';
 import { GAMIFICATION_FACTS } from '@/domain/gamification/gamification-facts';
 import { MISSION_FILTER_TRIGGERS } from '@/domain/gamification/mission-form-rules';
 
@@ -663,5 +668,91 @@ describe('F201 · uma ação principal por tela (ADR-728)', () => {
     expect(fonteDe('src/components/admin/asset-uploader.tsx')).toMatch(
       /<Button type="submit" size="sm" variant="outline"/,
     );
+  });
+});
+
+// ─── FASE 202 ────────────────────────────────────────────────────────────────────
+const APP = join(RAIZ, 'src/app');
+const ler = (rel: string) => readFileSync(join(RAIZ, rel), 'utf8');
+
+/** As pastas de rota logo abaixo de `dir`, atravessando os grupos `(assim)`. */
+function rotas(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .flatMap((entry) => (/^\(.+\)$/.test(entry.name) ? rotas(join(dir, entry.name)) : [entry.name]));
+}
+
+function paginas(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory()
+      ? paginas(join(dir, entry.name))
+      : entry.name === 'page.tsx'
+        ? [join(dir, entry.name)]
+        : [],
+  );
+}
+
+describe('F202 · robots e mapa do site conferem com as pastas de rota (ADR-730)', () => {
+  const raiz = rotas(APP);
+  const painel = rotas(join(APP, 't/[tenantSlug]/(app)'));
+  const publico = rotas(join(APP, 't/[tenantSlug]/(public)'));
+
+  it('não bloqueia rota que não existe', () => {
+    expect(ROBOTS_DISALLOWED_ROOT.filter((path) => !raiz.includes(path.slice(1)))).toEqual([]);
+    expect(ROBOTS_DISALLOWED_TENANT.filter((s) => ![...painel, ...publico].includes(s))).toEqual([]);
+  });
+
+  it('toda tela do painel está bloqueada', () => {
+    expect(painel.filter((segment) => !(ROBOTS_DISALLOWED_TENANT as readonly string[]).includes(segment))).toEqual([]);
+  });
+
+  it('as páginas fixas do mapa existem', () => {
+    for (const { path } of SITEMAP_STATIC_PAGES) {
+      if (path) expect(raiz, path).toContain(path.slice(1));
+    }
+  });
+});
+
+describe('F202 · desempenho, SEO e manutenção', () => {
+  it('toda página tem título, menos as que só redirecionam', () => {
+    const semTitulo = paginas(APP)
+      .filter((file) => {
+        const fonte = readFileSync(file, 'utf8');
+        if (/export (const metadata|async function generateMetadata|function generateMetadata)/.test(fonte)) return false;
+        return !/\b(permanentRedirect|redirect)\(/.test(fonte) || /return\s*\(\s*</.test(fonte);
+      })
+      .map((file) => file.slice(APP.length + 1).replace(/\\/g, '/'));
+    expect(semTitulo).toEqual([]);
+  });
+
+  it('a tela não embute a arte, e o documento emitido não depende de endereço', () => {
+    expect(ler('src/components/admin/certificate-templates-screen.tsx')).not.toMatch(/data:image|readTemplateBackground/);
+    expect(ler('src/lib/certificates/certificate-service.ts')).not.toContain('backgroundHref');
+  });
+
+  it('as ações do CI são presas por impressão, não por etiqueta', () => {
+    const usos = [...ler('.github/workflows/ci.yml').matchAll(/uses:\s*(\S+)/g)].map((m) => m[1]!);
+    expect(usos.length).toBeGreaterThan(0);
+    expect(usos.filter((uso) => !uso.startsWith('./') && !/@[0-9a-f]{40}$/.test(uso))).toEqual([]);
+  });
+
+  it('nenhuma senha de teste em texto claro no guia de contas', () => {
+    expect(ler('docs/contas-de-teste.md')).not.toMatch(/\(hoje:/);
+  });
+
+  it('arquivo na lista de exceção da chave por posição ainda existe', () => {
+    const bloco = ler('eslint.config.mjs').match(/POSITION_IS_IDENTITY = \[([\s\S]*?)\n\];/)![1]!;
+    const arquivos = [...bloco.matchAll(/'([^']+)'/g)].map((m) => m[1]!.replace(/\\/g, ''));
+    expect(arquivos.length).toBeLessThanOrEqual(15);
+    expect(arquivos.filter((file) => !existsSync(join(RAIZ, file)))).toEqual([]);
+  });
+
+  it('a tela pública não cita o número de uma fase', () => {
+    const citam = paginas(join(APP, 't/[tenantSlug]')).filter((file) =>
+      /(['"`>])[^'"`<>\n]*\bFASE \d+[^'"`<>\n]*(['"`<])/.test(
+        readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, ''),
+      ),
+    );
+    expect(citam).toEqual([]);
   });
 });

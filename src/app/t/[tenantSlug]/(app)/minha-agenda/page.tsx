@@ -517,19 +517,22 @@ export default async function MyAgendaPage({
                             *  aceita (um compromisso por URL). O arquivo com a grade
                             *  inteira está no topo da tela.
                             */}
-                          <ActivityExportLinks
-                            activityId={item.activityId}
-                            title={item.title}
-                            startsAt={item.startsAt}
-                            endsAt={item.endsAt}
-                            timezone={myAgenda?.timezone ?? 'UTC'}
-                            location={item.roomName}
-                            description={null}
-                            icsHref={activityIcsUrl({
-                              tenantSlug,
-                              activityId: item.activityId,
-                            })}
-                          />
+                          {/* F202: compromisso de atividade encerrada é lixo no calendário (como na vitrine). */}
+                          {item.endsAt.getTime() > agora.getTime() ? (
+                            <ActivityExportLinks
+                              activityId={item.activityId}
+                              title={item.title}
+                              startsAt={item.startsAt}
+                              endsAt={item.endsAt}
+                              timezone={myAgenda?.timezone ?? 'UTC'}
+                              location={item.roomName}
+                              description={null}
+                              icsHref={activityIcsUrl({
+                                tenantSlug,
+                                activityId: item.activityId,
+                              })}
+                            />
+                          ) : null}
 
                           {selectedEvent ? (
                             <FavoriteButton

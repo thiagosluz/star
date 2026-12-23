@@ -27,13 +27,19 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 import { betterAuth } from 'better-auth';
+import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { nextCookies } from 'better-auth/next-js';
 import { bearer, twoFactor } from 'better-auth/plugins';
 import { isLocalDeployment } from '@/domain/platform/boot-security-rules';
+import {
+  BREACHED_PASSWORD_CODE,
+  BREACHED_PASSWORD_MESSAGE,
+} from '@/domain/identity/password-breach-rules';
 import { isAuthLimitEnabled } from '@/domain/identity/auth-limit-rules';
 import { adminPrisma } from '@/lib/db/admin-client';
 import { errorMessage } from '@/lib/db/prisma-errors';
+import { isPasswordBreached } from '@/lib/auth/password-breach';
 import { createRedisRateLimitStorage } from '@/lib/auth/rate-limit-storage';
 import {
   RESET_TOKEN_MINUTES,
@@ -105,6 +111,13 @@ function buildTrustedOrigins(): string[] {
 
   return [...origins];
 }
+
+/** Onde nasce uma senha nova. `set-password` só existe no servidor e é conferida na action. */
+const NEW_PASSWORD_PATHS: Readonly<Record<string, 'password' | 'newPassword'>> = {
+  '/sign-up/email': 'password',
+  '/change-password': 'newPassword',
+  '/reset-password': 'newPassword',
+};
 
 /** Cabeçalho interno com o IP atestado; a rota `/api/auth` o reescreve (FASE 169). */
 export const CLIENT_IP_HEADER = 'x-ef-client-ip';
@@ -318,6 +331,25 @@ export const auth = betterAuth({
         }),
       },
     },
+  },
+
+  /**
+   * Senha já vazada é recusada aqui, e não nas actions: o aplicativo chama a mesma API sem
+   * passar por elas (FASE 202 · ADR-731). Roda ANTES da rota, então o token de redefinição
+   * continua valendo para a segunda tentativa.
+   */
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      const field = NEW_PASSWORD_PATHS[ctx.path];
+      if (!field) return;
+      const value = (ctx.body as Record<string, unknown> | undefined)?.[field];
+      if (typeof value === 'string' && (await isPasswordBreached(value))) {
+        throw new APIError('BAD_REQUEST', {
+          code: BREACHED_PASSWORD_CODE,
+          message: BREACHED_PASSWORD_MESSAGE,
+        });
+      }
+    }),
   },
 
   advanced: {

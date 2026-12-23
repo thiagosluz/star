@@ -71,6 +71,7 @@ import { saveCall, setCallPublished } from '../../src/lib/proposals/call-service
 import { applyCallResultAction } from '../../src/lib/proposals/call-result-service';
 import { reportPublicProfile } from '../../src/lib/profile/profile-report-service';
 import { favoriteActivity } from '../../src/lib/events/agenda-service';
+import { invalidatePublicEventCache } from '../../src/lib/cache/public-read-cache';
 import {
   publishTenantPublicPage,
   saveTenantPublicPageDraft,
@@ -1400,6 +1401,13 @@ test.beforeAll(async ({ playwright, baseURL }) => {
       eventId: event.id,
       activityId: atividadeInternaId,
       userId: admin.id,
+    });
+
+    /** A fixture escreve direto no banco: sem isto, uma leitura feita no meio dela fica guardada. */
+    await invalidatePublicEventCache({
+      tenantId: tenant.id,
+      eventSlug: eventoSlug,
+      includeDirectory: true,
     });
   } finally {
     await api.dispose();

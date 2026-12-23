@@ -161,6 +161,13 @@ export interface XpEntry {
 }
 
 /**
+ * O prêmio de sorteio grava a CARTA com lançamento de valor zero (a chave do fato mora no
+ * livro-razão). No extrato isso virava "+0" repetido: o lançamento continua no banco e não
+ * aparece, porque não mudou o saldo de ninguém (FASE 202 · ADR-734).
+ */
+const VISIBLE_XP_ENTRIES = { amount: { not: 0 } } as const;
+
+/**
  * Extrato de XP.
  *
  * O extrato existe porque gamificação sem transparência vira desconfiança: se o
@@ -176,7 +183,7 @@ export async function listXpHistory(
   try {
     const rows = await withTenant(tenantId, (tx) =>
       tx.xpTransaction.findMany({
-        where: { tenantId, userId },
+        where: { tenantId, userId, ...VISIBLE_XP_ENTRIES },
         /** `id` desempata: dois lançamentos no mesmo instante não trocam de página entre cliques. */
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip: Math.max(0, skip),
@@ -216,7 +223,9 @@ export async function listXpHistory(
  */
 export async function countXpHistory(tenantId: string, userId: string): Promise<number> {
   try {
-    return await withTenant(tenantId, (tx) => tx.xpTransaction.count({ where: { tenantId, userId } }));
+    return await withTenant(tenantId, (tx) =>
+      tx.xpTransaction.count({ where: { tenantId, userId, ...VISIBLE_XP_ENTRIES } }),
+    );
   } catch (error) {
     logger.error(`[gamification] falha ao contar o extrato: ${errorMessage(error)}`);
     return 0;

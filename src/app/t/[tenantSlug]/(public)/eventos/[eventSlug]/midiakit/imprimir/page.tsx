@@ -17,6 +17,8 @@ import { MediaKitPrintControls } from '@/components/sponsors/media-kit-print-con
 
 export const dynamic = 'force-dynamic';
 
+export const metadata = { title: 'Mídia Kit para impressão', robots: { index: false, follow: false } };
+
 /**
  * Visão dedicada de impressão / "Salvar como PDF" 100% fiel à prévia ao vivo.
  *

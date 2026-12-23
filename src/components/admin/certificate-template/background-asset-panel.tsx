@@ -89,10 +89,13 @@ export function BackgroundAssetPanel({
             CMYK e JPEG progressivo são recusados. Até 20 MB.
           </p>
 
-          {[uploadState, clearState].map((feedback, index) =>
+          {[
+            { id: 'envio', feedback: uploadState },
+            { id: 'remocao', feedback: clearState },
+          ].map(({ id, feedback }) =>
             feedback ? (
               <p
-                key={index}
+                key={id}
                 role={feedback.ok ? 'status' : 'alert'}
                 data-testid={feedback.ok ? 'background-ok' : 'background-error'}
                 className={`text-xs ${feedback.ok ? 'text-success-strong' : 'text-destructive'}`}

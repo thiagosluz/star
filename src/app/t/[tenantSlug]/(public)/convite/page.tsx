@@ -39,7 +39,7 @@ import { AcceptInvitationForm } from '@/components/communication/accept-invitati
  */
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = { title: 'Convite de equipe' };
+export const metadata: Metadata = { title: 'Convite de equipe', robots: { index: false, follow: false } };
 
 export default async function MemberInvitePage({
   params,

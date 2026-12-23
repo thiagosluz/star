@@ -35,6 +35,11 @@ export interface CertificateLayoutDocument {
   /** Bytes ORIGINAIS do JPEG da arte, quando o layout tem fundo. */
   backgroundBytes: Uint8Array | null;
   /**
+   * Endereço da arte, SÓ para o SVG mostrado na tela (FASE 202 · ADR-735): lá a sessão
+   * existe e o navegador guarda a imagem. O arquivo emitido nunca usa isto.
+   */
+  backgroundHref?: string | null;
+  /**
    * Instante da emissão (o mesmo do conteúdo assinado). Entra nos metadados do PDF
    * como data de criação — a data do ARQUIVO, não a do relógio de quem renderiza:
    * senão o mesmo certificado geraria bytes diferentes a cada tentativa.
@@ -67,7 +72,8 @@ export function renderCertificateLayoutSvg(document: CertificateLayoutDocument):
     layout: document.layout,
     values: document.values,
     qrPayload: document.values.url_validacao,
-    backgroundHref: document.backgroundBytes ? backgroundDataUri(document.backgroundBytes) : null,
+    backgroundHref:
+      document.backgroundHref ?? (document.backgroundBytes ? backgroundDataUri(document.backgroundBytes) : null),
   });
 
   const label = `${document.values.titulo} — ${document.values.nome}`;

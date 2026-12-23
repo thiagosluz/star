@@ -197,7 +197,7 @@ export function TemplateStage({
           }}
         >
         {backgroundHref ? (
-          // eslint-disable-next-line @next/next/no-img-element -- a arte é um data: URI do bucket privado
+          // eslint-disable-next-line @next/next/no-img-element -- a arte sai da nossa rota, que confere a permissão
           <img src={backgroundHref} alt="" className="pointer-events-none absolute inset-0 size-full object-fill" />
         ) : null}
 

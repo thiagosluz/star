@@ -39,7 +39,7 @@ import { acceptSponsorInviteAction } from '@/app/actions/sponsor-portal-actions'
  */
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = { title: 'Convite de patrocinador' };
+export const metadata: Metadata = { title: 'Convite de patrocinador', robots: { index: false, follow: false } };
 
 export default async function SponsorInvitePage({
   params,

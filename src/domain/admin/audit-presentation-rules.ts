@@ -194,6 +194,7 @@ const FIELD_LABELS: Record<string, string> = {
   reason: 'Motivo',
   keyhash: 'Impressão da chave',
   key_hash: 'Impressão da chave',
+  chavehash: 'Impressão da chave',
   secoes: 'Seções',
   sections: 'Seções',
   createdat: 'Criado em',

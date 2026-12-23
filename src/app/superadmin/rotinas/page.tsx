@@ -16,6 +16,8 @@ import {
 import { formatDateTimePtBr } from '@/domain/shared/date-format';
 import { concordarPt } from '@/domain/shared/text-rules';
 
+export const metadata = { title: 'Rotinas automáticas' };
+
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
  *  ROTINAS AUTOMÁTICAS DA PLATAFORMA — `/superadmin/rotinas` (FASE 36)

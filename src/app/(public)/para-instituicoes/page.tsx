@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { publicShowcaseDomain } from '@/domain/platform/public-domain-rules';
+import { publicPageMetadata } from '@/domain/platform/public-metadata-rules';
 import Link from 'next/link';
 import {
   Building2,
@@ -30,11 +31,12 @@ import {
   type InstitutionDifferentialIconKey,
 } from '@/domain/platform/public-showcase-content';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
+  path: '/para-instituicoes',
   title: 'Para Instituições',
   description:
     'Plataforma completa de ponta a ponta para eventos acadêmicos, corporativos e comunitários: Mídia Kit de patrocínio, finanças e fomento, submissão e Anais, credenciamento offline, certificados e pesquisa NPS.',
-};
+});
 
 /** FASE 182 (ADR-645): o domínio de desenvolvimento não aparece na vitrine. */
 const SHOWCASE_DOMAIN = publicShowcaseDomain(process.env.ROOT_DOMAIN);
@@ -283,8 +285,8 @@ export default function ParaInstituicoesPage() {
                   </div>
 
                   <ul className="space-y-2 text-xs text-muted-foreground">
-                    {plan.features.map((feature, idx) => (
-                      <li key={idx} className="flex items-start gap-2">
+                    {plan.features.map((feature) => (
+                      <li key={feature} className="flex items-start gap-2">
                         <CheckCircle2 className="size-3.5 text-success shrink-0 mt-0.5" />
                         <span>{feature}</span>
                       </li>
