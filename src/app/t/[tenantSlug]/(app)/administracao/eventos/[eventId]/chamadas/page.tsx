@@ -42,7 +42,7 @@ import {
 } from '@/app/actions/call-actions';
 import { Badge, PageHeader, SectionHeading, buttonClasses, type BadgeTone } from '@/components/ui';
 import { Disclosure } from '@/components/ui/disclosure';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventScreen, eventTrail } from '@/components/shell/screens';
 import { AdminForm, Field, SelectField } from '@/components/admin/admin-form';
 import { formatScorePtBr } from '@/domain/review/review-ux-rules';
 import { InlineActionForm } from '@/components/admin/inline-action-form';
@@ -244,36 +244,28 @@ export default async function EventCallsPage({
   return (
     <main className="page-tabela space-y-8" data-testid="calls-panel">
       <PageHeader
-        title="Chamadas de propostas"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<Megaphone className="size-6 text-primary" aria-hidden />}
-        description="Cada chamada é um convite com tipo próprio (artigo, palestrante, minicurso…). Publicar a torna visível; o bloco “Chamadas de propostas” da página pública decide onde ela aparece."
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          { label: event.title, href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`) },
-          { label: 'Chamadas de propostas' },
-        ]}
+        {...eventScreen('chamadas', event.title)}
+        description="Convites para artigo, palestra, minicurso e outros, cada um com regras e prazos próprios."
         actions={
-          <div className="flex flex-wrap items-center gap-3">
+          <>
             <Link
               href={tenantPath(tenantSlug, `/administracao/eventos/${eventId}/pagina`)}
-              className="text-sm underline underline-offset-4 text-muted-foreground hover:text-foreground"
+              className={buttonClasses({ variant: 'outline', size: 'sm' })}
               data-testid="calls-to-page-editor"
             >
-              Editar a página pública →
+              Editar página
             </Link>
             <Link
               href={tenantPath(tenantSlug, `/administracao/eventos/${eventId}/chamadas/nova`)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground shadow-sm transition hover:bg-primary-hover"
+              className={buttonClasses({ size: 'sm' })}
               data-testid="btn-nova-chamada"
             >
               <Megaphone className="size-4" aria-hidden />
               Nova chamada
             </Link>
-          </div>
+          </>
         }
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: event.title }, { label: 'Chamadas de propostas' })}
       />
 
       {/* ── Chamadas do evento ───────────────────────────────────────────── */}

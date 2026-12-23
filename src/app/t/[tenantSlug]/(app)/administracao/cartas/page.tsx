@@ -21,12 +21,12 @@ import { InlineActionForm } from '@/components/admin/inline-action-form';
 import { deleteCardTemplateAction } from '@/app/actions/admin-actions';
 import { restoreCardTemplateAction } from '@/app/actions/catalog-archive-actions';
 import { grantCardAction } from '@/app/actions/gamification-actions';
-import { GetSearchForm, PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { GetSearchForm, PageHeader, buttonClasses } from '@/components/ui';
+import { tenantScreen, tenantTrail } from '@/components/shell/screens';
 import { cardTriggerLabel } from '@/components/gamification/card-form-fields';
 import { describeCardDistribution } from '@/domain/gamification/card-distribution-rules';
 
-export const metadata = { title: 'Cartas' };
+export const metadata = { title: 'Cartas colecionáveis' };
 export const dynamic = 'force-dynamic';
 
 const PARTICIPANT_SELECT_LIMIT = 200;
@@ -129,20 +129,13 @@ export default async function AdminCardsPage({
   return (
     <main className="page-tabela space-y-8">
       <PageHeader
-        title="Cartas colecionáveis"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<Layers className="size-6 text-tier-epic" aria-hidden />}
-        description="Cada carta cai quando a pessoa faz o que o gatilho pede. Defina a chance e quantas cópias cada pessoa pode ter."
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Cartas colecionáveis' },
-        ]}
+        {...tenantScreen('gestaoCartas')}
+        description="Cada carta cai quando a pessoa faz o que o gatilho pede. Defina a chance e a tiragem."
         actions={
           arquivando ? undefined : (
             <Link
               href={tenantPath(tenantSlug, '/administracao/cartas/nova')}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className={buttonClasses({ size: 'sm' })}
               data-testid="btn-nova-carta"
             >
               <Plus className="size-4" aria-hidden />
@@ -150,6 +143,7 @@ export default async function AdminCardsPage({
             </Link>
           )
         }
+        breadcrumbs={tenantTrail(tenantSlug, ['administracao'], { label: 'Cartas colecionáveis' })}
       />
 
       {/*

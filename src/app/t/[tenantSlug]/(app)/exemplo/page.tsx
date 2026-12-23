@@ -22,7 +22,7 @@ import {
   THead,
   TR,
 } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen, tenantTrail } from '@/components/shell/screens';
 import { requirePageMembership } from '@/lib/auth/guard-page';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { eventModalityLabel } from '@/domain/events/event-modality-rules';
@@ -99,18 +99,14 @@ export default async function DemoEventPage({
   return (
     <main className="page-tabela space-y-8">
       <PageHeader
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Evento de exemplo' },
-        ]}
-        title="Evento de exemplo"
-        eyebrow={TENANT_NAV_GROUPS.geral}
-        description="Uma amostra com dados fictícios para você ver a forma das telas antes de criar o primeiro evento. Nada aqui é real e nada é gravado."
+        {...tenantScreen('exemplo')}
+        description="Uma amostra com dados fictícios para ver a forma das telas. Nada aqui é real nem é gravado."
         badge={
           <Badge tone="warning" withDot>
             Exemplo
           </Badge>
         }
+        breadcrumbs={tenantTrail(tenantSlug, [], { label: 'Evento de exemplo' })}
       />
 
       {/**

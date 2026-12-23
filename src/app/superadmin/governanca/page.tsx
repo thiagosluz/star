@@ -1,7 +1,7 @@
 import { ShieldCheck } from 'lucide-react';
 
 import { Badge, PageHeader } from '@/components/ui';
-import { PLATFORM_CRUMB, PLATFORM_NAV_GROUP } from '@/components/shell/tenant-nav';
+import { platformScreen } from '@/components/shell/screens';
 import {
   RevokeSuperAdminButton,
   SuperAdminGrantForm,
@@ -43,15 +43,13 @@ export default async function PlatformGovernancePage() {
   return (
     <main className="space-y-8" data-testid="platform-governance">
       <PageHeader
-        eyebrow={PLATFORM_NAV_GROUP}
-        title="Governança"
+        {...platformScreen('governanca')}
         description={
           <>
             {concordarPt(`${superAdmins.length} pessoa(s) com governança de plataforma. Você está operando como${' '}`)}
             <span className="font-medium text-foreground">{operator.email}</span>.
           </>
         }
-        breadcrumbs={[PLATFORM_CRUMB, { label: 'Governança' }]}
         badge={<Badge tone="primary">SuperAdmin</Badge>}
       />
 

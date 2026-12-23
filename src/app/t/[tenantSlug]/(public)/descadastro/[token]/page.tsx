@@ -155,7 +155,7 @@ export default async function UnsubscribePage({ params }: PageProps) {
     <main className="mx-auto max-w-2xl space-y-6 px-6 py-12">
       <PageHeader
         title={state.isOut ? 'Você está fora da lista' : 'Parar de receber os recados'}
-        icon={<MailX className="size-6" aria-hidden />}
+        icon={MailX}
         description={
           <>
             {firstName ? `${firstName}, ` : ''}

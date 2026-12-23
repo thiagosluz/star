@@ -45,14 +45,12 @@ import {
   setSponsorActiveAction,
   syncSponsorAction,
 } from '@/app/actions/sponsor-actions';
-import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { PageHeader, buttonClasses } from '@/components/ui';
+import { eventScreen, eventTrail } from '@/components/shell/screens';
 
 /** Uma ação principal por aba: a que cria o que a aba lista (FASE 201 · ADR-728). */
-const PRIMARY_ACTION =
-  'inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
-const SECONDARY_ACTION =
-  'inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-sm font-medium text-foreground hover:bg-accent';
+const PRIMARY_ACTION = buttonClasses({ size: 'sm' });
+const SECONDARY_ACTION = buttonClasses({ variant: 'outline', size: 'sm' });
 
 export const metadata = { title: 'Patrocinadores do evento' };
 export const dynamic = 'force-dynamic';
@@ -186,8 +184,7 @@ export default async function EventSponsorsPage({
   return (
     <main className="page-tabela space-y-6">
       <PageHeader
-        title="Patrocinadores"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
+        {...eventScreen('patrocinadores', event.title)}
         descriptionTestId="sponsor-status"
         description={
           <>
@@ -197,13 +194,13 @@ export default async function EventSponsorsPage({
           </>
         }
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <>
             <Link
               href={tenantPath(tenantSlug, `/administracao/eventos/${eventId}/midiakit`)}
               data-testid="btn-midiakit"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-sm font-medium text-foreground hover:bg-accent"
+              className={buttonClasses({ variant: 'outline', size: 'sm' })}
             >
-              <Presentation className="size-4 text-brand" aria-hidden />
+              <Presentation className="size-4" aria-hidden />
               Mídia Kit
             </Link>
             <Link
@@ -222,15 +219,9 @@ export default async function EventSponsorsPage({
               <Plus className="size-4" aria-hidden />
               Novo patrocinador
             </Link>
-          </div>
+          </>
         }
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          { label: event.title, href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`) },
-          { label: 'Patrocinadores' },
-        ]}
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: event.title }, { label: 'Patrocinadores' })}
       />
 
       <SponsorKpiCards summary={summary} tenantSlug={tenantSlug} eventId={eventId} />

@@ -1,5 +1,4 @@
 import { notFound } from 'next/navigation';
-import { Mic } from 'lucide-react';
 
 import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
@@ -15,7 +14,7 @@ import {
 } from '@/app/actions/landing-actions';
 import { SpeakerCreateForm } from '@/components/speakers/admin-speaker-panel';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventAreaCrumb, eventScreen, eventTrail } from '@/components/shell/screens';
 
 export const metadata = { title: 'Novo palestrante' };
 export const dynamic = 'force-dynamic';
@@ -70,22 +69,11 @@ export default async function NewEventSpeakerPage({
   return (
     <main className="page-formulario space-y-6" data-testid="new-speaker-page">
       <PageHeader
+        {...eventScreen('palestrantes', event.title)}
         title="Novo palestrante"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<Mic className="size-6 text-primary" aria-hidden />}
-        description={`Cadastre o perfil do palestrante para ${event.title}. Ao informar o e-mail, o sistema gera o código de convite para reivindicação do portal.`}
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          {
-            label: event.title,
-            href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`),
-          },
-          { label: 'Palestrantes', href: speakersUrl },
-          { label: 'Novo palestrante' },
-        ]}
+        description="Com o e-mail preenchido, o sistema gera o convite para a pessoa assumir o próprio perfil."
         backTestId="link-voltar-palestrantes"
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: event.title }, eventAreaCrumb(tenantSlug, eventId, 'palestrantes'), { label: 'Novo palestrante' })}
       />
 
       <section

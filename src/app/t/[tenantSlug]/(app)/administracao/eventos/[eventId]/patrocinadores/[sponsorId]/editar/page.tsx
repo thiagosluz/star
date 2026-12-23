@@ -15,7 +15,7 @@ import {
 } from '@/app/actions/landing-actions';
 import { saveSponsorAction } from '@/app/actions/sponsor-actions';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventAreaCrumb, eventScreen, eventTrail } from '@/components/shell/screens';
 
 export const metadata = { title: 'Editar patrocinador' };
 export const dynamic = 'force-dynamic';
@@ -61,17 +61,10 @@ export default async function EditSponsorPage({
   return (
     <main className="page-formulario space-y-8" data-testid="edit-sponsor-page">
       <PageHeader
+        {...eventScreen('patrocinadores', eventTitle)}
         title={`Editar patrocinador: ${sponsor.name}`}
-        eyebrow={TENANT_NAV_GROUPS.operacao}
         description={`${sponsor.tierName ?? 'Sem cota'} · ${sponsor.contractStateLabel}`}
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          { label: eventTitle, href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`) },
-          { label: 'Patrocinadores', href: sponsorsUrl },
-          { label: sponsor.name },
-        ]}
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: eventTitle }, eventAreaCrumb(tenantSlug, eventId, 'patrocinadores'), { label: sponsor.name })}
       />
 
       {/* Logotipo */}

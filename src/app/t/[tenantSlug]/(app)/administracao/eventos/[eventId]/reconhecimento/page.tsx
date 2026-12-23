@@ -3,16 +3,15 @@ import { GraduationCap } from 'lucide-react';
 import { can } from '@/domain/rbac/authorization';
 import { canInEvent } from '@/domain/rbac/event-access';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
-import { tenantPath } from '@/domain/tenancy/resolution';
 import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
 import { getReviewerRanking } from '@/lib/gamification/achievement-service';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventScreen, eventTrail } from '@/components/shell/screens';
 import { ReviewerAwardPanel } from '@/components/reviews/reviewer-award';
 
-export const metadata = { title: 'Reconhecimento do comitê científico' };
+export const metadata = { title: 'Reconhecimento do comitê' };
 export const dynamic = 'force-dynamic';
 
 /**
@@ -61,20 +60,9 @@ export default async function ReviewerRecognitionPage({
   return (
     <main className="page-tabela space-y-8" data-testid="reviewer-recognition-page">
       <PageHeader
-        title="Reconhecimento do comitê científico"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<GraduationCap className="size-6 text-primary" aria-hidden />}
-        description="Quem mais concluiu pareceres neste evento — e a carta de destaque que a organização concede a essas pessoas."
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          {
-            label: event?.title ?? 'Evento',
-            href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`),
-          },
-          { label: 'Reconhecimento do comitê científico' },
-        ]}
+        {...eventScreen('reconhecimento', event?.title ?? 'Evento')}
+        description="Quem mais concluiu pareceres neste evento e a carta de destaque que a organização concede."
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: event?.title ?? 'Evento' }, { label: 'Reconhecimento do comitê' })}
       />
 
       <section data-testid="reviewer-award-section">

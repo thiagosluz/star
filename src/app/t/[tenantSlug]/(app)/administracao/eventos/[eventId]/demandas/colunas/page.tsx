@@ -1,13 +1,11 @@
 import { notFound } from 'next/navigation';
-import { Columns3 } from 'lucide-react';
 
 import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
-import { tenantPath } from '@/domain/tenancy/resolution';
 import { loadDemandBoard } from '@/lib/events/demand-service';
 import { Alert, PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventAreaCrumb, eventScreen, eventTrail } from '@/components/shell/screens';
 import { DemandsColumnsConfig } from '@/components/demands/demands-columns-config';
 
 export const metadata = { title: 'Colunas do quadro' };
@@ -33,23 +31,16 @@ export default async function DemandColumnsPage({
   const result = await loadDemandBoard({ tenantId, eventId, cardsPerColumn: 1 });
   if (!result.ok && result.code === 'NOT_FOUND') notFound();
 
-  const eventPath = `/administracao/eventos/${eventId}`;
+  /** Recusa que não é "não encontrado" ainda abre a tela, com o motivo e o caminho de volta. */
+  const eventTitle = result.ok ? result.board.eventTitle : 'Evento';
 
   return (
     <main className="page-formulario space-y-6">
       <PageHeader
+        {...eventScreen('demandas', eventTitle)}
         title="Colunas do quadro"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<Columns3 className="size-5" aria-hidden />}
         description="As etapas por onde uma demanda passa. A ordem daqui é a ordem do quadro."
-        breadcrumbs={[
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          ...(result.ok
-            ? [{ label: result.board.eventTitle, href: tenantPath(tenantSlug, eventPath) }]
-            : []),
-          { label: 'Demandas do evento', href: tenantPath(tenantSlug, `${eventPath}/demandas`) },
-          { label: 'Colunas do quadro' },
-        ]}
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: eventTitle }, eventAreaCrumb(tenantSlug, eventId, 'demandas'), { label: 'Colunas do quadro' })}
       />
 
       {result.ok ? (

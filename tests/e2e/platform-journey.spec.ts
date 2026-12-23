@@ -134,7 +134,7 @@ test.describe('jornada completa da plataforma', () => {
     // Retorna para a listagem e gerencia o evento criado.
     await page
       .getByRole('navigation', { name: 'Trilha de navegação' })
-      .getByRole('link', { name: 'Eventos', exact: true })
+      .getByRole('link', { name: 'Gestão de eventos', exact: true })
       .click();
     await expect(page).toHaveURL(new RegExp(`/t/${tenant.slug}/administracao/eventos$`));
     await expect(page.getByTestId('admin-event-list')).toContainText(title);

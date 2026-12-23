@@ -1,5 +1,4 @@
 import { Suspense } from 'react';
-import { ScanLine } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { can } from '@/domain/rbac/authorization';
@@ -36,7 +35,7 @@ import {
 } from '@/lib/events/self-checkin-service';
 import { resolveEventQuerySelection } from '@/domain/validation/query-filter-rules';
 import { Alert, AppLink, Badge, PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen } from '@/components/shell/screens';
 
 export const metadata = { title: 'Credenciamento' };
 export const dynamic = 'force-dynamic';
@@ -308,16 +307,8 @@ export default async function CheckinPage({
   return (
     <main className="page-tabela space-y-6">
       <PageHeader
-        title="Credenciamento"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<ScanLine className="size-6 text-primary" aria-hidden />}
-        description={
-          <>
-            Leia o crachá para registrar a <strong>chegada ao evento</strong> ou a{' '}
-            <strong>frequência em uma atividade</strong> — a frequência é o que compõe a carga do
-            certificado e o peso do sorteio.
-          </>
-        }
+        {...tenantScreen('credenciamento')}
+        description="Leia o crachá para registrar a chegada ao evento ou a presença em uma atividade."
       />
 
       {eventSelection.discardedNotice ? (

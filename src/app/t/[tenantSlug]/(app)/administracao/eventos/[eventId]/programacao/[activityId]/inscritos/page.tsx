@@ -1,14 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import {
-  CheckCircle2,
-  Clock,
-  FileDown,
-  QrCode,
-  Search,
-  UserRound,
-  Users,
-} from 'lucide-react';
+import { CheckCircle2, Clock, FileDown, QrCode, Search, UserRound } from 'lucide-react';
 
 import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
@@ -22,8 +14,8 @@ import { formatWorkloadHuman } from '@/domain/events/schedule-ux-rules';
 import { getActivityRoster } from '@/lib/events/activity-roster-service';
 import { getDataExport, listRecentDataExports } from '@/lib/exports/export-service';
 import { confirmRegistrationAction } from '@/app/actions/admin-actions';
-import { Alert, Badge, PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { Alert, Badge, PageHeader, buttonClasses } from '@/components/ui';
+import { eventAreaCrumb, eventScreen, eventTrail } from '@/components/shell/screens';
 import { ExportPanel } from '@/components/exports/export-panel';
 import { InlineActionForm } from '@/components/admin/inline-action-form';
 
@@ -162,28 +154,19 @@ export default async function ActivityRosterPage({
   return (
     <main className="page-tabela space-y-6" data-testid="activity-roster-page">
       <PageHeader
-        title={`Inscritos — ${roster.activityTitle}`}
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<Users className="size-6 text-primary" aria-hidden />}
+        {...eventScreen('programacao', roster.eventTitle)}
+        title={`Inscritos: ${roster.activityTitle}`}
         description={scheduleMeta}
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          { label: roster.eventTitle, href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`) },
-          { label: 'Programação', href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}/programacao`) },
-          { label: 'Inscritos' },
-        ]}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <>
             <a
               href={pdfHref}
               target="_blank"
               rel="noopener noreferrer"
               data-testid="activity-roster-pdf"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90"
+              className={buttonClasses({ size: 'sm' })}
             >
-              <FileDown className="size-3.5" aria-hidden />
+              <FileDown className="size-4" aria-hidden />
               Lista de presença (PDF)
             </a>
             {roster.summary.pending > 0 ? (
@@ -192,23 +175,24 @@ export default async function ActivityRosterPage({
                 target="_blank"
                 rel="noopener noreferrer"
                 data-testid="activity-roster-pdf-pending"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs font-medium text-foreground shadow-xs transition hover:bg-muted"
+                className={buttonClasses({ variant: 'outline', size: 'sm' })}
               >
-                <FileDown className="size-3.5 text-muted-foreground" aria-hidden />
+                <FileDown className="size-4" aria-hidden />
                 PDF (+ pendentes)
               </a>
             ) : null}
             {roster.checkInEnabled ? (
               <Link
                 href={tenantPath(tenantSlug, `/credenciamento?evento=${eventId}`)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs font-medium text-foreground shadow-xs transition hover:bg-muted"
+                className={buttonClasses({ variant: 'outline', size: 'sm' })}
               >
-                <QrCode className="size-3.5 text-primary" aria-hidden />
+                <QrCode className="size-4" aria-hidden />
                 Credenciamento
               </Link>
             ) : null}
-          </div>
+          </>
         }
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: roster.eventTitle }, eventAreaCrumb(tenantSlug, eventId, 'programacao'), { label: 'Inscritos' })}
       />
 
       {hasExportFeedback ? exportPanel : null}

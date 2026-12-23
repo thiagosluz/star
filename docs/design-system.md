@@ -241,12 +241,23 @@ rota é o menu (`navigation.tsx`, que continua `'use client'`). **Não adicione
 |---|---|---|
 | `title` | **Sim** | é o `<h1>` da tela, no token `text-title-lg` (28px) |
 | `titleTestId` | Não | leva ao `<h1>` o `data-testid` que o E2E já lia |
-| `breadcrumbs` | Em tela de detalhe | a **volta é derivada** do penúltimo item com `href`: o nome acessível é "Voltar para X". Não existe prop `back`. A trilha aparece no computador e o link de volta, no celular: nunca os dois, nem um terceiro escrito à mão (F201) |
-| `eyebrow` | Não | é o **grupo de navegação** — `TENANT_NAV_GROUPS` ou `PLATFORM_NAV_GROUP` —, **não** o nome da instituição (a casca já o mostra). É `<p>`, **fora** do `<h1>` |
-| `icon` | Não | decorativo, `aria-hidden`, irmão do `<h1>` |
-| `description` | Não | a linha de estado/contexto; `descriptionTestId` quando a tela publica um testid que o E2E lê |
+| `breadcrumbs` | **Só abaixo do menu** | item do menu não tem trilha; tela interna tem sempre, montada por `tenantTrail`/`eventTrail`/`platformTrail` (F203). A **volta é derivada** do penúltimo item com `href`: o nome acessível é "Voltar para X". Não existe prop `back`. A trilha aparece no computador e o link de volta, no celular: nunca os dois, nem um terceiro escrito à mão (F201) |
+| `eyebrow` | Da lista | é o **grupo do menu** ou, dentro do evento, o **nome do evento** — nunca o nome da instituição (a casca já o mostra). É `<p>`, **fora** do `<h1>` |
+| `icon` | Da lista | o **componente** (`Award`), nunca o elemento pronto: 24 px na cor da marca, decididos pelo cabeçalho |
+| `description` | Recomendada | **uma frase**, até 120 caracteres, sobre o que se faz ali, ou a situação da tela (`descriptionTestId` quando o E2E a lê) |
 | `badge` | Não | só ESTADO ("Exemplo", "SuperAdmin") — nunca o nome da instituição |
-| `actions` | Não | as ações da tela, à direita |
+| `actions` | Não | `buttonClasses({ size: 'sm' })`, no máximo **uma** em destaque; à direita desde 768 px, abaixo do texto no celular. Sem caixa própria em volta |
+
+**Nome, ícone, linha de cima e respiro vêm da lista única** `src/components/shell/screens.ts` (F203 · ADR-737), a
+mesma que o menu lê. A página espalha a entrada e escreve só o que é dela:
+
+```tsx
+<PageHeader {...tenantScreen('conquistas')} description="Cada ação no evento vale XP." />
+<PageHeader {...eventScreen('salas', event.title)} breadcrumbs={eventTrail(tenantSlug, event, { label: 'Salas' })} />
+```
+
+Escrever `icon=`, `eyebrow=` ou `className=` no cabeçalho de uma tela do painel reprova em
+`tests/unit/f78-topo-unico.test.ts`.
 
 **A exceção é o TEMA DO EVENTO** (ADR-324/325), e só ele: nas páginas que o organizador
 desenha (evento, atividade, chamada, inscrição, telão, auditoria, ficha do palestrante e

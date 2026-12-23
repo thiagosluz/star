@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Crown, MailPlus, Users } from 'lucide-react';
+import { Crown, MailPlus } from 'lucide-react';
 
 import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
@@ -33,7 +33,7 @@ import {
 } from '@/app/actions/demand-actions';
 import { moveTeamOrderAction } from '@/app/actions/team-order-actions';
 import { Badge, Card, PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventScreen, eventTrail } from '@/components/shell/screens';
 
 export const metadata = { title: 'Equipes do evento' };
 export const dynamic = 'force-dynamic';
@@ -121,20 +121,9 @@ export default async function EventTeamsPage({
   return (
     <main className="page-tabela space-y-6">
       <PageHeader
-        title="Equipes e acessos do evento"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<Users className="size-6 text-primary" aria-hidden />}
-        description={`${event.title} · gerencie papéis exclusivos deste evento e os grupos de trabalho das demandas.`}
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          {
-            label: 'Demandas do evento',
-            href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}/demandas`),
-          },
-          { label: 'Equipes do evento' },
-        ]}
+        {...eventScreen('equipes', event.title)}
+        description="Os papéis que valem só neste evento e os grupos de trabalho das demandas."
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: event.title }, { label: 'Equipes do evento' })}
       />
 
       <EventMemberRolesPanel

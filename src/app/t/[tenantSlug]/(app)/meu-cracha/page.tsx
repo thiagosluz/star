@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import QRCode from 'qrcode';
-import { CalendarDays, IdCard, QrCode } from 'lucide-react';
+import { CalendarDays, QrCode } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { getRequestContext } from '@/lib/auth/session';
@@ -11,7 +11,7 @@ import { getOwnCredential } from '@/lib/events/credential-service';
 import { resolveEventQuerySelection } from '@/domain/validation/query-filter-rules';
 import { Alert, GetSearchForm, PageHeader } from '@/components/ui';
 import { formatZonedDateTime } from '@/domain/events/scheduling-rules';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen } from '@/components/shell/screens';
 import { OwnBadge } from '@/components/credentials/own-badge';
 import { generateOwnCredentialAction } from '@/app/actions/credential-actions';
 
@@ -94,15 +94,8 @@ export default async function OwnBadgePage({
   return (
     <main className="page-leitura space-y-6">
       <PageHeader
-        title="Meu crachá"
-        eyebrow={TENANT_NAV_GROUPS.participacao}
-        icon={<IdCard className="size-6 text-primary" aria-hidden />}
-        description="Mostre este QR Code no balcão para registrar a sua presença. Ele é o mesmo crachá em todas as atividades do evento — quem escolhe a atividade é o monitor, na leitura."
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Minhas inscrições', href: tenantPath(tenantSlug, '/minhas-inscricoes') },
-          { label: 'Meu crachá' },
-        ]}
+        {...tenantScreen('cracha')}
+        description="Mostre este QR Code no balcão para registrar a presença. Ele vale para todas as atividades."
       />
 
       {eventSelection.discardedNotice ? (

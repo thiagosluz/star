@@ -6,7 +6,6 @@ import { requirePagePermission } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { RARITY_LABELS } from '@/domain/gamification/card-rules';
 import { cardBackContent, resolveCardStage } from '@/domain/gamification/card-presentation';
-import { tenantPath } from '@/domain/tenancy/resolution';
 import { withTenant } from '@/lib/db/tenant-client';
 import { type CardView, getCardForAlbum } from '@/lib/gamification/card-service';
 import { getCardShareState } from '@/lib/gamification/card-share-service';
@@ -14,8 +13,8 @@ import { HoloCard } from '@/components/gamification/holo-card';
 import { ShareCardPanel } from '@/components/gamification/share-card-panel';
 import { PinCardButton } from '@/components/gamification/pin-card-button';
 import { EmptyCardSlot } from '@/components/gamification/card-visual';
-import { Breadcrumbs, PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { PageHeader } from '@/components/ui';
+import { tenantScreen, tenantTrail } from '@/components/shell/screens';
 import {
   pinCardAction,
   tradeCardsAction,
@@ -63,12 +62,10 @@ export default async function CardPage({
   if (!result.ok) {
     return (
       <main className="page-tabela space-y-6">
-        <Breadcrumbs
-          items={[
-            { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-            { label: 'Cartas', href: tenantPath(tenantSlug, '/cartas') },
-            { label: 'Carta' },
-          ]}
+        <PageHeader
+          {...tenantScreen('cartas')}
+          title="Carta"
+          breadcrumbs={tenantTrail(tenantSlug, ['cartas'], { label: 'Carta' })}
         />
         <p
           className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground"
@@ -108,9 +105,9 @@ export default async function CardPage({
   return (
     <main className="page-tabela space-y-8">
       <PageHeader
+        {...tenantScreen('cartas')}
         title={card.name}
         titleTestId="card-title"
-        eyebrow={TENANT_NAV_GROUPS.participacao}
         description={
           <span className="flex flex-wrap items-center gap-2">
             <span className="rounded-full border border-border px-2 py-0.5 text-xs font-medium uppercase tracking-wide">
@@ -130,11 +127,7 @@ export default async function CardPage({
             {card.owned ? null : <span>Você ainda não conquistou esta carta.</span>}
           </span>
         }
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Cartas', href: tenantPath(tenantSlug, '/cartas') },
-          { label: card.name },
-        ]}
+        breadcrumbs={tenantTrail(tenantSlug, ['cartas'], { label: card.name })}
       />
 
       <div className="grid gap-8 lg:grid-cols-[auto_1fr] lg:items-start">

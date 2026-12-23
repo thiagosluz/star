@@ -1,5 +1,4 @@
 import { notFound } from 'next/navigation';
-import { Layers } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
@@ -12,7 +11,7 @@ import { AdminForm } from '@/components/admin/admin-form';
 import { saveCardTemplateAction } from '@/app/actions/admin-actions';
 import { confirmCardImageUploadAction, requestCardImageUploadAction } from '@/app/actions/card-image-actions';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen, tenantTrail } from '@/components/shell/screens';
 import { CardFormFields, TRIGGER_OPTIONS } from '@/components/gamification/card-form-fields';
 
 export const metadata = { title: 'Editar carta colecionável' };
@@ -66,17 +65,11 @@ export default async function EditarCartaPage({
   return (
     <main className="page-tabela space-y-6">
       <PageHeader
+        {...tenantScreen('gestaoCartas')}
         title={`Editar carta: ${card.name}`}
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<Layers className="size-6 text-tier-epic" aria-hidden />}
         description="O que a pessoa faz para ganhar, com que chance, e como a carta aparece no álbum."
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Cartas colecionáveis', href: tenantPath(tenantSlug, '/administracao/cartas') },
-          { label: card.name },
-        ]}
         backTestId="link-voltar-cartas"
+        breadcrumbs={tenantTrail(tenantSlug, ['administracao', 'gestaoCartas'], { label: card.name })}
       />
 
       <section

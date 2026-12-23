@@ -14,7 +14,7 @@ Plataforma SaaS multi-tenant para gestão de **eventos acadêmicos, corporativos
 comunitários** — da inscrição ao certificado, passando por submissão de trabalhos,
 avaliação por pares e gamificação.
 
-> **Estado:** FASES 1 a 17, 21 a 25, 29 a 202 concluídas · **F202 entregue** (**Desempenho, SEO e manutenção** — link com imagem, senha vazada recusada, `ADR-729` … `736`); **38 dívidas abertas** · **6513 testes** unitários/integração (486 arquivos) · **682 testes E2E** aprovados
+> **Estado:** FASES 1 a 17, 21 a 25, 29 a 203 concluídas · **F203 entregue** (**O topo de todas as telas** — um nome, um ícone e um lugar, `ADR-737` … `740`); **38 dívidas abertas** · **6525 testes** unitários/integração (487 arquivos) · **685 testes E2E** aprovados
 > · ESLint e `tsc` sem erros · isolamento multi-tenant provado contra o banco real
 > (inclusive sob PgBouncer em modo transação) · métricas em `/api/metrics`, `audit_logs`
 > particionada por mês · **quotas de plano aplicadas** (eventos, membros da equipe e
@@ -441,8 +441,8 @@ sem `FORCE ROW LEVEL SECURITY`, e o runtime **nunca** pode ter esse privilégio.
 ## 10. Testes
 
 ```bash
-npm test                  # 6513 testes (486 arquivos) — unit + integração com banco real
-npm run test:e2e          # 682 testes E2E contra o container de produção
+npm test                  # 6525 testes (487 arquivos) — unit + integração com banco real
+npm run test:e2e          # 685 testes E2E contra o container de produção
 npm run typecheck         # 0 erros
 npm run lint              # 0 erros / 0 warnings
 npm run db:verify         # contrato de RLS íntegro (tabelas, partições e tabelas de plataforma
@@ -560,7 +560,7 @@ prisma/
 tests/
 ├── unit/              regras puras e de formato (sem banco)
 ├── integration/       com banco, Redis e storage reais
-└── e2e/               682 testes Playwright contra o container
+└── e2e/               685 testes Playwright contra o container
 ```
 
 **Cinco decisões que explicam o resto:**

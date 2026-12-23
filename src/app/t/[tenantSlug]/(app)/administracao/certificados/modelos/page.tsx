@@ -1,11 +1,9 @@
 import { redirect } from 'next/navigation';
-import { FileBadge } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
-import { tenantPath } from '@/domain/tenancy/resolution';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen, tenantTrail } from '@/components/shell/screens';
 import {
   CertificateTemplatesScreen,
   loadCertificateTemplatesScreen,
@@ -73,22 +71,9 @@ export default async function CertificateTemplatesPage({
   return (
     <main className="page-tabela space-y-8">
       <PageHeader
-        title="Modelos padrão da instituição"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<FileBadge className="size-6 text-brand" aria-hidden />}
-        description={
-          <>
-            O desenho que vale quando o evento não tem modelo próprio. A arte de fundo é da instituição e o
-            texto é montado com variáveis; o desenho fica <strong>congelado</strong> em cada certificado no
-            momento da emissão. Para o desenho de um evento específico, abra os modelos dentro do evento.
-          </>
-        }
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Certificados', href: tenantPath(tenantSlug, '/administracao/certificados') },
-          { label: 'Modelos padrão da instituição' },
-        ]}
+        {...tenantScreen('modelosCertificado')}
+        description="O desenho que vale quando o evento não tem modelo próprio. Documento já emitido não muda."
+        breadcrumbs={tenantTrail(tenantSlug, ['administracao', 'emissoes'], { label: 'Modelos padrão da instituição' })}
       />
 
       <CertificateTemplatesScreen data={data} />

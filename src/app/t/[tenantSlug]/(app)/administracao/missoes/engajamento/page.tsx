@@ -1,4 +1,3 @@
-import { BarChart3 } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -13,7 +12,7 @@ import {
 import { readGamificationEngagement } from '@/lib/gamification/engagement-service';
 import { withTenant } from '@/lib/db/tenant-client';
 import { AppLink, EmptyState, PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen, tenantTrail } from '@/components/shell/screens';
 
 export const metadata = { title: 'Engajamento da gamificação' };
 export const dynamic = 'force-dynamic';
@@ -38,15 +37,9 @@ export default async function EngagementPage({ params }: { params: Promise<{ ten
   return (
     <main className="page-tabela space-y-8">
       <PageHeader
-        title="Engajamento"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<BarChart3 className="size-6 text-primary" aria-hidden />}
-        description="Quantas pessoas começam, concluem e resgatam cada missão — e quais cartas circulam."
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Missões', href: missoesUrl },
-          { label: 'Engajamento' },
-        ]}
+        {...tenantScreen('engajamento')}
+        description="Quantas pessoas começam, concluem e resgatam cada missão, e quais cartas circulam."
+        breadcrumbs={tenantTrail(tenantSlug, ['administracao', 'missoes'], { label: 'Engajamento' })}
       />
 
       <section className="space-y-4" aria-labelledby="funil-missoes">

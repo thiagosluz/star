@@ -7,7 +7,7 @@ import { tenantPath } from '@/domain/tenancy/resolution';
 import { createSubmissionAction } from '@/app/actions/review-actions';
 import { CreateSubmissionForm } from '@/components/review/create-submission-form';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen, tenantTrail } from '@/components/shell/screens';
 
 export const metadata = { title: 'Nova submissão' };
 export const dynamic = 'force-dynamic';
@@ -58,14 +58,10 @@ export default async function NewSubmissionPage({
   return (
     <main className="page-formulario space-y-8">
       <PageHeader
+        {...tenantScreen('submissoes')}
         title="Nova submissão"
-        eyebrow={TENANT_NAV_GROUPS.participacao}
-        description="O rascunho é salvo imediatamente. Você anexa o arquivo e envia para avaliação quando estiver pronto."
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Minhas submissões', href: tenantPath(tenantSlug, '/submissoes') },
-          { label: 'Nova submissão' },
-        ]}
+        description="O rascunho é salvo na hora. Anexe o arquivo e envie quando estiver pronto."
+        breadcrumbs={tenantTrail(tenantSlug, ['submissoes'], { label: 'Nova submissão' })}
       />
 
       <CreateSubmissionForm

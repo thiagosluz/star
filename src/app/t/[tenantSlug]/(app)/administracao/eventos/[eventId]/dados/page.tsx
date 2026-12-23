@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Calendar, CalendarRange, IdCard } from 'lucide-react';
+import { CalendarRange, IdCard } from 'lucide-react';
 
 import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
@@ -11,7 +11,7 @@ import { saveEventAction } from '@/app/actions/admin-actions';
 import { saveEventModulesAction } from '@/app/actions/event-modules-actions';
 import { ColorField, PageHeader } from '@/components/ui';
 import { THEME_COLOR_PRESETS } from '@/domain/events/landing-page';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventScreen, eventTrail } from '@/components/shell/screens';
 import { toLocalInput } from '@/lib/events/activity-presentation';
 import { onlineRoomFieldVisibility } from '@/domain/events/event-form-defaults';
 import { EVENT_MODALITY_OPTIONS } from '@/domain/events/event-modality-rules';
@@ -114,17 +114,9 @@ export default async function EventDataPage({
   return (
     <main className="page-formulario space-y-8" data-testid="event-data-page">
       <PageHeader
-        title="Dados do evento"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<Calendar className="size-6 text-primary" aria-hidden />}
+        {...eventScreen('dados', event.title)}
         description="Nome, datas, local, modalidade, capacidade e os prazos de inscrição."
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          { label: event.title, href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`) },
-          { label: 'Dados do evento' },
-        ]}
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: event.title }, { label: 'Dados do evento' })}
       />
 
       <section
@@ -211,7 +203,7 @@ export default async function EventDataPage({
             <CheckboxField
               label="Este evento recebe trabalhos"
               name="usesCall"
-              hint="Ligue para receber propostas: a janela, a rubrica e as trilhas ficam em “Chamadas de trabalhos”."
+              hint="Ligue para receber propostas: a janela, a rubrica e as trilhas ficam em “Chamadas de propostas”."
               defaultChecked={event.usesCall}
             />
             <SelectField
@@ -314,7 +306,7 @@ export default async function EventDataPage({
           href={tenantPath(tenantSlug, `/administracao/eventos/${eventId}/chamadas`)}
           className="underline underline-offset-4"
         >
-          Chamadas de trabalhos
+          Chamadas de propostas
         </Link>
         .
       </p>

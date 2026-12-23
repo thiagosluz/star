@@ -1,4 +1,5 @@
-import { HELP_HOME_HEADER, HelpHome, HelpHomeIcon } from '@/components/help/help-views';
+import { LifeBuoy } from 'lucide-react';
+import { HELP_HOME_DESCRIPTION, HelpHome } from '@/components/help/help-views';
 import { PLATFORM_NAV_GROUP } from '@/components/shell/tenant-nav';
 import { PageHeader } from '@/components/ui';
 import { isHelpProfile } from '@/domain/help/help-rules';
@@ -16,7 +17,7 @@ export default async function PublicHelpPage({
   const perfil = firstParam(raw.perfil);
   return (
     <main className="space-y-8">
-      <PageHeader eyebrow={PLATFORM_NAV_GROUP} icon={<HelpHomeIcon />} {...HELP_HOME_HEADER} />
+      <PageHeader eyebrow={PLATFORM_NAV_GROUP} title="Central de ajuda" icon={LifeBuoy} description={HELP_HOME_DESCRIPTION} />
       <HelpHome
       basePath="/ajuda"
       items={items}

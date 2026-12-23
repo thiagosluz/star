@@ -1,5 +1,4 @@
 import { notFound } from 'next/navigation';
-import { BookOpen } from 'lucide-react';
 
 import { requireEventPage } from '@/lib/auth/guard-page';
 import { can } from '@/domain/rbac/authorization';
@@ -17,7 +16,7 @@ import {
 } from '@/app/actions/proceedings-actions';
 import { ProceedingsAdminPanel } from '@/components/proceedings/proceedings-admin-panel';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { TENANT_SCREENS, eventScreen, eventTrail, tenantTrail } from '@/components/shell/screens';
 
 export const metadata = { title: 'Anais' };
 export const dynamic = 'force-dynamic';
@@ -45,35 +44,28 @@ export default async function EventProceedingsAdminPage({
 
   const canUpdateEvent = canInEvent(principal, PERMISSIONS.EVENT_UPDATE, eventId);
   const breadcrumbs = canUpdateEvent
-    ? [
-        { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-        { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-        { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-        {
-          label: overview.event.title,
-          href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`),
-        },
-        { label: 'Anais' },
-      ]
-    : [
-        { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
+    ? eventTrail(tenantSlug, { id: eventId, title: overview.event.title }, { label: 'Anais publicados' })
+    : tenantTrail(
+        tenantSlug,
+        [],
         /** O comitê é da instituição; a coordenação de um evento volta aos eventos dela. */
         can(principal, PERMISSIONS.SUBMISSION_READ_ANY, { scope: 'TENANT' })
           ? {
-              label: 'Comitê científico',
+              label: TENANT_SCREENS.comite.label,
               href: tenantPath(tenantSlug, `/comite?evento=${eventId}`),
             }
-          : { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-        { label: 'Anais' },
-      ];
+          : {
+              label: TENANT_SCREENS.eventos.label,
+              href: tenantPath(tenantSlug, TENANT_SCREENS.eventos.path),
+            },
+        { label: 'Anais publicados' },
+      );
 
   return (
     <main className="page-tabela space-y-8">
       <PageHeader
-        title={`Anais — ${overview.event.title}`}
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<BookOpen className="size-6 text-primary" aria-hidden />}
-        description="Monte a ficha do volume, organize os trabalhos aceitos e publique os anais com citações automáticas e indexação acadêmica gratuita."
+        {...eventScreen('anais', overview.event.title)}
+        description="Monte a ficha do volume, organize os trabalhos aceitos e publique com citações e indexação."
         breadcrumbs={breadcrumbs}
       />
 

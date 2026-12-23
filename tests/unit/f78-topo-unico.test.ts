@@ -41,6 +41,9 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { buildTenantNav } from '../../src/components/shell/tenant-nav';
+import type { Principal } from '../../src/domain/rbac/authorization';
+
 const RAIZ = process.cwd();
 const APP = 'src/app';
 const GRUPO_APP = 'src/app/t/[tenantSlug]/(app)';
@@ -209,6 +212,15 @@ const TOPO_ESCRITO_A_MAO = /<main[^>]*>\s*<header\b/;
 //  A fonte única dos grupos: instituição × plataforma
 // ───────────────────────────────────────────────────────────────────────────────
 const TENANT_NAV = ler('src/components/shell/tenant-nav.tsx');
+const NAV_GROUPS = ler('src/components/shell/nav-groups.ts');
+
+/** Quem vê o menu inteiro: dono da instituição, que também é revisor e palestrante. */
+const DONO: Principal = {
+  userId: 'u',
+  tenantId: 't',
+  membershipStatus: 'ACTIVE',
+  assignments: (['OWNER', 'PARTICIPANT', 'REVIEWER', 'SPEAKER'] as const).map((role) => ({ role, scope: 'TENANT' })),
+};
 
 /**
  * As 16 telas da fatia 3, por grupo — a lista é EXPLÍCITA porque é o contrato da
@@ -380,58 +392,104 @@ describe('catraca — todo `page.tsx` do produto usa o topo único (FASE 78)', (
 //  O eyebrow de cada grupo
 // ───────────────────────────────────────────────────────────────────────────────
 describe('o `eyebrow` vem da fonte única de cada grupo (FASE 78)', () => {
-  it('(app): os quatro grupos da instituição, de `TENANT_NAV_GROUPS`', () => {
-    /**
-     * Duas coisas de uma vez:
-     *   • nenhuma tela escreve `eyebrow="Operação"` — o grupo sai de
-     *     `TENANT_NAV_GROUPS`, definido em `tenant-nav.tsx`;
-     *   • o valor é uma das quatro chaves do menu, e não um rótulo inventado na
-     *     hora (um quinto "grupo" seria uma segunda lista, que envelhece sozinha).
-     */
-    const doPainel = MIGRADAS.filter((arquivo) => arquivo.startsWith(GRUPO_APP));
-    /**
-     * A vitrine (`/superadmin/design`) fica de fora da regra de literal: ela
-     * DEMONSTRA o componente e escreve os valores de amostra à mão de propósito
-     * ("Operação", "Minha participação"). As telas reais não podem.
-     */
-    const literal = MIGRADAS.filter(
-      (arquivo) =>
-        arquivo !== 'src/app/superadmin/design/page.tsx' && /eyebrow=(?:"|')/.test(ler(arquivo)),
-    );
-
-    expect(literal, `eyebrow literal em:\n${literal.join('\n')}`).toEqual([]);
-
-    const infratores = doPainel.filter((arquivo) => {
-      const fonte = semComentarios(ler(arquivo));
-      return (
-        !fonte.includes('TENANT_NAV_GROUPS') ||
-        !/eyebrow=\{TENANT_NAV_GROUPS\.(?:geral|participacao|comite|operacao)\}/.test(fonte)
-      );
+  /** O texto do `<PageHeader …/>`, até o `/>` que fecha a PRÓPRIA tag (há JSX dentro das ações). */
+  function cabecalhos(fonte: string): string[] {
+    return [...fonte.matchAll(/<PageHeader\b/g)].map(({ index }) => {
+      let chaves = 0;
+      for (let i = index; i < fonte.length; i += 1) {
+        if (fonte[i] === '{') chaves += 1;
+        else if (fonte[i] === '}') chaves -= 1;
+        else if (chaves === 0 && fonte.startsWith('/>', i)) return fonte.slice(index, i + 2);
+      }
+      throw new Error('PageHeader sem fechamento');
     });
+  }
 
-    expect(infratores, `eyebrow fora da fonte única em:\n${infratores.join('\n')}`).toEqual([]);
+  /** Só os atributos do próprio cabeçalho: um ícone DENTRO de um botão das ações não conta. */
+  function atributos(topo: string): string[] {
+    let chaves = 0;
+    let rasos = '';
+    for (const letra of topo.replace(/"[^"]*"/g, '""')) {
+      if (letra === '}') chaves -= 1;
+      if (chaves === 0) rasos += letra;
+      if (letra === '{') chaves += 1;
+    }
+    return [...rasos.matchAll(/\s([\w-]+)=/g)].map((casamento) => casamento[1] ?? '');
+  }
+
+  const doPainel = MIGRADAS.filter(
+    (arquivo) => arquivo.startsWith(GRUPO_APP) && !(arquivo in TOPO_COMPARTILHADO),
+  );
+  const daPlataforma = MIGRADAS.filter(
+    (arquivo) =>
+      arquivo.startsWith('src/app/superadmin/') && arquivo !== 'src/app/superadmin/design/page.tsx',
+  );
+  const topos = (arquivos: string[]) =>
+    arquivos.flatMap((arquivo) =>
+      cabecalhos(semComentarios(ler(arquivo))).map((topo) => ({ arquivo, topo })),
+    );
+  const nomes = (lista: { arquivo: string }[]) => lista.map(({ arquivo }) => arquivo);
+  const RAIZ_DO_EVENTO = `${GRUPO_APP}/administracao/eventos/[eventId]/`;
+
+  it('nome, ícone e linha de cima saem da lista única de telas (FASE 203 · ADR-737)', () => {
+    /**
+     * A trava que impede a volta do problema: cada tela escrevia o próprio ícone, em cinco
+     * cores e dois tamanhos, e o próprio nome, que não era o do menu.
+     */
+    expect(doPainel.length).toBeGreaterThan(75);
+    expect(daPlataforma).toHaveLength(9);
+
+    const semLista = topos([...doPainel, ...daPlataforma]).filter(
+      ({ topo }) => !/\{\.\.\.(?:tenantScreen|eventScreen|platformScreen)\(/.test(topo),
+    );
+    expect(nomes(semLista), 'topo fora de src/components/shell/screens.ts').toEqual([]);
+
+    const aMao = topos([...doPainel, ...daPlataforma]).filter(({ topo }) =>
+      atributos(topo).some((nome) => ['icon', 'eyebrow', 'className'].includes(nome)),
+    );
+    expect(nomes(aMao), 'ícone, linha de cima e respiro são da lista, não da página').toEqual([]);
   });
 
-  it('plataforma: `PLATFORM_NAV_GROUP` e a trilha começando na `PLATFORM_CRUMB`', () => {
-    /**
-     * A lista é DERIVADA da varredura de `/superadmin`: toda tela de governança
-     * migrada tem o grupo da plataforma. A vitrine (`/superadmin/design`) e o
-     * redirect (`/superadmin/page.tsx`) não são telas de governança e ficam de
-     * fora — a vitrine mostra o componente, não é uma tela de operação.
-     */
-    const plataforma = MIGRADAS.filter(
-      (arquivo) =>
-        arquivo.startsWith('src/app/superadmin/') && arquivo !== 'src/app/superadmin/design/page.tsx',
+  it('dentro do evento, a linha de cima é o nome do evento', () => {
+    const internas = doPainel.filter(
+      (arquivo) => arquivo.startsWith(RAIZ_DO_EVENTO) && arquivo !== `${RAIZ_DO_EVENTO}page.tsx`,
     );
+    expect(internas.length).toBeGreaterThan(30);
+    expect(nomes(topos(internas).filter(({ topo }) => !topo.includes('{...eventScreen(')))).toEqual([]);
+  });
 
-    expect(plataforma.length, 'a varredura da plataforma não pode passar vazia').toBe(9);
+  it('a tela do menu não tem trilha, e toda tela abaixo dela tem', () => {
+    const doMenu = new Set(
+      buildTenantNav({ tenantSlug: 'x', principal: DONO, hasSponsorAccess: true, hasPendingSpeakerInvite: true })
+        .flatMap((grupo) => grupo.items)
+        .map((item) => `${GRUPO_APP}${item.href.replace('/t/x', '')}/page.tsx`),
+    );
+    expect(doMenu.size).toBeGreaterThan(20);
 
-    const infratores = plataforma.filter((arquivo) => {
-      const fonte = semComentarios(ler(arquivo));
-      return !fonte.includes('eyebrow={PLATFORM_NAV_GROUP}') || !fonte.includes('PLATFORM_CRUMB');
+    /** É item do menu para quem trabalha num evento só, e tela de "Administração" para os demais. */
+    const depende = `${GRUPO_APP}/administracao/eventos/page.tsx`;
+
+    const comTrilha = topos(doPainel.filter((arquivo) => doMenu.has(arquivo) && arquivo !== depende));
+    expect(nomes(comTrilha.filter(({ topo }) => topo.includes('breadcrumbs='))), 'tela do menu com trilha').toEqual([]);
+
+    const internas = topos(doPainel.filter((arquivo) => !doMenu.has(arquivo)));
+    expect(nomes(internas.filter(({ topo }) => !topo.includes('breadcrumbs='))), 'tela interna sem trilha').toEqual([]);
+  });
+
+  it('a descrição escrita à mão cabe em uma frase curta', () => {
+    const longas = topos([...doPainel, ...daPlataforma]).flatMap(({ arquivo, topo }) => {
+      const atributo = /\sdescription=(?:"([^"]*)"|\{([\s\S]*?)\}\n)/.exec(topo);
+      const textos = atributo?.[1] ? [atributo[1]] : [...(atributo?.[2] ?? '').matchAll(/'([^'\n]{40,})'/g)].map((m) => m[1] ?? '');
+      return textos.filter((texto) => texto.length > 120).map((texto) => `${arquivo} (${texto.length})`);
     });
+    expect(longas, 'até 120 caracteres; o resto é ajuda perto do campo ou no "?"').toEqual([]);
+  });
 
-    expect(infratores, `plataforma sem o grupo/trilha da fonte única:\n${infratores.join('\n')}`).toEqual([]);
+  it('os botões do topo têm todos o mesmo tamanho', () => {
+    const aMao = topos([...doPainel, ...daPlataforma]).filter(({ topo }) =>
+      /<(?:Link|AppLink|a)\b[^<]*?className="[^"]*\bpx-/.test(topo),
+    );
+    expect(nomes(aMao), 'use buttonClasses({ size: "sm" }) nas ações do topo').toEqual([]);
   });
 
   it('autenticação: NENHUM eyebrow e NENHUMA trilha inventada', () => {
@@ -467,7 +525,7 @@ describe('o `eyebrow` vem da fonte única de cada grupo (FASE 78)', () => {
      * `eyebrow="Plataforma"`. O texto pode aparecer em prosa, nunca como rótulo
      * de grupo.
      */
-    expect(TENANT_NAV.match(/export const PLATFORM_NAV_GROUP = 'Plataforma' as const;/g)).toHaveLength(1);
+    expect(NAV_GROUPS.match(/export const PLATFORM_NAV_GROUP = 'Plataforma' as const;/g)).toHaveLength(1);
 
     const literais = MIGRADAS.filter((arquivo) => /eyebrow=(?:"|')Plataforma(?:"|')/.test(ler(arquivo)));
     expect(literais, `rótulo solto em:\n${literais.join('\n')}`).toEqual([]);
@@ -592,14 +650,14 @@ describe('as públicas da fatia 4 — o topo, o eyebrow e os testids (FASE 78)',
 //  Os grupos da instituição (a fonte única da fatia 2)
 // ───────────────────────────────────────────────────────────────────────────────
 describe('os grupos de navegação da instituição — a fonte única (FASE 78)', () => {
-  it('os quatro rótulos são declarados UMA vez, em `tenant-nav.tsx`', () => {
+  it('os quatro rótulos são declarados UMA vez, em `nav-groups.ts`', () => {
     for (const [chave, rotulo] of [
       ['geral', 'Geral'],
       ['participacao', 'Minha participação'],
       ['comite', 'Comitê científico'],
       ['operacao', 'Operação'],
     ]) {
-      expect(TENANT_NAV, `o grupo ${chave} sumiu da fonte`).toContain(`${chave}: '${rotulo}'`);
+      expect(NAV_GROUPS, `o grupo ${chave} sumiu da fonte`).toContain(`${chave}: '${rotulo}'`);
     }
   });
 

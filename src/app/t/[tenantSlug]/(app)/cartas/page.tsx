@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Layers, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -17,10 +17,10 @@ import { AlbumCardReveal } from '@/components/gamification/album-card-reveal';
 import type { RevealCard } from '@/components/gamification/card-reveal';
 import { PinCardButton } from '@/components/gamification/pin-card-button';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen } from '@/components/shell/screens';
 import { pinCardAction } from '@/app/actions/gamification-actions';
 
-export const metadata = { title: 'Meu álbum' };
+export const metadata = { title: 'Cartas' };
 export const dynamic = 'force-dynamic';
 
 /**
@@ -99,10 +99,8 @@ export default async function AlbumPage({
     <main className="page-tabela space-y-8">
       {toReveal.length > 0 ? <AlbumCardReveal tenantSlug={tenantSlug} cards={toReveal} /> : null}
       <PageHeader
-        title="Meu álbum de cartas"
-        eyebrow={TENANT_NAV_GROUPS.participacao}
-        icon={<Layers className="size-6 text-tier-epic" aria-hidden />}
-        description="Cartas são liberadas por presença, submissões, pareceres e missões. Variantes holográficas (foil) contam como itens separados na coleção."
+        {...tenantScreen('cartas')}
+        description="Você ganha cartas por presença, submissões, pareceres e missões."
       />
 
       <section

@@ -1,7 +1,7 @@
 import { missionLockedLabel, orderLockedAfterOpen } from '@/domain/gamification/mission-sequence-rules';
 import { groupMissionsByEvent } from '@/domain/gamification/mission-event-rules';
 import Link from 'next/link';
-import { Medal, Sparkles, Trophy } from 'lucide-react';
+import { Medal, Sparkles } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -25,7 +25,7 @@ import { XpProgressPanel } from '@/components/gamification/xp-progress';
 import { XpEntryText } from '@/components/gamification/xp-entry-text';
 import { MissionList, type MissionItem } from '@/components/gamification/mission-list';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen } from '@/components/shell/screens';
 import { claimMissionAction } from '@/app/actions/gamification-actions';
 import { holdsPermission } from '@/domain/rbac/authorization';
 import { missionAudience } from '@/domain/gamification/gamification-facts';
@@ -36,7 +36,7 @@ import {
   xpEntryDetail,
 } from '@/domain/gamification/achievements-view-rules';
 
-export const metadata = { title: 'Minhas conquistas' };
+export const metadata = { title: 'Conquistas' };
 export const dynamic = 'force-dynamic';
 
 /**
@@ -167,9 +167,7 @@ export default async function AchievementsPage({
   return (
     <main className="page-tabela space-y-8">
       <PageHeader
-        title="Minhas conquistas"
-        eyebrow={TENANT_NAV_GROUPS.participacao}
-        icon={<Trophy className="size-6 text-warning" aria-hidden />}
+        {...tenantScreen('conquistas')}
         description="Cada ação no evento vale XP. Missões concluídas precisam ser resgatadas por você."
       />
 

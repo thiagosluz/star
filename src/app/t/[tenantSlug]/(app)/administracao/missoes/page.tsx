@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArchiveRestore, BarChart3, ListChecks, Pencil, Plus } from 'lucide-react';
+import { ArchiveRestore, BarChart3, Pencil, Plus } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -19,8 +19,8 @@ import { listMissions } from '@/lib/admin/gamification-admin-service';
 import { withTenant } from '@/lib/db/tenant-client';
 import { InlineActionForm } from '@/components/admin/inline-action-form';
 import { deleteMissionAction } from '@/app/actions/admin-actions';
-import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { PageHeader, buttonClasses } from '@/components/ui';
+import { tenantScreen, tenantTrail } from '@/components/shell/screens';
 import { restoreMissionAction } from '@/app/actions/catalog-archive-actions';
 import { GamificationPackSection } from '@/components/gamification/gamification-pack-section';
 
@@ -83,20 +83,13 @@ export default async function AdminMissionsPage({
   return (
     <main className="page-tabela space-y-8">
       <PageHeader
-        title="Missões"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<ListChecks className="size-6 text-primary" aria-hidden />}
-        description="A missão avança sozinha quando a pessoa faz o que ela pede; o XP e a carta chegam quando a pessoa resgata, em Conquistas."
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Missões' },
-        ]}
+        {...tenantScreen('missoes')}
+        description="A missão avança sozinha. O XP e a carta chegam quando a pessoa resgata em Conquistas."
         actions={
           arquivando ? null : (
             <Link
               href={novaMissaoUrl}
-              className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
+              className={buttonClasses({ size: 'sm' })}
               data-testid="btn-nova-missao"
             >
               <Plus className="size-4" aria-hidden />
@@ -104,6 +97,7 @@ export default async function AdminMissionsPage({
             </Link>
           )
         }
+        breadcrumbs={tenantTrail(tenantSlug, ['administracao'], { label: 'Missões' })}
       />
 
       {/* O filtro é um LINK: endereço próprio, sem JavaScript e sem estado escondido. */}

@@ -1,8 +1,7 @@
 import { notFound } from 'next/navigation';
-import { Landmark } from 'lucide-react';
 
 import { FundingSourceForm } from '@/components/finance/funding-source-form';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventAreaCrumb, eventScreen, eventTrail } from '@/components/shell/screens';
 import { PageHeader } from '@/components/ui';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
@@ -37,21 +36,10 @@ export default async function NewFundingSourcePage({
   return (
     <main className="page-formulario space-y-6">
       <PageHeader
-        title="Nova fonte de financiamento ou edital"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<Landmark className="size-5" aria-hidden />}
-        description={`${event.title} · cadastre editais (FAPEG, CNPq, CAPES), convênios FUNAPE/UF/IF ou recursos próprios.`}
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          {
-            label: event.title,
-            href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`),
-          },
-          { label: 'Finanças e fomento', href: sourcesHref },
-          { label: 'Nova fonte' },
-        ]}
+        {...eventScreen('financeiro', event.title)}
+        title="Nova fonte de recurso"
+        description="Cadastre um edital, um convênio com fundação ou recurso próprio."
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: event.title }, { ...eventAreaCrumb(tenantSlug, eventId, 'financeiro'), href: sourcesHref }, { label: 'Nova fonte' })}
       />
 
       <FundingSourceForm

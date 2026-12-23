@@ -111,7 +111,7 @@ test('FASE 184: o caminho do participante, da equipe e do convidado', async ({ p
 
   // ── 3. O painel responde "o que eu faço agora?" ─────────────────────────────
   await page.goto(`/t/${tenant.slug}/dashboard`);
-  await expect(page.getByRole('heading', { level: 1, name: `Painel · ${tenant.name}` })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Painel', exact: true })).toBeVisible();
   const compromisso = page.getByTestId('dashboard-next-commitment');
   await expect(compromisso).toContainText('Seu próximo compromisso');
   await expect(compromisso).toContainText(minicurso.title);

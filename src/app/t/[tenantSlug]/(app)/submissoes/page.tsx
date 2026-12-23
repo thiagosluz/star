@@ -8,8 +8,8 @@ import { tenantPath } from '@/domain/tenancy/resolution';
 import { withTenant } from '@/lib/db/tenant-client';
 import { deleteDraftSubmissionAction } from '@/app/actions/review-actions';
 import { DeleteDraftButton } from '@/components/review/delete-draft-button';
-import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { PageHeader, buttonClasses } from '@/components/ui';
+import { tenantScreen } from '@/components/shell/screens';
 import { dateTimeFormat } from '@/domain/shared/intl-format';
 import { findLegacySubmissionEvents, findOpenCalls } from '@/lib/review/submission-targets';
 
@@ -106,14 +106,13 @@ export default async function MySubmissionsPage({
   return (
     <main className="page-tabela space-y-8">
       <PageHeader
-        title="Minhas submissões"
-        eyebrow={TENANT_NAV_GROUPS.participacao}
-        description={`Trabalhos submetidos em ${context.activeTenant.tenantName}.`}
+        {...tenantScreen('submissoes')}
+        description="Os trabalhos que você enviou e em que etapa cada um está."
         actions={
           openEvents.length > 0 ? (
             <Link
               href={tenantPath(tenantSlug, '/submissoes/nova')}
-              className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+              className={buttonClasses({ size: 'sm' })}
             >
               <Plus className="size-4" aria-hidden />
               Nova submissão
@@ -124,7 +123,7 @@ export default async function MySubmissionsPage({
                 tenantSlug,
                 `/eventos/${firstCall.event.slug}/chamada/${firstCall.slug}`,
               )}
-              className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+              className={buttonClasses({ size: 'sm' })}
             >
               <Plus className="size-4" aria-hidden />
               Enviar proposta
@@ -132,7 +131,7 @@ export default async function MySubmissionsPage({
           ) : openCalls.length > 1 ? (
             <a
               href="#chamadas-abertas"
-              className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+              className={buttonClasses({ size: 'sm' })}
             >
               <Plus className="size-4" aria-hidden />
               Ver chamadas abertas ({openCalls.length})
@@ -151,7 +150,7 @@ export default async function MySubmissionsPage({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 text-sm font-medium">
               <span className="size-2 rounded-full bg-success inline-block" aria-hidden />
-              Chamadas de trabalhos abertas ({openCalls.length})
+              Chamadas de propostas abertas ({openCalls.length})
             </h2>
             <span className="text-xs text-muted-foreground">
               Envie novas propostas para os eventos ativos

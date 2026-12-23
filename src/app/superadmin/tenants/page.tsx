@@ -3,7 +3,7 @@ import { Building2, Search } from 'lucide-react';
 
 import { ProvisionTenantForm } from '@/components/platform/platform-forms';
 import { Badge, buttonClasses, GetSearchForm, PageHeader } from '@/components/ui';
-import { PLATFORM_CRUMB, PLATFORM_NAV_GROUP } from '@/components/shell/tenant-nav';
+import { platformScreen } from '@/components/shell/screens';
 import { requirePlatformPermission } from '@/lib/platform/guard';
 import { getTenantSummaries } from '@/lib/platform/tenant-service';
 import {
@@ -74,10 +74,8 @@ export default async function PlatformTenantsPage({
   return (
     <main className="space-y-8" data-testid="platform-tenants">
       <PageHeader
-        eyebrow={PLATFORM_NAV_GROUP}
-        title="Instituições"
+        {...platformScreen('instituicoes')}
         description={`${metrics.tenants.total} no total · ${metrics.tenants.active} ativas · ${metrics.tenants.suspended} suspensas`}
-        breadcrumbs={[PLATFORM_CRUMB, { label: 'Instituições' }]}
         badge={<Badge tone="primary">SuperAdmin</Badge>}
       />
 

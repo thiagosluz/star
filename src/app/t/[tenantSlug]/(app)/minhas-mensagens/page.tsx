@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Inbox, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 
 import { requirePersonalPage } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -20,7 +20,7 @@ import {
   type InboxFilter,
 } from '@/domain/participants/inbox-rules';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen } from '@/components/shell/screens';
 import { MarkAllReadForm, OwnInbox, type InboxEntry } from '@/components/participants/own-inbox';
 import {
   markAllMessagesReadAction,
@@ -139,14 +139,8 @@ export default async function MyMessagesPage({
   return (
     <main className="page-leitura space-y-6">
       <PageHeader
-        title="Minhas mensagens"
-        eyebrow={TENANT_NAV_GROUPS.participacao}
-        icon={<Inbox className="size-6 text-primary" aria-hidden />}
-        description="Os recados que a instituição enviou para você. Eles ficam aqui mesmo que o e-mail não tenha chegado."
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Minhas mensagens' },
-        ]}
+        {...tenantScreen('mensagens')}
+        description="Os recados que a instituição enviou para você, mesmo os que não chegaram por e-mail."
       />
 
       {!result.ok ? (

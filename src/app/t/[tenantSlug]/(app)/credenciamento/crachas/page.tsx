@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { IdCard, Search, Sparkles } from 'lucide-react';
+import { Search, Sparkles } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { accessibleEvents, eventIdFilter } from '@/domain/rbac/event-access';
@@ -14,8 +14,8 @@ import { BadgeRoster, type RosterCategoryOption, type RosterEntry } from '@/comp
 import { issueCredentialsAction, revokeCredentialAction } from '@/app/actions/credential-actions';
 import { setCredentialCategoryAction } from '@/app/actions/credential-category-actions';
 import { resolveEventQuerySelection } from '@/domain/validation/query-filter-rules';
-import { Alert, GetSearchForm, PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { Alert, GetSearchForm, PageHeader, buttonClasses } from '@/components/ui';
+import { tenantScreen, tenantTrail } from '@/components/shell/screens';
 
 export const metadata = { title: 'Crachás' };
 export const dynamic = 'force-dynamic';
@@ -152,22 +152,8 @@ export default async function BadgesPage({
   return (
     <main className="page-tabela space-y-6">
       <PageHeader
-        title="Crachás"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<IdCard className="size-6 text-primary" aria-hidden />}
-        description={
-          <>
-            Um crachá por pessoa no evento, com o código que o balcão lê. O QR Code carrega só o código —
-            nome, e-mail e identificador de pessoa <strong>não</strong> vão na etiqueta. A{' '}
-            <strong>categoria</strong> é a faixa de cor da etiqueta: num evento grande, é o que faz a
-            recepção achar a pessoa certa sem ler o crachá.
-          </>
-        }
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Credenciamento', href: tenantPath(tenantSlug, '/credenciamento') },
-          { label: 'Crachás' },
-        ]}
+        {...tenantScreen('crachas')}
+        description="Um crachá por pessoa no evento. O QR Code leva só o código, sem nenhum dado pessoal."
         actions={
           selectedEventId ? (
             <Link
@@ -176,13 +162,14 @@ export default async function BadgesPage({
                 `/administracao/eventos/${selectedEventId}/cracha-verso`,
               )}
               data-testid="badge-back-customize-link"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+              className={buttonClasses({ variant: 'outline', size: 'sm' })}
             >
-              <Sparkles className="size-3.5 text-primary" aria-hidden />
+              <Sparkles className="size-4" aria-hidden />
               Personalizar verso do crachá
             </Link>
           ) : undefined
         }
+        breadcrumbs={tenantTrail(tenantSlug, ['credenciamento'], { label: 'Crachás' })}
       />
 
       {eventSelection.discardedNotice ? (

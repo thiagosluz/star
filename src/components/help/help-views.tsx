@@ -10,7 +10,6 @@ import {
   FileText,
   Gavel,
   Handshake,
-  LifeBuoy,
   Lock,
   Mic,
   ScanLine,
@@ -401,9 +400,8 @@ export function HelpArticleView({
 }
 
 /** O topo é da PÁGINA (catraca da F78); o que ele mostra do artigo sai daqui. */
-export function helpArticleHeader(article: HelpArticle, basePath: string) {
+export function helpArticleHeader(article: HelpArticle) {
   return {
-    breadcrumbs: [{ label: 'Central de ajuda', href: basePath }, { label: article.titulo }],
     title: article.titulo,
     description: article.resumo,
     badge: (
@@ -418,12 +416,5 @@ export function helpArticleHeader(article: HelpArticle, basePath: string) {
   };
 }
 
-export const HELP_HOME_HEADER = {
-  title: 'Como podemos ajudar?',
-  description:
-    'Guias passo a passo, com as telas do sistema. Escolha o que você faz aqui ou busque pelo que quer fazer.',
-} as const;
-
-export function HelpHomeIcon() {
-  return <LifeBuoy className="size-6 text-muted-foreground" aria-hidden />;
-}
+export const HELP_HOME_DESCRIPTION =
+  'Guias passo a passo, com as telas do sistema. Escolha o que você faz aqui ou busque pelo que quer fazer.';

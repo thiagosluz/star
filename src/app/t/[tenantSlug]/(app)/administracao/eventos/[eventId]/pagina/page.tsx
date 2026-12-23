@@ -5,7 +5,6 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
-  Globe,
   Handshake,
   History,
   ImageIcon,
@@ -58,9 +57,9 @@ import {
   seedRecommendedBlocksAction,
   updateBlockAction,
 } from '@/app/actions/landing-actions';
-import { Badge, PageHeader, type BadgeTone } from '@/components/ui';
+import { Badge, PageHeader, type BadgeTone, buttonClasses } from '@/components/ui';
 import { Disclosure } from '@/components/ui/disclosure';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventScreen, eventTrail } from '@/components/shell/screens';
 
 export const metadata = { title: 'Página pública do evento' };
 export const dynamic = 'force-dynamic';
@@ -157,27 +156,15 @@ export default async function EventLandingPageEditor({
   return (
     <main id="topo" className="page-formulario space-y-8">
       <PageHeader
-        title="Página pública"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<Globe className="size-6 text-primary" aria-hidden />}
+        {...eventScreen('pagina', landing.eventTitle)}
         descriptionTestId="landing-status"
         description={
           page
             ? PUBLICATION_STATE_LABELS[page.publicationState]
             : 'O evento ainda não tem página configurada.'
         }
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          {
-            label: landing.eventTitle,
-            href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`),
-          },
-          { label: 'Página pública' },
-        ]}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <>
             {/*
               A pré-visualização vem ANTES do link público de propósito: é o que o
               organizador precisa enquanto monta (FASE 23, item E9). Sem ela, a única
@@ -186,39 +173,40 @@ export default async function EventLandingPageEditor({
             */}
             <Link
               href={tenantPath(tenantSlug, `/administracao/eventos/${eventId}/pagina/previa`)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground shadow-sm transition-colors hover:bg-muted"
+              className={buttonClasses({ variant: 'outline', size: 'sm' })}
               data-testid="preview-page"
             >
-              <Eye className="size-3.5" aria-hidden />
+              <Eye className="size-4" aria-hidden />
               Pré-visualizar
             </Link>
             <Link
               href={tenantPath(tenantSlug, `/eventos/${landing.eventSlug}`)}
               target="_blank"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground shadow-sm transition-colors hover:bg-muted"
+              className={buttonClasses({ variant: 'outline', size: 'sm' })}
               data-testid="view-public-page"
             >
-              <ExternalLink className="size-3.5" aria-hidden />
+              <ExternalLink className="size-4" aria-hidden />
               Ver página pública
             </Link>
             <Link
               href={tenantPath(tenantSlug, `/administracao/eventos/${eventId}/patrocinadores`)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground shadow-sm transition-colors hover:bg-muted"
+              className={buttonClasses({ variant: 'outline', size: 'sm' })}
               data-testid="sponsors-link"
             >
-              <Handshake className="size-3.5" aria-hidden />
+              <Handshake className="size-4" aria-hidden />
               Patrocinadores
             </Link>
             <Link
               href={tenantPath(tenantSlug, `/administracao/eventos/${eventId}/pagina/midia`)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground shadow-sm transition-colors hover:bg-muted"
+              className={buttonClasses({ variant: 'outline', size: 'sm' })}
               data-testid="media-link"
             >
-              <ImageIcon className="size-3.5" aria-hidden />
+              <ImageIcon className="size-4" aria-hidden />
               Biblioteca de mídia ({library.assets.length})
             </Link>
-          </div>
+          </>
         }
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: landing.eventTitle }, { label: 'Editar página' })}
       />
 
       {page ? (

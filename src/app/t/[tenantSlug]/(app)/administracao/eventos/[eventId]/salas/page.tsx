@@ -9,8 +9,8 @@ import { tenantPath } from '@/domain/tenancy/resolution';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
 import { roomCapacityLabel } from '@/domain/events/event-rules';
 import { deleteRoomAction, saveRoomAction } from '@/app/actions/admin-actions';
-import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { PageHeader, buttonClasses } from '@/components/ui';
+import { eventScreen, eventTrail } from '@/components/shell/screens';
 import { AdminForm, Field } from '@/components/admin/admin-form';
 import { InlineActionForm } from '@/components/admin/inline-action-form';
 
@@ -56,27 +56,19 @@ export default async function EventRoomsPage({
   return (
     <main className="page-formulario space-y-8" data-testid="event-rooms-page">
       <PageHeader
-        title="Salas"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<DoorOpen className="size-6 text-primary" aria-hidden />}
-        description="Os espaços do evento e a capacidade de cada um — a sala é o teto das vagas da atividade."
+        {...eventScreen('salas', event.title)}
+        description="Os espaços do evento. A capacidade da sala é o teto de vagas da atividade."
         actions={
           <Link
             href={tenantPath(tenantSlug, `/administracao/eventos/${eventId}/programacao`)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground shadow-sm transition hover:bg-muted"
+            className={buttonClasses({ variant: 'outline', size: 'sm' })}
             data-testid="rooms-go-schedule"
           >
             Ir para a programação
-            <ArrowRight className="size-3.5" aria-hidden />
+            <ArrowRight className="size-4" aria-hidden />
           </Link>
         }
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          { label: event.title, href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`) },
-          { label: 'Salas' },
-        ]}
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: event.title }, { label: 'Salas' })}
       />
 
       <section data-testid="rooms-section" className="space-y-6">

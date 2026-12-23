@@ -23,9 +23,9 @@ import {
   moveRegistrationFormFieldAction,
   removeRegistrationFormFieldAction,
 } from '@/app/actions/registration-form-actions';
-import { SectionHeading } from '@/components/ui';
+import { SectionHeading, buttonClasses } from '@/components/ui';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventScreen, eventTrail } from '@/components/shell/screens';
 
 export const metadata = { title: 'Formulário de inscrição' };
 export const dynamic = 'force-dynamic';
@@ -87,26 +87,19 @@ export default async function EventRegistrationFormPage({
   return (
     <main className="page-formulario space-y-8" data-testid="registration-form-page">
       <PageHeader
-        title="Formulário de inscrição"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        description={`${event.title} · o que o participante responde ao se inscrever neste evento. Sem nenhum campo declarado, vale o formulário de sempre.`}
+        {...eventScreen('formulario', event.title)}
+        description="O que a pessoa responde ao se inscrever. Sem nenhum campo aqui, vale o formulário padrão."
         actions={
           <Link
             href={tenantPath(tenantSlug, `/eventos/${event.slug}/inscricao`)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground shadow-sm transition hover:bg-muted"
+            className={buttonClasses({ variant: 'outline', size: 'sm' })}
             data-testid="registration-form-view-public"
           >
             Ver página de inscrição
-            <ExternalLink className="size-3.5" aria-hidden />
+            <ExternalLink className="size-4" aria-hidden />
           </Link>
         }
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          { label: event.title, href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`) },
-          { label: 'Formulário de inscrição' },
-        ]}
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: event.title }, { label: 'Formulário de inscrição' })}
       />
 
       {/**

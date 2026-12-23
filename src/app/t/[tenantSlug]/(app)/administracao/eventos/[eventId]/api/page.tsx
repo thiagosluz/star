@@ -31,7 +31,7 @@ import { isPublicEventStatus } from '@/domain/events/public-registration-rules';
 import { formatZonedDateTime } from '@/domain/events/scheduling-rules';
 import { SectionHeading } from '@/components/ui';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventScreen, eventTrail } from '@/components/shell/screens';
 import { EventApiKeyPanel } from '@/components/admin/event-api-key-panel';
 import { EventApiSectionsForm } from '@/components/admin/event-api-sections-form';
 import {
@@ -164,16 +164,9 @@ export default async function EventApiPage({
   return (
     <main className="page-formulario space-y-8" data-testid="event-api-page">
       <PageHeader
-        title="API do evento"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        description={`${apiEvent.title} · uma API somente leitura, por evento, para um site externo consumir o que já está publicado.`}
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          { label: apiEvent.title, href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`) },
-          { label: 'API do evento' },
-        ]}
+        {...eventScreen('api', apiEvent.title)}
+        description="Uma API somente leitura para um site externo mostrar o que já está publicado."
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: apiEvent.title }, { label: 'API do evento' })}
       />
 
       {/* ── O ESTADO DE PUBLICAÇÃO: a porta da API ─────────────────────────── */}

@@ -199,12 +199,12 @@ export const DASHBOARD_BLOCK_META: Readonly<Record<DashboardBlockId, DashboardBl
     },
     comite: {
       path: '/comite',
-      title: 'Comitê científico',
+      title: 'Pareceres e decisões',
       description: 'Trabalhos recebidos, distribuição de revisores e decisões das chamadas.',
     },
     pareceres: {
       path: '/revisoes',
-      title: 'Meus pareceres',
+      title: 'Minhas revisões',
       description: 'As revisões atribuídas a você e os prazos delas.',
     },
     palestrante: {

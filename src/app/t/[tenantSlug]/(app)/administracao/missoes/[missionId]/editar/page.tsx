@@ -1,5 +1,4 @@
 import { notFound } from 'next/navigation';
-import { ListChecks } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
@@ -17,7 +16,7 @@ import { listAdminEvents } from '@/lib/admin/catalog-service';
 import { AdminForm } from '@/components/admin/admin-form';
 import { saveMissionAction } from '@/app/actions/admin-actions';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen, tenantTrail } from '@/components/shell/screens';
 import { MissionFormFields } from '@/components/gamification/mission-form-fields';
 
 export const metadata = { title: 'Editar missão' };
@@ -84,17 +83,11 @@ export default async function EditarMissaoPage({
   return (
     <main className="page-formulario space-y-6" data-testid="edit-mission-page">
       <PageHeader
+        {...tenantScreen('missoes')}
         title={`Editar missão: ${mission.name}`}
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<ListChecks className="size-6 text-primary" aria-hidden />}
-        description="O que a pessoa faz, quantas vezes, até quando — e o que ganha ao resgatar."
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Missões', href: missionsUrl },
-          { label: mission.name },
-        ]}
+        description="O que a pessoa faz, quantas vezes, até quando, e o que ganha ao resgatar."
         backTestId="link-voltar-missoes"
+        breadcrumbs={tenantTrail(tenantSlug, ['administracao', 'missoes'], { label: mission.name })}
       />
 
       <section

@@ -19,7 +19,7 @@ Ter o evento cadastrado, com os módulos certos ligados, a página e o certifica
 
 ## Passo a passo
 
-1. Abra **Administração → Eventos** e clique em **Novo evento** (1).
+1. Abra **Administração → Gestão de eventos** e clique em **Novo evento** (1).
    ![A lista de eventos da instituição, com o botão Novo evento (1)](captura:eventos-lista)
 2. Em **Comece por um template**, escolha o ponto de partida: **Simpósio Acadêmico** (chamada com avaliação por pares), **Semana Acadêmica** (vários dias, equipe e patrocínio), **Workshop Rápido** (inscrição, presença e certificado) ou **Em branco**.
    ![O cadastro de evento começa pelo template (1)](captura:evento-novo)

@@ -70,13 +70,13 @@ test.describe('FASE 100 — Reatividade, Cockpit do Comitê e Atalhos', () => {
     await page.goto(`/t/${tenant.slug}/comite`);
 
     // ── 1. Cockpit montado com cabeçalho e barra de filtros ──────────────────
-    await expect(page.getByRole('heading', { name: 'Comitê científico' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Pareceres e decisões' })).toBeVisible();
     const searchInput = page.getByTestId('comite-search-input');
     await expect(searchInput).toBeVisible();
 
     // ── 2. Atalho de teclado: '/' foca a busca ──────────────────────────────
     // Clica no cabeçalho ou fora de qualquer input
-    await page.getByRole('heading', { name: 'Comitê científico' }).click();
+    await page.getByRole('heading', { name: 'Pareceres e decisões' }).click();
     await expect(searchInput).not.toBeFocused();
 
     await page.keyboard.press('/');

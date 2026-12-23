@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { AlertCircle, CalendarCheck, CheckCircle2, Video } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Video } from 'lucide-react';
 
 import { getRequestContext } from '@/lib/auth/session';
 import { withTenant } from '@/lib/db/tenant-client';
@@ -8,7 +8,7 @@ import { getMyAgenda } from '@/lib/events/agenda-service';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { resolveEventQuerySelection } from '@/domain/validation/query-filter-rules';
 import { Alert, GetSearchForm, PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen, tenantTrail } from '@/components/shell/screens';
 import { AgendaMarks } from '@/components/events/agenda-marks';
 import { AgendaClashNotice } from '@/components/events/agenda-clash-notice';
 import { FavoriteButton } from '@/components/events/favorite-button';
@@ -87,7 +87,6 @@ export default async function MyAgendaPage({
   }
 
   const tenantId = context.activeTenant.tenantId;
-  const tenantName = context.activeTenant.tenantName;
   const userId = context.user.id;
 
   /**
@@ -207,15 +206,9 @@ export default async function MyAgendaPage({
   return (
     <main className="page-leitura space-y-8">
       <PageHeader
-        title="Minha agenda"
-        eyebrow={TENANT_NAV_GROUPS.participacao}
-        icon={<CalendarCheck className="size-6 text-primary" aria-hidden />}
-        description={`O que você marcou como favorito e o que você já garantiu em ${tenantName}. Marcar não reserva vaga — quem garante lugar é a inscrição.`}
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Minhas inscrições', href: tenantPath(tenantSlug, '/minhas-inscricoes') },
-          { label: 'Minha agenda' },
-        ]}
+        {...tenantScreen('agenda')}
+        description="O que você marcou como favorito e o que já garantiu. Marcar não reserva vaga."
+        breadcrumbs={tenantTrail(tenantSlug, ['inscricoes'], { label: 'Minha agenda' })}
       />
 
       {/**

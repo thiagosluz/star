@@ -37,7 +37,7 @@ describe('FASE 112 — Bloco do Comitê Científico (CHAIR) e Fluxo Editorial', 
     it('declara o bloco comite apontando para /comite com título e descrição próprios', () => {
       expect(DASHBOARD_BLOCK_META.comite).toEqual({
         path: '/comite',
-        title: 'Comitê científico',
+        title: 'Pareceres e decisões',
         description: 'Trabalhos recebidos, distribuição de revisores e decisões das chamadas.',
       });
       expect(dashboardBlockHref('comite', 'ufba-2026')).toBe('/t/ufba-2026/comite');

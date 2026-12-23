@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ExternalLink, Eye, Globe, ShieldCheck } from 'lucide-react';
+import { ExternalLink, Eye, ShieldCheck } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -32,7 +32,7 @@ import {
   SelectField,
 } from '@/components/admin/admin-form';
 import { Alert, Card, CardContent, PageHeader, SectionHeading } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen } from '@/components/shell/screens';
 import { savePublicProfileAction } from '@/app/actions/public-profile-actions';
 
 export const metadata = { title: 'Meu perfil público' };
@@ -97,9 +97,8 @@ export default async function MyPublicProfilePage({
     return (
       <main className="page-leitura space-y-6">
         <PageHeader
-          title="Meu perfil público"
-          eyebrow={TENANT_NAV_GROUPS.participacao}
-          icon={<Globe className="size-6 text-primary" aria-hidden />}
+          {...tenantScreen('perfilPublico')}
+          description="Um endereço para mostrar a sua participação. Você decide quem vê cada informação."
         />
         <Alert tone="danger">{result.message}</Alert>
       </main>
@@ -111,17 +110,8 @@ export default async function MyPublicProfilePage({
   return (
     <main className="page-leitura space-y-8" data-testid="my-public-profile">
       <PageHeader
-        title="Meu perfil público"
-        eyebrow={TENANT_NAV_GROUPS.participacao}
-        icon={<Globe className="size-6 text-primary" aria-hidden />}
-        description={
-          <>
-            Um endereço para mostrar a sua participação. O seu <span className="code-data">@handle</span>{' '}
-            é o mesmo em todas as instituições, a decisão de quem vê cada campo também é uma só — e a
-            página existe em cada instituição onde você participa, com os eventos e o diretório
-            daquela casa.
-          </>
-        }
+        {...tenantScreen('perfilPublico')}
+        description="Um endereço para mostrar a sua participação. Você decide quem vê cada informação."
       />
 
       {settings.username ? (

@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { CheckCircle2, FileBadge } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 
 import {
   clearTemplateBackgroundAction,
@@ -11,7 +11,7 @@ import {
   CERTIFICATE_TEMPLATE_KIND_OPTIONS,
   loadCertificateTemplateEditorModel,
 } from '@/components/admin/certificate-templates-screen';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventAreaCrumb, eventScreen, eventTrail } from '@/components/shell/screens';
 import { PageHeader } from '@/components/ui';
 import { backgroundUploadNotice } from '@/domain/certificates/background-upload-rules';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -53,25 +53,15 @@ export default async function EditEventCertificateTemplatePage({
   });
   if (!loaded) notFound();
 
-  const certificatesHref = tenantPath(tenantSlug, `/administracao/eventos/${eventId}/certificados`);
   const modelsHref = tenantPath(tenantSlug, `/administracao/eventos/${eventId}/certificados/modelos`);
 
   return (
     <main className="page-bancada space-y-6">
       <PageHeader
+        {...eventScreen('certificados', event.title)}
         title={`Editando: ${loaded.name}`}
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<FileBadge className="size-6 text-brand" aria-hidden />}
-        description={`${event.title} · envie a arte de fundo, adicione ou arraste blocos no palco e confira a prévia fiel do documento.`}
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          { label: event.title, href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`) },
-          { label: 'Certificados', href: certificatesHref },
-          { label: 'Modelos do evento', href: modelsHref },
-          { label: loaded.name },
-        ]}
+        description="Envie a arte de fundo, posicione os blocos no palco e confira a prévia do documento."
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: event.title }, eventAreaCrumb(tenantSlug, eventId, 'certificados'), { label: 'Modelos do evento', href: modelsHref }, { label: loaded.name })}
       />
 
       {query.salvo === '1' ? (

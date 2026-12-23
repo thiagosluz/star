@@ -1,7 +1,7 @@
 import dynamicLoader from 'next/dynamic';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { BarChart3, MessageSquareHeart, Settings2 } from 'lucide-react';
+import { BarChart3, Settings2 } from 'lucide-react';
 
 import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
@@ -11,7 +11,7 @@ import { publicBaseUrl } from '@/lib/public-url';
 import { getEventSurveyForAdmin } from '@/lib/surveys/survey-service';
 import { saveEventSurveyAction } from '@/app/actions/survey-actions';
 import { PageHeader, PageSkeleton } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventScreen, eventTrail } from '@/components/shell/screens';
 
 const SurveyBuilder = dynamicLoader(
   () => import('@/components/surveys/survey-builder').then((mod) => mod.SurveyBuilder),
@@ -67,20 +67,9 @@ export default async function AdminEventSurveyPage({
   return (
     <main className="page-tabela space-y-6">
       <PageHeader
-        title="Pesquisa de satisfação"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<MessageSquareHeart className="size-6 text-primary" aria-hidden />}
-        description={`${data.event.title} · colete NPS, avaliação por critério, gráficos de satisfação e relatório executivo pós-evento.`}
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          {
-            label: data.event.title,
-            href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`),
-          },
-          { label: 'Pesquisa de satisfação' },
-        ]}
+        {...eventScreen('pesquisa', data.event.title)}
+        description="Colha a nota do evento, a avaliação por critério e gere o relatório depois que ele termina."
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: data.event.title }, { label: 'Pesquisa de satisfação' })}
       />
 
       <nav className="flex flex-wrap gap-2 border-b border-border pb-3" aria-label="Seções da pesquisa">

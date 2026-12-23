@@ -62,7 +62,7 @@ export default async function SponsorInvitePage({
     <main className="mx-auto max-w-xl space-y-6 px-4 py-10">
       <PageHeader
         title="Convite de patrocinador"
-        icon={<Handshake className="size-6 text-primary" aria-hidden />}
+        icon={Handshake}
       />
 
       <section className="space-y-4 rounded-lg border border-border bg-card p-5">

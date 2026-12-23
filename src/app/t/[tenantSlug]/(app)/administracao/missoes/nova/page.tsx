@@ -1,4 +1,3 @@
-import { ListChecks } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -9,7 +8,7 @@ import { listAdminEvents } from '@/lib/admin/catalog-service';
 import { AdminForm } from '@/components/admin/admin-form';
 import { saveMissionAction } from '@/app/actions/admin-actions';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen, tenantTrail } from '@/components/shell/screens';
 import { MissionFormFields } from '@/components/gamification/mission-form-fields';
 
 export const metadata = { title: 'Nova missão' };
@@ -63,17 +62,11 @@ export default async function NovaMissaoPage({
   return (
     <main className="page-formulario space-y-6" data-testid="new-mission-page">
       <PageHeader
+        {...tenantScreen('missoes')}
         title="Nova missão"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<ListChecks className="size-6 text-primary" aria-hidden />}
-        description="O que a pessoa faz, quantas vezes, até quando — e o que ganha ao resgatar."
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Missões', href: missionsUrl },
-          { label: 'Nova missão' },
-        ]}
+        description="O que a pessoa faz, quantas vezes, até quando, e o que ganha ao resgatar."
         backTestId="link-voltar-missoes"
+        breadcrumbs={tenantTrail(tenantSlug, ['administracao', 'missoes'], { label: 'Nova missão' })}
       />
 
       <section

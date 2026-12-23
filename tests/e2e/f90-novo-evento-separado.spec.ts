@@ -118,7 +118,7 @@ test.describe('FASE 90 · Separação do cadastro de evento (/eventos/novo) e li
     // 3. A página de criação tem PageHeader com volta para Eventos
     const linkVoltar = page
       .getByRole('navigation', { name: 'Trilha de navegação' })
-      .getByRole('link', { name: 'Eventos', exact: true });
+      .getByRole('link', { name: 'Gestão de eventos', exact: true });
     await expect(linkVoltar).toBeVisible();
 
     // 4. O formulário está presente e funcional
@@ -149,7 +149,7 @@ test.describe('FASE 90 · Separação do cadastro de evento (/eventos/novo) e li
     // 5. Retorna para a listagem pelo breadcrumb
     await page
       .getByRole('navigation', { name: 'Trilha de navegação' })
-      .getByRole('link', { name: 'Eventos', exact: true })
+      .getByRole('link', { name: 'Gestão de eventos', exact: true })
       .click();
     await expect(page).toHaveURL(new RegExp(`/t/${tenantSlug}/administracao/eventos$`));
 

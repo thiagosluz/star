@@ -5,7 +5,6 @@ import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
-import { tenantPath } from '@/domain/tenancy/resolution';
 import { loadDemandDetail } from '@/lib/events/demand-service';
 import {
   DEMAND_PRIORITIES,
@@ -22,7 +21,7 @@ import {
   updateDemandAction,
 } from '@/app/actions/demand-actions';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventAreaCrumb, eventScreen, eventTrail } from '@/components/shell/screens';
 import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 export const metadata = { title: 'Demanda' };
@@ -90,7 +89,6 @@ export default async function DemandDetailPage({
       : undefined;
   const column = detail.columns.find((candidate) => candidate.id === detail.card.columnId);
 
-  const basePath = `/administracao/eventos/${eventId}/demandas`;
   const formatter = dateTimeFormat('pt-BR', {
     dateStyle: 'short',
     timeStyle: 'short',
@@ -100,9 +98,9 @@ export default async function DemandDetailPage({
   return (
     <main className="page-tabela space-y-6">
       <PageHeader
+        {...eventScreen('demandas', detail.eventTitle)}
         title={detail.card.title}
         titleTestId="demand-detail-title"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
         description={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {column ? <span data-testid="demand-detail-column">{column.name}</span> : null}
@@ -115,17 +113,7 @@ export default async function DemandDetailPage({
             </span>
           </span>
         }
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          {
-            label: detail.eventTitle,
-            href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`),
-          },
-          { label: 'Demandas do evento', href: tenantPath(tenantSlug, basePath) },
-          { label: detail.card.title },
-        ]}
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: detail.eventTitle }, eventAreaCrumb(tenantSlug, eventId, 'demandas'), { label: detail.card.title })}
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">

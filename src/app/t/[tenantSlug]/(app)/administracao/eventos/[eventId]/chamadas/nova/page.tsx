@@ -1,5 +1,4 @@
 import { notFound } from 'next/navigation';
-import { Megaphone } from 'lucide-react';
 
 import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
@@ -8,7 +7,7 @@ import { tenantPath } from '@/domain/tenancy/resolution';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
 import { saveCallAction } from '@/app/actions/call-actions';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventAreaCrumb, eventScreen, eventTrail } from '@/components/shell/screens';
 import { AdminForm } from '@/components/admin/admin-form';
 import { CallCreateFields } from '@/components/admin/call-create-fields';
 import { RubricEditor } from '@/components/admin/rubric-editor';
@@ -70,21 +69,10 @@ export default async function EventNewCallPage({
   return (
     <main className="page-formulario space-y-8" data-testid="new-call-page">
       <PageHeader
+        {...eventScreen('chamadas', event.title)}
         title="Nova chamada de propostas"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<Megaphone className="size-6 text-primary" aria-hidden />}
-        description="Defina as regras, prazos, critérios e formato da proposta para convidar palestrantes, artigos ou oficinas."
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          { label: event.title, href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`) },
-          {
-            label: 'Chamadas de propostas',
-            href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}/chamadas`),
-          },
-          { label: 'Nova chamada' },
-        ]}
+        description="Defina o tipo, os prazos, os critérios e o formato das propostas."
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: event.title }, eventAreaCrumb(tenantSlug, eventId, 'chamadas'), { label: 'Nova chamada' })}
       />
 
       <section

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { CalendarPlus, Pencil, Plus, SlidersHorizontal } from 'lucide-react';
+import { Pencil, Plus, SlidersHorizontal } from 'lucide-react';
 
 import { redirect } from 'next/navigation';
 
@@ -27,11 +27,11 @@ import {
   resolveEventArchiveFilter,
 } from '@/domain/events/event-lifecycle-rules';
 import { listAdminEvents } from '@/lib/admin/catalog-service';
-import { Badge, PageHeader, type BadgeTone } from '@/components/ui';
+import { Badge, PageHeader, type BadgeTone, buttonClasses } from '@/components/ui';
 import { EventLifecycleActions } from '@/components/admin/event-lifecycle-actions';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen, tenantTrail } from '@/components/shell/screens';
 
-export const metadata = { title: 'Eventos' };
+export const metadata = { title: 'Gestão de eventos' };
 export const dynamic = 'force-dynamic';
 
 /**
@@ -107,27 +107,21 @@ export default async function AdminEventsPage({
   return (
     <main className="page-tabela space-y-8">
       <PageHeader
-        title="Eventos"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<CalendarPlus className="size-6 text-primary" aria-hidden />}
-        description="O evento é a raiz de tudo: atividades, salas, chamada de trabalhos, inscrições e certificados pertencem a ele."
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos' },
-        ]}
+        {...tenantScreen('eventos')}
+        description="Crie e acompanhe eventos. Atividades, salas, inscrições e certificados ficam dentro de cada um."
         actions={
           canCreate ? (
             <Link
               href={tenantPath(tenantSlug, '/administracao/eventos/novo')}
               data-testid="btn-novo-evento"
-              className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition hover:opacity-90"
+              className={buttonClasses({ size: 'sm' })}
             >
               <Plus className="size-4" aria-hidden />
               Novo evento
             </Link>
           ) : null
         }
+        breadcrumbs={can(principal, PERMISSIONS.TENANT_MEMBER_INVITE, { scope: 'TENANT' }) ? tenantTrail(tenantSlug, ['administracao'], { label: 'Gestão de eventos' }) : undefined}
       />
 
       <section className="space-y-3" aria-labelledby="lista-eventos">

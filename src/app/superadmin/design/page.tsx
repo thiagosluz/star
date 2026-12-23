@@ -349,7 +349,7 @@ export default async function DesignCatalogPage() {
           <HeaderSample caption="Com ícone — decorativo, aria-hidden" testId="design-header-icon">
             <PageHeader
               headingLevel={2}
-              icon={<ClipboardList className="size-7" aria-hidden />}
+              icon={ClipboardList}
               eyebrow="Operação"
               title="Credenciamento"
               description="O ícone é irmão do título e não tem nome: quem lê ouve o título, não o desenho."
@@ -367,7 +367,7 @@ export default async function DesignCatalogPage() {
                 { label: 'Instituições', href: '/superadmin/tenants' },
                 { label: 'Equipe' },
               ]}
-              title="Equipe e participantes"
+              title="Equipe"
               description="A trilha mostra o caminho; o link à direita diz para onde volta, com o destino escrito."
             />
           </HeaderSample>

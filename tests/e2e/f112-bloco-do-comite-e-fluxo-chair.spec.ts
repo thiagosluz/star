@@ -169,7 +169,7 @@ test.describe.serial('FASE 112 — Jornada completa do CHAIR: Painel → Comitê
     await cleanupRun();
   });
 
-  test('1. CHAIR vê o card "Comitê científico" com contagem real no painel e aterrissa em /comite', async ({
+  test('1. CHAIR vê o card "Pareceres e decisões" com contagem real no painel e aterrissa em /comite', async ({
     page,
   }) => {
     await signInAs(page, chairEmail);
@@ -178,7 +178,7 @@ test.describe.serial('FASE 112 — Jornada completa do CHAIR: Painel → Comitê
     const comiteCard = page.getByTestId('dashboard-block-comite');
     await expect(comiteCard).toBeVisible();
     await expect(comiteCard).toHaveAttribute('href', `/t/${tenantSlug}/comite`);
-    await expect(comiteCard).toContainText('Comitê científico');
+    await expect(comiteCard).toContainText('Pareceres e decisões');
     await expect(comiteCard).toContainText('1 trabalho na fila');
 
     // CHAIR puro não vê o bloco de pareceres individuais nem o de gestão executiva
@@ -218,8 +218,11 @@ test.describe.serial('FASE 112 — Jornada completa do CHAIR: Painel → Comitê
     await page.getByTestId('publish-proceedings-button').click();
     await expect(page.getByTestId('proceedings-status-badge')).toHaveText('Publicado');
 
-    // A trilha do CHAIR aponta de volta para Comitê científico (/comite?evento=...)
-    const backCrumb = page.getByRole('link', { name: 'Comitê científico' }).first();
+    // A trilha do CHAIR aponta de volta para Pareceres e decisões (/comite?evento=...)
+    // Dentro da trilha: o menu tem um item com o mesmo nome (F203), sem o evento.
+    const backCrumb = page
+      .getByRole('navigation', { name: 'Trilha de navegação' })
+      .getByRole('link', { name: 'Pareceres e decisões' });
     await expect(backCrumb).toHaveAttribute(
       'href',
       `/t/${tenantSlug}/comite?evento=${eventId}`,
@@ -232,7 +235,7 @@ test.describe.serial('FASE 112 — Jornada completa do CHAIR: Painel → Comitê
     ).toBeVisible();
   });
 
-  test('3. Perfil acumulado CHAIR + REVIEWER vê tanto Comitê científico (/comite) quanto Meus pareceres (/revisoes)', async ({
+  test('3. Perfil acumulado CHAIR + REVIEWER vê tanto Pareceres e decisões (/comite) quanto Minhas revisões (/revisoes)', async ({
     page,
   }) => {
     await signInAs(page, chairReviewerEmail);

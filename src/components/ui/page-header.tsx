@@ -1,5 +1,5 @@
-import { ChevronRight } from 'lucide-react';
-import type { ComponentProps, ReactNode } from 'react';
+import { ChevronRight, type LucideIcon } from 'lucide-react';
+import { isValidElement, type ComponentProps, type ReactElement, type ReactNode } from 'react';
 
 import { AppLink } from './app-link';
 import { cn } from '@/lib/utils/cn';
@@ -117,7 +117,7 @@ export function PageHeader({
   title,
   titleTestId,
   eyebrow,
-  icon,
+  icon: Icon,
   description,
   descriptionTestId,
   breadcrumbs,
@@ -134,8 +134,15 @@ export function PageHeader({
   titleTestId?: string;
   /** Grupo de navegação da tela, em `<p>` e fora do `<h1>`. */
   eyebrow?: string;
-  /** Ícone decorativo: irmão do `<h1>` e sempre `aria-hidden`. */
-  icon?: ReactNode;
+  /**
+   * O ícone da tela, como COMPONENTE (`icon={Award}`), nunca como elemento pronto. O tamanho
+   * e a cor são daqui (FASE 203 · ADR-738): enquanto cada tela passava o seu
+   * `<Award className="…" />`, o painel tinha dois tamanhos e cinco cores de ícone.
+   *
+   * O elemento pronto continua aceito para o que NÃO é ícone de tela: a foto do perfil
+   * público e o sinal de resultado (verificado, bloqueado). A trava recusa os dois no painel.
+   */
+  icon?: LucideIcon | ReactElement;
   description?: ReactNode;
   /**
    * O `data-testid` da descrição, quando a tela já o publicava.
@@ -199,17 +206,26 @@ export function PageHeader({
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 space-y-1.5">
+      {/**
+       * Do tablet em diante as ações ficam SEMPRE à direita; no celular, sempre abaixo. Com
+       * `flex-wrap`, quem decidia era o comprimento da descrição: a mesma tela mudava o botão
+       * de lugar quando o texto crescia (FASE 203 · ADR-738).
+       */}
+      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+        <div className="min-w-0 space-y-1.5 md:flex-1">
           {eyebrow ? (
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">{eyebrow}</p>
+            <p className="line-clamp-1 text-xs uppercase tracking-wide text-muted-foreground">
+              {eyebrow}
+            </p>
           ) : null}
 
           <div className="flex flex-wrap items-center gap-3">
-            {icon ? (
-              <span aria-hidden className="shrink-0 text-muted-foreground">
-                {icon}
+            {isValidElement(Icon) ? (
+              <span aria-hidden className="shrink-0">
+                {Icon}
               </span>
+            ) : Icon ? (
+              <Icon className="size-6 shrink-0 text-primary" aria-hidden />
             ) : null}
             <Heading className="font-display text-title-lg text-foreground" data-testid={titleTestId}>
               {title}
@@ -227,7 +243,11 @@ export function PageHeader({
           ) : null}
         </div>
 
-        {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+        {actions ? (
+          <div className="flex flex-wrap items-center gap-2 md:max-w-[55%] md:shrink-0 md:justify-end">
+            {actions}
+          </div>
+        ) : null}
       </div>
     </header>
   );

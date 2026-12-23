@@ -1,5 +1,4 @@
 import { notFound } from 'next/navigation';
-import { MonitorPlay } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
@@ -10,7 +9,7 @@ import { getSelfCheckinPointPresentation } from '@/lib/events/self-checkin-servi
 import { selfCheckinQrDataUrl, selfCheckinUrl } from '@/lib/events/self-checkin-poster';
 import { SelfCheckinTelaoView } from '@/components/credentials/self-checkin-telao-view';
 import { Alert, PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen } from '@/components/shell/screens';
 
 export const metadata = { title: 'Modo telão — Autocredenciamento' };
 export const dynamic = 'force-dynamic';
@@ -49,9 +48,8 @@ export default async function SelfCheckinTelaoPage({
   return (
     <main className="mx-auto max-w-4xl space-y-6">
       <PageHeader
+        {...tenantScreen('credenciamento')}
         title={presentation.activityTitle ?? `Portaria · ${presentation.eventTitle}`}
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<MonitorPlay className="size-6 text-primary" aria-hidden />}
         description={
           presentation.activityTitle
             ? `Autocheck-in em sala · ${presentation.eventTitle}${

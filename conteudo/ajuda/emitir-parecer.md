@@ -19,7 +19,7 @@ Entregar um parecer completo dentro do prazo.
 
 ## Passo a passo
 
-1. Abra **Meus pareceres** (**Revisões**) no menu. Cada trabalho atribuído mostra o prazo e quantos dias faltam.
+1. Abra **Minhas revisões** no menu. Cada trabalho atribuído mostra o prazo e quantos dias faltam.
    ![A fila de pareceres e o perfil de avaliador](captura:revisoes)
 2. Antes da primeira avaliação, configure **Meu perfil de avaliador** com as suas áreas: é o que leva os trabalhos certos até você.
 3. Abra o trabalho e leia o arquivo. Em revisão cega, ele aparece como **Trabalho** seguido do protocolo, sem a autoria.

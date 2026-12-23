@@ -194,26 +194,14 @@ describe('a trilha da plataforma dá destino à volta derivada (FASE 78 · fatia
     expect(document.querySelector('h1')?.getAttribute('data-testid')).toBe('tenant-detail-name');
   });
 
-  it('as 8 telas de governança declaram a trilha com a constante (nenhuma string solta)', () => {
-    const plataforma = [
-      'src/app/superadmin/metricas/page.tsx',
-      'src/app/superadmin/auditoria/page.tsx',
-      'src/app/superadmin/denuncias/page.tsx',
-      'src/app/superadmin/rotinas/page.tsx',
-      'src/app/superadmin/tenants/page.tsx',
-      'src/app/superadmin/tenants/[tenantId]/page.tsx',
-      'src/app/superadmin/governanca/page.tsx',
-      'src/app/superadmin/leads/page.tsx',
-    ];
+  it('tela do menu não tem trilha; o detalhe da instituição parte da raiz da lista (FASE 203)', () => {
+    const detalhe = semComentarios(ler('src/app/superadmin/tenants/[tenantId]/page.tsx'));
+    expect(detalhe).toContain("platformTrail(['instituicoes']");
 
-    for (const arquivo of plataforma) {
-      const fonte = semComentarios(ler(arquivo));
-
-      expect(fonte, `${arquivo} não usa a raiz da trilha`).toContain('PLATFORM_CRUMB');
-      expect(fonte, `${arquivo} não usa o grupo da plataforma`).toContain(
-        'eyebrow={PLATFORM_NAV_GROUP}',
-      );
-      expect(fonte, `${arquivo} ainda escreve a trilha à mão`).not.toContain("label: 'Plataforma'");
+    for (const tela of ['metricas', 'auditoria', 'denuncias', 'rotinas', 'tenants', 'governanca', 'leads', 'ajuda']) {
+      const fonte = semComentarios(ler(`src/app/superadmin/${tela}/page.tsx`));
+      expect(fonte, tela).toContain('{...platformScreen(');
+      expect(fonte, `${tela} é item do menu e tem trilha`).not.toContain('breadcrumbs=');
     }
   });
 });

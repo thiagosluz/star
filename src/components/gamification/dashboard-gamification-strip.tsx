@@ -88,7 +88,7 @@ export function DashboardGamificationStrip({
                 className={buttonClasses({ variant: 'ghost', size: 'sm' })}
               >
                 <Layers className="size-3.5" aria-hidden />
-                {summary.cardsLabel ?? 'Meu álbum'}
+                {summary.cardsLabel ?? 'Cartas'}
               </AppLink>
             </div>
           </div>

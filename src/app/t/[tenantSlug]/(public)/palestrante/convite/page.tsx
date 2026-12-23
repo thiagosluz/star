@@ -84,7 +84,7 @@ export default async function SpeakerInvitePage({
     <main className="mx-auto max-w-2xl space-y-6 px-6 py-12">
       <PageHeader
         title="Convite de palestrante"
-        icon={<Mic className="size-6" aria-hidden />}
+        icon={Mic}
         description="A organização cadastrou você como palestrante. Ao aceitar, você passa a editar seu perfil público, publicar materiais das atividades que ministra e emitir seu certificado."
       />
 

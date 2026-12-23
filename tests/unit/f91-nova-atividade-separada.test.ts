@@ -157,14 +157,14 @@ describe('FASE 91 · Separação do cadastro de atividade (/programacao/nova) e 
   });
 
   describe('Página dedicada de criação (/t/[tenantSlug]/administracao/eventos/[eventId]/programacao/nova)', () => {
-    it('renderiza o PageHeader com título, eyebrow de operação e breadcrumbs para a programação', async () => {
+    it('renderiza o PageHeader com título, o nome do evento na linha de cima e a trilha para a programação', async () => {
       const pagina = await NewActivityPage({
         params: Promise.resolve({ tenantSlug: 'ufba-demo', eventId: EVENT_ID }),
       });
       const html = renderToStaticMarkup(pagina);
 
       expect(html).toContain('Cadastrar nova atividade');
-      expect(html).toContain('Operação');
+      expect(html).toContain('Congresso de Tecnologia 2027');
       expect(html).toContain(`href="/t/ufba-demo/administracao/eventos/${EVENT_ID}/programacao"`);
       expect(html).toContain('Voltar para Programação');
     });
