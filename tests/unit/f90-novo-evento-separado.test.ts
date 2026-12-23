@@ -117,7 +117,7 @@ describe('FASE 90 · Separação do cadastro de evento (/eventos/novo) e listage
       expect(html).toContain('Cadastrar novo evento');
       expect(html).toContain('Operação');
       expect(html).toContain('href="/t/ufba-demo/administracao/eventos"');
-      expect(html).toContain('Voltar para Eventos');
+      expect(html).toContain('Voltar para Gestão de eventos');
     });
 
     it('renderiza o formulário create-event com os campos essenciais do domínio', async () => {

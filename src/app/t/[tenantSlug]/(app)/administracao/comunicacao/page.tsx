@@ -1,12 +1,12 @@
 import Link from 'next/link';
-import { Mail, Send } from 'lucide-react';
+import { Send } from 'lucide-react';
 
 import { ConversationsPanel, parseConversationFilter } from '@/components/communication/conversations-panel';
 import { EmailDeliveryNotice } from '@/components/communication/email-delivery-notice';
 import { OutboxPanel } from '@/components/communication/outbox-panel';
 import { SegmentsPanel } from '@/components/communication/segments-panel';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
-import { Alert, PageHeader } from '@/components/ui';
+import { tenantScreen } from '@/components/shell/screens';
+import { Alert, PageHeader, buttonClasses } from '@/components/ui';
 import { isSandboxSender } from '@/domain/communication/email-rules';
 import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -57,22 +57,15 @@ export default async function CommunicationPage({
   return (
     <main className="page-tabela space-y-6" data-testid="communication-page">
       <PageHeader
-        title="Comunicação"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<Mail className="size-6 text-primary" aria-hidden />}
-        description="Acompanhe os e-mails enviados em nome da instituição e crie campanhas segmentadas para o público dos eventos."
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Comunicação' },
-        ]}
+        {...tenantScreen('comunicacao')}
+        description="Acompanhe os e-mails enviados e crie campanhas para o público dos eventos."
         actions={
           !segmentTab && !conversationsTab && canSend ? (
             <Link
               href={`${basePath}?aba=segmentos`}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90"
+              className={buttonClasses({ size: 'sm' })}
             >
-              <Send className="size-3.5" aria-hidden />
+              <Send className="size-4" aria-hidden />
               Nova campanha
             </Link>
           ) : undefined

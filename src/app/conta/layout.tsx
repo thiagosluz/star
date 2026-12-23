@@ -41,12 +41,12 @@ import { ACCOUNT_SECTIONS } from '@/domain/platform/account-nav-rules';
  */
 export default function AccountLayout({ children }: { children: React.ReactNode }) {
   return (
-    <main className="mx-auto max-w-3xl space-y-6 px-6 py-10">
+    <main className="mx-auto max-w-3xl space-y-8 px-6 py-10">
       {/* Fora de qualquer instituição, a tela não ganha trilha inventada: a saída é uma ação. */}
       <PageHeader
         title="Minha conta"
-        icon={<UserRound className="size-6 text-primary" aria-hidden />}
-        description="Seus dados de acesso valem em qualquer instituição — e existem mesmo para quem participa sem vínculo."
+        icon={UserRound}
+        description="Seus dados de acesso valem em todas as instituições de que você participa."
         actions={
           <Link
             href="/selecionar-instituicao"

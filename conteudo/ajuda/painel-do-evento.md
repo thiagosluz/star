@@ -19,7 +19,7 @@ Saber em um olhar o que falta para o evento ficar pronto e chegar à tela certa 
 
 ## Passo a passo
 
-1. Em **Administração → Eventos**, clique em **Gerenciar** no cartão do evento. Se o seu papel vale para um evento só, o caminho é **Gestão de eventos**, no menu.
+1. Em **Administração → Gestão de eventos**, clique em **Gerenciar** no cartão do evento. Se o seu papel vale para um evento só, o caminho é **Gestão de eventos**, no menu.
 2. No topo, **O que precisa de atenção agora** lista as pendências — cada uma com o motivo e o atalho para resolver.
    ![O painel do evento: pendências, números e áreas](captura:evento-painel)
 3. Os números (inscrições, comparecimento, certificados, caixa) mostram o estado do evento.

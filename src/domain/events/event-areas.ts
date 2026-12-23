@@ -157,7 +157,7 @@ export const EVENT_AREAS: readonly EventArea[] = [
      *  reprova quando as duas voltarem a divergir.
      */
     id: 'chamadas',
-    label: 'Chamadas de trabalhos',
+    label: 'Chamadas de propostas',
     purpose: 'Janelas de submissão, rubrica própria e as propostas recebidas.',
     group: 'CONFIGURAR',
     href: (context) => route(context, '/chamadas'),

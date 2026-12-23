@@ -216,7 +216,7 @@ test.describe('FASE 101 — Reatividade Empírica e Comportamento Operacional', 
     await createUser(page, tenant.id, 'Chair Idemp F101', 'ADMIN');
     await page.goto(`/t/${tenant.slug}/comite`);
 
-    await expect(page.getByRole('heading', { name: 'Comitê científico' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Pareceres e decisões' })).toBeVisible();
     const searchInput = page.getByTestId('comite-search-input');
     await expect(searchInput).toBeVisible();
 

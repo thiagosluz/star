@@ -1,14 +1,13 @@
 import { Suspense } from 'react';
-import { Contact, FileSpreadsheet } from 'lucide-react';
+import { FileSpreadsheet } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
-import { tenantPath } from '@/domain/tenancy/resolution';
 import { withTenant } from '@/lib/db/tenant-client';
 import { resolveEventQuerySelection } from '@/domain/validation/query-filter-rules';
-import { Alert, PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { Alert, PageHeader, buttonClasses } from '@/components/ui';
+import { tenantScreen } from '@/components/shell/screens';
 import { ParticipantFilterBar } from '@/components/participants/participant-filter-bar';
 import { ParticipantSkeleton } from '@/components/participants/participant-skeleton';
 import { ParticipantResults } from '@/components/participants/participant-results';
@@ -94,20 +93,14 @@ export default async function ParticipantsPage({
   return (
     <main className="page-tabela space-y-6">
       <PageHeader
-        title="Participantes"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<Contact className="size-6 text-primary" aria-hidden />}
-        description="Cadastro consolidado de quem participou dos eventos da instituição — com presença, certificados, cartas e XP somados."
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Participantes' },
-        ]}
+        {...tenantScreen('participantes')}
+        description="Quem participou dos eventos da instituição, com presença, certificados, cartas e XP somados."
         actions={
           <a
             href="#exportar-csv"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs font-medium text-foreground shadow-xs transition hover:bg-muted"
+            className={buttonClasses({ variant: 'outline', size: 'sm' })}
           >
-            <FileSpreadsheet className="size-3.5 text-primary" aria-hidden />
+            <FileSpreadsheet className="size-4" aria-hidden />
             Exportar CSV
           </a>
         }

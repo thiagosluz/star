@@ -15,10 +15,10 @@ import { withTenant } from '@/lib/db/tenant-client';
 import { RequestCertificateForm } from '@/components/certificates/request-form';
 import { RevokeCertificateForm } from '@/components/certificates/issue-panel';
 import { EmptyState, PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen } from '@/components/shell/screens';
 import { requestMyCertificateAction, revokeCertificateAction } from '@/app/actions/certificate-actions';
 
-export const metadata = { title: 'Meus certificados' };
+export const metadata = { title: 'Certificados' };
 export const dynamic = 'force-dynamic';
 
 const STATUS_LABEL: Record<string, string> = {
@@ -111,16 +111,8 @@ export default async function CertificatesPage({
   return (
     <main className="page-tabela space-y-8">
       <PageHeader
-        title="Meus certificados"
-        eyebrow={TENANT_NAV_GROUPS.participacao}
-        icon={<Award className="size-6 text-primary" aria-hidden />}
-        description={
-          <>
-            Cada certificado tem um código público de validação: qualquer pessoa pode conferir a
-            autenticidade em <span className="code-data">/validar/&lt;código&gt;</span> ou lendo o QR
-            Code impresso no documento.
-          </>
-        }
+        {...tenantScreen('certificados')}
+        description="Baixe seus documentos. Qualquer pessoa confere a autenticidade pelo código ou pelo QR Code."
       />
 
       {softPromptSurveys.length > 0 ? (

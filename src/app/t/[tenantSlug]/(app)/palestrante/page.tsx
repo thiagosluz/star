@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Award, CalendarDays, Clock, Download, ExternalLink, MapPin, Mic, ShieldCheck, UserRound } from 'lucide-react';
+import { Award, CalendarDays, Clock, Download, ExternalLink, MapPin, ShieldCheck, UserRound } from 'lucide-react';
 
 import { requirePersonalPage } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -43,7 +43,7 @@ import {
 import { SpeakerPortalKpiCards } from '@/components/speakers/speaker-portal-kpi-cards';
 import { CertificateRequestButton } from '@/components/certificates/request-button';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { INVITE_LABELS, tenantScreen } from '@/components/shell/screens';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -120,16 +120,18 @@ export default async function SpeakerPortalPage({
     return null;
   };
 
+  /** Convidado que ainda não aceitou: o menu diz "Convite", e a tela abre com o mesmo nome. */
+  const onlyInvited = portal.profiles.length === 0 && portal.pendingInvites.length > 0;
+
   return (
     <main className="page-formulario space-y-8">
       <PageHeader
-        title="Portal do palestrante"
-        eyebrow={TENANT_NAV_GROUPS.participacao}
-        icon={<Mic className="size-6 text-primary" aria-hidden />}
+        {...tenantScreen('palestrante')}
+        title={onlyInvited ? INVITE_LABELS.palestrante : tenantScreen('palestrante').title}
         description={
-          portal.profiles.length === 0 && portal.pendingInvites.length > 0
-            ? 'Você foi convidado a assumir um perfil de palestrante nesta instituição. Aceite o convite abaixo para editar seu perfil público, publicar materiais e emitir seu certificado.'
-            : 'Ajuste seu perfil público, publique os materiais das suas atividades e emita seu certificado. O que você salvar aqui aparece na página do evento.'
+          onlyInvited
+            ? 'Aceite o convite para editar o seu perfil, publicar materiais e emitir o certificado.'
+            : 'Ajuste o seu perfil, publique os materiais das atividades e emita o certificado.'
         }
       />
 
@@ -465,7 +467,7 @@ export default async function SpeakerPortalPage({
                       className="inline-flex items-center gap-1.5 underline underline-offset-4"
                     >
                       <Download className="size-3.5" aria-hidden />
-                      Ver e baixar em “Meus certificados”
+                      Ver e baixar em “Certificados”
                     </Link>
                     <span className="flex items-center gap-1.5 code-data text-muted-foreground">
                       <ShieldCheck className="size-3" aria-hidden />
@@ -518,7 +520,7 @@ export default async function SpeakerPortalPage({
 
       <nav className="flex flex-wrap gap-4 text-sm">
         <Link href={tenantPath(tenantSlug, '/certificados')} className="underline underline-offset-4">
-          Meus certificados
+          Certificados
         </Link>
         <Link href={tenantPath(tenantSlug, '/eventos')} className="underline underline-offset-4">
           Eventos da instituição

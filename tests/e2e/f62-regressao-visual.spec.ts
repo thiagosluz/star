@@ -1863,7 +1863,8 @@ async function abrirPainel(page: Page): Promise<void> {
   await expect(page.getByTestId('stats')).toBeVisible();
   await expect(page.getByTestId('dashboard-context')).toBeVisible();
   await expect(page.getByTestId('dashboard-blocks')).toBeVisible();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(TENANT_NAME);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Painel');
+  await expect(page.getByTestId('dashboard-context')).toContainText(TENANT_NAME);
 
   await estabilizar(page);
 }

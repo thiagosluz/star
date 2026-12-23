@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LifeBuoy } from 'lucide-react';
 
-import { PLATFORM_CRUMB, PLATFORM_NAV_GROUP } from '@/components/shell/tenant-nav';
+import { platformScreen } from '@/components/shell/screens';
 import { EmptyState, PageHeader, TBody, TD, TH, THead, TR, Table, TableWrapper } from '@/components/ui';
 import { HELP_NOT_HELPFUL_REASONS, helpProfileLabel, helpUsefulness } from '@/domain/help/help-rules';
 import type { HelpFeedbackCount } from '@/lib/platform/help-feedback-service';
@@ -56,11 +56,8 @@ export default async function PlatformHelpFeedbackPage() {
   return (
     <main className="space-y-6" data-testid="platform-help-feedback">
       <PageHeader
-        eyebrow={PLATFORM_NAV_GROUP}
-        title="Central de ajuda"
-        icon={<LifeBuoy className="size-6 text-muted-foreground" aria-hidden />}
-        description="As respostas do “Isto ajudou?” de cada guia. Só a contagem é guardada — não há registro de quem respondeu."
-        breadcrumbs={[PLATFORM_CRUMB, { label: 'Central de ajuda' }]}
+        {...platformScreen('ajuda')}
+        description="As respostas do “Isto ajudou?” de cada guia. Só a contagem é guardada, sem identificar quem respondeu."
       />
 
       {total === 0 ? (

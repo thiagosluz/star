@@ -46,7 +46,6 @@ const PASSWORD = 'senha-forte-e2e-2026';
 
 /** A instituição da fixture: é o painel dela que o botão deve abrir. */
 let tenantSlug: string;
-let tenantName: string;
 /** A pessoa COM vínculo ativo — o caso do redirect antigo para o painel. */
 let comVinculoEmail: string;
 /** A pessoa SEM vínculo — o caso do redirect antigo para o seletor de instituição. */
@@ -92,7 +91,6 @@ test.beforeAll(async ({ playwright, baseURL }) => {
     });
 
     tenantSlug = tenant.slug;
-    tenantName = tenant.name;
 
     comVinculoEmail = await signUp(api, 'Pessoa com Vínculo');
 
@@ -197,7 +195,7 @@ test.describe('a vitrine com e sem sessão', () => {
     });
 
     /** E o painel é o DESTA instituição — não um painel qualquer que respondeu. */
-    await expect(page.getByRole('heading', { name: `Painel · ${tenantName}` })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Painel', exact: true })).toBeVisible();
   });
 
   test('4. logado sem vínculo: "Minha área" leva ao seletor, não ao login', async ({ page }) => {

@@ -12,7 +12,7 @@ import { listSponsorBoard, listSponsorCandidates } from '@/lib/admin/sponsor-ser
 import { AdminForm, CheckboxField, Field, SelectField } from '@/components/admin/admin-form';
 import { copySponsorAction, saveSponsorAction } from '@/app/actions/sponsor-actions';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventAreaCrumb, eventScreen, eventTrail } from '@/components/shell/screens';
 
 export const metadata = { title: 'Novo patrocinador' };
 export const dynamic = 'force-dynamic';
@@ -89,17 +89,10 @@ export default async function NewSponsorPage({
   return (
     <main className="page-formulario space-y-8" data-testid="new-sponsor-page">
       <PageHeader
+        {...eventScreen('patrocinadores', event.title)}
         title="Novo patrocinador"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        description="Cadastre uma empresa parceira para este evento ou copie o cadastro de uma edição anterior."
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          { label: event.title, href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`) },
-          { label: 'Patrocinadores', href: sponsorsUrl },
-          { label: 'Novo patrocinador' },
-        ]}
+        description="Cadastre uma empresa parceira ou copie o cadastro de uma edição anterior."
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: event.title }, eventAreaCrumb(tenantSlug, eventId, 'patrocinadores'), { label: 'Novo patrocinador' })}
       />
 
       {/* Formulário Principal: Cadastrar Patrocinador */}

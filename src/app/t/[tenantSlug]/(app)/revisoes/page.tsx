@@ -8,9 +8,9 @@ import { tenantPath } from '@/domain/tenancy/resolution';
 import { saveReviewerProfileAction } from '@/app/actions/review-actions';
 import { ReviewerProfileCard } from '@/components/review/reviewer-profile-card';
 import { EmptyState, PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen } from '@/components/shell/screens';
 
-export const metadata = { title: 'Revisões' };
+export const metadata = { title: 'Minhas revisões' };
 export const dynamic = 'force-dynamic';
 
 /**
@@ -58,9 +58,8 @@ export default async function ReviewerTasksPage({
   return (
     <main className="page-tabela space-y-8">
       <PageHeader
-        title="Revisões"
-        eyebrow={TENANT_NAV_GROUPS.comite}
-        description={`Pareceres atribuídos a você em ${context.activeTenant.tenantName}.`}
+        {...tenantScreen('revisoes')}
+        description="Os trabalhos que o comitê pediu para você avaliar, com o prazo de cada um."
       />
 
       <ReviewerProfileCard

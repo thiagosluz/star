@@ -1,6 +1,5 @@
 import dynamicLoader from 'next/dynamic';
 import { notFound } from 'next/navigation';
-import { Presentation } from 'lucide-react';
 
 import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
@@ -10,7 +9,7 @@ import { publicBaseUrl } from '@/lib/public-url';
 import { getEventMediaKitForEdit } from '@/lib/sponsors/media-kit-service';
 import { saveEventMediaKitAction } from '@/app/actions/media-kit-actions';
 import { PageHeader, PageSkeleton } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventAreaCrumb, eventScreen, eventTrail } from '@/components/shell/screens';
 
 const MediaKitEditor = dynamicLoader(
   () => import('@/components/sponsors/media-kit-editor').then((mod) => mod.MediaKitEditor),
@@ -46,21 +45,9 @@ export default async function EventMediaKitAdminPage({
   return (
     <main className="page-bancada space-y-6">
       <PageHeader
-        title="Mídia Kit de Patrocínio"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<Presentation className="size-6 text-primary" aria-hidden />}
-        description={`${data.event.title} · monte a apresentação comercial do evento com prévia ao vivo, importe cotas e compartilhe o link público com potenciais patrocinadores.`}
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          { label: data.event.title, href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`) },
-          {
-            label: 'Patrocinadores',
-            href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}/patrocinadores`),
-          },
-          { label: 'Mídia Kit' },
-        ]}
+        {...eventScreen('midiakit', data.event.title)}
+        description="Monte a apresentação comercial do evento e compartilhe o link com quem pode patrocinar."
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: data.event.title }, eventAreaCrumb(tenantSlug, eventId, 'patrocinadores'), { label: 'Mídia Kit' })}
       />
 
       <MediaKitEditor

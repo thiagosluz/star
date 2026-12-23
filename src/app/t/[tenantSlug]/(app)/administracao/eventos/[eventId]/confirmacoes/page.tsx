@@ -15,7 +15,7 @@ import { confirmRegistrationAction } from '@/app/actions/admin-actions';
 import { InlineActionForm } from '@/components/admin/inline-action-form';
 import { ConfirmationItemsChecklist } from '@/components/admin/confirmation-items-checklist';
 import { GetSearchForm, PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventScreen, eventTrail } from '@/components/shell/screens';
 import { pluralPt } from '@/domain/shared/text-rules';
 import { dateTimeFormat } from '@/domain/shared/intl-format';
 
@@ -96,16 +96,9 @@ export default async function EventConfirmationsPage({
   return (
     <main className="page-tabela space-y-8">
       <PageHeader
-        title="Confirmações de vaga"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        description={`${event.title} · quem confirma é a equipe, no local combinado com o participante.`}
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          { label: event.title, href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`) },
-          { label: 'Confirmações de vaga' },
-        ]}
+        {...eventScreen('confirmacoes', event.title)}
+        description="Quem confirma a vaga é a equipe, no local combinado com o participante."
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: event.title }, { label: 'Confirmações de vaga' })}
       />
 
       {queue.activities.length === 0 ? (

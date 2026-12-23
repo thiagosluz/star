@@ -1,3 +1,4 @@
+import { LifeBuoy } from 'lucide-react';
 import { notFound } from 'next/navigation';
 
 import { HelpArticleView, helpArticleHeader } from '@/components/help/help-views';
@@ -25,7 +26,13 @@ export default async function PublicHelpArticlePage({ params }: { params: Promis
 
   return (
     <main className="space-y-6">
-      <PageHeader eyebrow={PLATFORM_NAV_GROUP} titleTestId="help-article-title" {...helpArticleHeader(item.article, '/ajuda')} />
+      <PageHeader
+        eyebrow={PLATFORM_NAV_GROUP}
+        titleTestId="help-article-title"
+        icon={LifeBuoy}
+        {...helpArticleHeader(item.article)}
+        breadcrumbs={[{ label: 'Central de ajuda', href: '/ajuda' }, { label: item.article.titulo }]}
+      />
       <HelpArticleView item={item} basePath="/ajuda" tenantSlug={null} openHref={null} related={related} />
     </main>
   );

@@ -1,14 +1,14 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Landmark, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 
 import { FinanceChartsPanel } from '@/components/finance/finance-charts-panel';
 import { FinanceKpiCards } from '@/components/finance/finance-kpi-cards';
 import { FinanceLedgerFilters } from '@/components/finance/finance-ledger-filters';
 import { FinancialEntriesLedger } from '@/components/finance/financial-entries-ledger';
 import { FundingSourcesPanel } from '@/components/finance/funding-sources-panel';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
-import { PageHeader } from '@/components/ui';
+import { eventScreen, eventTrail } from '@/components/shell/screens';
+import { PageHeader, buttonClasses } from '@/components/ui';
 import {
   buildEventFinanceHref,
   FINANCE_TAB_LABELS,
@@ -106,40 +106,29 @@ export default async function EventFinancePage({
   return (
     <main className="page-tabela space-y-6">
       <PageHeader
-        title="Finanças e fomento"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<Landmark className="size-5" aria-hidden />}
-        description={`${dashboard.event.title} · fontes de recurso (editais, fundação, instituição e patrocínio), entradas, saídas e prestação de contas.`}
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          {
-            label: dashboard.event.title,
-            href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`),
-          },
-          { label: 'Finanças e fomento' },
-        ]}
+        {...eventScreen('financeiro', dashboard.event.title)}
+        description="Fontes de recurso, entradas, saídas e prestação de contas."
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <>
             <Link
               href={`${financePath}/fontes/nova`}
-              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-accent"
+              className={buttonClasses({ variant: 'outline', size: 'sm' })}
               data-testid="finance-header-new-source"
             >
-              <Plus className="size-3.5" aria-hidden />
+              <Plus className="size-4" aria-hidden />
               Nova fonte
             </Link>
             <Link
               href={`${financePath}/lancamentos/novo`}
-              className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-95"
+              className={buttonClasses({ size: 'sm' })}
               data-testid="finance-header-new-entry"
             >
-              <Plus className="size-3.5" aria-hidden />
+              <Plus className="size-4" aria-hidden />
               Novo lançamento
             </Link>
-          </div>
+          </>
         }
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: dashboard.event.title }, { label: 'Finanças e fomento' })}
       />
 
       <FinanceKpiCards

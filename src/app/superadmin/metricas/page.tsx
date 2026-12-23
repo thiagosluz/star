@@ -21,7 +21,7 @@ import {
   OperationalAlertsSection,
   OperationalAlertsSkeleton,
 } from '@/components/platform/operational-alerts-section';
-import { PLATFORM_CRUMB, PLATFORM_NAV_GROUP } from '@/components/shell/tenant-nav';
+import { platformScreen } from '@/components/shell/screens';
 import { concordarPt } from '@/domain/shared/text-rules';
 import { auditActionLabel, auditEntityLabel } from '@/domain/admin/audit-presentation-rules';
 
@@ -60,10 +60,8 @@ export default async function PlatformOverviewPage() {
   return (
     <main className="space-y-8" data-testid="platform-overview">
       <PageHeader
-        title="Métricas da plataforma"
-        eyebrow={PLATFORM_NAV_GROUP}
-        description="Consolidação de todas as instituições. Números agregados — o painel não expõe dados de participantes."
-        breadcrumbs={[PLATFORM_CRUMB, { label: 'Métricas' }]}
+        {...platformScreen('metricas')}
+        description="Números agregados de todas as instituições. O painel não expõe dados de participantes."
         badge={<Badge tone="primary">SuperAdmin</Badge>}
         actions={
           <p className="text-xs text-muted-foreground" data-testid="metrics-generated-at">

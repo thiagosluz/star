@@ -1,7 +1,18 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { BookOpenCheck, CalendarDays, Contact, Home, IdCard, ScanLine, Ticket, Trophy } from 'lucide-react';
+import {
+  BadgeCheck,
+  BookOpenCheck,
+  CalendarCheck,
+  CalendarCog,
+  ClipboardCheck,
+  Contact,
+  Gauge,
+  IdCard,
+  Sparkles,
+  type LucideIcon,
+} from 'lucide-react';
 
 import { AppLink } from '@/components/ui/app-link';
 import {
@@ -12,13 +23,18 @@ import {
 import { resolveNavView, type NavViewSpec } from '@/domain/navigation/nav-view-rules';
 import { cn } from '@/lib/utils/cn';
 
-const ICONS: Record<MobileBottomNavIconKey, typeof Home> = {
-  home: Home,
-  calendar: CalendarDays,
+/**
+ * Os mesmos ícones do menu e do cabeçalho (FASE 203). A lista de telas não é importada aqui
+ * para não ir inteira ao navegador; o teste da F203 reprova se os dois se separarem.
+ */
+export const MOBILE_NAV_ICONS: Record<MobileBottomNavIconKey, LucideIcon> = {
+  home: Gauge,
+  calendar: CalendarCog,
+  agenda: CalendarCheck,
   badge: IdCard,
-  ticket: Ticket,
-  scan: ScanLine,
-  trophy: Trophy,
+  ticket: ClipboardCheck,
+  scan: BadgeCheck,
+  trophy: Sparkles,
   committee: BookOpenCheck,
   people: Contact,
 };
@@ -59,7 +75,7 @@ export function MobileBottomNav({
     >
       <ul className="mx-auto grid max-w-lg auto-cols-fr grid-flow-col">
         {items.map((item) => {
-          const Icon = ICONS[item.icon];
+          const Icon = MOBILE_NAV_ICONS[item.icon];
           const active = isMobileBottomNavItemActive(pathname, item);
 
           return (

@@ -1,14 +1,12 @@
 import { notFound, redirect } from 'next/navigation';
-import { FileBadge } from 'lucide-react';
 
 import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
-import { tenantPath } from '@/domain/tenancy/resolution';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventAreaCrumb, eventScreen, eventTrail } from '@/components/shell/screens';
 import {
   CertificateTemplatesScreen,
   loadCertificateTemplatesScreen,
@@ -85,32 +83,14 @@ export default async function EventCertificateTemplatesPage({
    * "editei o modelo e quero emitir". A trilha declara o mesmo destino, e a volta
    * do `PageHeader` é derivada do penúltimo item (F78).
    */
-  const certificatesHref = tenantPath(
-    tenantSlug,
-    `/administracao/eventos/${eventId}/certificados`,
-  );
 
   return (
     <main className="page-tabela space-y-8">
       <PageHeader
-        title="Modelos de certificado do evento"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<FileBadge className="size-6 text-brand" aria-hidden />}
-        description={
-          <>
-            {event.title} · o desenho que vale primeiro para este evento. Quando não há modelo do tipo aqui,
-            a emissão procura o padrão da instituição e, por último, o desenho do sistema. O modelo fica{' '}
-            <strong>congelado</strong> em cada certificado no momento da emissão.
-          </>
-        }
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          { label: event.title, href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`) },
-          { label: 'Certificados', href: certificatesHref },
-          { label: 'Modelos do evento' },
-        ]}
+        {...eventScreen('certificados', event.title)}
+        title="Modelos de certificado"
+        description="O desenho que vale primeiro neste evento. Documento já emitido não muda."
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: event.title }, eventAreaCrumb(tenantSlug, eventId, 'certificados'), { label: 'Modelos do evento' })}
       />
 
       <CertificateTemplatesScreen

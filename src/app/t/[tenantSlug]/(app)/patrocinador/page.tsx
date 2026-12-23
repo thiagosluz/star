@@ -1,6 +1,6 @@
 import { sponsoredEventsLine } from '@/domain/events/sponsor-area-rules';
 import Link from 'next/link';
-import { Handshake, Info, QrCode, ShieldCheck, Users } from 'lucide-react';
+import { Info, QrCode, ShieldCheck, Users } from 'lucide-react';
 
 import { requirePersonalPage } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -8,7 +8,7 @@ import { tenantPath } from '@/domain/tenancy/resolution';
 import { formatShortDatePtBr } from '@/domain/shared/date-format';
 import { pluralPt } from '@/domain/shared/text-rules';
 import { Card, CardContent, PageHeader, SectionHeading } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { INVITE_LABELS, tenantScreen } from '@/components/shell/screens';
 import {
   getSponsorPortal,
   hasPendingSponsorInvite,
@@ -81,9 +81,9 @@ export default async function SponsorAreaPage({
     return (
       <main className="page-tabela space-y-6">
         <PageHeader
-          title="Área do patrocinador"
-          eyebrow={TENANT_NAV_GROUPS.participacao}
-          icon={<Handshake className="size-6 text-primary" aria-hidden />}
+          {...tenantScreen('patrocinador')}
+          title={INVITE_LABELS.patrocinador}
+          description="Confirme o acesso pelo link que a organização enviou para o seu e-mail."
         />
 
         <Card>
@@ -106,9 +106,8 @@ export default async function SponsorAreaPage({
     return (
       <main className="page-tabela space-y-6">
         <PageHeader
-          title="Área do patrocinador"
-          eyebrow={TENANT_NAV_GROUPS.participacao}
-          icon={<Handshake className="size-6 text-primary" aria-hidden />}
+          {...tenantScreen('patrocinador')}
+          description="Cota, contrato e visitas ao estande, para quem representa um patrocinador."
         />
 
         <Card>
@@ -143,10 +142,8 @@ export default async function SponsorAreaPage({
   return (
     <main className="page-tabela space-y-8" data-testid="sponsor-area">
       <PageHeader
-        title="Área do patrocinador"
-        eyebrow={TENANT_NAV_GROUPS.participacao}
-        icon={<Handshake className="size-6 text-primary" aria-hidden />}
-        description="Tudo aqui é informação que a organização cadastrou para você. Esta área é de leitura: para alterar cota, contrato ou QR, fale com a organização."
+        {...tenantScreen('patrocinador')}
+        description="O que a organização cadastrou para você. Para alterar cota, contrato ou QR, fale com ela."
       />
 
       {sponsors.length > 1 ? (

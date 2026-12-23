@@ -14,7 +14,7 @@ import { tenantPath } from '@/domain/tenancy/resolution';
 import { submitReviewAction } from '@/app/actions/review-actions';
 import { ReviewForm } from '@/components/review/review-form';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen, tenantTrail } from '@/components/shell/screens';
 import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 export const metadata: Metadata = { title: 'Parecer' };
@@ -164,8 +164,8 @@ export default async function ReviewSubmissionPage({
   return (
     <main className="page-leitura space-y-8">
       <PageHeader
+        {...tenantScreen('revisoes')}
         title={submission.title}
-        eyebrow={TENANT_NAV_GROUPS.comite}
         description={
           <>
             {submission.event.title}
@@ -193,11 +193,7 @@ export default async function ReviewSubmissionPage({
             ) : null}
           </>
         }
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Minhas revisões', href: tenantPath(tenantSlug, '/revisoes') },
-          { label: submission.title },
-        ]}
+        breadcrumbs={tenantTrail(tenantSlug, ['revisoes'], { label: submission.title })}
       />
 
       {/* ── Aviso de revisão cega ─────────────────────────────────────────── */}

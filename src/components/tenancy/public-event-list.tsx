@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { ScreenTop } from '@/components/shell/screens';
 import { ArrowRight, CalendarDays, MapPin, Users } from 'lucide-react';
 
 import { formatEventPeriod, type EventStatus } from '@/domain/events/event-rules';
@@ -174,7 +175,7 @@ export function PublicEventList({
   events,
   identity = null,
   listPath = '/eventos',
-  eyebrow,
+  screen,
 }: {
   tenantSlug: string;
   tenantName: string;
@@ -192,8 +193,8 @@ export function PublicEventList({
    * "Próximos →" devolveria a pessoa ao site público, o defeito que a rota corrige.
    */
   listPath?: string;
-  /** O grupo do menu quando a lista é montada dentro do painel (F184). */
-  eyebrow?: string;
+  /** O cabeçalho da tela quando a lista é montada dentro do painel (F184 · F203). */
+  screen?: ScreenTop;
 }) {
   return (
     <>
@@ -223,11 +224,11 @@ export function PublicEventList({
 
       <PageHeader
         title="Eventos"
-        eyebrow={eyebrow}
+        {...screen}
         description={
           page.total === 0
             ? 'Nenhum evento publicado no momento.'
-            : `${page.total} ${page.total === 1 ? 'evento disponível' : 'eventos disponíveis'} em ${tenantName}.`
+            : `${page.total} ${page.total === 1 ? 'evento disponível' : 'eventos disponíveis'}${screen ? '' : ` em ${tenantName}`}.`
         }
       />
 

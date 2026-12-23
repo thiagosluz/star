@@ -1,108 +1,38 @@
-import {
-  Award,
-  BadgeCheck,
-  BookOpenCheck,
-  Building2,
-  CalendarCog,
-  CalendarDays,
-  ChartColumn,
-  ClipboardCheck,
-  Contact,
-  IdCard,
-  Compass,
-  FileText,
-  Fingerprint,
-  Flag,
-  Gauge,
-  Globe,
-  GraduationCap,
-  Handshake,
-  Inbox,
-  Layers,
-  Mail,
-  Medal,
-  Mic,
-  Palette,
-  Settings2,
-  ShieldCheck,
-  Sparkles,
-  LifeBuoy,
-  Timer,
-  Users,
-} from 'lucide-react';
+import { CalendarDays } from 'lucide-react';
 
 import { activeRoles, can, holdsPermission, type Principal } from '@/domain/rbac/authorization';
 import { accessibleEventsForAny, reachesAnyEvent } from '@/domain/rbac/event-access';
 import { EVENT_AREA_PERMISSIONS } from '@/domain/events/event-areas';
 import { PERMISSIONS, type RoleScope } from '@/domain/rbac/permissions';
 import { formatGamificationNavBadge } from '@/domain/gamification/dashboard-loop-rules';
-import { PLATFORM_HOME_PATH } from '@/domain/platform/platform-nav-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import type { ShellNavGroup } from '@/components/shell/app-shell';
+import {
+  PLATFORM_CRUMB,
+  PLATFORM_NAV_GROUP,
+  TENANT_NAV_GROUPS,
+  type TenantNavGroup,
+} from '@/components/shell/nav-groups';
+import {
+  INVITE_LABELS,
+  PLATFORM_SCREENS,
+  TENANT_SCREENS,
+  type PlatformScreenKey,
+  type TenantScreenKey,
+} from '@/components/shell/screens';
 
-/**
- * ═══════════════════════════════════════════════════════════════════════════════
- *  OS GRUPOS DA NAVEGAÇÃO — a FONTE ÚNICA do agrupamento (FASE 78)
- * ═══════════════════════════════════════════════════════════════════════════════
- *  O `eyebrow` do `PageHeader` é o grupo de navegação da tela ("Operação",
- *  "Minha participação"), e não o nome da instituição — a casca já mostra o nome.
- *  Para que as ~50 telas migradas não criem uma segunda lista de grupos (que
- *  envelheceria separada desta), os rótulos saem DAQUI: `buildTenantNav` monta o
- *  menu com estas constantes e as páginas passam a mesma constante ao
- *  `PageHeader`. A catraca da F78 reprova qualquer tela do painel cujo eyebrow
- *  não seja um destes valores.
- *
- *  A chave é estável e o valor é o rótulo visível: renomear um grupo é uma
- *  edição aqui, e menu e topo mudam juntos.
- */
-export const TENANT_NAV_GROUPS = {
-  geral: 'Geral',
-  participacao: 'Minha participação',
-  comite: 'Comitê científico',
-  operacao: 'Operação',
-} as const;
+/** Os rótulos dos grupos moram em `nav-groups.ts` desde a FASE 203; o endereço antigo continua valendo. */
+export { PLATFORM_CRUMB, PLATFORM_NAV_GROUP, TENANT_NAV_GROUPS, type TenantNavGroup };
 
-/** O rótulo de um grupo — o tipo que o `eyebrow` de uma tela pode receber. */
-export type TenantNavGroup = (typeof TENANT_NAV_GROUPS)[keyof typeof TENANT_NAV_GROUPS];
-
-/**
- * ═══════════════════════════════════════════════════════════════════════════════
- *  O GRUPO E A RAIZ DA TRILHA DA PLATAFORMA (FASE 78 · fatia 3)
- * ═══════════════════════════════════════════════════════════════════════════════
- *  As telas de `/superadmin` não pertencem a nenhum dos quatro grupos da
- *  instituição — o grupo delas é a PLATAFORMA. O rótulo mora aqui, ao lado do
- *  `buildPlatformNav`, pela mesma razão dos `TENANT_NAV_GROUPS`: o menu e o topo
- *  não podem ter duas listas que envelhecem separadas.
- *
- *  ─────────────────────────────────────────────────────────────────────────────
- *  POR QUE A TRILHA TEM `href` (o que a fatia 1 deixou aberto)
- * ─────────────────────────────────────────────────────────────────────────────
- *  A "volta" do `PageHeader` é derivada do penúltimo item da trilha. Enquanto o
- *  item "Plataforma" existisse sem destino, o penúltimo de uma tela de primeiro
- *  nível não teria para onde voltar e nenhum link seria desenhado — era o estado
- *  das cinco telas de plataforma migradas na fatia 2.
- *
- *  O destino é `/superadmin/metricas`, e não `/superadmin`: o índice de
- *  `/superadmin` é um `redirect` para as métricas, e a trilha aponta para a tela
- *  final em vez de fazer a pessoa passar por um salto a mais. (O guia de estilo
- *  já usava este mesmo destino.)
- *
- *  ─────────────────────────────────────────────────────────────────────────────
- *  O CAMINHO VEM DO DOMÍNIO (FASE 82 · fatia 2)
- *  ─────────────────────────────────────────────────────────────────────────────
- *  A fatia 1 fez o caminho errado: o domínio importava `PLATFORM_CRUMB` daqui
- *  para decidir o destino de entrada. O rótulo e a trilha são interface e podem
- *  morar no componente; o ENDEREÇO é fato do produto e mora em
- *  `src/domain/platform/platform-nav-rules.ts` — este arquivo passa a importá-lo,
- *  e o domínio deixou de depender de `src/components`.
- */
-export const PLATFORM_NAV_GROUP = 'Plataforma' as const;
-
-/** O primeiro item da trilha de qualquer tela de plataforma — com destino. */
-export const PLATFORM_CRUMB = {
-  label: PLATFORM_NAV_GROUP,
-  href: PLATFORM_HOME_PATH,
-} as const satisfies { label: string; href: string };
+/** Rótulo, ícone e endereço do item saem da lista única: o menu não tem cópia de nenhum. */
+function menuItem(tenantSlug: string, key: TenantScreenKey, label?: string) {
+  const { icon: Icon, path, label: screenLabel } = TENANT_SCREENS[key];
+  return {
+    href: tenantPath(tenantSlug, path),
+    label: label ?? screenLabel,
+    icon: <Icon className="size-4" aria-hidden />,
+  };
+}
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -240,7 +170,7 @@ export function buildTenantNav(input: {
    */
   const isSponsor = hasSponsorAccess;
 
-  const href = (path: string) => tenantPath(tenantSlug, path);
+  const item = (key: TenantScreenKey, label?: string) => menuItem(tenantSlug, key, label);
 
   const groups: {
     title: string;
@@ -262,24 +192,20 @@ export function buildTenantNav(input: {
     {
       title: TENANT_NAV_GROUPS.geral,
       items: [
-        { href: href('/dashboard'), label: 'Painel', icon: <Gauge className="size-4" aria-hidden />, exact: true },
+        { ...item('painel'), exact: true },
         {
-          href: href('/explorar'),
-          label: 'Eventos',
-          icon: <CalendarDays className="size-4" aria-hidden />,
+          ...item('explorar'),
           permission: PERMISSIONS.EVENT_READ,
         },
         /** A central de ajuda (F189): de todo mundo, nos dois modos do menu. */
-        { href: href('/ajuda'), label: 'Ajuda', icon: <LifeBuoy className="size-4" aria-hidden /> },
+        { ...item('ajuda') },
       ],
     },
     {
       title: TENANT_NAV_GROUPS.participacao,
       items: [
         {
-          href: href('/minhas-inscricoes'),
-          label: 'Minhas inscrições',
-          icon: <ClipboardCheck className="size-4" aria-hidden />,
+          ...item('inscricoes'),
           permission: PERMISSIONS.REGISTRATION_READ_OWN,
         },
         {
@@ -288,21 +214,15 @@ export function buildTenantNav(input: {
            * tem a etiqueta em mão. É a MESMA permissão da inscrição própria — quem vê as
            * próprias inscrições vê o próprio crachá.
            */
-          href: href('/meu-cracha'),
-          label: 'Meu crachá',
-          icon: <IdCard className="size-4" aria-hidden />,
+          ...item('cracha'),
           permission: PERMISSIONS.REGISTRATION_READ_OWN,
         },
         {
-          href: href('/submissoes'),
-          label: 'Minhas submissões',
-          icon: <FileText className="size-4" aria-hidden />,
+          ...item('submissoes'),
           permission: PERMISSIONS.SUBMISSION_READ_OWN,
         },
         {
-          href: href('/conquistas'),
-          label: 'Conquistas',
-          icon: <Sparkles className="size-4" aria-hidden />,
+          ...item('conquistas'),
           badge: achievementsBadge,
           permission: PERMISSIONS.XP_READ_OWN,
         },
@@ -313,9 +233,7 @@ export function buildTenantNav(input: {
            * posse é conferida na consulta — a permissão abre a tela, o `userId` da
            * sessão decide o que aparece nela.
            */
-          href: href('/minhas-mensagens'),
-          label: 'Minhas mensagens',
-          icon: <Inbox className="size-4" aria-hidden />,
+          ...item('mensagens'),
           permission: PERMISSIONS.REGISTRATION_READ_OWN,
         },
         {
@@ -324,9 +242,7 @@ export function buildTenantNav(input: {
            * patrocinadores e revoga quando quiser. A porta é PESSOAL — a mesma das
            * próprias inscrições — e a consulta filtra por `userId` da sessão.
            */
-          href: href('/meus-compartilhamentos'),
-          label: 'Meus compartilhamentos',
-          icon: <ShieldCheck className="size-4" aria-hidden />,
+          ...item('compartilhamentos'),
           permission: PERMISSIONS.REGISTRATION_READ_OWN,
         },
         {
@@ -334,9 +250,7 @@ export function buildTenantNav(input: {
            * Área do patrocinador (FASE 42). Mesmo desenho do portal do palestrante:
            * duas portas, um item.
            */
-          href: href('/patrocinador'),
-          label: isSponsor ? 'Área do patrocinador' : 'Convite de patrocinador',
-          icon: <Handshake className="size-4" aria-hidden />,
+          ...item('patrocinador', isSponsor ? undefined : INVITE_LABELS.patrocinador),
           visible: isSponsor || hasPendingSponsorInvite,
           pinned: true,
         },
@@ -346,21 +260,15 @@ export function buildTenantNav(input: {
            * mostrar. A porta é PESSOAL (`profile:manage:own`) e a posse é a própria
            * sessão: ninguém edita o perfil de outra pessoa.
            */
-          href: href('/meu-perfil-publico'),
-          label: 'Meu perfil público',
-          icon: <Globe className="size-4" aria-hidden />,
+          ...item('perfilPublico'),
           permission: PERMISSIONS.PROFILE_MANAGE_OWN,
         },
         {
-          href: href('/cartas'),
-          label: 'Cartas',
-          icon: <Layers className="size-4" aria-hidden />,
+          ...item('cartas'),
           permission: PERMISSIONS.CARD_READ_OWN,
         },
         {
-          href: href('/certificados'),
-          label: 'Certificados',
-          icon: <Award className="size-4" aria-hidden />,
+          ...item('certificados'),
           permission: PERMISSIONS.CERTIFICATE_READ_OWN,
         },
         {
@@ -373,9 +281,7 @@ export function buildTenantNav(input: {
            * convite. O rótulo segue a porta: "Convite de palestrante" é o que a pessoa
            * convidada procura no menu.
            */
-          href: href('/palestrante'),
-          label: isSpeaker ? 'Portal do palestrante' : 'Convite de palestrante',
-          icon: <Mic className="size-4" aria-hidden />,
+          ...item('palestrante', isSpeaker ? undefined : INVITE_LABELS.palestrante),
           visible: isSpeaker || hasPendingSpeakerInvite,
           pinned: speakerDoorFirst,
         },
@@ -385,15 +291,11 @@ export function buildTenantNav(input: {
       title: TENANT_NAV_GROUPS.comite,
       items: [
         {
-          href: href('/comite'),
-          label: 'Pareceres e decisões',
-          icon: <BookOpenCheck className="size-4" aria-hidden />,
+          ...item('comite'),
           permission: PERMISSIONS.SUBMISSION_READ_ANY,
         },
         {
-          href: href('/revisoes'),
-          label: 'Minhas revisões',
-          icon: <GraduationCap className="size-4" aria-hidden />,
+          ...item('revisoes'),
           permission: PERMISSIONS.REVIEW_SUBMIT_OWN,
         },
       ],
@@ -402,18 +304,14 @@ export function buildTenantNav(input: {
       title: TENANT_NAV_GROUPS.operacao,
       items: [
         {
-          href: href('/credenciamento'),
-          label: 'Credenciamento',
-          icon: <BadgeCheck className="size-4" aria-hidden />,
+          ...item('credenciamento'),
           permission: PERMISSIONS.REGISTRATION_CHECKIN,
           // A tela aceita a equipe do dia (papel concedido por EVENTO) — ver
           // `allowedScopes` em `credenciamento/page.tsx`.
           scopes: ['TENANT', 'EVENT'],
         },
         {
-          href: href('/administracao'),
-          label: 'Administração',
-          icon: <Settings2 className="size-4" aria-hidden />,
+          ...item('administracao'),
           permission: PERMISSIONS.TENANT_MEMBER_INVITE,
         },
         {
@@ -422,9 +320,7 @@ export function buildTenantNav(input: {
            * quem organiza, cuida do financeiro ou é da equipe de UM evento. Para quem vê
            * "Administração" ela não aparece — é o primeiro cartão de lá.
            */
-          href: href('/administracao/eventos'),
-          label: 'Gestão de eventos',
-          icon: <CalendarCog className="size-4" aria-hidden />,
+          ...item('eventos'),
           visible:
             !allowedFor(PERMISSIONS.TENANT_MEMBER_INVITE) &&
             reachesAnyEvent(accessibleEventsForAny(principal, EVENT_AREA_PERMISSIONS)),
@@ -434,9 +330,7 @@ export function buildTenantNav(input: {
           // guarda é a da seção de administração (`tenant:member:invite`): o papel
           // PARTICIPANT tem `tenant:read`, e `tenant:read` aqui entregaria nome,
           // e-mail e papéis da equipe inteira ao público de qualquer evento aberto.
-          href: href('/administracao/equipe'),
-          label: 'Equipe',
-          icon: <Users className="size-4" aria-hidden />,
+          ...item('equipe'),
           permission: PERMISSIONS.TENANT_MEMBER_INVITE,
         },
         {
@@ -452,9 +346,7 @@ export function buildTenantNav(input: {
            *  Nenhuma permissão nova foi criada: montar a vitrine pública é UM ofício,
            *  e `page:manage` já o nomeia desde a FASE 2.
            */
-          href: href('/administracao/pagina'),
-          label: 'Página pública',
-          icon: <Palette className="size-4" aria-hidden />,
+          ...item('paginaPublica'),
           permission: PERMISSIONS.PAGE_MANAGE,
         },
         {
@@ -462,9 +354,7 @@ export function buildTenantNav(input: {
           // instituição. A permissão é a MESMA da página (`communication:read`),
           // decidida pelo mesmo predicado de instituição — menu e tela precisam
           // concordar nos dois sentidos (armadilha 44).
-          href: href('/administracao/comunicacao'),
-          label: 'Comunicação',
-          icon: <Mail className="size-4" aria-hidden />,
+          ...item('comunicacao'),
           permission: PERMISSIONS.COMMUNICATION_READ,
         },
         {
@@ -476,9 +366,7 @@ export function buildTenantNav(input: {
            * operar a inscrição de um evento não pode entregar, por consequência, o
            * histórico de uma pessoa em toda a instituição.
            */
-          href: href('/participantes'),
-          label: 'Participantes',
-          icon: <Contact className="size-4" aria-hidden />,
+          ...item('participantes'),
           permission: PERMISSIONS.PARTICIPANT_READ,
         },
         {
@@ -487,15 +375,11 @@ export function buildTenantNav(input: {
            * `tenant:analytics:read` — permissão que existia desde a FASE 2 e nenhuma
            * tela consumia.
            */
-          href: href('/panorama'),
-          label: 'Panorama',
-          icon: <ChartColumn className="size-4" aria-hidden />,
+          ...item('panorama'),
           permission: PERMISSIONS.TENANT_ANALYTICS_READ,
         },
         {
-          href: href('/administracao/auditoria'),
-          label: 'Auditoria',
-          icon: <ShieldCheck className="size-4" aria-hidden />,
+          ...item('auditoria'),
           permission: PERMISSIONS.TENANT_AUDIT_READ,
         },
       ],
@@ -578,6 +462,11 @@ export const PUBLIC_TENANT_LINKS = [
   { path: '/eventos', label: 'Programação', icon: <CalendarDays className="size-4" aria-hidden /> },
 ] as const;
 
+function platformItem(key: PlatformScreenKey) {
+  const { icon: Icon, path, label } = PLATFORM_SCREENS[key];
+  return { href: path, label, icon: <Icon className="size-4" aria-hidden /> };
+}
+
 /** Navegação da plataforma (painel de governança). */
 export function buildPlatformNav(): ShellNavGroup[] {
   return [
@@ -587,25 +476,17 @@ export function buildPlatformNav(): ShellNavGroup[] {
         {
           // O primeiro item da trilha e o do menu são o MESMO endereço: a constante
           // do domínio evita que "métricas" mude de tela em um lugar e não no outro.
-          href: PLATFORM_HOME_PATH,
-          label: 'Métricas',
-          icon: <Gauge className="size-4" aria-hidden />,
+          ...platformItem('metricas'),
           exact: true,
         },
         {
-          href: '/superadmin/tenants',
-          label: 'Instituições',
-          icon: <Layers className="size-4" aria-hidden />,
+          ...platformItem('instituicoes'),
         },
         {
-          href: '/superadmin/leads',
-          label: 'Leads de Expansão',
-          icon: <Building2 className="size-4" aria-hidden />,
+          ...platformItem('leads'),
         },
         {
-          href: '/superadmin/governanca',
-          label: 'Governança',
-          icon: <Medal className="size-4" aria-hidden />,
+          ...platformItem('governanca'),
         },
         {
           /**
@@ -617,9 +498,7 @@ export function buildPlatformNav(): ShellNavGroup[] {
            * quem opera a instituição não tem o que decidir sobre o relógio da
            * plataforma.
            */
-          href: '/superadmin/rotinas',
-          label: 'Rotinas',
-          icon: <Timer className="size-4" aria-hidden />,
+          ...platformItem('rotinas'),
         },
         {
           /**
@@ -627,9 +506,7 @@ export function buildPlatformNav(): ShellNavGroup[] {
            * PLATAFORMA porque o `@handle` é global — a denúncia nasce na casa em que
            * a pessoa viu o perfil, mas a decisão vale para todas as instituições.
            */
-          href: '/superadmin/denuncias',
-          label: 'Denúncias',
-          icon: <Flag className="size-4" aria-hidden />,
+          ...platformItem('denuncias'),
         },
         {
           /**
@@ -638,9 +515,7 @@ export function buildPlatformNav(): ShellNavGroup[] {
            * sessões). É item de plataforma porque a identidade é GLOBAL: a conta existe
            * sem instituição, e o fato não pertence a nenhuma casa.
            */
-          href: '/superadmin/auditoria',
-          label: 'Auditoria',
-          icon: <Fingerprint className="size-4" aria-hidden />,
+          ...platformItem('auditoria'),
         },
       ],
     },
@@ -648,14 +523,10 @@ export function buildPlatformNav(): ShellNavGroup[] {
       title: 'Referência',
       items: [
         {
-          href: '/superadmin/ajuda',
-          label: 'Central de ajuda',
-          icon: <LifeBuoy className="size-4" aria-hidden />,
+          ...platformItem('ajuda'),
         },
         {
-          href: '/superadmin/design',
-          label: 'Guia de estilo',
-          icon: <Compass className="size-4" aria-hidden />,
+          ...platformItem('design'),
         },
         {
           href: '/organizacoes',

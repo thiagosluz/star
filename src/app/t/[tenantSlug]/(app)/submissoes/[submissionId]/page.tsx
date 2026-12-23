@@ -50,7 +50,7 @@ import { WithdrawSubmissionButton } from '@/components/review/withdraw-submissio
 import { SubmissionDraftForm } from '@/components/review/submission-draft-form';
 import { isScientific } from '@/domain/proposals/call-rules';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen, tenantTrail } from '@/components/shell/screens';
 import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 export const metadata: Metadata = { title: 'Submissão' };
@@ -248,8 +248,8 @@ export default async function SubmissionDetailPage({
   return (
     <main className="page-leitura space-y-8">
       <PageHeader
+        {...tenantScreen('submissoes')}
         title={submission.title}
-        eyebrow={TENANT_NAV_GROUPS.participacao}
         description={
           <>
             {submission.trackName ?? 'Sem trilha'}
@@ -279,11 +279,6 @@ export default async function SubmissionDetailPage({
             ) : null}
           </>
         }
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Minhas submissões', href: tenantPath(tenantSlug, '/submissoes') },
-          { label: submission.title },
-        ]}
         actions={
           <>
             {/* Excluir é ação sem volta, e só o rascunho a oferece. */}
@@ -308,6 +303,7 @@ export default async function SubmissionDetailPage({
             ) : null}
           </>
         }
+        breadcrumbs={tenantTrail(tenantSlug, ['submissoes'], { label: submission.title })}
       />
 
       {/*

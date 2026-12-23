@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Contact, FileDown, FileSpreadsheet, IdCard } from 'lucide-react';
+import { FileDown, FileSpreadsheet, IdCard } from 'lucide-react';
 
 import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
@@ -10,7 +10,6 @@ import { tenantPath } from '@/domain/tenancy/resolution';
 import { pluralPt } from '@/domain/shared/text-rules';
 import { isUuid } from '@/domain/validation/id-rules';
 import { canExportEventData } from '@/domain/exports/export-rules';
-import { formatEventPeriod } from '@/domain/events/event-rules';
 import {
   computeEventOverviewSummary,
   EMPTY_EVENT_OVERVIEW_DB_METRICS,
@@ -34,8 +33,8 @@ import { EventOverviewCharts, EventOverviewKpis } from '@/components/admin/event
 import { EventExportPanel } from '@/components/exports/event-export-panel';
 import { EventParticipantsToolbar } from '@/components/admin/event-participants-toolbar';
 import { EventParticipantsTable } from '@/components/admin/event-participants-table';
-import { PageHeader, SectionHeading } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { PageHeader, SectionHeading, buttonClasses } from '@/components/ui';
+import { eventScreen, eventTrail } from '@/components/shell/screens';
 
 export const metadata = { title: 'Participantes do evento' };
 export const dynamic = 'force-dynamic';
@@ -213,28 +212,19 @@ export default async function EventParticipantsPage({
   return (
     <main className="page-tabela space-y-8">
       <PageHeader
-        title="Participantes do evento"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<Contact className="size-6 text-primary" aria-hidden />}
-        description={`${event.title} · ${formatEventPeriod(event, event.timezone)} · ${participantsSummary}`}
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          { label: event.title, href: tenantPath(tenantSlug, `/administracao/eventos/${event.id}`) },
-          { label: 'Participantes' },
-        ]}
+        {...eventScreen('participantes', event.title)}
+        description={participantsSummary}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <>
             {canManageCredentials ? (
               <a
                 href={badgesSheetHref}
                 target="_blank"
                 rel="noreferrer"
                 data-testid="event-participants-print-badges"
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-xs transition hover:bg-muted"
+                className={buttonClasses({ variant: 'outline', size: 'sm' })}
               >
-                <IdCard className="size-3.5 text-primary" aria-hidden />
+                <IdCard className="size-4" aria-hidden />
                 Etiquetas para crachá
               </a>
             ) : null}
@@ -244,9 +234,9 @@ export default async function EventParticipantsPage({
               target="_blank"
               rel="noreferrer"
               data-testid="event-participants-export-pdf"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-xs transition hover:bg-muted"
+              className={buttonClasses({ variant: 'outline', size: 'sm' })}
             >
-              <FileDown className="size-3.5 text-primary" aria-hidden />
+              <FileDown className="size-4" aria-hidden />
               Gerar PDF
             </a>
 
@@ -254,14 +244,15 @@ export default async function EventParticipantsPage({
               <a
                 href="#exportar-csv"
                 data-testid="event-participants-jump-csv"
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-xs transition hover:bg-muted"
+                className={buttonClasses({ variant: 'outline', size: 'sm' })}
               >
-                <FileSpreadsheet className="size-3.5 text-primary" aria-hidden />
+                <FileSpreadsheet className="size-4" aria-hidden />
                 Exportar CSV
               </a>
             ) : null}
-          </div>
+          </>
         }
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: event.title }, { label: 'Participantes' })}
       />
 
       {/* Panorama de público (KPIs + Gráficos clicáveis) */}

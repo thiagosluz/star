@@ -15,14 +15,14 @@ import { listSubmissionsForChair } from '@/lib/review/review-service';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { withTenant, type TxClient } from '@/lib/db/tenant-client';
-import { EmptyState, PageHeader } from '@/components/ui';
+import { EmptyState, PageHeader, buttonClasses } from '@/components/ui';
 import { formatScorePtBr } from '@/domain/review/review-ux-rules';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen } from '@/components/shell/screens';
 import { ComiteFilterBar } from '@/components/review/comite-filter-bar';
 import { SubmissionsListSkeleton } from '@/components/review/submissions-list-skeleton';
 import type { SubmissionStatus } from '@/domain/review/submission-rules';
 
-export const metadata = { title: 'Comitê científico' };
+export const metadata = { title: 'Pareceres e decisões' };
 export const dynamic = 'force-dynamic';
 
 interface ComitePageProps {
@@ -63,7 +63,7 @@ export default async function ChairConsolePage({ params, searchParams }: ComiteP
   const { tenantSlug } = await params;
   const { evento, status: statusParam, busca } = await searchParams;
 
-  const { tenantId, tenantName, principal } = await requirePagePermission({
+  const { tenantId, principal } = await requirePagePermission({
     tenantSlug,
     permission: PERMISSIONS.SUBMISSION_READ_ANY,
   });
@@ -89,13 +89,12 @@ export default async function ChairConsolePage({ params, searchParams }: ComiteP
   return (
     <main className="page-tabela space-y-8">
       <PageHeader
-        title="Comitê científico"
-        eyebrow={TENANT_NAV_GROUPS.comite}
-        description={`Fila de avaliação e decisões em ${tenantName}.`}
+        {...tenantScreen('comite')}
+        description="Os trabalhos em avaliação: quem falta dar parecer e o que já pode ser decidido."
         actions={
           proceedingsEvents.length > 0 ? (
             <div
-              className="flex flex-wrap items-center gap-2"
+              className="flex flex-wrap items-center gap-2 md:justify-end"
               data-testid="chair-proceedings-links"
             >
               {proceedingsEvents.map((ev) => (
@@ -103,9 +102,9 @@ export default async function ChairConsolePage({ params, searchParams }: ComiteP
                   key={ev.id}
                   href={tenantPath(tenantSlug, `/administracao/eventos/${ev.id}/anais`)}
                   data-testid={`chair-proceedings-link-${ev.id}`}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-accent"
+                  className={buttonClasses({ variant: 'outline', size: 'sm' })}
                 >
-                  <BookOpen className="size-3.5 text-brand" aria-hidden />
+                  <BookOpen className="size-4" aria-hidden />
                   <span>{proceedingsEvents.length === 1 ? 'Anais publicados' : `Anais — ${ev.title}`}</span>
                 </Link>
               ))}

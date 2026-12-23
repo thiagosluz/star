@@ -71,7 +71,7 @@ export default async function SponsorQrPage({
     <main className="mx-auto max-w-2xl space-y-6 px-4 py-10">
       <PageHeader
         title={qr.sponsorName}
-        icon={<QrCode className="size-6 text-primary" aria-hidden />}
+        icon={QrCode}
         description={
           <>
             Visita registrada por QR · {qr.eventTitle} · {qr.label} · código{' '}

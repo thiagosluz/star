@@ -2,7 +2,6 @@ import Link from 'next/link';
 import {
   Award,
   Calendar,
-  ChartColumn,
   CheckCircle2,
   Clock,
   ExternalLink,
@@ -17,8 +16,8 @@ import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { withTenant } from '@/lib/db/tenant-client';
 import { getInstitutionIntelligence } from '@/lib/participants/insight-service';
-import { Badge, GetSearchForm, PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { Badge, GetSearchForm, PageHeader, buttonClasses } from '@/components/ui';
+import { tenantScreen } from '@/components/shell/screens';
 import {
   INTELLIGENCE_RANGES,
   INTELLIGENCE_RANGE_LABELS,
@@ -103,20 +102,14 @@ export default async function PanoramaPage({
   return (
     <main className="page-tabela space-y-6" data-testid="panorama">
       <PageHeader
-        title="Panorama"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<ChartColumn className="size-6 text-primary" aria-hidden />}
-        description="Visão executiva da instituição no período escolhido: público, comparecimento, carga horária, entregas e comunicação."
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Panorama' },
-        ]}
+        {...tenantScreen('panorama')}
+        description="Público, comparecimento, carga horária, entregas e comunicação no período escolhido."
         actions={
           <Link
             href={tenantPath(tenantSlug, '/participantes')}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs font-medium text-foreground shadow-xs transition hover:bg-muted"
+            className={buttonClasses({ variant: 'outline', size: 'sm' })}
           >
-            <Users className="size-3.5 text-primary" aria-hidden />
+            <Users className="size-4" aria-hidden />
             Ver participantes
           </Link>
         }

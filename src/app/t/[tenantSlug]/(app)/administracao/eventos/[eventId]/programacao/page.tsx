@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { AlertTriangle, CalendarRange, CheckCircle2, Clock, QrCode, Users } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Clock, QrCode, Users } from 'lucide-react';
 
 import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
@@ -31,8 +31,8 @@ import {
   toLocalInput,
 } from '@/lib/events/activity-presentation';
 import { deleteActivityAction, saveActivityAction } from '@/app/actions/admin-actions';
-import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { PageHeader, buttonClasses } from '@/components/ui';
+import { eventScreen, eventTrail } from '@/components/shell/screens';
 import { AdminForm, CheckboxField, Field, SelectField, TextareaField } from '@/components/admin/admin-form';
 import { onlineRoomFieldVisibility } from '@/domain/events/event-form-defaults';
 import { EVENT_MODALITY_OPTIONS } from '@/domain/events/event-modality-rules';
@@ -131,26 +131,18 @@ export default async function EventSchedulePage({
   return (
     <main className="page-tabela space-y-6" data-testid="event-schedule-page">
       <PageHeader
-        title="Programação"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<CalendarRange className="size-6 text-primary" aria-hidden />}
-        description="Gerencie horários, salas, vagas, inscritos e listas de presença de cada atividade."
+        {...eventScreen('programacao', event.title)}
+        description="Horários, salas, vagas, inscritos e lista de presença de cada atividade."
         actions={
           <Link
             href={tenantPath(tenantSlug, `/administracao/eventos/${eventId}/programacao/nova`)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className={buttonClasses({ size: 'sm' })}
             data-testid="btn-nova-atividade"
           >
             Nova atividade
           </Link>
         }
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          { label: event.title, href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`) },
-          { label: 'Programação' },
-        ]}
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: event.title }, { label: 'Programação' })}
       />
 
       <section data-testid="activities-section" className="space-y-5">

@@ -26,7 +26,7 @@ import { InlineActionForm } from '@/components/admin/inline-action-form';
 import { AssetUploader } from '@/components/admin/asset-uploader';
 import { Alert, GetSearchForm, PageHeader } from '@/components/ui';
 import { MediaThumbnail } from '@/components/admin/media-thumbnail';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventAreaCrumb, eventScreen, eventTrail } from '@/components/shell/screens';
 import {
   confirmAssetUploadAction,
   deleteMediaAssetAction,
@@ -153,33 +153,16 @@ export default async function EventMediaLibraryPage({
   return (
     <main className="page-tabela space-y-8">
       <PageHeader
+        {...eventScreen('pagina', event.title)}
         title="Biblioteca de mídia"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
         descriptionTestId="media-summary"
         description={
           <>
             {concordarPt(`${library.library.count} imagem(ns)`)} no acervo {seesWholeLibrary ? 'da instituição' : 'deste evento'} · {library.library.inUse} em
             uso · {library.library.megabytes} MB ocupados
-            <span className="mt-1 block">
-              {seesWholeLibrary
-                ? 'O acervo é da instituição inteira: uma imagem enviada em outra edição pode ser reaproveitada aqui. '
-                : 'Aqui aparecem as imagens enviadas neste evento. '}
-              Quando o armazenamento do plano acaba, novos envios são
-              recusados — o que já está no acervo continua no ar.
-            </span>
           </>
         }
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          { label: event.title, href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`) },
-          {
-            label: 'Página pública',
-            href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}/pagina`),
-          },
-          { label: 'Biblioteca de mídia' },
-        ]}
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: event.title }, eventAreaCrumb(tenantSlug, eventId, 'pagina'), { label: 'Biblioteca de mídia' })}
       />
 
       {sourceEventFilter?.kind === 'discarded' ? (
@@ -187,6 +170,13 @@ export default async function EventMediaLibraryPage({
           {sourceEventFilter.notice}
         </Alert>
       ) : null}
+
+      <p className="text-sm text-muted-foreground" data-testid="media-library-help">
+        {seesWholeLibrary
+          ? 'Uma imagem enviada em outra edição pode ser reaproveitada aqui. '
+          : 'Aqui aparecem as imagens enviadas neste evento. '}
+        Se o armazenamento do plano acabar, só novos envios são recusados.
+      </p>
 
       {/* ── Envio ────────────────────────────────────────────────────────── */}
       <section className="space-y-3 rounded-xl border border-border bg-card p-5">

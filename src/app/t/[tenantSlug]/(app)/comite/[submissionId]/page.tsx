@@ -19,7 +19,6 @@ import {
   type SubmissionStatusTone,
 } from '@/domain/review/review-ux-rules';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
-import { tenantPath } from '@/domain/tenancy/resolution';
 import { ACTIVITY_TYPES, ACTIVITY_TYPE_LABELS } from '@/domain/events/activity-rules';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
 import { getAcceptanceContext } from '@/lib/proposals/acceptance-service';
@@ -29,7 +28,7 @@ import { DecisionForm } from '@/components/review/decision-form';
 import { AssignReviewerButton } from '@/components/review/assign-reviewer-button';
 import { ProposalAcceptancePanel } from '@/components/proposals/proposal-acceptance-panel';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen, tenantTrail } from '@/components/shell/screens';
 
 const STATUS_TONE_CLASS: Record<SubmissionStatusTone | AssignmentStatusTone, string> = {
   success: 'border-success/40 bg-success-soft/60 text-success-strong',
@@ -130,8 +129,8 @@ export default async function ChairSubmissionPage({
   return (
     <main className="page-tabela space-y-8">
       <PageHeader
+        {...tenantScreen('comite')}
         title={board.title}
-        eyebrow={TENANT_NAV_GROUPS.comite}
         badge={
           <>
             <span className="rounded border border-border px-2 py-0.5 code-data text-muted-foreground">
@@ -155,11 +154,7 @@ export default async function ChairSubmissionPage({
             </span>
           </>
         }
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: TENANT_NAV_GROUPS.comite, href: tenantPath(tenantSlug, '/comite') },
-          { label: board.title },
-        ]}
+        breadcrumbs={tenantTrail(tenantSlug, ['comite'], { label: board.title })}
       />
 
       {/* ── Distribuição de revisores ─────────────────────────────────────── */}

@@ -9,7 +9,6 @@ import {
   KeyRound,
   RotateCcw,
   Search,
-  ShieldCheck,
 } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
@@ -28,8 +27,8 @@ import {
   parseAuditDateBoundary,
 } from '@/domain/admin/audit-presentation-rules';
 import { formatDateTimePtBr } from '@/domain/shared/date-format';
-import { Badge, EmptyState, GetSearchForm, PageHeader, StatCard } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { Badge, EmptyState, GetSearchForm, PageHeader, StatCard, buttonClasses } from '@/components/ui';
+import { tenantScreen } from '@/components/shell/screens';
 
 export const metadata = { title: 'Auditoria' };
 export const dynamic = 'force-dynamic';
@@ -96,22 +95,15 @@ export default async function TenantAuditPage({
   return (
     <main className="page-tabela space-y-6" data-testid="audit-page">
       <PageHeader
-        title="Trilha de auditoria"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<ShieldCheck className="size-6 text-primary" aria-hidden />}
-        description="Registro cronológico de criações, alterações, exclusões, mudanças de permissão e acessos/exportações de dados pessoais."
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Auditoria' },
-        ]}
+        {...tenantScreen('auditoria')}
+        description="Quem criou, alterou, excluiu ou exportou o quê, e quando."
         actions={
           <a
             href={exportHref}
             data-testid="audit-export-csv"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs font-medium text-foreground shadow-xs transition hover:bg-muted"
+            className={buttonClasses({ variant: 'outline', size: 'sm' })}
           >
-            <Download className="size-3.5 text-primary" aria-hidden />
+            <Download className="size-4" aria-hidden />
             Exportar CSV
           </a>
         }

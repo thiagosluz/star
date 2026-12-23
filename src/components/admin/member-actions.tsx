@@ -122,7 +122,7 @@ export function MemberRolesForm({
           Para conceder acesso restrito a um evento específico (como Equipe de operação ou Revisor(a)
           de apenas um congresso), abra{' '}
           <strong className="font-medium text-foreground">
-            Administração → Eventos → Gerenciar → Equipes do evento
+            Administração → Gestão de eventos → Gerenciar → Equipes do evento
           </strong>
           .
         </p>

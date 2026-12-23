@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 
 import { HelpArticleView, helpArticleHeader } from '@/components/help/help-views';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen, tenantTrail } from '@/components/shell/screens';
 import { PageHeader } from '@/components/ui';
 import { helpOpenHref } from '@/domain/help/help-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
@@ -38,9 +38,10 @@ export default async function TenantHelpArticlePage({
   return (
     <main className="page-tabela space-y-6">
       <PageHeader
-        eyebrow={TENANT_NAV_GROUPS.geral}
+        {...tenantScreen('ajuda')}
         titleTestId="help-article-title"
-        {...helpArticleHeader(item.article, basePath)}
+        {...helpArticleHeader(item.article)}
+        breadcrumbs={tenantTrail(tenantSlug, ['ajuda'], { label: item.article.titulo })}
       />
       <HelpArticleView
       item={item}

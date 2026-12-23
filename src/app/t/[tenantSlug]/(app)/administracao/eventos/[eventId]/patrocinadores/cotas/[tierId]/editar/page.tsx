@@ -15,7 +15,7 @@ import { AdminForm } from '@/components/admin/admin-form';
 import { SponsorTierFormFields } from '@/components/admin/sponsor-tier-form-fields';
 import { saveTierAction } from '@/app/actions/sponsor-actions';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventAreaCrumb, eventScreen, eventTrail } from '@/components/shell/screens';
 
 export const metadata = { title: 'Editar cota de patrocínio' };
 export const dynamic = 'force-dynamic';
@@ -53,17 +53,10 @@ export default async function EditSponsorTierPage({
   return (
     <main className="page-formulario space-y-8" data-testid="edit-sponsor-tier-page">
       <PageHeader
+        {...eventScreen('patrocinadores', event.title)}
         title={`Editar cota: ${tier.name}`}
-        eyebrow={TENANT_NAV_GROUPS.operacao}
         description={`${pluralPt(tier.sponsorCount, 'patrocinador vinculado', 'patrocinadores vinculados')} · ${tier.maxSponsors === 0 ? 'vagas ilimitadas' : `limite ${tier.maxSponsors}`}`}
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          { label: event.title, href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`) },
-          { label: 'Patrocinadores', href: cotasUrl },
-          { label: tier.name },
-        ]}
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: event.title }, { ...eventAreaCrumb(tenantSlug, eventId, 'patrocinadores'), href: cotasUrl }, { label: tier.name })}
       />
 
 

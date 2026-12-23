@@ -17,7 +17,7 @@ import { CancelRegistrationButton } from '@/components/events/cancel-registratio
 import { AcceptPromotionButton } from '@/components/events/accept-promotion-button';
 import { EraseFormResponsesButton } from '@/components/events/erase-form-responses-button';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen } from '@/components/shell/screens';
 import { dateTimeFormat } from '@/domain/shared/intl-format';
 
 export const metadata = { title: 'Minhas inscrições' };
@@ -69,10 +69,8 @@ export default async function MyRegistrationsPage({
   return (
     <main className="page-leitura space-y-8">
       <PageHeader
-        title="Minhas inscrições"
-        eyebrow={TENANT_NAV_GROUPS.participacao}
-        icon={<Ticket className="size-6 text-primary" aria-hidden />}
-        description={`Atividades em que você se inscreveu em ${context.activeTenant.tenantName}.`}
+        {...tenantScreen('inscricoes')}
+        description="As atividades em que você se inscreveu, com data, local e situação."
       />
 
       {/**

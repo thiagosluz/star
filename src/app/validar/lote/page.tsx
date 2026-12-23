@@ -87,7 +87,7 @@ export default async function CertificateBatchPage({
       <PageHeader
         eyebrow={PLATFORM_NAV_GROUP}
         title="Conferência de certificados em lote"
-        icon={<ClipboardCheck className="size-6 text-muted-foreground" aria-hidden />}
+        icon={ClipboardCheck}
         description="Cole a lista de códigos para conferir vários certificados de uma vez. Não é preciso ter conta: o código impresso no documento é a credencial."
       />
 

@@ -4,7 +4,6 @@ import { requirePagePermission } from '@/lib/auth/guard-page';
 import { getRequestContext } from '@/lib/auth/session';
 import { can } from '@/domain/rbac/authorization';
 import { PERMISSIONS, roleLabel } from '@/domain/rbac/permissions';
-import { tenantPath } from '@/domain/tenancy/resolution';
 import { formatDateTimePtBr } from '@/domain/shared/date-format';
 import { pluralPt } from '@/domain/shared/text-rules';
 import { assignableTenantRoles, getTeamOverview } from '@/lib/admin/member-service';
@@ -34,7 +33,7 @@ import {
   Table,
   TableWrapper,
 } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen } from '@/components/shell/screens';
 
 export const metadata = { title: 'Equipe' };
 export const dynamic = 'force-dynamic';
@@ -140,15 +139,8 @@ export default async function TeamPage({ params }: { params: Promise<{ tenantSlu
   return (
     <main className="page-tabela space-y-6" data-testid="team-page">
       <PageHeader
-        title="Equipe e participantes"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<Users className="size-6 text-primary" aria-hidden />}
-        description="Gerencie quem tem acesso administrativo na instituição inteira. Para papéis restritos a um único evento (ex.: Equipe de operação de um congresso), use Administração → Eventos → Gerenciar → Equipes do evento."
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Equipe' },
-        ]}
+        {...tenantScreen('equipe')}
+        description="Quem trabalha na instituição inteira e com quais papéis. Papel de um evento só fica em Equipes do evento."
       />
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="team-stats">

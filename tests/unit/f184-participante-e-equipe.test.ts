@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   canResendOwnInvitation,
-  dashboardTitle,
   minutesUntilResend,
   noActiveMembershipMessage,
   OWN_INVITE_RESEND_INTERVAL_MS,
@@ -162,10 +161,6 @@ describe('C1 · S1 · M1 · a porta certa para cada perfil (ADR-652)', () => {
     expect(welcomeAfterAcceptance('STAFF')?.description).toContain('Credenciamento');
     expect(welcomeAfterAcceptance('PARTICIPANT')).toBeNull();
     expect(welcomeAfterAcceptance(null)).toBeNull();
-  });
-
-  it('o título do painel não depende do gênero do nome', () => {
-    expect(dashboardTitle('Fundação Oswaldo Cruz')).toBe('Painel · Fundação Oswaldo Cruz');
   });
 });
 

@@ -3,8 +3,8 @@ import { municipalitiesOf } from '@/domain/shared/brazil-locations';
 import { notFound } from 'next/navigation';
 import { ExternalLink, Globe, Mail, UserCog } from 'lucide-react';
 
-import { PageHeader } from '@/components/ui';
-import { PLATFORM_CRUMB, PLATFORM_NAV_GROUP } from '@/components/shell/tenant-nav';
+import { PageHeader, buttonClasses } from '@/components/ui';
+import { platformScreen, platformTrail } from '@/components/shell/screens';
 import { TenantMemberForm, TenantPlanForm, TenantProfileForm, TenantStatusForm } from '@/components/platform/platform-forms';
 import { requirePlatformPermission } from '@/lib/platform/guard';
 import { requireUuidParam } from '@/lib/validation/id';
@@ -62,7 +62,7 @@ export default async function PlatformTenantDetailPage({
   return (
     <main className="space-y-8" data-testid="platform-tenant-detail" data-tenant-slug={tenant.slug}>
       <PageHeader
-        eyebrow={PLATFORM_NAV_GROUP}
+        {...platformScreen('instituicoes')}
         title={tenant.name}
         titleTestId="tenant-detail-name"
         description={<span className="code-data">/{tenant.slug}</span>}
@@ -71,11 +71,6 @@ export default async function PlatformTenantDetailPage({
          * ("Voltar para Instituições"). Antes da fatia 3 este topo tinha um link
          * "← Instituições" escrito à mão ao lado do título, sem relação com a trilha.
          */
-        breadcrumbs={[
-          PLATFORM_CRUMB,
-          { label: 'Instituições', href: '/superadmin/tenants' },
-          { label: tenant.name },
-        ]}
         badge={
           <span
             data-testid="tenant-detail-status"
@@ -88,12 +83,13 @@ export default async function PlatformTenantDetailPage({
         actions={
           <Link
             href={publicPath}
-            className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs hover:bg-muted"
+            className={buttonClasses({ variant: 'outline', size: 'sm' })}
           >
-            <ExternalLink className="size-3.5" aria-hidden />
+            <ExternalLink className="size-4" aria-hidden />
             Abrir página pública
           </Link>
         }
+        breadcrumbs={platformTrail(['instituicoes'], { label: tenant.name })}
       />
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="tenant-detail-metrics">

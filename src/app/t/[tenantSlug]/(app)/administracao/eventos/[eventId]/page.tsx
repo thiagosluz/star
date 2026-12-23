@@ -1,31 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import {
-  AlertTriangle,
-  Award,
-  BadgeCheck,
-  Building2,
-  CalendarRange,
-  CheckCircle2,
-  ClipboardList,
-  Contact,
-  DoorOpen,
-  ExternalLink,
-  FileText,
-  GraduationCap,
-  Handshake,
-  IdCard,
-  KeyRound,
-  Landmark,
-  ListChecks,
-  MessageSquareHeart,
-  Mic,
-  Presentation,
-  Settings2,
-  Trophy,
-  Users,
-  type LucideIcon,
-} from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ExternalLink, Settings2 } from 'lucide-react';
 
 import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
@@ -70,8 +45,8 @@ import { tenantPath } from '@/domain/tenancy/resolution';
 import { formatEventPeriod } from '@/domain/events/event-rules';
 import { getAdminEvent } from '@/lib/admin/catalog-service';
 import { publicBaseUrl } from '@/lib/public-url';
-import { Card, CardContent, CopyButton, PageHeader, SectionHeading } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { Card, CardContent, CopyButton, PageHeader, SectionHeading, buttonClasses } from '@/components/ui';
+import { EVENT_AREA_ICONS, tenantScreen, tenantTrail } from '@/components/shell/screens';
 
 export const metadata = { title: 'Gerenciar evento' };
 export const dynamic = 'force-dynamic';
@@ -287,32 +262,6 @@ export default async function AdminEventDetailPage({
   const gruposDeAreas = orderGroupsForMoment(groupEventAreas(areasAtivas), moment);
   const atalhos = MOMENT_SHORTCUTS[moment].flatMap((id) => areasAtivas.filter((area) => area.id === id));
 
-  /** O ícone de cada área: o domínio não conhece React, então o mapa vive aqui. */
-  const AREA_ICONS: Record<string, LucideIcon> = {
-    dados: Building2,
-    formulario: ClipboardList,
-    /** A API de leitura do evento (FASE 72): a chave é uma configuração, não um arquivo. */
-    api: KeyRound,
-    programacao: CalendarRange,
-    salas: DoorOpen,
-    chamadas: FileText,
-    equipes: Users,
-    financeiro: Landmark,
-    pagina: Settings2,
-    patrocinadores: Handshake,
-    midiakit: Presentation,
-    palestrantes: Mic,
-    participantes: Contact,
-    confirmacoes: BadgeCheck,
-    demandas: ListChecks,
-    sorteios: Trophy,
-    crachas: IdCard,
-    certificados: Award,
-    reconhecimento: GraduationCap,
-    pesquisa: MessageSquareHeart,
-    publico: ExternalLink,
-  };
-
   /**
    *  UM grupo de áreas: título, dica e os cartões. Virou função porque a ORDEM na tela
    *  não é mais a ordem dos grupos — as seções que se editam nesta tela (dados, salas,
@@ -333,7 +282,7 @@ export default async function AdminEventDetailPage({
             */}
           <ul className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-3" data-testid={`event-areas-${grupo.group}`}>
             {grupo.areas.map((area) => {
-              const Icone = AREA_ICONS[area.id] ?? Settings2;
+              const Icone = EVENT_AREA_ICONS[area.id] ?? Settings2;
               const selo = eventAreaMetric(area.id, contagens);
 
               return (
@@ -388,8 +337,8 @@ export default async function AdminEventDetailPage({
         *  que é o que a programação e a vitrine já usam.
         */}
       <PageHeader
+        {...tenantScreen('eventos')}
         title={event.title}
-        eyebrow={TENANT_NAV_GROUPS.operacao}
         description={
           <>
             {formatEventPeriod(event, event.timezone)} ·{' '}
@@ -398,19 +347,13 @@ export default async function AdminEventDetailPage({
             {pluralPt(event.trackCount, 'trilha', 'trilhas')}
           </>
         }
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          { label: event.title },
-        ]}
         actions={
           <Link
             href={tenantPath(tenantSlug, `/administracao/eventos/${event.id}/dados#modulos`)}
             data-testid="event-header-manage-modules"
-            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+            className={buttonClasses({ variant: 'outline', size: 'sm' })}
           >
-            <Settings2 className="size-3.5 text-primary" aria-hidden />
+            <Settings2 className="size-4" aria-hidden />
             Gerenciar módulos
             {disabledModulesCount > 0 ? (
               <span className="rounded-full bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
@@ -419,6 +362,7 @@ export default async function AdminEventDetailPage({
             ) : null}
           </Link>
         }
+        breadcrumbs={tenantTrail(tenantSlug, ['administracao', 'eventos'], { label: event.title })}
       />
 
       {createdNotice ? (

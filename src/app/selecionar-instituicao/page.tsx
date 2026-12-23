@@ -64,7 +64,7 @@ export default async function SelectTenantPage() {
       <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-6 px-6 py-16">
         <PageHeader
           title={message.title}
-          icon={<Building2 className="size-6 text-muted-foreground" aria-hidden />}
+          icon={Building2}
           description={message.description}
         />
 

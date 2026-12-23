@@ -77,7 +77,7 @@ export function EventCreateFields({
         <CheckboxField
           label="Este evento recebe trabalhos"
           name="usesCall"
-          hint="Ligue para receber propostas: a janela, a rubrica e as trilhas ficam em “Chamadas de trabalhos”."
+          hint="Ligue para receber propostas: a janela, a rubrica e as trilhas ficam em “Chamadas de propostas”."
         />
         <CheckboxField
           label="Exigir vínculo com a instituição para se inscrever"

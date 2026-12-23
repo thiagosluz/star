@@ -1,12 +1,12 @@
-import { HELP_HOME_HEADER, HelpHome, HelpHomeIcon } from '@/components/help/help-views';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { HELP_HOME_DESCRIPTION, HelpHome } from '@/components/help/help-views';
+import { tenantScreen } from '@/components/shell/screens';
 import { PageHeader } from '@/components/ui';
 import { isHelpProfile } from '@/domain/help/help-rules';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { requirePageMembership } from '@/lib/auth/guard-page';
 import { firstParam, loadTenantHelp } from '@/lib/help/help-access';
 
-export const metadata = { title: 'Central de ajuda' };
+export const metadata = { title: 'Ajuda' };
 
 /** Central de ajuda da instituição (FASE 189): perfis, trilhas e busca, pelo acesso de quem lê. */
 export default async function TenantHelpPage({
@@ -24,7 +24,7 @@ export default async function TenantHelpPage({
 
   return (
     <main className="page-tabela space-y-8">
-      <PageHeader eyebrow={TENANT_NAV_GROUPS.geral} icon={<HelpHomeIcon />} {...HELP_HOME_HEADER} />
+      <PageHeader {...tenantScreen('ajuda')}  description={HELP_HOME_DESCRIPTION} />
       <HelpHome
       basePath={tenantPath(tenantSlug, '/ajuda')}
       items={items}

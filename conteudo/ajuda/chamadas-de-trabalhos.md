@@ -19,7 +19,7 @@ Receber artigos, pôsteres ou propostas de palestra e oficina, cada um com as pr
 
 ## Passo a passo
 
-1. No painel do evento, abra **Chamadas de trabalhos**. Antes, confirme em **Dados do evento** que **Este evento recebe trabalhos** está ligado.
+1. No painel do evento, abra **Chamadas de propostas**. Antes, confirme em **Dados do evento** que **Este evento recebe trabalhos** está ligado.
    ![As chamadas do evento, com situação e propostas recebidas](captura:chamadas)
 2. Clique em **Nova chamada**.
    ![A nova chamada: tipo, prazos, revisão cega, trilha e rubrica](captura:chamada-nova)

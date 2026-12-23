@@ -164,7 +164,7 @@ export default async function PublicProfilePage({
         >
           <PageHeader
             title="Este perfil está oculto por decisão da moderação"
-            icon={<EyeOff className="size-6 text-muted-foreground" aria-hidden />}
+            icon={EyeOff}
             description={
               <span data-testid="profile-hidden-reason">
                 Motivo registrado: {page.hiddenReason}

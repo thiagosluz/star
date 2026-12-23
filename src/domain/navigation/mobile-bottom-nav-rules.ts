@@ -17,6 +17,7 @@ import { formatGamificationNavBadge } from '@/domain/gamification/dashboard-loop
 export type MobileBottomNavIconKey =
   | 'home'
   | 'calendar'
+  | 'agenda'
   | 'badge'
   | 'ticket'
   | 'scan'
@@ -54,7 +55,7 @@ export function buildMobileBottomNavItems(input: {
       key: 'agenda',
       label: 'Agenda',
       href: tenantPath(tenantSlug, '/minha-agenda'),
-      icon: 'calendar',
+      icon: 'agenda',
     },
     {
       key: 'badge',

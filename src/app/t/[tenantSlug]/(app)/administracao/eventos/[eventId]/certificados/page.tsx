@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Award, ExternalLink } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 
 import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
@@ -25,7 +25,7 @@ import { ContemplatedPreviewChart } from '@/components/certificates/contemplated
 import { RoleCertificatesBatchPanel } from '@/components/certificates/role-certificates-batch-panel';
 import { EventTemplateSummary } from '@/components/certificates/event-template-summary';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventScreen, eventTrail } from '@/components/shell/screens';
 import {
   issueEventCertificatesAction,
   issueEventRoleCertificatesAction,
@@ -155,7 +155,8 @@ export default async function EventCertificatesPage({
   return (
     <main className="page-tabela space-y-8">
       <PageHeader
-        title="Certificados do evento"
+        {...eventScreen('certificados', event.title)}
+        description="Emita os documentos para quem tem presença, submissão ou parecer registrado."
         /**
          * O `eyebrow` é o GRUPO DE NAVEGAÇÃO da fonte única (a F78 reprova qualquer
          * outro literal). O grupo de trabalho do cartão é "Resultado", mas ele não
@@ -163,22 +164,7 @@ export default async function EventCertificatesPage({
          * (`reconhecimento`) usa `operacao`, e inventar um quinto grupo aqui seria
          * uma segunda lista que envelhece sozinha.
          */
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<Award className="size-6 text-primary" aria-hidden />}
-        description={
-          <>
-            {event.title} · emita os documentos do evento para quem tem presença, submissão ou
-            parecer registrados. O resultado informa quantos foram emitidos e quantos ficaram de
-            fora por falta de fato.
-          </>
-        }
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          { label: event.title, href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`) },
-          { label: 'Certificados' },
-        ]}
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: event.title }, { label: 'Certificados' })}
       />
 
       {/*

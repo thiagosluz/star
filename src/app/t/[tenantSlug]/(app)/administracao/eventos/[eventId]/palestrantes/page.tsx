@@ -25,8 +25,8 @@ import {
   SpeakerLinkForm,
   SpeakerUnlinkButton,
 } from '@/components/speakers/admin-speaker-panel';
-import { PageHeader, StatCard } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { PageHeader, StatCard, buttonClasses } from '@/components/ui';
+import { eventScreen, eventTrail } from '@/components/shell/screens';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
@@ -85,27 +85,19 @@ export default async function EventSpeakersPage({
   return (
     <main className="page-tabela space-y-8">
       <PageHeader
-        title="Palestrantes"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<Mic className="size-6 text-primary" aria-hidden />}
-        description="Quem conduz as atividades deste evento. O cadastro aqui alimenta a vitrine pública, a ficha de cada atividade e o portal do palestrante."
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          { label: eventTitle, href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`) },
-          { label: 'Palestrantes' },
-        ]}
+        {...eventScreen('palestrantes', eventTitle)}
+        description="Quem conduz as atividades. O cadastro alimenta a página pública e o portal do palestrante."
         actions={
           <Link
             href={newSpeakerUrl}
-            className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
+            className={buttonClasses({ size: 'sm' })}
             data-testid="btn-novo-palestrante"
           >
             <Plus className="size-4" aria-hidden />
             Novo palestrante
           </Link>
         }
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: eventTitle }, { label: 'Palestrantes' })}
       />
 
       {speakers.length > 0 ? (

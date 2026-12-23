@@ -80,9 +80,8 @@ describe('a página do painel consome a regra e não a reescreve', () => {
     expect(fonteInteira).not.toContain('code-data');
   });
 
-  it('o topo é o MESMO de antes: título e eyebrow preservados', () => {
-    expect(codigo).toContain('title={dashboardTitle(tenantName)}');
-    expect(codigo).toContain('eyebrow={TENANT_NAV_GROUPS.geral}');
+  it('o topo vem da lista única de telas, com a troca de instituição ao lado', () => {
+    expect(codigo).toContain("{...tenantScreen('painel')}");
     expect(codigo).toContain('<DashboardContextLink tenantName={tenantName} />');
   });
 

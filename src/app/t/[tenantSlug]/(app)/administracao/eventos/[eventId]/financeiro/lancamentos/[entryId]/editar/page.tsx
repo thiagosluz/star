@@ -1,8 +1,7 @@
 import { notFound } from 'next/navigation';
-import { ReceiptText } from 'lucide-react';
 
 import { FinancialEntryCreateForm } from '@/components/finance/financial-entry-create-form';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventAreaCrumb, eventScreen, eventTrail } from '@/components/shell/screens';
 import { PageHeader } from '@/components/ui';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
@@ -39,21 +38,10 @@ export default async function EditFinancialEntryPage({
   return (
     <main className="page-formulario space-y-6">
       <PageHeader
+        {...eventScreen('financeiro', loaded.event.title)}
         title="Editar lançamento financeiro"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<ReceiptText className="size-5" aria-hidden />}
-        description={`${loaded.event.title} · reatribua fonte pagadora, corrija rubrica ou anexe comprovante fiscal.`}
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          {
-            label: loaded.event.title,
-            href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`),
-          },
-          { label: 'Finanças e fomento', href: ledgerHref },
-          { label: 'Editar lançamento' },
-        ]}
+        description="Troque a fonte pagadora, corrija a rubrica ou anexe o comprovante."
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: loaded.event.title }, { ...eventAreaCrumb(tenantSlug, eventId, 'financeiro'), href: ledgerHref }, { label: 'Editar lançamento' })}
       />
 
       <FinancialEntryCreateForm

@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { IdCard } from 'lucide-react';
 
 import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
@@ -14,7 +13,7 @@ import {
   requestAssetUploadAction,
 } from '@/app/actions/landing-actions';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventScreen, tenantTrail } from '@/components/shell/screens';
 import { EventBadgeBackPanel } from '@/components/admin/event-badge-back-panel';
 
 export const metadata = { title: 'Verso do crachá' };
@@ -60,13 +59,11 @@ export default async function EventBadgeBackPage({
   return (
     <main className="page-formulario space-y-8" data-testid="event-badge-back-page">
       <PageHeader
+        {...eventScreen('crachas', event.title)}
         title="Verso do crachá virtual"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<IdCard className="size-6 text-primary" aria-hidden />}
-        description="O verso giratório do crachá no celular do participante: arte, efeito foil, Wi-Fi do evento, avisos rápidos e patrocinador master."
+        description="O que aparece no verso do crachá no celular: arte, Wi-Fi do evento, avisos e patrocinador."
         breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Credenciamento', href: tenantPath(tenantSlug, '/credenciamento') },
+          ...tenantTrail(tenantSlug, ['credenciamento']),
           { label: 'Crachás', href: tenantPath(tenantSlug, `/credenciamento/crachas?evento=${eventId}`) },
           { label: 'Verso do crachá' },
         ]}

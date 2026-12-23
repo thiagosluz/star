@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, ReceiptText } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { countXpHistory, listXpHistory } from '@/lib/gamification/xp-service';
@@ -8,9 +8,9 @@ import { formatDateTimePtBr } from '@/domain/shared/date-format';
 import { pluralPt } from '@/domain/shared/text-rules';
 import { XP_SOURCE_LABELS } from '@/domain/gamification/xp-rules';
 import { XP_HISTORY_PAGE_SIZE, xpEntryDetail, xpHistoryPage } from '@/domain/gamification/achievements-view-rules';
-import { Breadcrumbs, PageHeader } from '@/components/ui';
+import { PageHeader } from '@/components/ui';
 import { AppLink } from '@/components/ui/app-link';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen, tenantTrail } from '@/components/shell/screens';
 import { XpEntryText } from '@/components/gamification/xp-entry-text';
 
 export const metadata = { title: 'Extrato de XP' };
@@ -47,23 +47,14 @@ export default async function XpHistoryPage({
 
   return (
     <main className="page-leitura space-y-6">
-      <Breadcrumbs
-        items={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Conquistas', href: tenantPath(tenantSlug, '/conquistas') },
-          { label: 'Extrato de XP' },
-        ]}
-      />
-
       <PageHeader
-        title="Extrato de XP"
-        eyebrow={TENANT_NAV_GROUPS.participacao}
-        icon={<ReceiptText className="size-6 text-primary" aria-hidden />}
+        {...tenantScreen('extrato')}
         description={
           total > 0
-            ? `${pluralPt(total, 'lançamento', 'lançamentos')}, do mais recente para o mais antigo. O saldo mostra o total depois de cada um.`
+            ? `${pluralPt(total, 'lançamento', 'lançamentos')}, do mais recente para o mais antigo, com o saldo depois de cada um.`
             : 'Cada ação que vale XP aparece aqui, com a data e o saldo depois dela.'
         }
+        breadcrumbs={tenantTrail(tenantSlug, ['conquistas'], { label: 'Extrato de XP' })}
       />
 
       {!result.ok ? (

@@ -311,7 +311,7 @@ describe('o reconhecimento do comitê (o caso 200 com painel de erro)', () => {
       eventId,
     });
 
-    expect(html).toContain('Reconhecimento do comitê científico');
+    expect(html).toContain('Reconhecimento do comitê');
     // Sem parecer no evento, a tela não fica vazia: ela diz o que fazer. É o
     // comportamento de ANTES, preservado — o que mudou foi só o id inválido.
     expect(html.length).toBeGreaterThan(0);

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Download, FileBadge, Palette, RefreshCw, ShieldAlert } from 'lucide-react';
+import { Download, Palette, RefreshCw, ShieldAlert } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { CERTIFICATE_KIND_LABELS, type CertificateKind } from '@/domain/certificates/certificate-rules';
@@ -13,8 +13,8 @@ import {
 } from '@/domain/certificates/certificate-admin-filter-rules';
 import { listAdminEvents } from '@/lib/admin/catalog-service';
 import { AdminForm, Field } from '@/components/admin/admin-form';
-import { Alert, GetSearchForm, PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { Alert, GetSearchForm, PageHeader, buttonClasses } from '@/components/ui';
+import { tenantScreen, tenantTrail } from '@/components/shell/screens';
 import { resolveUuidQueryFilter } from '@/domain/validation/query-filter-rules';
 import { retryCertificateAction, revokeCertificateAdminAction } from '@/app/actions/admin-actions';
 
@@ -82,23 +82,14 @@ export default async function AdminCertificatesPage({
   return (
     <main className="page-tabela space-y-8">
       <PageHeader
-        title="Certificados"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<FileBadge className="size-6 text-primary" aria-hidden />}
+        {...tenantScreen('emissoes')}
         description={
           <>
             {pluralPt(certPage.total, 'documento listado', 'documentos listados')}
             {certPage.failedTotal > 0 ? ` · ${certPage.failedTotal} com falha de geração` : ''}
-            {certPage.totalPages > 1
-              ? ` · exibindo ${certPage.startItem}–${certPage.endItem} (página ${certPage.page} de ${certPage.totalPages})`
-              : ''}
+            {certPage.totalPages > 1 ? ` · exibindo ${certPage.startItem}–${certPage.endItem}` : ''}
           </>
         }
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Certificados' },
-        ]}
         actions={
           <>
             {/*
@@ -122,7 +113,7 @@ export default async function AdminCertificatesPage({
             <Link
               href={tenantPath(tenantSlug, '/administracao/certificados/modelos')}
               data-testid="certificate-templates-link"
-              className="inline-flex items-center gap-2 rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-muted"
+              className={buttonClasses({ variant: 'outline', size: 'sm' })}
             >
               <Palette className="size-4" aria-hidden />
               Modelos padrão da instituição
@@ -132,7 +123,7 @@ export default async function AdminCertificatesPage({
               <a
                 href={`/api/t/${tenantSlug}/certificados/zip?evento=${selectedEventId}`}
                 data-testid="download-certificate-zip"
-                className="inline-flex items-center gap-2 rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-muted"
+                className={buttonClasses({ variant: 'outline', size: 'sm' })}
               >
                 <Download className="size-4" aria-hidden />
                 Baixar todos em ZIP
@@ -144,6 +135,7 @@ export default async function AdminCertificatesPage({
             )}
           </>
         }
+        breadcrumbs={tenantTrail(tenantSlug, ['administracao'], { label: 'Certificados' })}
       />
 
       {eventFilter?.kind === 'discarded' ? (

@@ -492,7 +492,7 @@ describe('catraca do domínio puro', () => {
   });
 
   it('o componente importa o caminho do domínio em vez de repetir o literal', () => {
-    const nav = semComentarios(ler('src/components/shell/tenant-nav.tsx'));
+    const nav = semComentarios(ler('src/components/shell/screens.ts'));
 
     expect(nav).toContain("from '@/domain/platform/platform-nav-rules'");
     expect(nav).not.toContain("'/superadmin/metricas'");

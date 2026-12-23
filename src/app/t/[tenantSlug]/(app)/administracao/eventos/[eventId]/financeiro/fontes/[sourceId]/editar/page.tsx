@@ -1,8 +1,7 @@
 import { notFound } from 'next/navigation';
-import { Landmark } from 'lucide-react';
 
 import { FundingSourceForm } from '@/components/finance/funding-source-form';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventAreaCrumb, eventScreen, eventTrail } from '@/components/shell/screens';
 import { PageHeader } from '@/components/ui';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
@@ -38,21 +37,10 @@ export default async function EditFundingSourcePage({
   return (
     <main className="page-formulario space-y-6">
       <PageHeader
-        title="Editar fonte de financiamento"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<Landmark className="size-5" aria-hidden />}
-        description={`${loaded.event.title} · atualize teto aprovado (aditivos), nº de processo ou rubricas permitidas.`}
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          {
-            label: loaded.event.title,
-            href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`),
-          },
-          { label: 'Finanças e fomento', href: sourcesHref },
-          { label: 'Editar fonte' },
-        ]}
+        {...eventScreen('financeiro', loaded.event.title)}
+        title="Editar fonte de recurso"
+        description="Atualize o teto aprovado, o número do processo ou as rubricas permitidas."
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: loaded.event.title }, { ...eventAreaCrumb(tenantSlug, eventId, 'financeiro'), href: sourcesHref }, { label: 'Editar fonte' })}
       />
 
       <FundingSourceForm

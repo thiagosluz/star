@@ -67,7 +67,7 @@ export default async function MemberInvitePage({
     <main className="mx-auto max-w-2xl space-y-6 px-6 py-12">
       <PageHeader
         title={invite?.eventTitle ? `Convite para ${invite.eventTitle}` : 'Convite para a equipe'}
-        icon={<UserRoundPlus className="size-6 text-muted-foreground" aria-hidden />}
+        icon={UserRoundPlus}
         description={
           invite?.eventTitle
             ? `Este convite dá acesso restrito à operação do evento “${invite.eventTitle}”. O vínculo nasce no momento em que você aceita.`

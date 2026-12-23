@@ -1,5 +1,4 @@
 import { notFound } from 'next/navigation';
-import { CalendarPlus } from 'lucide-react';
 
 import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
@@ -11,7 +10,7 @@ import { roomCapacityLabel } from '@/domain/events/event-rules';
 import { toLocalInput } from '@/lib/events/activity-presentation';
 import { saveActivityAction } from '@/app/actions/admin-actions';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventAreaCrumb, eventScreen, eventTrail } from '@/components/shell/screens';
 import { AdminForm } from '@/components/admin/admin-form';
 import { ActivityCreateFields } from '@/components/admin/activity-create-fields';
 
@@ -66,18 +65,10 @@ export default async function NewActivityPage({
   return (
     <main className="page-formulario space-y-8" data-testid="new-activity-page">
       <PageHeader
+        {...eventScreen('programacao', event.title)}
         title="Cadastrar nova atividade"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<CalendarPlus className="size-6 text-primary" aria-hidden />}
-        description={`Adicione uma palestra, minicurso, oficina ou mesa-redonda à grade de ${event.title}.`}
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          { label: event.title, href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`) },
-          { label: 'Programação', href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}/programacao`) },
-          { label: 'Nova atividade' },
-        ]}
+        description="Palestra, minicurso, oficina ou mesa-redonda para a grade do evento."
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: event.title }, eventAreaCrumb(tenantSlug, eventId, 'programacao'), { label: 'Nova atividade' })}
       />
 
       <section

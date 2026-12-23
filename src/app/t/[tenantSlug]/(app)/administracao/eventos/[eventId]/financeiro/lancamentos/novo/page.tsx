@@ -1,8 +1,7 @@
 import { notFound } from 'next/navigation';
-import { ReceiptText } from 'lucide-react';
 
 import { FinancialEntryCreateForm } from '@/components/finance/financial-entry-create-form';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventAreaCrumb, eventScreen, eventTrail } from '@/components/shell/screens';
 import { PageHeader } from '@/components/ui';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
@@ -41,21 +40,10 @@ export default async function NewFinancialEntryPage({
   return (
     <main className="page-formulario space-y-6">
       <PageHeader
+        {...eventScreen('financeiro', loaded.dashboard.event.title)}
         title="Novo lançamento financeiro"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<ReceiptText className="size-5" aria-hidden />}
-        description={`${loaded.dashboard.event.title} · registre entrada ou saída vinculada à fonte pagadora e rubrica.`}
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          {
-            label: loaded.dashboard.event.title,
-            href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`),
-          },
-          { label: 'Finanças e fomento', href: ledgerHref },
-          { label: 'Novo lançamento' },
-        ]}
+        description="Registre uma entrada ou saída, com a fonte pagadora e a rubrica."
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: loaded.dashboard.event.title }, { ...eventAreaCrumb(tenantSlug, eventId, 'financeiro'), href: ledgerHref }, { label: 'Novo lançamento' })}
       />
 
       <FinancialEntryCreateForm

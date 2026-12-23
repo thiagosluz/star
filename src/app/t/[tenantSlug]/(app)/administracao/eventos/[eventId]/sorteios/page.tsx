@@ -1,11 +1,10 @@
 import { notFound } from 'next/navigation';
 import QRCode from 'qrcode';
-import { AlertTriangle, History, KeyRound, ShieldCheck, Trophy } from 'lucide-react';
+import { AlertTriangle, History, KeyRound, ShieldCheck } from 'lucide-react';
 
 import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
-import { tenantPath } from '@/domain/tenancy/resolution';
 import { formatDateTimePtBr } from '@/domain/shared/date-format';
 import { RAFFLE_SCOPE_LABELS } from '@/domain/raffles/raffle-rules';
 import { lastDrawnRound, pendingRound } from '@/domain/raffles/round-rules';
@@ -49,7 +48,7 @@ import {
 } from '@/app/actions/raffle-absence-actions';
 import { setBigscreenVisibilityAction } from '@/app/actions/bigscreen-actions';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventScreen, eventTrail } from '@/components/shell/screens';
 
 export const metadata = { title: 'Sorteios' };
 export const dynamic = 'force-dynamic';
@@ -184,22 +183,9 @@ export default async function RafflesPage({
   return (
     <main className="page-tabela space-y-8">
       <PageHeader
-        title="Sorteios"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<Trophy className="size-6 text-warning" aria-hidden />}
-        description={
-          <>
-            Só concorre quem compareceu, conforme o credenciamento. Cada apuração é definitiva e pode ser
-            conferida por qualquer pessoa na auditoria.
-          </>
-        }
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          { label: event.title, href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`) },
-          { label: 'Sorteios' },
-        ]}
+        {...eventScreen('sorteios', event.title)}
+        description="Só concorre quem compareceu. A apuração é definitiva e qualquer pessoa pode conferir."
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: event.title }, { label: 'Sorteios' })}
       />
 
       {activities.length === 0 ? (

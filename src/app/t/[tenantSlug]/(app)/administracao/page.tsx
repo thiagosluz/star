@@ -1,16 +1,5 @@
 import Link from 'next/link';
-import {
-  CalendarCog,
-  FileBadge,
-  HardDrive,
-  History,
-  Layers,
-  ListChecks,
-  Palette,
-  Settings2,
-  Ticket,
-  Users,
-} from 'lucide-react';
+import { CalendarCog, HardDrive, History, Settings2 } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -39,7 +28,7 @@ import {
   SectionHeading,
   StatCard,
 } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { TENANT_SCREENS, tenantScreen } from '@/components/shell/screens';
 import { tenantPageAdminNotice } from '@/domain/tenancy/tenant-page-editor';
 import { getAdminTenantPage } from '@/lib/tenancy/tenant-public-page-view';
 
@@ -103,34 +92,26 @@ export default async function AdminHomePage({
 
   const areas = [
     {
-      href: '/administracao/eventos',
-      label: 'Eventos, atividades e salas',
+      screen: TENANT_SCREENS.eventos,
       description: 'Criar e editar eventos, programar atividades, salas e trilhas da chamada de trabalhos.',
-      icon: CalendarCog,
       permission: PERMISSIONS.EVENT_UPDATE,
       metric: `${pluralPt(overview.events, 'evento', 'eventos')} · ${pluralPt(overview.activities, 'atividade', 'atividades')}`,
     },
     {
-      href: '/administracao/cartas',
-      label: 'Cartas colecionáveis',
+      screen: TENANT_SCREENS.gestaoCartas,
       description: 'Catálogo com raridade, paleta, arte, gatilho e tiragem.',
-      icon: Layers,
       permission: PERMISSIONS.CARD_TEMPLATE_MANAGE,
       metric: pluralPt(overview.cards, 'carta', 'cartas'),
     },
     {
-      href: '/administracao/missoes',
-      label: 'Missões',
+      screen: TENANT_SCREENS.missoes,
       description: 'Metas que geram XP e cartas, com janela de validade e recompensa.',
-      icon: ListChecks,
       permission: PERMISSIONS.TASK_MANAGE,
       metric: pluralPt(overview.missions, 'missão', 'missões'),
     },
     {
-      href: '/administracao/certificados',
-      label: 'Certificados',
+      screen: TENANT_SCREENS.emissoes,
       description: 'Acompanhar emissões, reprocessar falhas e revogar documentos.',
-      icon: FileBadge,
       permission: PERMISSIONS.CERTIFICATE_ISSUE,
       metric: pluralPt(overview.certificates, 'certificado', 'certificados'),
     },
@@ -138,19 +119,15 @@ export default async function AdminHomePage({
       // FASE 40: sem esta linha, o editor visual só existia por endereço digitado —
       // funcionalidade entregue e não ALCANÇÁVEL é funcionalidade que não existe para
       // quem opera. A permissão é a mesma da tela de modelos (`event:manage`).
-      href: '/administracao/certificados/modelos',
-      label: 'Modelos padrão da instituição',
+      screen: TENANT_SCREENS.modelosCertificado,
       description:
         'Arte de fundo, variáveis e posicionamento do documento padrão — o desenho do EVENTO fica dentro do evento.',
-      icon: Palette,
       permission: PERMISSIONS.EVENT_MANAGE,
       metric: pluralPt(overview.certificateTemplates, 'modelo', 'modelos'),
     },
     {
-      href: '/credenciamento',
-      label: 'Credenciamento',
+      screen: TENANT_SCREENS.credenciamento,
       description: 'Check-in por crachá (leitor de QR) e por busca, com registro de saída.',
-      icon: Ticket,
       permission: PERMISSIONS.REGISTRATION_CHECKIN,
       metric: pluralPt(overview.attendees, 'presença registrada', 'presenças registradas'),
     },
@@ -162,18 +139,14 @@ export default async function AdminHomePage({
       // A guarda é a da seção de administração (`tenant:member:invite`), e não
       // `tenant:read`: participante TEM `tenant:read` e não pode ler e-mails da
       // equipe (ver a nota na própria tela).
-      href: '/administracao/equipe',
-      label: 'Equipe e participantes',
+      screen: TENANT_SCREENS.equipe,
       description: 'Membros da equipe com seus papéis, público dos eventos e uso da quota do plano.',
-      icon: Users,
       permission: PERMISSIONS.TENANT_MEMBER_INVITE,
       metric: `${pluralPt(overview.members, 'membro', 'membros')} · ${pluralPt(overview.participants, 'participante', 'participantes')}`,
     },
     {
-      href: '/administracao/auditoria',
-      label: 'Trilha de auditoria',
+      screen: TENANT_SCREENS.auditoria,
       description: 'Histórico completo com filtros, detalhes Antes → Depois e exportação em CSV.',
-      icon: History,
       permission: PERMISSIONS.TENANT_AUDIT_READ,
       metric: 'Auditoria e LGPD',
     },
@@ -182,10 +155,8 @@ export default async function AdminHomePage({
   return (
     <main className="page-tabela space-y-8">
       <PageHeader
-        title="Administração"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        description="Toda alteração feita aqui é registrada na trilha de auditoria com autor e horário."
-        breadcrumbs={[{ label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') }, { label: 'Administração' }]}
+        {...tenantScreen('administracao')}
+        description="Eventos, equipe, certificados e página da instituição. Toda alteração fica registrada na auditoria."
       />
 
       {avisoDaPagina ? (
@@ -290,15 +261,15 @@ export default async function AdminHomePage({
         ) : (
           <ul className="grid gap-4 sm:grid-cols-2" data-testid="admin-areas">
             {areas.map((area) => (
-              <li key={area.href}>
-                <Link href={tenantPath(tenantSlug, area.href)} className="block h-full">
+              <li key={area.screen.path}>
+                <Link href={tenantPath(tenantSlug, area.screen.path)} className="block h-full">
                   <Card className="h-full transition-colors hover:border-primary/50">
                     <CardContent className="flex gap-3">
                       <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary-soft text-brand">
-                        <area.icon className="size-5" aria-hidden />
+                        <area.screen.icon className="size-5" aria-hidden />
                       </span>
                       <span className="min-w-0 space-y-1">
-                        <span className="block text-sm font-medium text-foreground">{area.label}</span>
+                        <span className="block text-sm font-medium text-foreground">{area.screen.label}</span>
                         <span className="block text-xs text-muted-foreground">{area.description}</span>
                         <span className="label-caps block pt-1">{area.metric}</span>
                       </span>

@@ -1,4 +1,4 @@
-import { Award, ChevronRight, Layers, Mail, MessagesSquare, Sparkles, UserRound } from 'lucide-react';
+import { Award, ChevronRight, Layers, Mail, MessagesSquare, Sparkles } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
@@ -37,8 +37,8 @@ import {
   sendParticipantMessageAction,
   setConversationResolvedAction,
 } from '@/app/actions/participant-actions';
-import { Badge, Breadcrumbs, PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { Badge, PageHeader, buttonClasses } from '@/components/ui';
+import { tenantScreen, tenantTrail } from '@/components/shell/screens';
 
 export const metadata = { title: 'Ficha do participante' };
 export const dynamic = 'force-dynamic';
@@ -106,12 +106,10 @@ export default async function ParticipantProfilePage({
   if (!result.ok) {
     return (
       <main className="page-tabela space-y-4">
-        <Breadcrumbs
-          items={[
-            { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-            { label: 'Participantes', href: tenantPath(tenantSlug, '/participantes') },
-            { label: 'Ficha do participante' },
-          ]}
+        <PageHeader
+          {...tenantScreen('participantes')}
+          title="Ficha do participante"
+          breadcrumbs={tenantTrail(tenantSlug, ['participantes'], { label: 'Ficha do participante' })}
         />
 
         <p className="rounded-lg border border-border bg-card p-6 text-sm" data-testid="profile-not-found">
@@ -211,21 +209,15 @@ export default async function ParticipantProfilePage({
   return (
     <main className="page-tabela space-y-6" data-testid="participant-profile">
       <PageHeader
+        {...tenantScreen('participantes')}
         title={profile.name}
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<UserRound className="size-6 text-primary" aria-hidden />}
         descriptionTestId="profile-identity"
         description={profile.email}
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Participantes', href: tenantPath(tenantSlug, '/participantes') },
-          { label: profile.name },
-        ]}
         actions={
           canMessage && !composing ? (
             <a
               href={`${profilePath}?novo=1#novo-recado`}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground shadow-sm transition hover:bg-primary-hover"
+              className={buttonClasses({ size: 'sm' })}
               data-testid="profile-new-message"
             >
               <Mail className="size-4" aria-hidden />
@@ -233,6 +225,7 @@ export default async function ParticipantProfilePage({
             </a>
           ) : undefined
         }
+        breadcrumbs={tenantTrail(tenantSlug, ['participantes'], { label: profile.name })}
       />
 
       {/**

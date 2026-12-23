@@ -16,7 +16,7 @@ import {
   identityAuditTone,
 } from '@/domain/identity/identity-audit-rules';
 import { Badge, Card, EmptyState, PageHeader, SectionHeading } from '@/components/ui';
-import { PLATFORM_CRUMB, PLATFORM_NAV_GROUP } from '@/components/shell/tenant-nav';
+import { platformScreen } from '@/components/shell/screens';
 import { concordarPt } from '@/domain/shared/text-rules';
 import { formatDateTimePtBr } from '@/domain/shared/date-format';
 import { auditActionLabel, auditEntityLabel } from '@/domain/admin/audit-presentation-rules';
@@ -88,10 +88,8 @@ export default async function PlatformAuditPage({
   return (
     <main className="space-y-8" data-testid="platform-audit-page">
       <PageHeader
-        title="Auditoria"
-        eyebrow={PLATFORM_NAV_GROUP}
-        description="Duas trilhas: as ações de governança da plataforma e os fatos de segurança das contas (senha, segundo fator, códigos, e-mail e sessões). Nenhuma delas guarda segredo."
-        breadcrumbs={[PLATFORM_CRUMB, { label: 'Auditoria' }]}
+        {...platformScreen('auditoria')}
+        description="As ações de governança da plataforma e os fatos de segurança das contas. Nenhum segredo é guardado."
         badge={<Badge tone="primary">SuperAdmin</Badge>}
         actions={
           <p className="text-xs text-muted-foreground" data-testid="identity-critical-30d">

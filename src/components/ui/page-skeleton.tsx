@@ -33,7 +33,7 @@ export function PageSkeleton({
       <span className="sr-only">{label}</span>
 
       {/* Cabeçalho da página (breadcrumb + título + ações) */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border/60 pb-5">
+      <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div className="space-y-2.5">
           <Skeleton className="h-3.5 w-36" />
           <Skeleton className="h-7 w-64 sm:w-80" />

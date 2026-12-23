@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { CheckCircle2, FileBadge } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 
 import {
   clearTemplateBackgroundAction,
@@ -11,11 +11,10 @@ import {
   CERTIFICATE_TEMPLATE_KIND_OPTIONS,
   loadCertificateTemplateEditorModel,
 } from '@/components/admin/certificate-templates-screen';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen, tenantTrail } from '@/components/shell/screens';
 import { PageHeader } from '@/components/ui';
 import { backgroundUploadNotice } from '@/domain/certificates/background-upload-rules';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
-import { tenantPath } from '@/domain/tenancy/resolution';
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
 
@@ -47,22 +46,14 @@ export default async function EditInstitutionalCertificateTemplatePage({
   });
   if (!loaded) notFound();
 
-  const modelsHref = tenantPath(tenantSlug, '/administracao/certificados/modelos');
 
   return (
     <main className="page-bancada space-y-6">
       <PageHeader
+        {...tenantScreen('modelosCertificado')}
         title={`Editando: ${loaded.name}`}
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<FileBadge className="size-6 text-brand" aria-hidden />}
-        description="Modelo padrão da instituição · envie a arte de fundo, adicione ou arraste blocos no palco e confira a prévia fiel do documento."
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Certificados', href: tenantPath(tenantSlug, '/administracao/certificados') },
-          { label: 'Modelos padrão da instituição', href: modelsHref },
-          { label: loaded.name },
-        ]}
+        description="Envie a arte de fundo, posicione os blocos no palco e confira a prévia do documento."
+        breadcrumbs={tenantTrail(tenantSlug, ['administracao', 'emissoes', 'modelosCertificado'], { label: loaded.name })}
       />
 
       {query.salvo === '1' ? (

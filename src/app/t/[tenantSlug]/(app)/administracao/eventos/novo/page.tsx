@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { CalendarPlus } from 'lucide-react';
 
 import { requirePagePermission } from '@/lib/auth/guard-page';
 import { PERMISSIONS } from '@/domain/rbac/permissions';
@@ -12,7 +11,7 @@ import { defaultEventPeriod } from '@/domain/events/event-form-defaults';
 import { toLocalInput } from '@/lib/events/activity-presentation';
 import { getEventTimeZone } from '@/lib/admin/catalog-service';
 import { PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen, tenantTrail } from '@/components/shell/screens';
 
 export const metadata: Metadata = { title: 'Novo evento' };
 export const dynamic = 'force-dynamic';
@@ -56,16 +55,10 @@ export default async function NewAdminEventPage({
   return (
     <main className="page-formulario space-y-8">
       <PageHeader
+        {...tenantScreen('eventos')}
         title="Cadastrar novo evento"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<CalendarPlus className="size-6 text-primary" aria-hidden />}
-        description="Escolha um ponto de partida e as informações básicas. O evento nasce em rascunho: nada aparece ao público até você abrir as inscrições pelo guia do evento."
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Eventos', href: tenantPath(tenantSlug, '/administracao/eventos') },
-          { label: 'Novo evento' },
-        ]}
+        description="Escolha um ponto de partida e o básico. O evento nasce em rascunho e nada aparece ao público."
+        breadcrumbs={tenantTrail(tenantSlug, ['administracao', 'eventos'], { label: 'Novo evento' })}
       />
 
       <section className="space-y-4 rounded-xl border border-border bg-card p-6 shadow-sm" aria-labelledby="novo-evento">

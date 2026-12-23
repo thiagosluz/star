@@ -20,7 +20,7 @@ Baixar o PDF do certificado e mostrar a quem precisar que ele é autêntico.
 ## Passo a passo
 
 1. Abra **Certificados** no menu. Os documentos prontos aparecem primeiro.
-   ![Meus certificados, com Baixar PDF e a página de validação](captura:certificados-participante)
+   ![Certificados, com Baixar PDF e a página de validação](captura:certificados-participante)
 2. Clique em **Baixar PDF**.
 3. Cada certificado tem um **código** (como `CERT-XXXXXXXX`) e um QR Code impressos. Quem recebe o documento confere em **Página pública de validação** — sem precisar de conta.
 4. Se faltar algum, use **Falta algum? Emitir outro certificado**: o sistema mostra só o que já pode ser emitido.

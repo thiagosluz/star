@@ -119,11 +119,3 @@ export function accessDeniedMessage(value: string | string[] | undefined): Entry
       'O seu papel nesta instituição não dá acesso a ela. Se precisar, peça a quem administra a instituição.',
   };
 }
-
-/**
- * O título do painel. "Painel de Fundação Oswaldo Cruz" errava a concordância, e
- * "da"/"do" exigiria saber o gênero de cada nome — o separador não depende dele.
- */
-export function dashboardTitle(tenantName: string): string {
-  return `Painel · ${tenantName}`;
-}

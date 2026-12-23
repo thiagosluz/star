@@ -1,5 +1,4 @@
 import { notFound } from 'next/navigation';
-import { LayoutGrid } from 'lucide-react';
 
 import { requireEventPage } from '@/lib/auth/guard-page';
 import { requireUuidParam } from '@/lib/validation/id';
@@ -13,10 +12,10 @@ import {
   type DemandViewFilters,
 } from '@/components/admin/demand-view-switcher';
 import { AppLink, PageHeader, buttonClasses } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { eventScreen, eventTrail } from '@/components/shell/screens';
 import { DemandBoardSection } from '@/components/demands/demand-board-section';
 
-export const metadata = { title: 'Demandas do evento' };
+export const metadata = { title: 'Demandas da equipe' };
 export const dynamic = 'force-dynamic';
 
 /**
@@ -76,26 +75,8 @@ export default async function EventDemandsPage({
   return (
     <main className="page-bancada space-y-5">
       <PageHeader
-        title="Demandas do evento"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<LayoutGrid className="size-5" aria-hidden />}
+        {...eventScreen('demandas', event.title)}
         description="O que a equipe precisa fazer, com quem está e até quando."
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          {
-            label: 'Administração',
-            href: tenantPath(tenantSlug, '/administracao'),
-          },
-          {
-            label: 'Eventos',
-            href: tenantPath(tenantSlug, '/administracao/eventos'),
-          },
-          {
-            label: event.title,
-            href: tenantPath(tenantSlug, `/administracao/eventos/${eventId}`),
-          },
-          { label: 'Demandas do evento' },
-        ]}
         actions={
           <>
             <AppLink
@@ -116,6 +97,7 @@ export default async function EventDemandsPage({
             ) : null}
           </>
         }
+        breadcrumbs={eventTrail(tenantSlug, { id: eventId, title: event.title }, { label: 'Demandas da equipe' })}
       />
 
       <DemandViewSwitcher

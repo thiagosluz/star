@@ -2,17 +2,11 @@ import { sponsorShortcutFact } from '@/domain/events/sponsor-area-rules';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import {
-  BookOpenCheck,
   CalendarCog,
   ClipboardCheck,
   Clock,
-  FileText,
-  Handshake,
   LayoutDashboard,
   Mail,
-  Mic,
-  QrCode,
-  Ticket,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -40,11 +34,11 @@ import { listMySubmissions } from '@/lib/review/submission-service';
 import { readSponsorAccess } from '@/lib/sponsors/sponsor-portal-service';
 import { DashboardGamificationStrip } from '@/components/gamification/dashboard-gamification-strip';
 import { DashboardContextLink } from '@/components/shell/dashboard-context';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { TENANT_SCREENS, tenantScreen } from '@/components/shell/screens';
 import { Alert, AppLink, Card, CardContent, EmptyState, PageHeader, StatCard } from '@/components/ui';
 import { claimReminderTitle } from '@/domain/gamification/mission-options-rules';
 import { nextCommitment, recentCertificate } from '@/domain/events/next-commitment-rules';
-import { accessDeniedMessage, dashboardTitle, welcomeAfterAcceptance } from '@/domain/tenancy/entry-messages-rules';
+import { accessDeniedMessage, welcomeAfterAcceptance } from '@/domain/tenancy/entry-messages-rules';
 
 export const metadata = { title: 'Painel' };
 export const dynamic = 'force-dynamic';
@@ -107,17 +101,17 @@ export const dynamic = 'force-dynamic';
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 
-/** Um ícone por bloco — decoração da fileira, nunca informação. */
+/** O ícone da tela para onde o cartão leva: o mesmo do menu e do cabeçalho (F203). */
 const BLOCK_ICONS: Readonly<Record<DashboardBlockId, LucideIcon>> = {
   'acuacao-prazo': Clock,
-  gestao: CalendarCog,
-  participacao: Ticket,
-  submissoes: FileText,
-  comite: BookOpenCheck,
-  pareceres: ClipboardCheck,
-  palestrante: Mic,
-  patrocinador: Handshake,
-  equipe: QrCode,
+  gestao: TENANT_SCREENS.eventos.icon,
+  participacao: TENANT_SCREENS.inscricoes.icon,
+  submissoes: TENANT_SCREENS.submissoes.icon,
+  comite: TENANT_SCREENS.comite.icon,
+  pareceres: TENANT_SCREENS.revisoes.icon,
+  palestrante: TENANT_SCREENS.palestrante.icon,
+  patrocinador: TENANT_SCREENS.patrocinador.icon,
+  equipe: TENANT_SCREENS.credenciamento.icon,
   convite: Mail,
 };
 
@@ -365,17 +359,14 @@ export default async function DashboardPage({
     <main className="page-tabela space-y-8">
       {/**
        * ───────────────────────────────────────────────────────────────────────────
-       *  O TOPO NÃO MUDOU DE TEXTO — e isso é contrato (FASE 78/81)
+       *  O TÍTULO É O DO MENU (FASE 203): "Painel", sem o nome da instituição
        * ───────────────────────────────────────────────────────────────────────────
-       *  Título e `eyebrow` são os mesmos de antes: quatro provas os pinam (o par de
-       *  E2E do topo único, o `f75-vitrine-logado` e o `f62`). O que entra é o botão
-       *  de contexto no slot `actions` — o caminho de SAÍDA ao lado de onde a pessoa
-       *  percebe que está na instituição errada.
+       *  O nome da instituição já está no menu e no botão de contexto ao lado — que é
+       *  também o caminho de SAÍDA de quem percebe que entrou na instituição errada.
        */}
       <PageHeader
-        title={dashboardTitle(tenantName)}
-        eyebrow={TENANT_NAV_GROUPS.geral}
-        description="Os atalhos que importam para o seu perfil nesta instituição — e o que está esperando por você."
+        {...tenantScreen('painel')}
+        description="O que está esperando por você e os atalhos do seu perfil nesta instituição."
         actions={<DashboardContextLink tenantName={tenantName} />}
       />
 

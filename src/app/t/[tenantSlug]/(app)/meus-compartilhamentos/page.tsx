@@ -6,7 +6,7 @@ import { PERMISSIONS } from '@/domain/rbac/permissions';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { formatShortDatePtBr } from '@/domain/shared/date-format';
 import { PageHeader, SectionHeading } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen } from '@/components/shell/screens';
 import { InlineActionForm } from '@/components/admin/inline-action-form';
 import { listMySponsorShares } from '@/lib/sponsors/sponsor-portal-service';
 import { revokeSponsorConsentAction } from '@/app/actions/sponsor-portal-actions';
@@ -48,10 +48,8 @@ export default async function MySponsorSharesPage({
   return (
     <main className="page-leitura space-y-6" data-testid="my-shares">
       <PageHeader
-        title="Meus compartilhamentos"
-        eyebrow={TENANT_NAV_GROUPS.participacao}
-        icon={<ShieldCheck className="size-6 text-primary" aria-hidden />}
-        description="O que você autorizou ao ler o QR de um patrocinador. A revogação vale na hora: o patrocinador deixa de ver os seus dados, e a visita continua contada sem identificar você."
+        {...tenantScreen('compartilhamentos')}
+        description="O que você autorizou ao ler o QR de um patrocinador. A revogação vale na hora."
       />
 
       {shares.length === 0 ? (

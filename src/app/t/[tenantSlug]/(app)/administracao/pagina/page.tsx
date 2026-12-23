@@ -42,8 +42,8 @@ import {
 import { tenantBlockRows, tenantPageStatus } from '@/domain/tenancy/tenant-page-editor';
 import { buildTenantThemeScope } from '@/domain/tenancy/tenant-page-theme-rules';
 import { readThemeMode } from '@/lib/theme/theme-mode-server';
-import { Badge, PageHeader } from '@/components/ui';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { Badge, PageHeader, buttonClasses } from '@/components/ui';
+import { tenantScreen } from '@/components/shell/screens';
 import { getAdminTenantPage } from '@/lib/tenancy/tenant-public-page-view';
 import {
   getPublicTenantPage,
@@ -52,7 +52,7 @@ import {
 } from '@/lib/tenancy/tenant-public-page-view';
 import { TenantPublicPage } from '@/components/tenancy/tenant-page';
 
-export const metadata = { title: 'Página pública da instituição' };
+export const metadata = { title: 'Página pública' };
 export const dynamic = 'force-dynamic';
 
 const BLOCK_OPTIONS = TENANT_PAGE_BLOCK_TYPES.map((type) => ({
@@ -199,29 +199,22 @@ export default async function TenantPageEditor({
   return (
     <main className="page-formulario space-y-6">
       <PageHeader
-        title="Página pública da instituição"
-        eyebrow={TENANT_NAV_GROUPS.operacao}
-        icon={<Globe className="size-6 text-primary" aria-hidden />}
+        {...tenantScreen('paginaPublica')}
         descriptionTestId="tenant-page-status"
         description={
           <>
-            {status.label}{' '}
+            {status.label}.{' '}
             <span className="text-muted-foreground">{status.detail}</span>
           </>
         }
-        breadcrumbs={[
-          { label: 'Painel', href: tenantPath(tenantSlug, '/dashboard') },
-          { label: 'Administração', href: tenantPath(tenantSlug, '/administracao') },
-          { label: 'Página pública da instituição' },
-        ]}
         actions={
           <Link
             href={publicHref}
             target="_blank"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs font-medium text-foreground shadow-xs transition hover:bg-muted"
+            className={buttonClasses({ variant: 'outline', size: 'sm' })}
             data-testid="tenant-page-public-link"
           >
-            <Globe className="size-3.5 text-primary" aria-hidden />
+            <Globe className="size-4" aria-hidden />
             Ver a página pública →
           </Link>
         }

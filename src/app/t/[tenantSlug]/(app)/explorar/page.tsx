@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { getTenantContext, listPublicEvents } from '@/lib/events/event-repository';
 import { isPubliclyVisible } from '@/domain/events/event-rules';
 import { PublicEventList } from '@/components/tenancy/public-event-list';
-import { TENANT_NAV_GROUPS } from '@/components/shell/tenant-nav';
+import { tenantScreen } from '@/components/shell/screens';
 
 export const metadata = { title: 'Eventos' };
 export const dynamic = 'force-dynamic';
@@ -43,7 +43,7 @@ export default async function ExploreEventsPage({
         page={page}
         events={events}
         listPath="/explorar"
-        eyebrow={TENANT_NAV_GROUPS.geral}
+        screen={tenantScreen('explorar')}
       />
     </main>
   );
