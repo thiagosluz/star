@@ -8,54 +8,30 @@ Registradas nas dívidas técnicas de cada fase — nenhuma escondida:
 1. **Assinatura de certificado é HMAC (simétrica).** Permite à instituição validar os
    próprios documentos; validação offline por terceiros que não confiam na instituição
    exigiria PKCS#7/CMS com X.509 (o campo `signatureAlg` já está preparado).
-2. **Mídia: o acervo cresce sem miniatura nem busca (FASE 24).** A biblioteca de mídia
-   resolveu o essencial — registro, reaproveitamento por checksum e exclusão que confere o
-   uso — mas a lista carrega a **imagem inteira** para desenhar um quadrado pequeno (E18) e
-   traz as 200 mais recentes **sem filtro** por tipo, evento ou uso (E19). A sincronia do
-   patrocinador copiado é **por patrocinador** (E20): uma instituição com muitas edições
-   sincroniza uma cópia por vez. `EventPage.theme` (tema por página) segue reservado e sem
-   uso: o tema é do evento, para não existirem duas fontes de verdade para a mesma cor.
-3. **O vínculo é único por (instituição, pessoa): remover a equipe tira o acesso de
-   participante (FASE 21, dívida C7).** A remoção é lógica (`REMOVED` + todas as
-   concessões revogadas) e o diálogo **avisa** quando a pessoa tem inscrições — mas não
-   existe "rebaixar para participante" (nem separar as duas relações em duas linhas):
-   quem era equipe e público perde a porta de entrada da própria área de participante,
-   com as inscrições e os certificados preservados no banco.
-4. **A quota de armazenamento mede o BANCO, não o bucket (FASE 21, dívida C6).** Ela é
-   conferida **antes de assinar a URL de upload** nos três caminhos (submissão, mídia e
-   material de palestrante), desconta o arquivo substituído no rascunho e recusa com
-   `QUOTA_EXCEEDED`; o **certificado é medido e nunca bloqueado** (o documento do
-   participante não depende da decisão de armazenamento da instituição). O que ela não
-   faz: reconciliar objeto que ficou no bucket sem registro (envio interrompido no meio)
-   nem apagar o arquivo quando o registro sai — a limpeza é manual, e a diferença só
-   aparece na conta do provedor.
+2. **Patrocinador copiado se sincroniza um por vez (FASE 24, dívida E20).** Uma instituição com muitas
+   edições repete o ato em cada cópia. (A miniatura e a busca do acervo, que também estavam aqui,
+   chegaram nas FASES 56 e 51.) `EventPage.theme` segue reservado e sem uso: o tema é do evento, para
+   não existirem duas fontes de verdade para a mesma cor.
+3. ~~**O vínculo é único por (instituição, pessoa): remover a equipe tira o acesso de participante (FASE 21, dívida C7).**~~ Resolvido na FASE 50: "Converter em participante", na tela da equipe, mantém o acesso de quem sai da equipe.
+4. ~~**A quota de armazenamento mede o BANCO, não o bucket (FASE 21, dívida C6).**~~ Resolvido na FASE 130: `npm run storage:reconcile` confere banco e storage.
 5. **Paginação** nas listagens administrativas é por limite de consulta.
-6. **Auditoria de leitura**: a trilha registra mutações; visualização de dado pessoal
-   não é registrada (exceto o contador de validação pública).
+6. **Auditoria de leitura é parcial** (dívida A4): abrir a ficha de uma pessoa, baixar a lista do balcão e
+   exportar entram na trilha; percorrer as listas na tela, não.
 7. ~~**Antivírus nos arquivos de submissão** (`scanStatus = SKIPPED`, marcado
    honestamente em vez de afirmar "limpo").~~ **Entregue na FASE 36 (quita A3):** driver de
    inspeção cujo **padrão é NÃO inspecionar** (`SKIPPED`, servido e declarado como não
    inspecionado), rotina `file-scan` no worker, portão de download nos dois caminhos que servem
    bytes de terceiro (submissão e material de palestrante) e trilha da ameaça. Para ligar:
    `docker compose --profile av up -d clamav` + `SCAN_DRIVER=clamav`.
-8. **Notificações por e-mail** (atribuição de parecer, certificado emitido) dependem
-   do worker; a fila existe, o envio não.
-9. **Adoção do log estruturado é parcial (FASE 13).** Os pontos de operação (fila,
-   worker, rate limit) usam o `logger` com redação; os serviços ainda têm ~66
-   `console.*` (dívida B6).
-10. **Retenção da auditoria** é decisão de negócio, não código: ~~o agendamento das partições~~
-    **foi entregue na FASE 36 (quita B7)** — a rotina `audit-partitions` do worker cria o mês
-    atual e os seguintes todo dia às 3h, com a CLI mantida para quem opera sem worker — mas
-    **nada é descartado** (dívida B8): a manutenção cria e nunca apaga.
-11. **Não há coletor de métricas.** `/api/metrics` é o contrato; Prometheus/Grafana e
-    alertas ficam com quem opera (dívida B9).
+8. ~~**Notificações por e-mail.**~~ Resolvido na FASE 15: os avisos saem pela fila `emails`; o que falta é o domínio de envio (item 27).
+9. ~~**Adoção do log estruturado é parcial (FASE 13).**~~ Resolvido na FASE 110: todo o servidor usa o `logger`.
+10. ~~**Retenção da auditoria.**~~ Resolvido na FASE 130: `npm run db:partitions:prune` descarta partições antigas, desligado por padrão.
+11. ~~**Não há coletor de métricas.**~~ Resolvido nas FASES 110 e 129: os alertas são avaliados pela própria aplicação, em `/api/metrics` e em `/superadmin/metricas`.
 12. **Sorteios: a operação de palco chegou na FASE 22, e a antiga limitação caiu.** Desfazer
     uma entrega registrada por engano (com motivo obrigatório na trilha), filtrar o histórico,
     premiar N revisores pela tela, endereço próprio do resultado publicado e prévia ao vivo
-    por SSE com polling de volta — as seis dívidas do tema (G8–G13) foram quitadas. O que
-    **fica declarado**: o consentimento para publicar o nome completo no resultado ainda
-    depende de SQL (dívida E35) — o padrão é NÃO publicar, e quem quer se identificar não tem
-    tela para pedir (ADR-139).
+    por SSE com polling de volta — as seis dívidas do tema (G8–G13) foram quitadas. O padrão
+    é NÃO publicar o nome completo; quem quer se identificar escolhe isso no próprio perfil (FASE 44).
 13. **A política de privacidade do resultado público foi corrigida na FASE 22.** O campo que
     autoriza o nome completo nasceu ligado por padrão, então o nome dos ganhadores saía
     inteiro contra a regra documentada; o padrão passou a ser mascarar, e as contas
@@ -84,14 +60,8 @@ Registradas nas dívidas técnicas de cada fase — nenhuma escondida:
     (FASE 24).** A decisão é tomada na leitura (sem agendador): quem recarregar depois do
     término recebe 404, e quem já carregou continua lendo o que estava lá. A rota pública é
     `force-dynamic` (sem cache), então não existe janela de conteúdo obsoleto servido.
-19. **O convite de palestrante é entregue à mão (FASE 25, dívida E25).** A plataforma ainda
-    não envia e-mail (F15 pendente), então a organização copia o **código** da tela e o
-    entrega ao convidado. O código aparece **uma única vez** (o banco guarda só o SHA-256):
-    se for perdido, gera-se outro — e o anterior deixa de funcionar.
-20. **A integridade do material confere o tamanho, e o checksum quando o storage o reporta
-    (FASE 25, dívida E26).** O upload é assinado sem o metadado `x-amz-meta-sha256`, então o
-    MinIO não devolve o hash e a conferência fica no tamanho — o mesmo caminho desde a
-    FASE 4. Um objeto trocado por outro de **mesmo tamanho** passaria.
+19. ~~**O convite de palestrante é entregue à mão (FASE 25, dívida E25).**~~ Resolvido nas FASES 15 e 33: o convite sai por e-mail.
+20. ~~**A integridade do material confere o tamanho, e o checksum quando o storage o reporta (FASE 25, dívida E26).**~~ Resolvido na FASE 50: o checksum conferido é o do storage.
 21. **A foto do palestrante entra por upload, não por URL (FASE 25, dívida E27).** É a
     mesma esteira da capa (allowlist de tipo + assinatura real do arquivo + biblioteca de
     mídia); quem hospeda a foto fora precisa baixá-la e enviá-la.
@@ -103,22 +73,9 @@ Registradas nas dívidas técnicas de cada fase — nenhuma escondida:
     (FASE 168, quita a E30).** Sem o código do convite, assumir o perfil exige e-mail
     verificado; a tela diz isso e oferece o reenvio da confirmação. Entrar na plataforma
     continua sem exigir confirmação.
-24. **O autor exclui rascunhos, mas não RETIRA uma submissão enviada (FASE 4, revisão —
-    dívida E31).** Excluir só alcança `DRAFT`: depois do envio existem atribuições, pareceres
-    e o snapshot de autoria apontando para a submissão, e apagá-la seria reescrever a história
-    da avaliação. O estado `WITHDRAWN` existe no domínio (e o limite da trilha já o ignora),
-    mas ainda não há serviço nem tela que o produza — por isso a tela de exclusão manda falar
-    com a comissão em vez de prometer um caminho que não existe.
-25. **A trilha do rascunho não muda pela interface (FASE 4, revisão — dívida E32).** Título,
-    resumo, palavras-chave e idioma são editáveis enquanto a submissão não foi enviada; trocar
-    a TRILHA mudaria a rubrica de avaliação, o requisito de versão cega e a fila de revisores —
-    é decisão do comitê. Quem escolheu a trilha errada exclui o rascunho e cria outro.
-26. **O evento lotado não tem lista de espera (FASE 3, revisão — dívida E33).** A fila FIFO
-    existe por ATIVIDADE (com vaga e promoção automática). A inscrição **no evento** — criada
-    na revisão — consome a lotação do evento e, quando ela acaba, **recusa** com "a lotação
-    total do evento foi atingida": não há fila de espera no nível do evento nem promoção
-    quando uma vaga abre. Quem não coube simplesmente não entra, e a organização não vê a
-    demanda represada.
+24. ~~**O autor exclui rascunhos, mas não RETIRA uma submissão enviada (FASE 4, revisão — dívida E31).**~~ Resolvido na FASE 56: o autor retira o próprio trabalho.
+25. ~~**A trilha do rascunho não muda pela interface (FASE 4, revisão — dívida E32).**~~ Resolvido na FASE 51: a trilha muda enquanto nada depende dela.
+26. ~~**O evento lotado não tem lista de espera (FASE 3, revisão — dívida E33).**~~ Resolvido na FASE 56: evento lotado tem lista de espera.
 27. **O envio de e-mail real depende de um domínio verificado (FASE 15, dívida D7).** A conta
     do Resend usada hoje é de **teste**: o remetente precisa ser `onboarding@resend.dev` e o
     provedor **só entrega para o endereço dono da conta** — qualquer outro destinatário volta

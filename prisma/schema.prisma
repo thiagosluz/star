@@ -4198,6 +4198,10 @@ model EmailMessage {
   attempts Int       @default(0)
   sentAt   DateTime? @db.Timestamptz(6)
 
+  /// Quando o conteúdo foi apagado por prazo ou por conta encerrada (FASE 204). A linha
+  /// fica: é ela que guarda a `dedupeKey`. O índice parcial está na migração.
+  contentPurgedAt DateTime? @db.Timestamptz(6)
+
   createdById String? @db.Uuid
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)

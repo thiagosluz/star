@@ -209,6 +209,7 @@ async function start(): Promise<void> {
     CONFIRMATION_SWEEP_JOB,
     DEMAND_DUE_JOB,
     EMAIL_QUEUE_NAME,
+    EMAIL_RETENTION_JOB,
     EVENT_STATUS_JOB,
     PUSH_NOTIFICATIONS_JOB,
     FILE_SCAN_JOB,
@@ -394,6 +395,21 @@ async function start(): Promise<void> {
           });
 
           return outcome.result.created.length;
+        });
+      }
+
+      /** Prazo dos e-mails guardados (FASE 204). Prazo inválido é falha visível, não padrão. */
+      if (job.name === EMAIL_RETENTION_JOB) {
+        const { readEmailRetentionDays } = await import('@/domain/communication/email-retention-rules');
+        const { purgeExpiredEmails } = await import('@/lib/platform/email-retention-service');
+
+        return runTracked('email-retention', async () => {
+          const policy = readEmailRetentionDays(process.env.EMAIL_RETENTION_DAYS);
+          if (!policy.ok) throw new Error(policy.message);
+
+          const purged = await purgeExpiredEmails({ days: policy.days });
+          logger.info('worker: conteúdo de e-mails antigos apagado', { purged, days: policy.days });
+          return purged;
         });
       }
 

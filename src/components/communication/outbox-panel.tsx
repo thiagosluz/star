@@ -20,6 +20,7 @@ import {
 } from '@/components/ui';
 import { emailDeliveryLabel,
   isLoggedOnly, maskEmailAddress } from '@/domain/communication/email-rules';
+import { EMAIL_RETENTION_MAX_DAYS } from '@/domain/communication/email-retention-rules';
 import { EMAIL_TEMPLATE_LABELS, type EmailTemplateKey } from '@/domain/communication/email-templates';
 import { tenantPath } from '@/domain/tenancy/resolution';
 import { listEmailMessages } from '@/lib/communication/email-service';
@@ -184,6 +185,15 @@ export async function OutboxPanel({
                             Motivo da falha: {row.error}
                           </span>
                         ) : null}
+                        {row.contentPurgedAt ? (
+                          <span
+                            className="mt-0.5 block text-xs text-muted-foreground"
+                            data-testid={`email-content-purged-${row.id}`}
+                          >
+                            Conteúdo apagado em{' '}
+                            {row.contentPurgedAt.toLocaleDateString('pt-BR', { timeZone: PLATFORM_TIME_ZONE })}
+                          </span>
+                        ) : null}
                       </TD>
                       <TD className="text-xs text-muted-foreground">{maskEmailAddress(row.to)}</TD>
                       <TD>
@@ -199,7 +209,7 @@ export async function OutboxPanel({
                         {row.attempts > 1 ? ` · ${row.attempts} tentativas` : ''}
                       </TD>
                       <TD>
-                        {row.status === 'FAILED' ? (
+                        {row.status === 'FAILED' && !row.contentPurgedAt ? (
                           <InlineActionForm
                             action={retryEmailAction}
                             submitLabel="Tentar de novo"
@@ -252,7 +262,7 @@ export async function OutboxPanel({
 
       <details className="rounded-xl border border-border bg-card px-4 py-3 text-xs text-muted-foreground">
         <summary className="cursor-pointer font-medium text-foreground">
-          Como funciona a entrega e as tentativas de reenvio?
+          Como funcionam a entrega, o reenvio e o prazo de guarda?
         </summary>
         <p className="mt-2 leading-relaxed">
           Cada mensagem entra na fila e é processada em segundo plano com até cinco tentativas e
@@ -266,6 +276,10 @@ export async function OutboxPanel({
               Neste ambiente o envio externo está desligado.
             </>
           ) : null}
+        </p>
+        <p className="mt-2 leading-relaxed">
+          O conteúdo de cada e-mail fica guardado por até {EMAIL_RETENTION_MAX_DAYS} dias. Depois disso, o
+          texto é apagado e o endereço fica escondido; o assunto, a situação e as datas continuam aqui.
         </p>
       </details>
     </>

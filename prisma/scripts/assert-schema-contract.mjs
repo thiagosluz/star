@@ -361,19 +361,20 @@ try {
     check(writable.length === 0, `Role "${BACKUP_ROLE}" escreve em: ${writable.map((w) => w.relname).join(', ')}.`);
   }
 
-  const { rows: recorder } = await client.query(
-    `SELECT p.prosecdef, p.proconfig::text AS config,
-            has_function_privilege($1, p.oid, 'EXECUTE') AS backup,
-            has_function_privilege($2, p.oid, 'EXECUTE') AS runtime,
-            has_function_privilege($3, p.oid, 'EXECUTE') AS platform
-       FROM pg_proc p WHERE p.oid = to_regprocedure('public.record_backup_run(text,timestamptz,integer,text)')`,
-    [BACKUP_ROLE, APP_ROLE, PLATFORM_ROLE],
-  );
-  check(recorder.length === 1, 'Função record_backup_run ausente. Rode npm run db:rls.');
-  if (recorder.length === 1) {
+  for (const name of ['record_backup_run', 'record_backup_cleanup']) {
+    const { rows: recorder } = await client.query(
+      `SELECT p.prosecdef, p.proconfig::text AS config,
+              has_function_privilege($1, p.oid, 'EXECUTE') AS backup,
+              has_function_privilege($2, p.oid, 'EXECUTE') AS runtime,
+              has_function_privilege($3, p.oid, 'EXECUTE') AS platform
+         FROM pg_proc p WHERE p.oid = to_regprocedure($4)`,
+      [BACKUP_ROLE, APP_ROLE, PLATFORM_ROLE, `public.${name}(text,timestamptz,integer,text)`],
+    );
+    check(recorder.length === 1, `Função ${name} ausente. Rode npm run db:rls.`);
+    if (recorder.length !== 1) continue;
     const r = recorder[0];
-    check(r.prosecdef && /search_path=/.test(r.config ?? ''), 'record_backup_run sem SECURITY DEFINER ou sem search_path fixo.');
-    check(r.backup && !r.runtime && !r.platform, 'record_backup_run executável por quem não é a role de backup.');
+    check(r.prosecdef && /search_path=/.test(r.config ?? ''), `${name} sem SECURITY DEFINER ou sem search_path fixo.`);
+    check(r.backup && !r.runtime && !r.platform, `${name} executável por quem não é a role de backup.`);
   }
 } catch (error) {
   failures.push(`Erro ao inspecionar o banco: ${error.message}`);

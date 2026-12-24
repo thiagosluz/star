@@ -257,6 +257,16 @@ export async function deliverEmail(input: {
       };
     }
 
+    // Conteúdo apagado pelo prazo (FASE 204): entregar agora seria mandar um e-mail em branco.
+    if (message.contentPurgedAt) {
+      return {
+        ok: false,
+        code: 'NOT_FOUND',
+        message: 'O conteúdo deste e-mail já foi apagado pelo prazo de guarda.',
+        retryable: false,
+      };
+    }
+
     /**
      * Idempotência da entrega: mensagem já enviada não é reenviada por um job
      * duplicado. `FAILED` pode ser retentado (é o que o botão "reenviar" faz).
@@ -349,6 +359,7 @@ async function loadTenantEmail(tenantId: string, id: string) {
         text: true,
         status: true,
         attempts: true,
+        contentPurgedAt: true,
       },
     }),
   );
@@ -386,7 +397,8 @@ export async function retryEmailMessage(input: {
   try {
     const updated = await withTenant(input.tenantId, (tx) =>
       tx.emailMessage.updateMany({
-        where: { id: input.emailMessageId, status: { in: ['FAILED', 'QUEUED'] } },
+        // Sem conteúdo não há o que reenviar: sairia um e-mail em branco (FASE 204).
+        where: { id: input.emailMessageId, status: { in: ['FAILED', 'QUEUED'] }, contentPurgedAt: null },
         data: { status: 'QUEUED', error: null },
       }),
     );
@@ -395,7 +407,7 @@ export async function retryEmailMessage(input: {
       return {
         ok: false,
         code: 'ALREADY_SENT',
-        message: 'Só é possível reenviar mensagens que falharam ou ainda estão na fila.',
+        message: 'Só é possível reenviar mensagens que falharam ou ainda estão na fila, enquanto o conteúdo está guardado.',
       };
     }
 
@@ -428,6 +440,7 @@ export interface EmailOutboxRow {
   attempts: number;
   sentAt: Date | null;
   createdAt: Date;
+  contentPurgedAt: Date | null;
 }
 
 export interface EmailOutboxSummary {
@@ -477,6 +490,7 @@ export async function listEmailMessages(input: {
           attempts: true,
           sentAt: true,
           createdAt: true,
+          contentPurgedAt: true,
         },
       }),
       tx.emailMessage.groupBy({ by: ['status', 'driver'], _count: { _all: true } }),

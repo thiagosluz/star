@@ -30,8 +30,9 @@ GRANT CONNECT ON DATABASE eventflow TO eventflow_backup;
 GRANT pg_read_all_data TO eventflow_backup;
 
 -- ─── Registrar a própria execução, e só isso ──────────────────────────────────
---  A exceção ao "não escreve": uma função que só sabe incluir uma linha da rotina
---  `backup`. Sem ela, a tela de rotinas não saberia que a cópia parou.
+--  A exceção ao "não escreve": duas funções que só sabem incluir uma linha, da rotina
+--  `backup` ou da `backup-cleanup` (FASE 204). O nome da rotina é fixo em cada uma: com ele
+--  por parâmetro, esta role poderia declarar em dia qualquer rotina da plataforma.
 CREATE OR REPLACE FUNCTION public.record_backup_run(
   p_status text, p_started timestamptz, p_items integer, p_error text)
 RETURNS void
@@ -56,3 +57,27 @@ $$;
 
 REVOKE ALL ON FUNCTION public.record_backup_run(text, timestamptz, integer, text) FROM PUBLIC, eventflow_app;
 GRANT EXECUTE ON FUNCTION public.record_backup_run(text, timestamptz, integer, text) TO eventflow_backup;
+
+CREATE OR REPLACE FUNCTION public.record_backup_cleanup(
+  p_status text, p_started timestamptz, p_items integer, p_error text)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+BEGIN
+  IF p_status IS NULL OR p_status NOT IN ('OK', 'FAILED') THEN
+    RAISE EXCEPTION 'situacao invalida';
+  END IF;
+  IF p_started IS NULL OR p_started > now() + interval '1 minute' THEN
+    RAISE EXCEPTION 'inicio invalido';
+  END IF;
+
+  INSERT INTO public.job_runs (id, job, status, trigger, "startedAt", "finishedAt", items, error, host)
+  VALUES (gen_random_uuid(), 'backup-cleanup', p_status, 'SCHEDULE', p_started, now(),
+          greatest(coalesce(p_items, 0), 0), left(p_error, 2000), 'backup');
+END
+$$;
+
+REVOKE ALL ON FUNCTION public.record_backup_cleanup(text, timestamptz, integer, text) FROM PUBLIC, eventflow_app;
+GRANT EXECUTE ON FUNCTION public.record_backup_cleanup(text, timestamptz, integer, text) TO eventflow_backup;

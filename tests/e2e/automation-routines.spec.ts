@@ -35,7 +35,8 @@ const commonEmail = `f36.comum.${RUN_ID}.${randomUUID().slice(0, 6)}@example.tes
  * A lista é escrita aqui de propósito (e não lida do `JOB_CATALOG`): se a tela passar a
  * montar a própria lista a partir do domínio, um erro de digitação no catálogo não
  * apareceria. A contrapartida é esta linha a mais sempre que uma rotina nasce — a
- * FASE 38 acrescentou `demand-due`; a FASE 181, `event-status`.
+ * FASE 38 acrescentou `demand-due`; a FASE 181, `event-status`; a FASE 204,
+ * `backup-cleanup` e `email-retention`.
  */
 const JOB_KEYS = [
   'review-deadlines',
@@ -45,6 +46,8 @@ const JOB_KEYS = [
   'file-scan',
   'audit-partitions',
   'backup',
+  'backup-cleanup',
+  'email-retention',
   'event-status',
   'push-notifications',
 ] as const;
@@ -115,7 +118,7 @@ test.describe('rotinas automáticas', () => {
     await expect(page.getByTestId('platform-jobs')).toHaveCount(0);
   });
 
-  test('2. o operador vê as nove rotinas, com cadência, saúde e histórico', async ({ page }) => {
+  test('2. o operador vê todas as rotinas, com cadência, saúde e histórico', async ({ page }) => {
     await signInAs(page, operatorEmail);
 
     const response = await page.goto('/superadmin/rotinas');
@@ -136,6 +139,9 @@ test.describe('rotinas automáticas', () => {
 
     // A cadência aparece em português, e não como expressão cron crua.
     await expect(page.getByTestId('job-card-audit-partitions')).toContainText('todo dia às 3h');
+    // Quem limpa as cópias é o contêiner do backup: a fila não o alcança, e a tela não promete.
+    await expect(page.getByTestId('job-card-backup-cleanup').getByRole('button')).toHaveCount(0);
+    await expect(page.getByTestId('job-card-email-retention').getByRole('button')).toHaveCount(1);
 
     // O item do menu do painel leva para a tela.
     await page.goto('/superadmin/metricas');

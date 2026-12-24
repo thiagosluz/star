@@ -12,7 +12,7 @@ import {
   type OperationalMetricsSnapshot,
 } from '@/domain/observability/alert-rules';
 import { certificateQueueStats } from '@/lib/certificates/queue';
-import { readBackupAgeMinutes } from '@/lib/platform/backup-status';
+import { readBackupAgeMinutes, readBackupCleanupFailing } from '@/lib/platform/backup-status';
 import { exportMetrics, setGauge, sumCounterValues, type MetricsSnapshot } from '@/lib/observability/metrics';
 import { collectMetrics } from '@/lib/observability/process-metrics';
 
@@ -28,9 +28,11 @@ export function buildOperationalSnapshot(
   queueStats: QueueStatsSnapshot | null,
   backupAgeMinutes?: number | null,
   metrics: MetricsSnapshot = exportMetrics(),
+  backupCleanupFailing?: boolean,
 ): OperationalMetricsSnapshot {
   return {
     backupAgeMinutes,
+    backupCleanupFailing,
     queueUp: queueStats !== null,
     queueWorkers: queueStats?.workers ?? 0,
     waitingJobs: queueStats?.waiting ?? 0,
@@ -48,10 +50,16 @@ export function evaluateAndPublishOperationalAlerts(
   options: {
     publishToRegistry?: boolean;
     backupAgeMinutes?: number | null;
+    backupCleanupFailing?: boolean;
     metrics?: MetricsSnapshot;
   } = {},
 ): OperationalAlertReport {
-  const snapshot = buildOperationalSnapshot(queueStats, options.backupAgeMinutes, options.metrics);
+  const snapshot = buildOperationalSnapshot(
+    queueStats,
+    options.backupAgeMinutes,
+    options.metrics,
+    options.backupCleanupFailing,
+  );
   const alerts = evaluateOperationalAlerts(snapshot);
   const firingCount = alerts.filter((alert) => alert.firing).length;
 
@@ -69,10 +77,16 @@ export function evaluateAndPublishOperationalAlerts(
 }
 
 export async function readOperationalAlertReport(): Promise<OperationalAlertReport> {
-  const [stats, backupAgeMinutes, metrics] = await Promise.all([
+  const [stats, backupAgeMinutes, backupCleanupFailing, metrics] = await Promise.all([
     certificateQueueStats().catch(() => null),
     readBackupAgeMinutes(),
+    readBackupCleanupFailing(),
     collectMetrics(),
   ]);
-  return evaluateAndPublishOperationalAlerts(stats, { publishToRegistry: false, backupAgeMinutes, metrics });
+  return evaluateAndPublishOperationalAlerts(stats, {
+    publishToRegistry: false,
+    backupAgeMinutes,
+    backupCleanupFailing,
+    metrics,
+  });
 }

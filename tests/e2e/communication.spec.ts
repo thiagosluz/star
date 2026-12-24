@@ -110,6 +110,18 @@ test.describe('convite de equipe, caixa de saída e verificação de e-mail', ()
     // O endereço aparece MASCARADO: é dado pessoal, e o domínio já identifica.
     await expect(messages).toContainText(invitedEmail.split('@')[1]!);
 
+    // FASE 204: passado o prazo, a linha fica, diz por quê e não oferece reenviar em branco.
+    const purged = await e2eDb.emailMessage.create({
+      data: {
+        tenantId: tenant.id, to: 'a***@example.test', template: 'CARD_GRANTED', subject: 'Aviso antigo',
+        html: '', text: '', status: 'FAILED', contentPurgedAt: new Date(),
+      },
+      select: { id: true },
+    });
+    await page.reload();
+    await expect(page.getByTestId(`email-content-purged-${purged.id}`)).toContainText('Conteúdo apagado em');
+    await expect(page.getByTestId(`retry-email-${purged.id}`)).toHaveCount(0);
+
     // ── Aceite, com a conta do endereço convidado ────────────────────────────
     await signUpAndSignIn(page, 'Convidada', invitedEmail);
 

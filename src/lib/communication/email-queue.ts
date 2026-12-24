@@ -146,6 +146,10 @@ export const EVENT_STATUS_PATTERN = JOB_CATALOG['event-status'].pattern;
 export const PUSH_NOTIFICATIONS_JOB = 'push-notifications';
 export const PUSH_NOTIFICATIONS_PATTERN = JOB_CATALOG['push-notifications'].pattern;
 
+/** ─── Prazo dos e-mails guardados (FASE 204) ─── Uma vez por dia: o prazo é em dias. */
+export const EMAIL_RETENTION_JOB = 'email-retention';
+export const EMAIL_RETENTION_PATTERN = JOB_CATALOG['email-retention'].pattern;
+
 /** Todos os jobs repetíveis, com a cadência do catálogo — uma fonte só. */
 export const SCHEDULED_JOBS = [
   { name: REVIEW_DEADLINES_JOB, pattern: REVIEW_DEADLINES_PATTERN },
@@ -156,6 +160,7 @@ export const SCHEDULED_JOBS = [
   { name: AUDIT_PARTITIONS_JOB, pattern: AUDIT_PARTITIONS_PATTERN },
   { name: EVENT_STATUS_JOB, pattern: EVENT_STATUS_PATTERN },
   { name: PUSH_NOTIFICATIONS_JOB, pattern: PUSH_NOTIFICATIONS_PATTERN },
+  { name: EMAIL_RETENTION_JOB, pattern: EMAIL_RETENTION_PATTERN },
 ] as const;
 
 export interface EmailJobData {

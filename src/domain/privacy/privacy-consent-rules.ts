@@ -135,6 +135,14 @@ export const DATA_PROCESSING_INVENTORY: readonly DataInventoryEntry[] = [
   },
   {
     scope: 'Plataforma',
+    category: 'E-mails enviados pela plataforma',
+    dataPoints: 'Endereço, assunto, texto da mensagem, situação da entrega e datas.',
+    purpose: 'Responder o que foi enviado a cada pessoa, reenviar o que falhou e não mandar o mesmo aviso duas vezes.',
+    legalBasis: 'Execução de contrato e legítimo interesse na prestação de contas (LGPD art. 7º, V e IX).',
+    retention: 'O texto é apagado e o endereço, mascarado, em até 180 dias ou ao encerrar a conta. Ficam o assunto, a situação e as datas. As cópias de segurança guardam a versão anterior por até 6 meses.',
+  },
+  {
+    scope: 'Plataforma',
     category: 'Conferência de senha vazada',
     dataPoints: 'Os 5 primeiros caracteres do resumo criptográfico (SHA-1) da senha nova, comuns a centenas de senhas. A senha, o resumo inteiro, o e-mail e o nome não são enviados.',
     purpose: 'Recusar senha que já apareceu em vazamentos de outros sites. A consulta é feita pelo servidor da plataforma ao serviço Have I Been Pwned, fora do Brasil.',

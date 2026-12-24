@@ -147,6 +147,39 @@ export function readBackupConfig(
   };
 }
 
+/**
+ * A política da credencial no destino (FASE 204 · ADR-741): só este bucket e só as pastas
+ * do backup. Apagar faz parte: sem `s3:DeleteObject` a cópia sai, mas as antigas nunca.
+ */
+export function backupDestinationPolicy(bucket: string, prefix = '') {
+  const root = `arn:aws:s3:::${bucket}`;
+  const folder = prefix ? `${prefix}/` : '';
+  return {
+    Version: '2012-10-17',
+    Statement: [
+      { Effect: 'Allow', Action: ['s3:ListBucket', 's3:GetBucketLocation'], Resource: [root] },
+      {
+        Effect: 'Allow',
+        Action: ['s3:GetObject', 's3:PutObject', 's3:DeleteObject'],
+        Resource: [`${root}/${folder}snapshots/*`, `${root}/${folder}objects/*`],
+      },
+    ],
+  };
+}
+
+/** A recusa de permissão vira providência: a mensagem aparece na tela de rotinas. */
+export function backupCleanupFailureMessage(cause: string): string {
+  return /AccessDenied|\b403\b/.test(cause)
+    ? 'O destino não deixa apagar as cópias antigas: falta a permissão s3:DeleteObject na credencial do backup. As cópias novas continuam sendo feitas.'
+    : `As cópias antigas não foram apagadas: ${cause} As cópias novas continuam sendo feitas.`;
+}
+
+/** O PostgreSQL ainda subindo (ou o nome dele ainda sem resposta): esperar resolve. */
+export function isDatabaseStarting(error: unknown): boolean {
+  const code = (error as { code?: unknown } | null)?.code;
+  return ['57P03', 'ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN'].includes(String(code));
+}
+
 export interface BackupManifest {
   version: number;
   id: string;

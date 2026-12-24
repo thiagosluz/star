@@ -5,6 +5,7 @@
  *   npm run backup:keygen  -- <arquivo-da-chave>
  *   npm run backup:now
  *   npm run backup:list
+ *   npm run backup:policy
  *   npm run backup:restore -- <arquivo-da-chave> [id|latest]
  *   npm run backup:verify  -- <arquivo-da-chave>
  *
@@ -159,6 +160,7 @@ try {
   if (command === 'keygen') keygen();
   else if (command === 'now') backup('backup', 'once');
   else if (command === 'list') backup('backup', 'list');
+  else if (command === 'policy') backup('backup', 'policy');
   else if (command === 'restore') {
     const inherited = ['RESTORE_DATABASE_URL', 'RESTORE_S3_ENDPOINT', 'RESTORE_S3_ACCESS_KEY', 'RESTORE_S3_SECRET_KEY'];
     backup(...identityMount(identityArgument()), ...inherited.flatMap((name) => ['-e', name]), 'backup', 'restore', args[1] ?? 'latest');

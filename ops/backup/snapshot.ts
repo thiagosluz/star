@@ -241,5 +241,9 @@ export async function pruneSnapshots(config: BackupConfig, now = new Date()) {
   );
   await store.remove(bucket, orphans.map((item) => item.key));
 
+  // Nos primeiros dias não há o que apagar. Sem esta prova, a credencial sem permissão só
+  // apareceria depois de as cópias começarem a se acumular.
+  if (discard.length + orphans.length === 0) await store.remove(bucket, [`${where.snapshots}prova-de-limpeza`]);
+
   return { kept: keep.size, removed: complete.length - keep.size, orphans: orphans.length };
 }

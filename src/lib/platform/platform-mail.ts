@@ -65,6 +65,7 @@ export async function findPlatformEmail(id: string): Promise<{
   text: string;
   status: EmailStatus;
   attempts: number;
+  contentPurgedAt: Date | null;
 } | null> {
   return adminPrisma.emailMessage.findUnique({
     where: { id },
@@ -77,6 +78,7 @@ export async function findPlatformEmail(id: string): Promise<{
       text: true,
       status: true,
       attempts: true,
+      contentPurgedAt: true,
     },
   });
 }

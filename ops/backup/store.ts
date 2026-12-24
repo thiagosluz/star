@@ -131,7 +131,7 @@ export function createStore(config: StoreConfig) {
             Delete: { Objects: keys.slice(start, start + 1_000).map((Key) => ({ Key })), Quiet: true },
           }),
         );
-        if (result.Errors?.length) throw new Error(`remoção recusada: ${result.Errors[0]?.Code}`);
+        if (result.Errors?.length) throw new Error(`remoção recusada: ${result.Errors[0]?.Code}.`);
       }
     },
   };

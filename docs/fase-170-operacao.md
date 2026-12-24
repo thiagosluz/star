@@ -144,6 +144,7 @@ npm run db:rls && npm run db:verify                      # cria a role de backup
 # Ligar (o destino S3 vai no .env)
 docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile app --profile backup up -d
 
+npm run backup:policy                                    # permissão da credencial do destino (F204)
 npm run backup:now
 npm run backup:list
 npm run backup:verify -- <arquivo da chave>              # mensal, e depois de mudar o schema
@@ -170,6 +171,7 @@ e do MinIO; credencial do destino.
 
 ## 8. Dívidas Técnicas e Pontos de Atenção
 
+- **FASE 204:** a credencial precisa poder **apagar** (`npm run backup:policy`), e a limpeza das cópias antigas tem rotina e alerta próprios.
 - O destino foi um segundo MinIO: **nenhum provedor S3 real foi testado**.
 - O ensaio usou certificado de autoridade local e uma máquina só; o domínio e o certificado públicos ficam para a subida.
 - Quem escreve no destino e conhece a chave pública pode **forjar** um backup: não há assinatura. Use credencial só deste bucket e, se o provedor tiver, bloqueio de exclusão.

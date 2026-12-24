@@ -24,6 +24,8 @@ export const JOB_KEYS = [
   'file-scan',
   'audit-partitions',
   'backup',
+  'backup-cleanup',
+  'email-retention',
   'event-status',
   'push-notifications',
 ] as const;
@@ -115,6 +117,26 @@ export const JOB_CATALOG: Record<JobKey, JobDefinition> = {
     itemsLabel: 'arquivos novos copiados',
     external: true,
     lateAfterMinutes: BACKUP_STALE_AFTER_MINUTES,
+  },
+  'backup-cleanup': {
+    key: 'backup-cleanup',
+    label: 'Limpeza das cópias antigas',
+    description:
+      'Depois de cada backup, apaga as cópias que passaram do prazo: ficam as das últimas 48 horas e uma por dia, semana e mês, até 6 meses.',
+    pattern: '0 */6 * * *',
+    cadenceLabel: 'depois de cada backup',
+    itemsLabel: 'cópias apagadas',
+    external: true,
+    lateAfterMinutes: BACKUP_STALE_AFTER_MINUTES,
+  },
+  'email-retention': {
+    key: 'email-retention',
+    label: 'Prazo dos e-mails guardados',
+    description:
+      'Apaga o conteúdo dos e-mails que passaram do prazo e esconde o endereço. O registro do envio continua, e a mesma mensagem não sai de novo.',
+    pattern: '0 4 * * *',
+    cadenceLabel: 'todo dia às 4h',
+    itemsLabel: 'e-mails limpos',
   },
   'event-status': {
     key: 'event-status',

@@ -30,6 +30,8 @@ export interface OperationalMetricsSnapshot {
    * possível consultar, e aí o alerta não opina (FASE 170).
    */
   readonly backupAgeMinutes?: number | null;
+  /** A última limpeza das cópias antigas falhou? Ausente = nenhuma registrada (FASE 204). */
+  readonly backupCleanupFailing?: boolean;
 }
 
 export interface OperationalAlert {
@@ -103,6 +105,25 @@ export function evaluateOperationalAlerts(
       observedValue: snapshot.scrapeDeniedTotal,
     },
     ...backupAlert(snapshot.backupAgeMinutes),
+    ...backupCleanupAlert(snapshot.backupCleanupFailing),
+  ];
+}
+
+/** Aviso, e não crítico: a cópia nova existe. O que falha é o espaço e o prazo de guarda. */
+function backupCleanupAlert(failing: boolean | undefined): OperationalAlert[] {
+  if (failing === undefined) return [];
+
+  return [
+    {
+      name: 'BackupCleanupFailing',
+      severity: 'warning',
+      firing: failing,
+      summary: failing
+        ? 'As cópias antigas não estão sendo apagadas: ocupam espaço e guardam dados além do prazo.'
+        : 'Cópias antigas apagadas no prazo.',
+      thresholdDescription: 'a última limpeza falhou',
+      observedValue: failing ? 1 : 0,
+    },
   ];
 }
 
@@ -205,6 +226,14 @@ const ALERT_METADATA: Record<string, AlertMetadata> = {
     guidance: 'Confirme se o contêiner de backup está no ar e se o destino está configurado.',
     formatObserved: (s) =>
       s.backupAgeMinutes == null ? 'Nunca concluído' : `há ${Math.floor(s.backupAgeMinutes / 60)} h`,
+  },
+  BackupCleanupFailing: {
+    title: 'Limpeza das cópias antigas',
+    category: 'backup',
+    actionHref: '/superadmin/rotinas',
+    actionLabel: 'Ver rotina',
+    guidance: 'Veja o motivo na rotina. O mais comum é a credencial do destino não poder apagar: rode npm run backup:policy.',
+    formatObserved: (s) => (s.backupCleanupFailing ? 'Falhou' : 'Em dia'),
   },
   Http5xxSpike: {
     title: 'Erros HTTP 5xx (processo web)',
