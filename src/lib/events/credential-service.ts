@@ -1043,6 +1043,26 @@ export interface PresenceOutcome {
 }
 
 /**
+ * A presença que ESTA leitura já abriu (`qrNonce`) ou já fechou (`checkoutNonce`).
+ *
+ * As duas colunas são consultadas juntas porque quem reenvia não sabe o que a leitura
+ * fez: em TOGGLE, a resposta perdida pode ter sido de entrada ou de saída.
+ */
+async function findScanByKey(
+  tx: TxClient,
+  input: { tenantId: string; eventId: string; key: string },
+) {
+  return tx.attendance.findFirst({
+    where: {
+      tenantId: input.tenantId,
+      eventId: input.eventId,
+      OR: [{ qrNonce: input.key }, { checkoutNonce: input.key }],
+    },
+    select: { id: true, checkedOutAt: true, minutesAttended: true },
+  });
+}
+
+/**
  * Registra a presença no CONTEXTO escolhido pelo monitor.
  *
  * `mode`:
@@ -1138,18 +1158,10 @@ export async function recordCredentialPresence(input: {
         `;
 
         if (input.idempotencyKey) {
-          const existing = await tx.attendance.findFirst({
-            where: {
-              tenantId: input.tenantId,
-              eventId: input.eventId,
-              qrNonce: input.idempotencyKey,
-            },
-            select: {
-              id: true,
-              checkedInAt: true,
-              checkedOutAt: true,
-              minutesAttended: true,
-            },
+          const existing = await findScanByKey(tx, {
+            tenantId: input.tenantId,
+            eventId: input.eventId,
+            key: input.idempotencyKey,
           });
 
           if (existing) {
@@ -1340,7 +1352,11 @@ export async function recordCredentialPresence(input: {
 
           const closed = await tx.attendance.updateMany({
             where: { id: attendance.id, checkedOutAt: null },
-            data: { checkedOutAt: now, minutesAttended: minutes },
+            data: {
+              checkedOutAt: now,
+              minutesAttended: minutes,
+              checkoutNonce: input.idempotencyKey ?? null,
+            },
           });
 
           if (closed.count === 0) {
@@ -1572,13 +1588,10 @@ export async function recordCredentialPresence(input: {
         if (!resolved) return null;
 
         if (input.idempotencyKey) {
-          const byNonce = await tx.attendance.findFirst({
-            where: {
-              tenantId: input.tenantId,
-              eventId: input.eventId,
-              qrNonce: input.idempotencyKey,
-            },
-            select: { id: true, checkedOutAt: true, minutesAttended: true },
+          const byNonce = await findScanByKey(tx, {
+            tenantId: input.tenantId,
+            eventId: input.eventId,
+            key: input.idempotencyKey,
           });
           if (byNonce) {
             const target = await buildScanTarget(tx, {

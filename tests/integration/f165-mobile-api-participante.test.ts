@@ -316,6 +316,56 @@ describe('FASE 165 — API Mobile v1 do Participante (Integração Postgres)', (
     expect(regBody.data.total).toBe(2);
   });
 
+  it('traz os eventos que não terminaram antes dos encerrados, mesmo com anos de histórico', async () => {
+    const day = 86_400_000;
+    const make = (slug: string, startsInDays: number, status: 'PUBLISHED' | 'FINISHED') => ({
+      id: randomUUID(),
+      tenantId: tenantAId,
+      slug: `${slug}-${RUN}`,
+      title: slug,
+      status,
+      modality: 'IN_PERSON' as const,
+      startsAt: new Date(Date.now() + startsInDays * day),
+      endsAt: new Date(Date.now() + (startsInDays + 0.5) * day),
+      timezone: 'America/Sao_Paulo',
+    });
+    // `hoje` acontece antes do evento em que a pessoa está inscrita, e mesmo assim vem depois.
+    const today = make('hoje', -0.25, 'PUBLISHED');
+    const history = Array.from({ length: 22 }, (_, i) => make(`antigo-${i}`, -400 + i, 'FINISHED'));
+    // Encerrado pelo relógio, com a situação ainda por atualizar.
+    const justEnded = make('acabou-ontem', -2, 'PUBLISHED');
+    const ids = [today, justEnded, ...history].map((event) => event.id);
+    await withTenant(tenantAId, (tx) => tx.event.createMany({ data: [today, justEnded, ...history] }));
+
+    try {
+      const list = async (page: number) => {
+        const res = await getEventos(
+          new Request(`http://localhost:3000/api/mobile/v1/t/${tenantASlug}/eventos?pagina=${page}`, {
+            headers: bearerHeaders(),
+          }),
+          { params: Promise.resolve({ tenantSlug: tenantASlug }) },
+        );
+        return ((await res.json()) as { data: { events: Array<{ id: string }>; pagination: { total: number } } }).data;
+      };
+      const first = await list(1);
+      const second = await list(2);
+
+      expect(first.events.slice(0, 4).map((event) => event.id)).toEqual([
+        eventId,
+        today.id,
+        justEnded.id,
+        history.at(-1)!.id,
+      ]);
+      // As duas páginas juntas têm todos, sem repetir nem pular ninguém.
+      const all = [...first.events, ...second.events].map((event) => event.id);
+      expect(first.pagination.total).toBe(25);
+      expect(new Set(all).size).toBe(25);
+      expect(all).toHaveLength(25);
+    } finally {
+      await withTenant(tenantAId, (tx) => tx.event.deleteMany({ where: { id: { in: ids } } }));
+    }
+  });
+
   it('retorna minha-agenda sem URL bruta de sala online (ADR-577)', async () => {
     const res = await getMinhaAgenda(
       new Request(

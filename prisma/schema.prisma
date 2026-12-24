@@ -2985,6 +2985,9 @@ model Attendance {
   validatedById String? @db.Uuid
   /// Nonce do QR Code consumido, para impedir replay.
   qrNonce       String? @db.VarChar(64)
+  /// Chave da leitura que FECHOU a sessão: a saída reenviada não vira entrada.
+  /// Única por (tenant, evento) em índice parcial, criado na migração.
+  checkoutNonce String? @db.VarChar(64)
   notes         String? @db.VarChar(500)
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)

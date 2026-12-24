@@ -12,6 +12,7 @@
  */
 import { cache } from 'react';
 
+import type { Prisma } from '@/generated/prisma/client';
 import { adminPrisma } from '@/lib/db/admin-client';
 import { readTenant } from '@/lib/db/read-batch';
 import { withTenant } from '@/lib/db/tenant-client';
@@ -21,7 +22,7 @@ import {
 } from '@/domain/cache/public-cache-rules';
 import { getOrSetVersionedPublicCache } from '@/lib/cache/public-read-cache';
 import { resolveTheme, type ResolvedEventTheme } from '@/domain/events/landing-page';
-import { paginationWindow } from '@/domain/platform/pagination-rules';
+import { paginationWindow, type PaginationWindow } from '@/domain/platform/pagination-rules';
 import {
   deriveEventStatus,
   PUBLICLY_VISIBLE_EVENT_STATUSES,
@@ -160,6 +161,68 @@ export interface PublicEventsPage {
   hasNext: boolean;
 }
 
+const PUBLIC_EVENT_SELECT = {
+  id: true,
+  slug: true,
+  title: true,
+  subtitle: true,
+  summary: true,
+  status: true,
+  modality: true,
+  startsAt: true,
+  endsAt: true,
+  timezone: true,
+  city: true,
+  state: true,
+  venueName: true,
+  coverImageUrl: true,
+  primaryColor: true,
+  registrationOpensAt: true,
+  registrationClosesAt: true,
+  capacity: true,
+  confirmedCount: true,
+  // F188 · S3: a MESMA régua da programação pública (abaixo, em `activities`). Sem o
+  // filtro, a atividade excluída e o rascunho contavam: o cartão dizia "5 atividades"
+  // e a página do evento listava 4.
+  _count: { select: { activities: { where: PUBLIC_PROGRAM_ACTIVITY_WHERE } } },
+} satisfies Prisma.EventSelect;
+
+type PublicEventRow = Prisma.EventGetPayload<{ select: typeof PUBLIC_EVENT_SELECT }>;
+
+function toPublicEventsPage(rows: readonly PublicEventRow[], window: PaginationWindow): PublicEventsPage {
+  return {
+    events: rows.map((event) => ({
+      id: event.id,
+      slug: event.slug,
+      title: event.title,
+      subtitle: event.subtitle,
+      summary: event.summary,
+      status: event.status as EventStatus,
+      modality: event.modality,
+      startsAt: event.startsAt,
+      endsAt: event.endsAt,
+      timezone: event.timezone,
+      city: event.city,
+      state: event.state,
+      venueName: event.venueName,
+      coverImageUrl: event.coverImageUrl,
+      primaryColor: event.primaryColor,
+      registrationOpensAt: event.registrationOpensAt,
+      registrationClosesAt: event.registrationClosesAt,
+      capacity: event.capacity,
+      confirmedCount: event.confirmedCount,
+      remainingSeats: remainingSeats(event.capacity, event.confirmedCount),
+      activityCount: event._count.activities,
+    })),
+    total: window.total,
+    page: window.page,
+    pageSize: window.pageSize,
+    totalPages: window.totalPages,
+    hasPrev: window.hasPrev,
+    hasNext: window.hasNext,
+  };
+}
+
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
  *  OS EVENTOS PÚBLICOS, EM PÁGINA (FASE 56 · dívida E2)
@@ -204,67 +267,83 @@ export async function listPublicEvents(
       orderBy: { startsAt: 'asc' },
       skip: window.skip,
       take: window.take,
-      select: {
-        id: true,
-        slug: true,
-        title: true,
-        subtitle: true,
-        summary: true,
-        status: true,
-        modality: true,
-        startsAt: true,
-        endsAt: true,
-        timezone: true,
-        city: true,
-        state: true,
-        venueName: true,
-        coverImageUrl: true,
-        primaryColor: true,
-        registrationOpensAt: true,
-        registrationClosesAt: true,
-        capacity: true,
-        confirmedCount: true,
-        // F188 · S3: a MESMA régua da programação pública (abaixo, em `activities`). Sem o
-        // filtro, a atividade excluída e o rascunho contavam: o cartão dizia "5 atividades"
-        // e a página do evento listava 4.
-        _count: { select: { activities: { where: PUBLIC_PROGRAM_ACTIVITY_WHERE } } },
-      },
+      select: PUBLIC_EVENT_SELECT,
     });
 
     return { events, window };
   });
 
-  return {
-    events: result.events.map((event) => ({
-      id: event.id,
-      slug: event.slug,
-      title: event.title,
-      subtitle: event.subtitle,
-      summary: event.summary,
-      status: event.status as EventStatus,
-      modality: event.modality,
-      startsAt: event.startsAt,
-      endsAt: event.endsAt,
-      timezone: event.timezone,
-      city: event.city,
-      state: event.state,
-      venueName: event.venueName,
-      coverImageUrl: event.coverImageUrl,
-      primaryColor: event.primaryColor,
-      registrationOpensAt: event.registrationOpensAt,
-      registrationClosesAt: event.registrationClosesAt,
-      capacity: event.capacity,
-      confirmedCount: event.confirmedCount,
-      remainingSeats: remainingSeats(event.capacity, event.confirmedCount),
-      activityCount: event._count.activities,
-    })),
-    total: result.window.total,
-    page: result.window.page,
-    pageSize: result.window.pageSize,
-    totalPages: result.window.totalPages,
-    hasPrev: result.window.hasPrev,
-    hasNext: result.window.hasNext,
-  };
+  return toPublicEventsPage(result.events, result.window);
+}
+
+/**
+ * Os mesmos eventos públicos, na ordem que serve a quem abre o APLICATIVO.
+ *
+ * A vitrine do site ordena por data, do mais antigo ao mais novo, e tem botão de próxima
+ * página. O app mostra só a primeira: numa instituição com anos de eventos encerrados, o
+ * evento de hoje não aparecia. Aqui vêm primeiro os que ainda não terminaram, e entre eles
+ * os da própria pessoa; os encerrados ficam por último, do mais recente ao mais antigo.
+ *
+ * São quatro grupos consultados em sequência, e não um `ORDER BY` calculado, porque o
+ * Prisma não ordena por expressão. Só vão ao banco os grupos que a página alcança.
+ */
+export async function listPublicEventsForParticipant(
+  tenantId: string,
+  options: {
+    registeredEventIds: readonly string[];
+    page?: unknown;
+    pageSize?: unknown;
+    now?: Date;
+  },
+): Promise<PublicEventsPage> {
+  const now = options.now ?? new Date();
+  const mine = [...new Set(options.registeredEventIds)];
+
+  const visible = { status: { in: [...PUBLIC_EVENT_STATUSES] }, deletedAt: null };
+  const current: Prisma.EventWhereInput = { endsAt: { gte: now }, NOT: { status: 'FINISHED' } };
+  const past: Prisma.EventWhereInput = { OR: [{ endsAt: { lt: now } }, { status: 'FINISHED' }] };
+
+  const groups: { where: Prisma.EventWhereInput; direction: 'asc' | 'desc' }[] = [
+    { where: { AND: [visible, current, { id: { in: mine } }] }, direction: 'asc' },
+    { where: { AND: [visible, current, { id: { notIn: mine } }] }, direction: 'asc' },
+    { where: { AND: [visible, past, { id: { in: mine } }] }, direction: 'desc' },
+    { where: { AND: [visible, past, { id: { notIn: mine } }] }, direction: 'desc' },
+  ];
+
+  const result = await withTenant(tenantId, async (tx) => {
+    const counts: number[] = [];
+    for (const group of groups) counts.push(await tx.event.count({ where: group.where }));
+
+    const window = paginationWindow({
+      page: options.page,
+      pageSize: options.pageSize,
+      total: counts.reduce((sum, count) => sum + count, 0),
+    });
+
+    const events: PublicEventRow[] = [];
+    let skip = window.skip;
+    for (const [index, group] of groups.entries()) {
+      const take = window.take - events.length;
+      const count = counts[index] ?? 0;
+      if (take > 0 && skip < count) {
+        events.push(
+          ...(await tx.event.findMany({
+            where: group.where,
+            // O `id` desempata: sem ele, dois eventos no mesmo horário trocam de página.
+            orderBy: [{ startsAt: group.direction }, { id: 'asc' }],
+            skip,
+            take,
+            select: PUBLIC_EVENT_SELECT,
+          })),
+        );
+      }
+      skip = Math.max(0, skip - count);
+    }
+
+    return { events, window };
+  });
+
+  return toPublicEventsPage(result.events, result.window);
 }
 
 export interface PublicActivitySummary {

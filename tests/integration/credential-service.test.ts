@@ -1403,4 +1403,43 @@ describe('Resiliência de Balcão e Modos Estritos (FASE 35 · Dívidas E40 e E4
     expect(attendances).toHaveLength(1);
     expect(attendances[0]?.checkedInAt.toISOString()).toBe(readAt.toISOString());
   });
+
+  it('saída reenviada com a mesma chave continua saída, e não vira entrada nova', async () => {
+    const { code, userId } = await personWithCredential('Saida Reenviada', null);
+    const saida = `saida-${randomUUID()}`;
+    const ler = (readAt: string, idempotencyKey: string) =>
+      recordCredentialPresence({
+        tenantId,
+        eventId,
+        code,
+        context: { kind: 'EVENT', activityId: null },
+        actorId,
+        mode: 'TOGGLE',
+        readAt: new Date(readAt),
+        idempotencyKey,
+      });
+
+    const actions: string[] = [];
+    for (const [readAt, key] of [
+      ['2026-09-21T14:30:00.000Z', `entrada-${randomUUID()}`],
+      ['2026-09-21T15:30:00.000Z', saida],
+      // A resposta se perdeu na rede: a fila do app manda a mesma leitura outra vez.
+      ['2026-09-21T15:30:00.000Z', saida],
+    ] as const) {
+      const outcome = await ler(readAt, key);
+      actions.push(outcome.ok ? outcome.action : outcome.code);
+    }
+    expect(actions).toEqual(['CHECKED_IN', 'CHECKED_OUT', 'CHECKED_OUT']);
+
+    const rows = await withTenant(tenantId, (tx) =>
+      tx.attendance.findMany({ where: { tenantId, userId }, select: { checkedOutAt: true, minutesAttended: true } }),
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.checkedOutAt?.toISOString()).toBe('2026-09-21T15:30:00.000Z');
+    expect(rows[0]?.minutesAttended).toBe(60);
+
+    // Uma leitura NOVA depois da saída ainda abre outra visita.
+    const volta = await ler('2026-09-21T16:00:00.000Z', `volta-${randomUUID()}`);
+    expect(volta.ok && volta.action).toBe('CHECKED_IN');
+  });
 });
