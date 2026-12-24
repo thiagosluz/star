@@ -551,6 +551,8 @@ services:
       EMAIL_FROM: ${EMAIL_FROM:-Koveno <nao-responda@eventflow.test>}
       EMAIL_REPLY_TO: ${EMAIL_REPLY_TO:-}
       REVIEW_REMINDER_HOURS: ${REVIEW_REMINDER_HOURS:-48}
+      # Prazo do conteúdo dos e-mails guardados (FASE 204): vazio = 180 dias; de 30 a 180.
+      EMAIL_RETENTION_DAYS: ${EMAIL_RETENTION_DAYS:-}
       # Inspeção antivírus (FASE 36): quem varre é o WORKER (rotina `file-scan`), e
       # para isso precisa das mesmas variáveis do web — o web só consulta o veredito
       # gravado, no portão de download.

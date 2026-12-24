@@ -1093,7 +1093,7 @@ describe('16 · communication-actions.guard — communication:read (TENANT)', ()
     expect(resposta).toEqual({
       ok: false,
       code: 'ALREADY_SENT',
-      message: 'Só é possível reenviar mensagens que falharam ou ainda estão na fila.',
+      message: 'Só é possível reenviar mensagens que falharam ou ainda estão na fila, enquanto o conteúdo está guardado.',
     });
   });
 

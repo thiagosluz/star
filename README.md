@@ -14,7 +14,7 @@ Plataforma SaaS multi-tenant para gestão de **eventos acadêmicos, corporativos
 comunitários** — da inscrição ao certificado, passando por submissão de trabalhos,
 avaliação por pares e gamificação.
 
-> **Estado:** FASES 1 a 17, 21 a 25, 29 a 203 concluídas · **F203 entregue** (**O topo de todas as telas** — um nome, um ícone e um lugar, `ADR-737` … `740`); **38 dívidas abertas** · **6525 testes** unitários/integração (487 arquivos) · **685 testes E2E** aprovados
+> **Estado:** FASES 1 a 17, 21 a 25, 29 a 204 concluídas · **F204 entregue** (**Preparação para operar** — backup que avisa e e-mail com prazo, `ADR-741` … `742`); **33 dívidas abertas** · **6539 testes** unitários/integração (490 arquivos) · **685 testes E2E** aprovados
 > · ESLint e `tsc` sem erros · isolamento multi-tenant provado contra o banco real
 > (inclusive sob PgBouncer em modo transação) · métricas em `/api/metrics`, `audit_logs`
 > particionada por mês · **quotas de plano aplicadas** (eventos, membros da equipe e
@@ -441,7 +441,7 @@ sem `FORCE ROW LEVEL SECURITY`, e o runtime **nunca** pode ter esse privilégio.
 ## 10. Testes
 
 ```bash
-npm test                  # 6525 testes (487 arquivos) — unit + integração com banco real
+npm test                  # 6539 testes (490 arquivos) — unit + integração com banco real
 npm run test:e2e          # 685 testes E2E contra o container de produção
 npm run typecheck         # 0 erros
 npm run lint              # 0 erros / 0 warnings
@@ -496,7 +496,7 @@ reais encontrados por testes), **evidências de verificação** e **comandos**.
 | [`docs/indice.md`](docs/indice.md) | Índice de todos os documentos de fase |
 | [`docs/capacidades.md`](docs/capacidades.md) | O que a plataforma faz, domínio por domínio |
 | [`docs/limitacoes.md`](docs/limitacoes.md) | Limitações conhecidas, cada uma ligada à sua dívida |
-| [`docs/dividas-tecnicas.md`](docs/dividas-tecnicas.md) | **Levantamento consolidado:** 38 dívidas abertas, com o histórico das quitadas em [`docs/dividas-quitadas.md`](docs/dividas-quitadas.md) |
+| [`docs/dividas-tecnicas.md`](docs/dividas-tecnicas.md) | **Levantamento consolidado:** 33 dívidas abertas, com o histórico das quitadas em [`docs/dividas-quitadas.md`](docs/dividas-quitadas.md) |
 | [`docs/armadilhas.md`](docs/armadilhas.md) | **Armadilhas conhecidas do projeto:** as 107 que custaram depuração real, com sintoma, causa raiz e correção |
 | [`docs/design-system.md`](docs/design-system.md) | Sistema de design: tokens, primitivos e o que a trava reprova |
 | [`docs/contas-de-teste.md`](docs/contas-de-teste.md) | Uma conta por perfil, com o que testar em cada uma |

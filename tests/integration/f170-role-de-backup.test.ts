@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { adminPrisma } from '../../src/lib/db/admin-client';
 import { disconnectDb, withTenant } from '../../src/lib/db/tenant-client';
-import { readBackupAgeMinutes } from '../../src/lib/platform/backup-status';
+import { readBackupAgeMinutes, readBackupCleanupFailing } from '../../src/lib/platform/backup-status';
 
 const admin = new URL(
   process.env.MIGRATE_DATABASE_URL ?? 'postgresql://eventflow_admin:eventflow_dev_password@localhost:5432/eventflow',
@@ -25,6 +25,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await adminPrisma.jobRun.deleteMany({ where: { job: 'backup', error: 'f170' } });
+  await adminPrisma.jobRun.deleteMany({ where: { job: 'backup-cleanup', error: 'f170-limpeza' } });
   await client.end();
   await adminPrisma.$disconnect();
   await disconnectDb();
@@ -69,6 +70,16 @@ describe('role de backup', () => {
     expect(runs).toHaveLength(1);
     expect(runs[0]).toMatchObject({ status: 'OK', items: 3 });
     expect(await readBackupAgeMinutes()).toBeLessThanOrEqual(1);
+  });
+
+  it('a limpeza entra como rotina própria e não rejuvenesce o backup (FASE 204)', async () => {
+    const before = await adminPrisma.jobRun.count({ where: { job: 'backup' } });
+    expect(await codeOf(`SELECT record_backup_cleanup('FAILED', now(), 0, 'f170-limpeza')`)).toBe('ACEITO');
+    expect(await codeOf(`SELECT record_backup_cleanup('RUNNING', now(), 0, 'f170-limpeza')`)).toBe('P0001');
+    expect(await codeOf(`SELECT record_backup_cleanup('OK', now() + interval '1 day', 0, 'f170-limpeza')`)).toBe('P0001');
+
+    expect(await adminPrisma.jobRun.count({ where: { job: 'backup' } })).toBe(before);
+    expect(await readBackupCleanupFailing()).toBe(true);
   });
 
   it('a aplicação não registra backup que não houve', async () => {

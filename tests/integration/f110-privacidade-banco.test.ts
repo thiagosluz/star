@@ -215,6 +215,15 @@ describe('FASE 110 — Contrato de banco e privacidade no PostgreSQL', () => {
     });
     expect(wrongPass).toMatchObject({ ok: false, code: 'INVALID_PASSWORD' });
 
+    // FASE 204: o e-mail guardado também tem nome e endereço, e não espera o prazo.
+    const email = await adminPrisma.emailMessage.create({
+      data: {
+        tenantId, toUserId: participantId, to: 'quem.sai@exemplo.test', template: 'CARD_GRANTED',
+        subject: 'F204', html: '<p>Nome</p>', text: 'Nome', status: 'SENT',
+      },
+      select: { id: true },
+    });
+
     const deleted = await deleteOwnAccount({
       userId: participantId,
       confirmationPhrase: 'EXCLUIR MINHA CONTA',
@@ -227,6 +236,9 @@ describe('FASE 110 — Contrato de banco e privacidade no PostgreSQL', () => {
       where: { id: participantId },
     });
     expect(anonUser.deletedAt).not.toBeNull();
+    expect(await adminPrisma.emailMessage.findUniqueOrThrow({ where: { id: email.id } })).toMatchObject({
+      html: '', text: '', to: 'q***@exemplo.test',
+    });
     expect(anonUser.banned).toBe(true);
     expect(anonUser.email).toBe(`deleted-${participantId}@anon.invalid`);
 

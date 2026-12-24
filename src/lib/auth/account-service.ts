@@ -37,6 +37,7 @@ import {
 } from '@/domain/identity/account-deletion-rules';
 import { erasePersonalFormResponses } from '@/domain/events/registration-form-spec-rules';
 import { removeUserAvatar } from '@/lib/auth/user-avatar-service';
+import { purgeEmailsOfClosedAccount } from '@/lib/platform/email-retention-service';
 import { cancelRegistration } from '@/lib/events/registration-service';
 import { invalidateTenantCache } from '@/lib/tenancy/tenant-resolver';
 
@@ -177,7 +178,7 @@ export async function deleteOwnAccount(input: {
   const [user, credential, ownerAssignments] = await Promise.all([
     adminPrisma.user.findUnique({
       where: { id: input.userId },
-      select: { id: true, deletedAt: true },
+      select: { id: true, email: true, deletedAt: true },
     }),
     adminPrisma.account.findFirst({
       where: { userId: input.userId, providerId: 'credential' },
@@ -342,6 +343,9 @@ export async function deleteOwnAccount(input: {
       },
     }),
   ]);
+
+  // Melhor esforço, como a foto: se falhar, o prazo dos e-mails guardados alcança o resto.
+  await purgeEmailsOfClosedAccount({ userId: input.userId, email: user.email }).catch(() => {});
 
   for (const membership of memberships) {
     invalidateTenantCache(membership.tenantId);

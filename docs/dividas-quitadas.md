@@ -670,6 +670,12 @@ segue ABERTO continua em docs/dividas-tecnicas.md. -->
 
 ---
 
+> **FASE 204 (a lista conferida no código):** saíram **E79** (quitada na F60 e esquecida na tabela), **F2** e
+> **F3** (F180), **F5** (F179) e **F6** (F113). **A4** e **E94** foram reescritas com o que falta de verdade.
+> Contagem medida linha por linha: **38 → 33**.
+>
+> **O histórico que ocupava a linha do Total, movido como estava:** (as fases quitadas estão item a item nas tabelas: 8 na FASE 12 · 5 na FASE 13 · 3 na FASE 14 · 7 na FASE 15 · 8 na FASE 16 · 4 na FASE 17 · 2 na FASE 21 · 6 na FASE 22 · 5 na FASE 23 · 4 na FASE 24 · 1 na FASE 33 · **3 na FASE 36** — A3, B7 e E47 — · **2 na FASE 37** — E41 e E48 — · **1 na FASE 44** — E35 — · **5 na FASE 69** — E82, E83, E84, E86 e E88 — · **2 declarados na FASE 70** — A7 e B10 — · **1 declarado na FASE 72** — B11 — · **1 declarado na FASE 76** — E89 — · **1 declarado na FASE 78** — E90 — **1 quitado na FASE 78** — H1 — · **1 declarado na FASE 79** — I8 — · **1 declarado na FASE 82** — I9 — · **2 declarados na FASE 84** — E91 e I10 — · **1 declarado na FASE 85** — E92 — · **1 quitado na FASE 86** — E92 — · **2 declarados na FASE 86** — E93 e E94 — · **1 declarado na FASE 87** — E95 — · **3 quitados na FASE 88** — B10, I9 e I10 — · **2 quitados na FASE 89** — E89 e E90 — · **2 quitados na FASE 110** — B6 e B9 — · **3 quitados na FASE 119** — B11, E95 e I8 — · **1 declarado na FASE 177** — E96 — · **1 declarado na FASE 178** — E97 — · **1 declarado na FASE 182** — E98 — · **2 quitados na FASE 190** — E76 e E96 — · **1 declarado na FASE 199** — E99 — mais o escopo próprio da FASE 25 e as revisões)
+
 ## Itens quitados, por tema
 
 ### A. Segurança e conformidade
@@ -755,6 +761,16 @@ segue ABERTO continua em docs/dividas-tecnicas.md. -->
 | ~~E95~~ | ~~**A senha de fixture/seed carrega o nome antigo do produto**~~ (QUITADA na FASE 119 — ADR-480) | FASE 87 (novo, medido na árvore) | **QUITADA na FASE 119** — `docs/fase-119-performance-previa-paginacao-modularizacao-e-dividas.md`. Atualizado o padrão de `prisma/seed-dev-users.ts`, `docs/contas-de-teste.md`, `README.md` e das 35 specs/helpers em `tests/e2e/` para `Koveno@2026`/`Koveno#2026`, com catraca em `tests/unit/f119-previa-api-paginacao-midia-modularizacao-e-dividas.test.ts` | — | — | Sim |
 | ~~E76~~ | ~~**A ação em linha antes do BUNDLE não vira requisição**~~ (QUITADA na FASE 190 — ADR-689) | FASE 50 (novo, medido) | **QUITADA na FASE 190** — `docs/fase-190-prontidao-piloto.md`. Rotas POST nativas `same-origin` (`/api/t/[slug]/{confirmacoes/item,credenciamento/acao,inscricoes/acao}`) com `Location` relativa e `useIsInteractive` preservam otimismo React 19 após hidratação sem perder cliques no 4G lento; `inline-action-without-js.spec.ts` saiu de `test.fixme` e passa com JS ligado + chunks abortados | — | — | Sim |
 | ~~E96~~ | ~~**A lista de certificados da instituição não é paginada**~~ (QUITADA na FASE 190 — ADR-688) | FASE 177 (novo, medido) | **QUITADA na FASE 190** — `docs/fase-190-prontidao-piloto.md`. `listCertificatesPaginatedForAdmin` e `/t/<slug>/administracao/certificados?pagina=` paginam em blocos de 50 documentos por página com totais reais de emitidos e falhos na mesma transação | — | — | Sim |
+| ~~E79~~ | ~~**Superfícies que citam a pessoa não respeitam a ocultação do perfil**~~ (QUITADA na FASE 60) | FASE 56 (novo, ADR-314) | **Conferida no código na FASE 204.** A ocultação do perfil vale em toda superfície que cita a pessoa: equipe do evento, link da carta (`isPersonPubliclyVisible`) e sorteio público. A linha tinha ficado na lista por engano | — | — | Sim |
+
+### F. Gamificação
+
+| # | Item | Origem | O que falta exatamente | Impacto | Esforço | Verificado |
+|---|---|---|---|---|---|---|
+| ~~F2~~ | ~~**Trocas e crafting de duplicatas**~~ (QUITADA na FASE 180 — ADR-635) | F5 | **Conferida no código na FASE 204.** `tradeDuplicates` troca as repetidas por XP ou pela versão holográfica, na página da carta e no aplicativo. Troca de cartas entre duas pessoas nunca foi implementada e não é dívida: seria funcionalidade nova | — | — | Sim |
+| ~~F3~~ | ~~**Níveis de carta**~~ (QUITADA na FASE 180 — ADR-635) | F5 | **Conferida no código na FASE 204.** `user_cards.level` sobe a cada troca, até o teto, e aparece no álbum e na carta | — | — | Sim |
+| ~~F5~~ | ~~**Ranking por evento**~~ (QUITADA na FASE 179 — ADR-633) | F5 | **Conferida no código na FASE 204.** Conquistas tem uma aba por evento em que a pessoa pontuou, com o saldo de XP daquele evento | — | — | Sim |
+| ~~F6~~ | ~~**Antifraude de proximidade no credenciamento**~~ (QUITADA na FASE 113) | F5 | **Conferida no código na FASE 204.** O autocredenciamento exige a localização quando o evento pede, mede a distância até o local e recusa quem está fora do raio ou com precisão ruim (`evaluateGeofenceCheck`) | — | — | Sim |
 
 ### G. Sorteios
 
