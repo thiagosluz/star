@@ -3,7 +3,7 @@ import {
   parseMobilePageParam,
 } from '@/domain/mobile/mobile-participant-rules';
 import { guardMobileTenantRoute, mobileJsonOk } from '@/lib/auth/guard-mobile-api';
-import { listPublicEvents } from '@/lib/events/event-repository';
+import { listPublicEventsForParticipant } from '@/lib/events/event-repository';
 import { listMyRegistrations } from '@/lib/events/registration-read-service';
 
 export const dynamic = 'force-dynamic';
@@ -11,6 +11,7 @@ export const dynamic = 'force-dynamic';
 /**
  * GET /api/mobile/v1/t/[tenantSlug]/eventos
  * Lista eventos públicos da instituição indicando em quais o usuário já está inscrito.
+ * Os que ainda não terminaram vêm primeiro: o app mostra a primeira página.
  */
 export async function GET(
   request: Request,
@@ -24,12 +25,14 @@ export async function GET(
   const page = parseMobilePageParam(url.searchParams.get('pagina'));
   const pageSize = parseMobileLimitParam(url.searchParams.get('limite'), 20, 50);
 
-  const [eventsPage, registrations] = await Promise.all([
-    listPublicEvents(guard.tenantId, { page, pageSize }),
-    listMyRegistrations(guard.tenantId, guard.user.id),
-  ]);
-
+  const registrations = await listMyRegistrations(guard.tenantId, guard.user.id);
   const registeredSet = new Set(registrations.map((registration) => registration.eventId));
+
+  const eventsPage = await listPublicEventsForParticipant(guard.tenantId, {
+    registeredEventIds: [...registeredSet],
+    page,
+    pageSize,
+  });
 
   return mobileJsonOk({
     events: eventsPage.events.map((event) => ({

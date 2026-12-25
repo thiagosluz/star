@@ -458,7 +458,7 @@ export function buildMobileOpenApiSpec(options?: { serverUrl?: string }): Mobile
         get: {
           operationId: 'listParticipantEvents',
           tags: ['Participante'],
-          summary: 'Lista eventos públicos da instituição marcando em quais o usuário está inscrito.',
+          summary: 'Lista eventos públicos da instituição, os não encerrados primeiro, marcando em quais o usuário está inscrito.',
           security: BEARER_SECURITY,
           parameters: [tenantSlugParam(), pageQueryParam(), limitQueryParam(20, 50)],
           responses: {
